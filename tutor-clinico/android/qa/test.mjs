@@ -1916,7 +1916,7 @@ test('ECO large vault clinical module menu and scoped bridge read',()=>{
 test('ECO paged clinical record editing preserves immutable source field contract',()=>{assert.equal(js('Object.keys(ecoPagedRecordFields).length'),5);assert.ok(js('ecoPagedEditableFields.seguranca.some(x=>x[0]==="plano")'));assert.ok(js('!ecoPagedRecordFields.sonhosList.some(x=>x[0]==="originalQuote"||x[0]==="texto")'));});
 
 test('ECO bibliography status and bounded author corpus never imply primary or license verification',()=>{
- assert.equal(js('ecoBibliographicRechecked.size'),8);
+ assert.equal(js('ecoBibliographicRechecked.size'),14);
  assert.ok(js('ecoPerspectiveCatalogRows().every(x=>!ecoBibliographicStatus(x.ref).primaryVerified&&!ecoBibliographicStatus(x.ref).licenseVerified)'));
  assert.ok(js('ecoPerspectiveAuthors.every(a=>ecoPerspectiveTheory(a).length===2&&ecoPerspectiveTheory(a).every(x=>x.author===a&&!x.personalId))'));
  assert.match(js('ecoBibliographicStatus("The Analysis of the Self (1971)").url'),/bo8324792/);

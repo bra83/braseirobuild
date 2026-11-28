@@ -1205,7 +1205,7 @@ final class SecureStore {
         if(value.optInt("version")!=1||value.length()!=2+(value.has("profile")?1:0))throw new IllegalArgumentException("Formato pessoal inválido");
         if(value.has("profile")){
             JSONObject profile=value.getJSONObject("profile");
-            if(profile.length()!=2)throw new IllegalArgumentException("Perfil pessoal inválido");
+            if(profile.length()!=2+(profile.has("unions")?1:0))throw new IllegalArgumentException("Perfil pessoal inválido");
             JSONObject anamnese=profile.getJSONObject("anamnese");
             java.util.Iterator<String> fields=anamnese.keys();
             while(fields.hasNext()){String k=fields.next();if(!java.util.Arrays.asList("history","childhood","health","work","relationships","concerns","resources").contains(k)||!(anamnese.opt(k) instanceof String)||anamnese.getString(k).length()>4000)throw new IllegalArgumentException("Anamnese pessoal inválida");}
@@ -1213,9 +1213,24 @@ final class SecureStore {
             java.util.Map<String,JSONObject> nodes=new java.util.HashMap<>();
             for(int i=0;i<people.length();i++){
                 JSONObject n=people.getJSONObject(i);
-                if(n.length()!=8)throw new IllegalArgumentException("Vínculo inválido");
+                if(n.length()!=8+(n.has("symbol")?1:0)+(n.has("deceased")?1:0))throw new IllegalArgumentException("Vínculo inválido");
+                if(n.has("symbol")&&(!(n.opt("symbol") instanceof String)||!java.util.Arrays.asList("neutro","quadrado","circulo","losango").contains(n.getString("symbol"))))throw new IllegalArgumentException("Símbolo inválido");
+                if(n.has("deceased")&&!(n.opt("deceased") instanceof Boolean))throw new IllegalArgumentException("Falecimento inválido");
                 for(String k:new String[]{"id","name","role","kind","relation","notes"})if(!(n.opt(k) instanceof String))throw new IllegalArgumentException("Campo de vínculo inválido");
                 if(!n.getString("id").matches("[A-Za-z0-9_-]{1,100}")||nodes.put(n.getString("id"),n)!=null||n.getString("name").trim().isEmpty()||n.getString("name").length()>120||n.getString("role").length()>120||n.getString("notes").length()>4000||!java.util.Arrays.asList("familia","amizade","trabalho","comunidade","cuidado","outro").contains(n.getString("kind"))||!java.util.Arrays.asList("apoio","conflito","misto","distante","nao_informado").contains(n.getString("relation"))||!(n.opt("generation") instanceof Number)||n.getDouble("generation")!=n.getInt("generation")||Math.abs(n.getInt("generation"))>2)throw new IllegalArgumentException("Vínculo pessoal inválido");
+            }
+            if(nodes.containsKey("__self__"))throw new IllegalArgumentException("ID reservado");
+            if(profile.has("unions")){
+                JSONArray unions=profile.getJSONArray("unions");if(unions.length()>300)throw new IllegalArgumentException("Limite de uniões");
+                java.util.Set<String> idsU=new java.util.HashSet<>(),pairs=new java.util.HashSet<>();
+                for(int i=0;i<unions.length();i++){
+                    JSONObject u=unions.getJSONObject(i);
+                    if(u.length()!=4)throw new IllegalArgumentException("União inválida");
+                    for(String k:new String[]{"id","a","b","kind"})if(!(u.opt(k) instanceof String))throw new IllegalArgumentException("Campo de união inválido");
+                    String a=u.getString("a"),b=u.getString("b"),id=u.getString("id");
+                    if(!id.matches("[A-Za-z0-9_-]{1,100}")||!idsU.add(id)||a.equals(b)||!pairs.add(a.compareTo(b)<0?a+"|"+b:b+"|"+a)||!java.util.Arrays.asList("uniao","separacao","divorcio").contains(u.getString("kind")))throw new IllegalArgumentException("União inválida");
+                    for(String x:new String[]{a,b})if(!"__self__".equals(x)&&(!nodes.containsKey(x)||!"familia".equals(nodes.get(x).getString("kind"))))throw new IllegalArgumentException("Pessoa da união inexistente");
+                }
             }
             for(JSONObject n:nodes.values()){
                 JSONArray parents=n.getJSONArray("parents");java.util.HashSet<String> seenParents=new java.util.HashSet<>();
