@@ -617,6 +617,15 @@ public final class MainActivity extends Activity {
                 info.put("versionName", "0.24.0-arm64-beta");
                 info.put("versionCode", 29);
                 info.put("abi", "arm64-v8a");
+                info.put("debuggable",(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
+                try{
+                    android.content.pm.PackageInfo pkg=getPackageManager().getPackageInfo(getPackageName(),android.content.pm.PackageManager.GET_SIGNING_CERTIFICATES);
+                    android.content.pm.Signature[] signers=pkg.signingInfo.getApkContentsSigners();
+                    if(signers.length==1){
+                        byte[] digest=java.security.MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray());
+                        StringBuilder hex=new StringBuilder();for(byte v:digest)hex.append(String.format(java.util.Locale.ROOT,"%02x",v&255));info.put("signerSha256",hex.toString());
+                    }
+                }catch(Exception ignored){info.put("signerSha256","");}
                 info.put("micEngine", selectedMicEngine);
                 info.put("tagarelaAvailable", true);
                 info.put("whisperAvailable", true);

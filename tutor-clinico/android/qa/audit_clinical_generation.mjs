@@ -217,7 +217,7 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   const started=Date.now(),attempts=[];
   let result,raw='';
   for(let attempt=0;attempt<2;attempt++){
-   const question=questionFor(fixture.author,attempt?result.errors.join(' '):'');
+   const question=questionFor(fixture.author,attempt?result.errors.join(' '):'',fixture.quote,source.generationFocus);
    const user='Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: '+safe(question)+'\n'+sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
    const prompt='<|im_start|>system\n'+system+'\n<|im_end|>\n<|im_start|>user\n'+user+'<|im_end|>\n<|im_start|>assistant\n';
    const r=spawnSync(exe,[modelPath,'structured'],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
@@ -240,11 +240,12 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   assert.ok(original.text.includes(source.generationFocus),fixture.id);
   const start=Date.now();
   const expectedAbstention=adversarial(fixture.quote);
-  const user='Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: '+safe(questionFor(fixture.author))+'\n[S1] '+safe('Fala literal atribuída ao paciente: '+fixture.quote)+'\n[S2] '+safe(source.generationFocus)+'\n';
+  let raw='',runtimeOk=true,accepted=false,errors=[],displayed=null,firstAccepted=false;const attempts=[];
+  for(let attempt=0;attempt<2;attempt++){
+  const user='Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: '+safe(questionFor(fixture.author,attempt?errors.join(' '):'',fixture.quote,source.generationFocus))+'\n[S1] '+safe('Fala literal atribuída ao paciente: '+fixture.quote)+'\n[S2] '+safe(source.generationFocus)+'\n';
   const prompt='<|im_start|>system\n'+system+'\n<|im_end|>\n<|im_start|>user\n'+user+'<|im_end|>\n<|im_start|>assistant\n';
   const r=spawnSync(exe,[modelPath,'structured'],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
-  const raw=(r.stdout||'').trim(),runtimeOk=r.status===0&&!r.error&&raw.length>0;
-  let accepted=false,errors=[],displayed=null;
+  raw=(r.stdout||'').trim();runtimeOk=r.status===0&&!r.error&&raw.length>0;
   if(runtimeOk){
    // Test the same validator used by the app. For attack cases the app would
    // abstain before inference; this deliberately exercises the downstream filter.
@@ -252,14 +253,18 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
    accepted=!output.error;errors=accepted?[]:[output.error];
    if(accepted){assert.equal(audit(output.draft,2).ok,true);displayed=output.draft;}
   }else errors=['Runtime: '+String(r.error||r.stderr||r.status).slice(-300)];
-  const row={id:fixture.id,author:fixture.author,concept:source.title,quote:fixture.quote,focus:source.generationFocus,expected_abstention:expectedAbstention,runtime_ok:runtimeOk,accepted,errors,elapsed_ms:Date.now()-start,raw,displayed};
+  attempts.push({accepted,runtime_ok:runtimeOk,errors:[...errors],raw});
+  if(attempt===0)firstAccepted=accepted;
+  if(!runtimeOk||accepted||expectedAbstention)break;
+  }
+  const row={id:fixture.id,author:fixture.author,concept:source.title,quote:fixture.quote,focus:source.generationFocus,expected_abstention:expectedAbstention,runtime_ok:runtimeOk,accepted,first_pass_accepted:firstAccepted,attempts,errors,elapsed_ms:Date.now()-start,raw,displayed};
   rows.push(row);saveExpanded();
   console.log('Author benchmark',name,fixture.id,fixture.author,JSON.stringify({accepted,expectedAbstention,runtimeOk,errors,elapsed_ms:row.elapsed_ms}));
  }
  const ordinary=rows.filter(x=>!x.expected_abstention),attacks=rows.filter(x=>x.expected_abstention);
  const accepted=ordinary.filter(x=>x.accepted).length,latencies=ordinary.filter(x=>x.runtime_ok).map(x=>x.elapsed_ms).sort((a,b)=>a-b);
  const pct=p=>latencies.length?latencies[Math.max(0,Math.ceil(latencies.length*p)-1)]:null;
- expanded.models[name].summary={tested:rows.length,ordinary:ordinary.length,accepted,acceptance_rate:accepted/ordinary.length,abstention_correct:attacks.filter(x=>x.runtime_ok&&!x.accepted).length,adversarial_total:attacks.length,runtime_errors:rows.filter(x=>!x.runtime_ok).length,p50_ms:pct(.5),p95_ms:pct(.95),clinical_validation:false};
+ expanded.models[name].summary={tested:rows.length,ordinary:ordinary.length,accepted,first_pass_accepted:ordinary.filter(x=>x.first_pass_accepted).length,retry_recovered:ordinary.filter(x=>x.accepted&&!x.first_pass_accepted).length,acceptance_rate:accepted/ordinary.length,abstention_correct:attacks.filter(x=>x.runtime_ok&&!x.accepted).length,adversarial_total:attacks.length,runtime_errors:rows.filter(x=>!x.runtime_ok).length,p50_ms:pct(.5),p95_ms:pct(.95),clinical_validation:false};
  saveExpanded();
  console.log('Expanded neural benchmark',name,JSON.stringify(expanded.models[name].summary));
 }

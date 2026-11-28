@@ -428,6 +428,10 @@ try{
  await page.locator('#ecoSP_generation').selectOption('-1');
  await page.locator('[data-act="ecoSelfPersonSave"]').click();
  assert.match(await page.locator('#app').textContent(),/Mãe fictícia/);
+ assert.equal(await page.locator('.eco-self-gen-node').count(),2);
+ await page.locator('[data-act="ecoSelfGraphActual"]').click();
+ assert.equal(await page.locator('.eco-self-gen-scroll.fit').count(),0);
+ await page.locator('[data-act="ecoSelfGraphFit"]').click();
  await personalMenu('vinculos');
  await page.locator('#ecoSP_name').fill('Amiga fictícia');
  await page.locator('#ecoSP_kind').selectOption('amizade');
@@ -495,7 +499,7 @@ try{
   assert.ok(m.documentWidth<=m.width+2,label+' document horizontal overflow: '+JSON.stringify(m));
   assert.deepEqual(m.overflow,[],label+' off-screen controls');
  };
- for(const [width,height] of [[320,740],[360,800],[393,852],[415,915],[852,393]]){
+ for(const [width,height] of [[320,740],[360,800],[393,852],[415,915],[600,800],[768,1024],[852,393],[1024,768],[1280,800]]){
   await page.setViewportSize({width,height});
   for(const theme of ['light','dark']){
    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#themeToggle').click();
@@ -519,7 +523,7 @@ try{
      assert.equal(await nodes.first().locator('strong').textContent(),fixtureNames[0]);
      const clipping=await nodes.evaluateAll(ns=>ns.filter(n=>n.scrollWidth>n.clientWidth+2||n.scrollHeight>n.clientHeight+2).length);assert.equal(clipping,0);
      const branches=await page.locator('.eco-network-branches').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
-     assert.equal(branches,width>=852?2:1);
+     const mapWidth=await page.locator('.eco-network-map').evaluate(el=>el.clientWidth-24);assert.equal(branches,mapWidth>=520?2:1);
      if(width===393||width===852)await page.screenshot({path:path.join(out,'rede-'+width+'-'+theme+'.png')});
     }
    }
