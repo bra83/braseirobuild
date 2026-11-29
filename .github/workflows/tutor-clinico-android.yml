@@ -192,6 +192,7 @@ jobs:
           path: |
             tutor-clinico/android/build/eco-neural-audit/author-benchmark.json
             tutor-clinico/android/build/eco-neural-audit/independent-review-rubric.json
+            tutor-clinico/android/build/eco-neural-audit/personal-benchmark.json
           if-no-files-found: ignore
           retention-days: 30
       - name: Publicar pacote offline de IA avançada

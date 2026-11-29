@@ -491,6 +491,62 @@ try{
  await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,sourceCount:x.sources.length,clinicalValidation:false,draft:'Como você compreende esse registro pessoal?',model:'fixture'}));});
  assert.match(await page.locator('#app').textContent(),/Fundamentação editorial · Biblioteca didática/);
  await page.locator('[data-act="ecoSelfHubView"][data-id="home"]').click();
+
+ // Integrated private-workspace regression: every axis from actual UI, two different dreams,
+ // literal context, saved reflection, navigation and reload of the same record.
+ const axisFixtures=await page.evaluate(()=>ecoSelfTopics.map(t=>({id:t[0],label:t[1]})));
+ const newRows=[];
+ for(const axis of axisFixtures){
+  await page.locator('[data-act="ecoSelfHubView"][data-id="entry"]').click();
+  await page.locator('.eco-self-topics [data-act="ecoSelfTopic"][data-id="'+axis.id+'"]').click();
+  const literal=axis.id==='sonhos'?'Sonhei com uma porta azul aberta e senti alívio.':'RELATO FICTÍCIO '+axis.id+' · uma porta azul e uma conversa.';
+  await page.locator('#ecoSelfReflection').fill(literal);
+  await page.locator('[data-act="ecoSelfSave"]').click();
+  const row=await page.evaluate(text=>JSON.parse(window.NativeVault.readSelfAnalysis()).entries.find(e=>e.reflection===text),literal);
+  assert.ok(row&&row.topic===axis.id,axis.id);
+  newRows.push({id:row.id,topic:axis.id,literal});
+  await personalMenu('work');
+  await page.locator('#ecoPersonalA').selectOption(row.id);
+  await page.locator('[data-act="ecoPersonalWorkStart"]').click();
+  assert.match(await page.locator('#ecoPersonalArea').textContent(),/Referência e atividade deste eixo/);
+  assert.match(await page.locator('#ecoPersonalArea').textContent(),/HISTÓRIA PESSOAL FICTÍCIA/);
+  assert.match(await page.locator('#ecoPersonalArea').textContent(),/Amiga fictícia/);
+  await page.locator('#ecoPersonal_insight').fill('REFLEXÃO '+axis.id);
+  await page.locator('#ecoPersonal_followup').fill('RETOMADA '+axis.id);
+  await page.locator('[data-act="ecoPersonalWorkSave"]').click();
+  const saved=await page.evaluate(id=>JSON.parse(window.NativeVault.readSelfAnalysis()).entries.find(e=>e.id===id),row.id);
+  assert.equal(saved.reflection,literal);
+  assert.equal(saved.reflectionWork.insight,'REFLEXÃO '+axis.id);
+  assert.equal(saved.reflectionWork.followup,'RETOMADA '+axis.id);
+  await personalMenu('work');
+  await page.locator('#ecoPersonalA').selectOption(row.id);
+  await page.locator('[data-act="ecoPersonalWorkStart"]').click();
+  assert.equal(await page.locator('#ecoPersonal_insight').inputValue(),'REFLEXÃO '+axis.id);
+  await page.locator('[data-act="ecoSelfHubView"][data-id="home"]').click();
+ }
+ await page.locator('[data-act="ecoSelfHubView"][data-id="entry"]').click();
+ await page.locator('.eco-self-topics [data-act="ecoSelfTopic"][data-id="sonhos"]').click();
+ await page.locator('#ecoSelfReflection').fill('Sonhei com uma porta azul fechada numa estação. Senti curiosidade.');
+ await page.locator('[data-act="ecoSelfSave"]').click();
+ const secondDream=await page.evaluate(()=>JSON.parse(window.NativeVault.readSelfAnalysis()).entries.find(e=>e.reflection.includes('porta azul fechada')));
+ const firstDream=newRows.find(x=>x.topic==='sonhos');
+ await personalMenu('dream');
+ await page.locator('#ecoDreamWorkA').selectOption(firstDream.id);
+ await page.locator('#ecoDreamWorkB').selectOption(secondDream.id);
+ await page.locator('[data-act="ecoDreamWorkStart"][data-id="pair"]').click();
+ const compared=await page.locator('#ecoDreamWorkArea').textContent();
+ assert.match(compared,/A:.*porta azul aberta/);
+ assert.match(compared,/B:.*porta azul fechada/);
+ await page.locator('#ecoDWInsight').fill('COMPARAÇÃO FICTÍCIA DOS DOIS SONHOS');
+ await page.locator('[data-act="ecoDreamWorkSave"]').click();
+ await page.evaluate(()=>{act('nav','home');act('nav','selfAnalysis');});
+ await page.locator('[data-act="ecoSelfHubView"][data-id="dream"]').click();
+ await page.locator('#ecoDreamWorkA').selectOption(firstDream.id);
+ await page.locator('[data-act="ecoDreamWorkStart"][data-id="single"]').click();
+ assert.equal(await page.locator('#ecoDWInsight').inputValue(),'COMPARAÇÃO FICTÍCIA DOS DOIS SONHOS');
+ assert.equal(await page.evaluate(id=>ecoSelfData.entries.find(e=>e.id===id).reflection,firstDream.id),firstDream.literal);
+ await page.locator('[data-act="ecoSelfHubView"][data-id="home"]').click();
+ console.log('PASS ECO private workspace: all nine axes, two-dream comparison, original preservation and reopen via UI');
  // Responsive audit: actual DOM across every home destination and every case module.
  const layoutReport=[];
  const routes=await page.evaluate(()=>({home:ecoHomeModules.map(x=>[x[0],x[4]]),case:["sintese","atendimento","fichaEvolutiva","sessoes","assistenteIA","perspectivas","compararRelatos","revisaoInteligente","analisar","anamnese","enquadre","investigar","tecnicas","sonhos","genograma","rede","cronologia","documentos","diario","seguranca"]}));

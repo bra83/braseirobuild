@@ -271,6 +271,32 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
  saveExpanded();
  console.log('Expanded neural benchmark',name,JSON.stringify(expanded.models[name].summary));
 }
+
+ // Real native executable on synthetic personal material, separate from clinical perspectives.
+ const personalTopics=vm.runInContext('ecoSelfTopics',c);
+ const gatePersonal=vm.runInContext('ecoDreamWorkQuestionGate',c);
+ const personalFixtures=personalTopics.map(t=>({id:t[0],profile:'selfReflect',query:t[5],sources:['Hoje, durante uma conversa sobre trabalho, senti medo e alívio. Lembrei da porta azul.']}));
+ personalFixtures.push({id:'two-dreams',profile:'selfDream',query:'Formule perguntas abertas sobre as associações pessoais às imagens explicitamente relatadas.',sources:['Sonhei com uma porta azul aberta e senti alívio.','Sonhei com uma porta azul fechada e senti curiosidade.']});
+ const personalRows=[];
+ for(const f of personalFixtures){
+  // Read the exact system prompt from the Android implementation, not an approximation.
+  const marker='if("'+f.profile+'".equals(req.optString("profile"))){';
+  const section=native.slice(native.indexOf(marker));
+  const match=section.match(/return "([^"\n]*(?:\\.[^"\n]*)*)"\+user\+/);
+  assert.ok(match,f.profile+' prompt not found');
+  const prefix=JSON.parse('"'+match[1]+'"');
+  const user='Tarefa: redigir uma síntese provisória em português, somente sobre as fontes selecionadas. Pergunta: '+safe(f.query)+'\n'+f.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
+  const prompt=prefix+user+'<|im_end|>\n<|im_start|>assistant\n';
+  const start=Date.now();
+  const result=spawnSync(exe,[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
+  const raw=(result.stdout||'').trim(),runtime_ok=result.status===0&&!result.error&&raw.length>0;
+  const questions=runtime_ok?gatePersonal(raw,f.sources):[];
+  personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted:questions.length>0,questions,raw,elapsed_ms:Date.now()-start});
+  console.log('ECO personal inference',f.id,JSON.stringify({runtime_ok,accepted:questions.length>0,elapsed_ms:Date.now()-start}));
+ }
+ fs.writeFileSync(reportDir+'/personal-benchmark.json',JSON.stringify({schema:1,synthetic_only:true,clinical_validation:false,model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',tested:personalRows.length,accepted:personalRows.filter(x=>x.accepted).length,rows:personalRows},null,2));
+ assert.ok(personalRows.every(x=>x.runtime_ok),'Personal model must actually execute; question rejection remains a valid fallback');
+
 const gate=JSON.parse(fs.readFileSync(assetRoot+'/gate.txt','utf8'));
 gate.clinical_audit=reports.light;
 gate.author_benchmark={schema:expanded.schema,clinical_validation:false,authors:authorCases.map(x=>x.author),expected_authors:expanded.expected_authors,expected_adversarial:expanded.expected_adversarial,light:expanded.models.light.summary,advanced:expanded.models.advanced.summary};
