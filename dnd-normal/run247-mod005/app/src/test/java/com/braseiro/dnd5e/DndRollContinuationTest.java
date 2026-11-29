@@ -60,4 +60,35 @@ public final class DndRollContinuationTest {
     assertFalse(DndTurnEngine.freezesResponse(false,false));
     assertTrue(DndTurnEngine.freezesResponse(false,true));
  }
+
+ @Test public void directSceneEffectsRollbackTogetherAndRunOnlyOnce()throws Exception{
+    android.content.Context c=RuntimeEnvironment.getApplication();
+    String file="direct-atomic-"+System.nanoTime()+".db";
+    AppDb db=new AppDb(c,file);
+    try{
+      db.setActiveMapProfile("dnd");
+      db.saveStoryState(true,"Cena anterior","","[]","","Ação anterior");
+      db.saveSceneOptionHistory("[\"anterior\"]");
+      final String id=DndTurnEngine.directCommitId("atomic-effects-fixture");
+      try{
+        DndTurnEngine.commitDirectStory(db,id,"Abro a porta","A porta abre.","","[]","","[\"nova\"]",()->{
+          db.saveSceneOptionHistory("[\"efeito parcial\"]");
+          throw new IllegalStateException("fixture rollback");
+        });
+        fail("partial effect must rollback");
+      }catch(IllegalStateException expected){assertEquals("fixture rollback",expected.getMessage());}
+      assertFalse(db.isSceneCommitCommitted(id));
+      assertEquals("Cena anterior",db.getStoryState().optString("last_narration"));
+      assertEquals("[\"anterior\"]",db.getSceneOptionHistory());
+      final int[] calls={0};
+      assertTrue(DndTurnEngine.commitDirectStory(db,id,"Abro a porta","A porta abre.","","[]","","[\"nova\"]",()->{
+        calls[0]++;
+        db.saveSceneOptionHistory("[\"efeito confirmado\"]");
+      }));
+      assertFalse(DndTurnEngine.commitDirectStory(db,id,"Abro a porta","A porta abre.","","[]","","[\"duplicada\"]",()->calls[0]++));
+      assertEquals(1,calls[0]);
+      assertEquals("A porta abre.",db.getStoryState().optString("last_narration"));
+      assertEquals("[\"efeito confirmado\"]",db.getSceneOptionHistory());
+    }finally{db.close();c.deleteDatabase(file);}
+ }
 }
