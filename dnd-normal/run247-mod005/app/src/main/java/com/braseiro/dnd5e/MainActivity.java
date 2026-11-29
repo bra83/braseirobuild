@@ -9125,14 +9125,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 // but cannot complete it or award an academic milestone on its own.
                 // Invalid envelopes must never advance the official campaign.
                 if (isStrixhavenAdventure() && masterEnvelopeValid && (isMystaraWorld() || !nonAdvancing)
-                        && !StoryMomentumAction.isRequest(action) && !changes) {
+                        && !StoryMomentumAction.isRequest(action) && !changes && directTurnId.isEmpty()) {
                     processStrixhavenOfficialProgress(env, calculatedNarration);
                 }
 
                 if (nonAdvancing) {
                     saveBraseiroNarrativeMemory(BraseiroNarrativeDirector.recordClarification(braseiroNarrativeMemory(), action, calculatedNarration));
                 } else {
-                    if(!changes){
+                    if(!changes&&directTurnId.isEmpty()){
                         synchronizeVisualSceneCastWith(newCast);
                         prefs.edit().putString("last_scene_cast_preview", newCast.toString()).apply();
                     }
@@ -9160,16 +9160,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             strixhavenMasterCardCollapsed = true;
                         }
                     }
-                    if (db.getCombatState().optInt("running", 0) == 1) {
-                        JSONObject cs = db.getCombatState();
-                        String combatPhase = cs.optString("state", "");
-                        if (newPendingTest.length() > 0) {
-                            if (CombatStateMachine.ACTIVE_ROUND.equals(combatPhase)) db.transitionCombatState(CombatStateMachine.RESOLVING, new JSONObject());
-                            db.transitionCombatState(CombatStateMachine.AWAITING_ROLL, newPendingTest);
-                        } else if (CombatStateMachine.RESOLVING.equals(combatPhase) || CombatStateMachine.AWAITING_ROLL.equals(combatPhase)) {
-                            db.transitionCombatState(CombatStateMachine.ACTIVE_ROUND, new JSONObject());
-                        }
-                    }
+                    if(!changes&&directTurnId.isEmpty())applyAcceptedNarrativeCombatPhase(newPendingTest);
                     if (narrativeResponse && !changes && directTurnId.isEmpty()) {
                         db.saveSceneOptionHistory(SceneOptionDiversifier.appendHistory(optionHistory, newOptions).toString());
                     }
@@ -9177,7 +9168,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         prefs.edit().putString("recent_opening_texts_" + activeWorldProfile(), AdventureOpeningPlanner.rememberText(prefs.getString("recent_opening_texts_" + activeWorldProfile(), "[]"), calculatedNarration)).apply();
                         adventureStartupCoordinator.phase(AdventureStartupCoordinator.Phase.COMPLETE, "Primeira cena persistida");
                     }
-                    if (narrativeResponse && !changes) {
+                    if (narrativeResponse && !changes && directTurnId.isEmpty()) {
                         rememberNarrativeText(calculatedNarration);
                         saveBraseiroNarrativeMemory(BraseiroNarrativeDirector.recordAdvancingMemory(braseiroNarrativeMemory(), action, calculatedNarration, env, projectedScene));
                     }
@@ -9258,21 +9249,40 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     String pendingJson=newPendingTest==null||newPendingTest.length()==0?"":newPendingTest.toString();
                     if(!directTurnId.isEmpty()){
                         String history=narrativeResponse?SceneOptionDiversifier.appendHistory(optionHistory,newOptions).toString():null;
-                        if(!DndTurnEngine.commitDirectStory(db,directTurnId,action,calculatedNarration,newVisualPrompt,optionsJson,pendingJson,history))return;
+                        final JSONObject acceptedEnv=env, acceptedTest=newPendingTest;
+                        final JSONArray acceptedCast=newCast;
+                        final String acceptedText=calculatedNarration;
+                        if(!DndTurnEngine.commitDirectStory(db,directTurnId,action,acceptedText,newVisualPrompt,optionsJson,pendingJson,history,()->{
+                            applyAcceptedNarrativeCombatPhase(acceptedTest);
+                            synchronizeVisualSceneCastWith(acceptedCast);
+                            if(isStrixhavenAdventure()&&!StoryMomentumAction.isRequest(action))
+                                processStrixhavenOfficialProgress(acceptedEnv,acceptedText);
+                            if(narrativeResponse){
+                                NpcPerceptionLedger.commitAcceptedPresentation(db,db.getSceneState(),acceptedText,"party");
+                                new BraseiroSideQuestStore(db).recordAcceptedNarration(acceptedText,db.getSceneState().optString("location",""),db.getSceneState().optInt("day_number",1));
+                            }
+                            if(masterOrchestrator!=null)
+                                masterOrchestrator.afterAccepted(activeMasterPlan,acceptedText,acceptedEnv,pendingAiInputChars,raw==null?0:raw.length());
+                        }))return;
                         directStoryCommittedGeneration=requestGen;
+                        prefs.edit().putString("last_scene_cast_preview",acceptedCast.toString()).apply();
+                        if(narrativeResponse){
+                            rememberNarrativeText(acceptedText);
+                            saveBraseiroNarrativeMemory(BraseiroNarrativeDirector.recordAdvancingMemory(braseiroNarrativeMemory(),action,acceptedText,acceptedEnv,projectedScene));
+                        }
                     }else db.saveStoryState(calculatedNarration.length()>0,calculatedNarration,newVisualPrompt,optionsJson,pendingJson,action==null?"":action);
                 }
 
-                if (!changes && masterEnvelopeValid && narrativeResponse)try{
+                if (!changes && masterEnvelopeValid && narrativeResponse && directTurnId.isEmpty() && (isMystaraWorld()||!nonAdvancing))try{
                     // Only the ACCEPTED text can register a character as known.
                     NpcPerceptionLedger.commitAcceptedPresentation(db,db.getSceneState(),calculatedNarration,"party");
                 }catch(Exception receiptFailure){AppLog.w("NpcPerception","Could not persist accepted visible NPC presentation",receiptFailure);}
-                if(!changes && masterEnvelopeValid && narrativeResponse && !isMystaraWorld()){
+                if(!changes && masterEnvelopeValid && narrativeResponse && !isMystaraWorld() && !nonAdvancing && directTurnId.isEmpty()){
                     new BraseiroSideQuestStore(db).recordAcceptedNarration(
                         calculatedNarration,db.getSceneState().optString("location",""),
                         db.getSceneState().optInt("day_number",1));
                 }
-                if (masterOrchestrator != null && !changes) {
+                if (masterOrchestrator != null && !changes && directTurnId.isEmpty() && (isMystaraWorld()||!nonAdvancing||!masterEnvelopeValid)) {
                     masterOrchestrator.afterAccepted(activeMasterPlan, calculatedNarration, env, pendingAiInputChars, raw == null ? 0 : raw.length());
                 }
 
@@ -9301,6 +9311,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         } catch (final Throwable t) {
             AppLog.e("MainActivity", "Erro no processamento em segundo plano da resposta de IA", t);
             if(ui!=null)ui.post(()->{if(requestGen!=aiRequestGeneration)return;markMasterRequestFailed(lastAiMode,action,activeInputChannel(),"VALIDAÇÃO: "+safeMessage(t)+". Consulte a ação preservada antes de repetir.",false);});
+        }
+    }
+
+    private void applyAcceptedNarrativeCombatPhase(JSONObject check){
+        JSONObject cs=db.getCombatState();
+        if(cs.optInt("running",0)!=1)return;
+        String phase=cs.optString("state","");
+        if(check!=null&&check.length()>0){
+            if(CombatStateMachine.ACTIVE_ROUND.equals(phase))db.transitionCombatState(CombatStateMachine.RESOLVING,new JSONObject());
+            db.transitionCombatState(CombatStateMachine.AWAITING_ROLL,check);
+        }else if(CombatStateMachine.RESOLVING.equals(phase)||CombatStateMachine.AWAITING_ROLL.equals(phase)){
+            db.transitionCombatState(CombatStateMachine.ACTIVE_ROUND,new JSONObject());
         }
     }
 
@@ -9627,6 +9649,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(combined.length()==0)combined="Consequências confirmadas.";
                 combinedHolder[0]=combined;
                 consumeMechanicalRolls(prepared);
+                if(!isMystaraWorld())applyAcceptedNarrativeCombatPhase(prepared.optJSONObject("pending_test"));
                 if(stateTransactionManager!=null&&transactionId>0)stateTransactionManager.applied(transactionId);
                 db.addAuditEvent("mecânica","Consequências confirmadas pelo jogador",combined,"{}",prepared.toString(),true);
 
