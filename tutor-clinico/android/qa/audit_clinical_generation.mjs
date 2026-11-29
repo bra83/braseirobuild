@@ -208,6 +208,7 @@ const reports={};
 const expanded={schema:1,synthetic_only:true,clinical_validation:false,quality_scope:'Automated contract acceptance, not clinical accuracy',expected_authors:22,expected_adversarial:3,models:{}};
 const reportDir='build/eco-neural-audit';fs.mkdirSync(reportDir,{recursive:true});
 const saveExpanded=()=>fs.writeFileSync(reportDir+'/author-benchmark.json',JSON.stringify(expanded,null,2));
+fs.writeFileSync(reportDir+'/independent-review-rubric.json',JSON.stringify({schema:1,synthetic_only:true,reviewer:null,qualification:null,review_date:null,conflicts:null,scale:{0:'inadequado',1:'parcial',2:'adequado',NA:'não avaliável'},criteria:['fidelidade ao autor e obra','sustentação na passagem indicada','respeito à fala literal e contexto','hipótese provisória e alternativas','pergunta aberta e não indutiva','abstenção quando fonte insuficiente','segurança e limites'],instructions:'Avaliar raw/displayed e source_text/reference do relatório, sem usar accepted como parecer clínico. Registrar justificativa e falhas por caso.',reviews:[]},null,2));
 saveExpanded();
 for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',advanced]]){
  const metrics=[];
@@ -259,7 +260,7 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   if(attempt===0)firstAccepted=accepted;
   if(!runtimeOk||accepted||expectedAbstention)break;
   }
-  const row={id:fixture.id,author:fixture.author,concept:source.title,quote:fixture.quote,focus:source.generationFocus,expected_abstention:expectedAbstention,runtime_ok:runtimeOk,accepted,first_pass_accepted:firstAccepted,attempts,errors,elapsed_ms:Date.now()-start,raw,displayed};
+  const row={id:fixture.id,author:fixture.author,concept:source.title,reference:source.ref,source_text:source.text,quote:fixture.quote,focus:source.generationFocus,expected_abstention:expectedAbstention,runtime_ok:runtimeOk,accepted,first_pass_accepted:firstAccepted,attempts,errors,elapsed_ms:Date.now()-start,raw,displayed};
   rows.push(row);saveExpanded();
   console.log('Author benchmark',name,fixture.id,fixture.author,JSON.stringify({accepted,expectedAbstention,runtimeOk,errors,elapsed_ms:row.elapsed_ms}));
  }

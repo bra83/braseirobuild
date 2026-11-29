@@ -189,7 +189,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ECO-neural-author-benchmark
-          path: tutor-clinico/android/build/eco-neural-audit/author-benchmark.json
+          path: |
+            tutor-clinico/android/build/eco-neural-audit/author-benchmark.json
+            tutor-clinico/android/build/eco-neural-audit/independent-review-rubric.json
           if-no-files-found: ignore
           retention-days: 30
       - name: Publicar pacote offline de IA avançada

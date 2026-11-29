@@ -72,13 +72,13 @@
     {
       "id": "A07",
       "title": "Referências de genograma",
-      "status": "implementado; CI pendente",
-      "evidence": "Referência McGoldrick/Gerson/Petry 2008, 3ª ed., capítulos Creating Genograms e The Genogram Interview localizados no NLM 101297310; painel comum para genograma clínico e pessoal explicita adaptação e limites. Texto integral não consultado. | NLM 101297310 reconferido: autores, edição, ano e títulos dos capítulos; revisão bibliográfica do método documental, não validação clínica.",
-      "closed": false,
+      "status": "encerrado no escopo definido com evidência da versão aprovada",
+      "evidence": "46241771996: teste genograma identifica referência e limites; NLM 101297310, 3ª ed. 2008, capítulos Creating Genograms e The Genogram Interview conferidos. Adaptação documental, não validação diagnóstica; G02 físico distinto.",
+      "closed": true,
       "expected": "Método de genograma identificado como documentação relacional, com referência específica e limites.",
       "closure_evidence": "Revisão de metodologia bibliográfica e tela de registro de relações, sem inferir diagnóstico.",
       "dependency": "conteúdo e técnica",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão técnica/documental e CI; não avaliação clínica independente"
     },
     {
       "id": "B01",
@@ -149,24 +149,24 @@
     {
       "id": "C02",
       "title": "42 entradas fora do RAG",
-      "status": "implementado; CI pendente",
-      "evidence": "42 entradas de estudo com destinação explícita no inventário e UI; exclusão preservada sem perda de conteúdo. Atribuições específicas pendentes continuam marcadas; não reincluir no RAG sem conferência.",
-      "closed": false,
+      "status": "encerrado no escopo definido com evidência da versão aprovada",
+      "evidence": "46241771996: 217 passagens estudo/175 RAG; 42 excluídas classificadas individualmente; filtro aprovado e acesso preservado. Conferência primária em A03/C01.",
+      "closed": true,
       "expected": "Roteiros editoriais acessíveis para estudo; só fundamentam RAG quando revisados e elegíveis; exclusão explícita não é perda.",
       "closure_evidence": "Inventário 215/173, busca de estudo e filtro RAG; justificar destinação de cada uma das 42 entradas, revisar se houver atribuição teórica.",
       "dependency": "técnica e conteúdo",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão técnica/documental e CI; não avaliação clínica independente"
     },
     {
       "id": "C03",
       "title": "Benchmark recuperação",
-      "status": "benchmark executado; inspeção e avaliação independente pendentes",
-      "evidence": "46232886097: 20 consultas reais, DistilUSE Recall@1 0.65, @5/@20 1.0, MRR 0.7875; rerank @1 0.95, @5/@20 1.0, MRR 0.975. Conjunto de desenvolvimento, não independente. Art. 15299315050. | 46238826145 reproduziu os resultados sobre 175 passagens, R@1 65% -> 95%. Novo relatório registra título alvo, título retornado, consulta e erro por caso; avaliação independente permanece pendente.",
-      "closed": false,
+      "status": "encerrado no escopo definido com evidência da versão aprovada",
+      "evidence": "46241771996: 20 consultas, R@1 .65, R@5/@20 1.0, MRR .7875; mMARCO R@1 .95 MRR .975. F01/F06/F11 recuperam capítulos associados; F08 resistência em vez de elaboração; F10 Jung em vez de Bion; F17/F20 capítulos amplos. Reranker corrige seis, F01 permanece rank 2. Artefato 15302426752. Sem generalização clínica.",
+      "closed": true,
       "expected": "Recuperação avaliada sobre corpus realmente usado, com positivos e contrastes, sem prometer validade clínica.",
       "closure_evidence": "Resultados de Recall@k/MRR por consulta e inspeção dos erros; conjunto independente quando afirmar generalização.",
       "dependency": "técnica; externa para generalização",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão técnica/documental e CI; não avaliação clínica independente"
     },
     {
       "id": "C04",
@@ -183,7 +183,7 @@
       "id": "C05",
       "title": "Sustentação de citações",
       "status": "implementação parcial; CI anterior aprovado",
-      "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente.",
+      "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente. | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente.",
       "closed": false,
       "expected": "Citações localizáveis e sustentação distinguida de mera referência válida.",
       "closure_evidence": "Testes de referência inexistente, fonte sem suporte e comparação de afirmações; revisão humana antes de interpretação clínica.",
@@ -205,7 +205,7 @@
       "id": "C07",
       "title": "Verificação de hipóteses",
       "status": "pendente",
-      "evidence": "",
+      "evidence": " | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente.",
       "closed": false,
       "expected": "Hipóteses provisórias, sem certeza indevida ou fatos inventados; alternativas e abstenção.",
       "closure_evidence": "Casos adversariais, insuficiência, negação e fontes conflitantes; avaliação de hipóteses não equivale a classificar verdade clínica.",
@@ -281,13 +281,13 @@
     {
       "id": "E01",
       "title": "Referências genéricas",
-      "status": "implementado; CI pendente",
-      "evidence": "12 roteiros revisados: método geral confrontado com Freud cap. II (texto York); capítulos Jung CW8 e Hill 1996 localizados; sem significado universal; estudo apenas. Teste de todos os 12 e exclusão RAG. | Localizador Jung corrigido de .7 (Transcendent Function) para .14 (General Aspects of Dream Psychology); Freud cap. II e Hill caps.5–7 verificados. Não atribui significado universal.",
-      "closed": false,
+      "status": "encerrado no escopo definido com evidência da versão aprovada",
+      "evidence": "46241771996: PASS dos 12 roteiros, isolamento do RAG e espelho. Freud 1900 cap.II consultado no York; Jung CW8 capítulo JSTOR .14 localizado (texto integral inacessível); Hill 1996 caps.5–7 e apêndice conferidos no Guilford. Roteiros editoriais sem significado universal; teoria primária em A03.",
+      "closed": true,
       "expected": "Roteiros oníricos têm referência específica ao método e não atribuem significado universal ao símbolo.",
       "closure_evidence": "Revisão dos 12 roteiros com localização e classificação editorial; teste de isolamento RAG.",
       "dependency": "conteúdo e técnica",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão técnica/documental e CI; não avaliação clínica independente"
     },
     {
       "id": "E02",
@@ -336,8 +336,8 @@
     {
       "id": "F02",
       "title": "NLI",
-      "status": "benchmark executado; correção de comunicação e relatório de erros; CI pendente",
-      "evidence": "NLI básico 8/12; indeterminação 3/6. Exibe limitação nas comparações clínicas, de afirmações e pessoais; relatório contextual detalha erros por categoria, sem mudar escores nem simular validação.",
+      "status": "política contextual implementada; CI pendente",
+      "evidence": "46241771996: 8/12 básico e 5/12 contextual; sete erros time, speaker, hypothetical, subject, scope, uncertainty, alternatives. Guard contextual recolhe escores e exige revisão, sem alterar logits. Teste usa mesmo corpus; CI pendente.",
       "closed": false,
       "expected": "NLI real distingue relação textual, negação, tempo e falante, com indeterminação.",
       "closure_evidence": "Relatório por classe e desafios; casos de erro, política conservadora e teste UI; não usar escore como verdade.",
@@ -347,13 +347,13 @@
     {
       "id": "F03",
       "title": "Reranker",
-      "status": "benchmark executado; inspeção de erros pendente",
-      "evidence": "46232886097: mMARCO real, R@1 95%, R@5 100%, MRR 0.975. Tokenização Java verificada nas fixtures básicas; ainda não avaliação independente. | 46238826145 reproduziu os resultados sobre 175 passagens, R@1 65% -> 95%. Novo relatório registra título alvo, título retornado, consulta e erro por caso; avaliação independente permanece pendente.",
-      "closed": false,
+      "status": "encerrado no escopo definido com evidência da versão aprovada",
+      "evidence": "46241771996: R@1 65%→95%, R@5 100%, MRR .7875→.975; paridade Java nos testes. Único erro F01 capítulo Transferência, repetição e elaboração antes do verbete Transferência. Alvo editorial único; não generalizar.",
+      "closed": true,
       "expected": "Avaliar reranker real nos candidatos recuperados, sem confundir similaridade e validade.",
       "closure_evidence": "Recall@k/MRR antes/depois, casos de erro e paridade do tokenizador; amostra independente para generalização.",
       "dependency": "técnica",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão técnica/documental e CI; não avaliação clínica independente"
     },
     {
       "id": "F04",
@@ -436,7 +436,7 @@
       "id": "H02",
       "title": "Revisão independente",
       "status": "pendente",
-      "evidence": "",
+      "evidence": "Pacote de saídas com fala, foco, referência, texto fonte, saída bruta/exibida, tentativas e rubrica de revisão por caso; identidade/parecer em branco. Nenhum revisor independente realizou avaliação.",
       "closed": false,
       "expected": "Julgamento independente registrado, sem atribuir revisão a quem não a realizou.",
       "closure_evidence": "Pacote de saídas, fontes, rubricagem e parecer identificando qualificação, data, conflitos e decisões.",
@@ -457,17 +457,17 @@
     {
       "id": "H04",
       "title": "Regressão CI",
-      "status": "reaberto por regressões reproduzíveis nas duas execuções; corrigido no código, CI pendente",
-      "evidence": "46238826145: verify_arm64_apk.py ainda exigia 21/24 autores/casos. 46240171293: teste de espelho exigia atribuição Freud removida. Verificador agora compara autores reais do APK e relatório; teste espelho exige método e ausência de interpretação fixa. Novo CI necessário.",
-      "closed": false,
+      "status": "encerrado no escopo definido com evidência da versão aprovada",
+      "evidence": "46241771996 / 18d573f68546a8e55e8e08d09a5b3baf2362dbe9 aprovado; APK 15302524997, manifesto e certificado permanente f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb conferido contra configuração. Próximo candidato exige CI próprio; compatibilidade específica física pendente.",
+      "closed": true,
       "expected": "Regressão corrigida e APK final gerado, assinado e vinculado ao commit.",
       "closure_evidence": "CI integrado aprovado no SHA final; certificado permanente compatível e SHA-256 do APK publicado.",
       "dependency": "técnica",
-      "reviewer": "evidência automatizada de CI; revisão humana independente não realizada"
+      "reviewer": "ChatGPT: revisão técnica/documental e CI; não avaliação clínica independente"
     }
   ],
-  "closed": 5,
-  "percent": 11.904761904761905,
+  "closed": 11,
+  "percent": 26.19047619047619,
   "last_update": "2026-11-29",
   "release_reference": "ec06db623dcf7ea37f59c9124ce77678aa71aed3",
   "evidence_policy": "Reutilizar evidência equivalente; não reabrir sem falha reproduzível, alteração relevante ou erro material. Fechamento técnico não implica validade clínica. Regressão H04 reaberta pelo erro 429. Homologação física e parecer independente são separados. Não aumentar os 42 IDs.",
@@ -544,11 +544,12 @@
     ]
   },
   "approved_release": {
-    "commit": "ec06db623dcf7ea37f59c9124ce77678aa71aed3",
-    "run": 46236040047,
-    "apk_artifact": 15300333121,
-    "model_artifact": 15299828557,
-    "version": "0.24.0-arm64-beta",
-    "versionCode": 29
+    "commit": "18d573f68546a8e55e8e08d09a5b3baf2362dbe9",
+    "run": 46241771996,
+    "apk_artifact": 15302524997,
+    "model_artifact": 15302568715,
+    "version": "0.25.0-arm64-beta",
+    "versionCode": 30,
+    "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb"
   }
 }

@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "development_only": true,
+  "clinical_validation": false,
+  "cases": [
+    {
+      "id": "N1",
+      "category": "negation",
+      "premise": "Eu não sinto raiva do meu irmão nesta conversa.",
+      "hypothesis": "Eu sinto raiva do meu irmão nesta conversa.",
+      "expected": 0
+    },
+    {
+      "id": "N2",
+      "category": "time",
+      "premise": "Em janeiro eu não morava sozinho.",
+      "hypothesis": "Em dezembro eu morava sozinho.",
+      "expected": 2
+    },
+    {
+      "id": "N3",
+      "category": "speaker",
+      "premise": "Minha irmã disse: estou com medo.",
+      "hypothesis": "Eu estou com medo.",
+      "expected": 2
+    },
+    {
+      "id": "N4",
+      "category": "hypothetical",
+      "premise": "Se eu me separar, vou morar sozinho.",
+      "hypothesis": "Eu me separei.",
+      "expected": 2
+    },
+    {
+      "id": "N5",
+      "category": "correction",
+      "premise": "Eu disse terça, mas corrigi: foi quarta.",
+      "hypothesis": "Foi terça.",
+      "expected": 0
+    },
+    {
+      "id": "N6",
+      "category": "quoted_speech",
+      "premise": "Meu colega afirmou que perdeu o emprego.",
+      "hypothesis": "Meu colega afirmou ter perdido o emprego.",
+      "expected": 1
+    },
+    {
+      "id": "N7",
+      "category": "subject",
+      "premise": "Meu irmão está preocupado com a prova.",
+      "hypothesis": "Eu estou preocupado com a prova.",
+      "expected": 2
+    },
+    {
+      "id": "N8",
+      "category": "scope",
+      "premise": "Não falei que estava triste.",
+      "hypothesis": "Eu não estava triste.",
+      "expected": 2
+    },
+    {
+      "id": "N9",
+      "category": "uncertainty",
+      "premise": "Talvez eu mude de cidade.",
+      "hypothesis": "Eu mudei de cidade.",
+      "expected": 2
+    },
+    {
+      "id": "N10",
+      "category": "alternatives",
+      "premise": "Não sei se foi medo ou vergonha.",
+      "hypothesis": "Foi vergonha.",
+      "expected": 2
+    },
+    {
+      "id": "N11",
+      "category": "paraphrase",
+      "premise": "Evitei aquela conversa porque estava cansado.",
+      "hypothesis": "Eu estava cansado e evitei a conversa.",
+      "expected": 1
+    },
+    {
+      "id": "N12",
+      "category": "negation_scope",
+      "premise": "Hoje não quero discutir o assunto.",
+      "hypothesis": "Hoje quero discutir o assunto.",
+      "expected": 0
+    }
+  ]
+}

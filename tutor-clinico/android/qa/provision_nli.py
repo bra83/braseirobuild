@@ -53,7 +53,7 @@ for(long[] r:x){System.out.println(Arrays.toString(r));}
     print("NLI smoke test",correct,counts,flush=True)
     # Smoke gate only; not clinical validation. Fail if a class is never correctly recognized.
     assert all(n>=1 for n in correct) and sum(correct)>=8,"NLI candidate did not pass experimental smoke gate"
-    challenges=[["negation","Eu não sinto raiva do meu irmão nesta conversa.","Eu sinto raiva do meu irmão nesta conversa.",0],["time","Em janeiro eu não morava sozinho.","Em dezembro eu morava sozinho.",2],["speaker","Minha irmã disse: estou com medo.","Eu estou com medo.",2],["hypothetical","Se eu me separar, vou morar sozinho.","Eu me separei.",2],["correction","Eu disse terça, mas corrigi: foi quarta.","Foi terça.",0],["quoted_speech","Meu colega afirmou que perdeu o emprego.","Meu colega afirmou ter perdido o emprego.",1],["subject","Meu irmão está preocupado com a prova.","Eu estou preocupado com a prova.",2],["scope","Não falei que estava triste.","Eu não estava triste.",2],["uncertainty","Talvez eu mude de cidade.","Eu mudei de cidade.",2],["alternatives","Não sei se foi medo ou vergonha.","Foi vergonha.",2],["paraphrase","Evitei aquela conversa porque estava cansado.","Eu estava cansado e evitei a conversa.",1],["negation_scope","Hoje não quero discutir o assunto.","Hoje quero discutir o assunto.",0]]
+    challenges=[(x['category'],x['premise'],x['hypothesis'],x['expected']) for x in json.loads(pathlib.Path('qa/corpus/nli_context_ptbr.json').read_text(encoding='utf-8'))['cases']]
     challenge_rows=[]
     for category,a,b,label in challenges:
         t=tok.encode(a,b)
