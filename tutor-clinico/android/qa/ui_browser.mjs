@@ -70,7 +70,9 @@ try{
  await home();await tile('assistenteIA').click();await page.locator('.eco-home-pick [data-id="browser-b"]').click();
  await page.locator('[data-act="ecoAiScope"][data-id="integrado"]').click();
  assert.match(await page.locator('#ecoAiInventory').textContent(),/Notas manuais: [1-9]/);
- assert.match(await page.locator('#ecoAiInventory').textContent(),/Passagens teóricas: 215/);
+ assert.match(await page.locator('#ecoAiInventory').textContent(),/Passagens teóricas: 173/);
+ assert.equal(await page.evaluate(()=>ecoGroundingChunks().filter(x=>!x.personalId).length),173);
+ assert.equal(await page.evaluate(()=>ecoLibraryChunks().filter(x=>x.studyOnly).length),42);
  assert.match(await page.locator('#app').textContent(),/Qwen 0.5B detectado/);
  const noSources=await page.evaluate(()=>ecoAiInventoryText(ecoAiSourceInventory({sessoes:[]})));
  assert.match(noSources,/Nenhuma fonte clínica elegível/);

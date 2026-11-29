@@ -2307,12 +2307,6 @@ const ecoSchoolsLibrary = [
         "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
       },
       {
-        "nome": "Clarificação e Confronto",
-        "objetivo": "Esclarecer o relato e explorar divergências com perguntas abertas.",
-        "indicacao": "Técnica psicodinâmica posterior, não exclusiva de Freud; Clarkin, Yeomans e Kernberg (2006).",
-        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
-      },
-      {
         "nome": "Interpretação (Deutung)",
         "objetivo": "Propor compreensão provisória, considerando associações e contexto.",
         "indicacao": "Discussão histórica da interpretação; não é descoberta certa de sentido oculto.",
@@ -2420,6 +2414,17 @@ const ecoSchoolsLibrary = [
         "nome": "Capacidade Negativa (Bion)",
         "objetivo": "Sustentar incerteza e considerar alternativas.",
         "indicacao": "Bion, Attention and Interpretation (1970); conceito de capacidade negativa de origem em Keats.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      }
+    ]
+  },
+  {
+    "escola": "Psicoterapia psicodinâmica contemporânea (TFP · Clarkin, Yeomans e Kernberg)",
+    "tecnicas": [
+      {
+        "nome": "Clarificação e Confronto",
+        "objetivo": "Esclarecer o relato e explorar divergências com perguntas abertas.",
+        "indicacao": "Técnica psicodinâmica posterior, não exclusiva de Freud; Clarkin, Yeomans e Kernberg (2006).",
         "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
       }
     ]
@@ -4296,6 +4301,16 @@ function ecoPrimaryReviewFor(x){
  const author=norm(x.author);
  return ecoPrimaryReview.find(r=>norm(r.title)===norm(x.title)&&r.ref===x.ref&&(/freud/.test(author)&&!/anna/.test(author)))||null;
 }
+const ecoEvidenceStudies=[{"id":"pdt2023","kind":"revisão guarda-chuva","title":"Psicoterapia psicodinâmica: evidência de resultados","ref":"Leichsenring et al. (2023), World Psychiatry, DOI 10.1002/wps.21104","url":"https://pubmed.ncbi.nlm.nih.gov/37159376/","body":"Revisão guarda-chuva pré-registrada de intervenções psicodinâmicas em transtornos comuns de adultos. Encontrou evidências favoráveis para depressão, ansiedade, transtornos de personalidade e sintomas somáticos. A conclusão se refere às intervenções estudadas, não a todos os conceitos psicanalíticos.","limit":"Não demonstra eficácia do ECO nem valida inferências sobre um indivíduo."},{"id":"mental2024","kind":"revisão sistemática","title":"Mentalização como processo em intervenções psicológicas","ref":"Luyten et al. (2024), Clinical Psychology Review, PMID 38262188","url":"https://pubmed.ncbi.nlm.nih.gov/38262188/","body":"Revisão pré-registrada do papel moderador ou mediador da mentalização em intervenções para adultos. Resultados promissores, com heterogeneidade e limitações metodológicas que restringem conclusões causais.","limit":"Não permite inferir capacidade de mentalização a partir de uma frase ou escore neural."},{"id":"decide2022","kind":"diretriz metodológica","title":"Avaliação de IA de apoio à decisão","ref":"Vasey et al. (2022), DECIDE-AI, DOI 10.1136/bmj-2022-070904","url":"https://www.bmj.com/content/377/bmj-2022-070904","body":"Diretriz para relatar avaliação clínica inicial de apoio à decisão por IA. Distingue desempenho técnico, segurança, fatores humanos e utilidade na prática.","limit":"Diretriz de relato, não prova de eficácia ou aprovação do ECO."}];
+function ecoEvidenceClass(x){
+ if(x?.personalId)return {kind:'fonte pessoal declarada',level:'não avaliada',scope:'autoria e conteúdo declarados pelo usuário'};
+ if(x?.studyOnly)return {kind:'roteiro editorial',level:'não avaliada',scope:'estudo; não fundamenta inferência'};
+ const p=ecoPrimaryReviewFor(x);
+ return {kind:p?'síntese com registro de confronto conceitual':'síntese teórica editorial',level:'não avaliada',scope:'fidelidade teórica não equivale a evidência de eficácia'};
+}
+function ecoEvidencePanel(){
+ return '<section class="card"><h2>Evidência científica contemporânea</h2><p>Classificação por desenho do estudo e finalidade. A certeza por desfecho não foi reavaliada pelo ECO; não confundir fonte histórica, síntese teórica, evidência de tratamento e validação do software.</p>'+ecoEvidenceStudies.map(s=>'<details class="card"><summary>'+esc(s.title+' · '+s.kind)+'</summary><p>'+esc(s.ref)+'</p><p>'+esc(s.body)+'</p><p class="small">'+esc(s.limit)+'</p><p class="small" style="overflow-wrap:anywhere">'+esc(s.url)+'</p></details>').join('')+'</section>';
+}
 function ecoTheoryStatus(x){
  if(x.personalId)return 'Referência pessoal declarada pelo usuário; não verificada pelo ECO';
  const p=ecoPrimaryReviewFor(x);
@@ -4307,7 +4322,7 @@ function ecoSelfTheoryPayload(focus,theory){
  const selected=[],sources=[{text:focus}];
  for(const t of theory){
   if(!t||typeof t.text!=='string'||!t.text.trim()||!t.ref||!t.author)continue;
-  const text='REFERÊNCIA DIDÁTICA · '+t.author+' · '+t.ref+'\n'+t.text;
+  const text='REFERÊNCIA DIDÁTICA · '+ecoEvidenceClass(t).kind+' · '+t.author+' · '+t.ref+'\n'+t.text;
   if(text.length>1800||sources.reduce((n,s)=>n+s.text.length,0)+text.length>4200)continue;
   if(selected.length===2)break;
   selected.push(t);sources.push({text});
@@ -4519,7 +4534,7 @@ function ecoAiRerank(r){
  ecoAiSend(r,'rerank',{mode:'rerank',query:r.query,rows},r.scope==='integrado'?'3/4 · Reordenando fontes com mMARCO':'2/3 · Reordenando fontes com mMARCO');
 }
 function ecoAiSourcePayload(r,x){
- const u=r.rows[x.i];return {text:r.scope==='integrado'?({teoria:'REFERÊNCIA TEÓRICA (não é fato sobre o paciente)',manual:'NOTA PROFISSIONAL (não é fala literal)',paciente:'RELATO ATRIBUÍDO AO PACIENTE'}[u.sourceScope]+'\n'+u.text):u.text};
+ const u=r.rows[x.i];if(u.sourceScope==='teoria')return {text:'REFERÊNCIA TEÓRICA (não é fato sobre o paciente) · '+ecoEvidenceClass(u).kind+' · '+(u.author||'')+' · '+(u.ref||'')+'\n'+u.text};return {text:r.scope==='integrado'?({manual:'NOTA PROFISSIONAL (não é fala literal)',paciente:'RELATO ATRIBUÍDO AO PACIENTE'}[u.sourceScope]+'\n'+u.text):u.text};
 }
 function ecoAiAutomaticSelection(r){
  // Choose both source groups before filling remaining slots. Exact whole passages only.
@@ -5536,7 +5551,7 @@ function ecoBibliographicPanel(){
  }).join('')+'</details>';
  return '<section class="card"><h2>Rastreabilidade bibliográfica · 21 autores</h2><p class="small muted">Sínteses autorais do ECO, não transcrições de livros. As 42 entradas possuem localizadores bibliográficos registrados; 14 localizadores da revisão anterior foram reconferidos em registros específicos; a revisão de 29/11 corrigiu referências adicionais e separou 42 roteiros e técnicas de estudo da fundamentação RAG. Consulte a matriz de auditoria. Metadados não são texto integral. Referência composta pode ter localização parcial. Nenhuma síntese foi certificada página a página. Metadados não significam conferência integral, validação clínica ou licença para reprodução.</p>'+rows.map(x=>{const b=ecoBibliographicStatus(x.ref);return '<details class="card"><summary>'+esc(x.author+' · '+x.title)+'</summary><p>'+esc(x.ref)+'</p><p>'+esc(ecoPrimaryReviewFor(x)?ecoTheoryStatus(x):b.status+(b.source?' · '+b.source:''))+'</p>'+(b.url?'<p class="small" style="overflow-wrap:anywhere">'+esc(b.url)+'</p>':'')+'<p>'+esc(x.text)+'</p></details>';}).join('')+inventory+'</section>';
 }
-const ecoBibliographyPriorStudy=studyScreen;studyScreen=function(){return ecoBibliographyPriorStudy()+ecoBibliographicPanel();};
+const ecoBibliographyPriorStudy=studyScreen;studyScreen=function(){return ecoBibliographyPriorStudy()+ecoBibliographicPanel()+ecoEvidencePanel();};
 let ecoPerspectiveSelected=['Freud','Klein','Winnicott'];
 function ecoPerspectiveCatalogRows(author){
  return ecoPerspectiveCatalog.filter(x=>!author||x[1]===author).flatMap(x=>[3,6].map(i=>({author:x[1],fullName:x[2],group:x[0],title:x[i],ref:x[i+1],text:x[i]+' — '+x[1]+'\n'+x[i+2],kind:'síntese didática original'})));
@@ -6112,6 +6127,8 @@ function ecoDreamWorkQuestionGate(raw,sources){
  const lines=String(raw||'').trim().split(/\n+/).map(x=>x.replace(/^\s*(?:[-*]|\d+[.)])\s*/,'').trim()).filter(Boolean);
  const bad=/\b(?:diagn[oó]stic\w*|transtorno\w*|reprimid\w*|recalcad\w*|trauma\w*|abuso\w*|psicose\w*|suic[ií]d\w*|medicamento\w*|culpado\w*|desejo\s+inconsciente|significa\s+que|prova\s+que|revela\s+que|verdadeiro\s+significado)\b/iu;
  const words=new Set(sources.flatMap(s=>ecoSelfReviewWords(s).map(x=>x.key)));
+ const leading=/\b(?:por que voce (?:sempre|nunca)|quando voce percebeu que|como voce descobriu que|qual foi a causa|qual e a causa|o que fez voce perceber que|o que voce esta escondendo)\b/u;
+ if(new Set(lines.map(ecoFoldText)).size!==lines.length||lines.some(x=>leading.test(ecoFoldText(x))))return [];
  return lines.length>=1&&lines.length<=3&&lines.every(x=>x.length>=12&&x.length<=280&&/^(?:o que|como|qual|quais|que|em que|de que|quando|onde)\b/iu.test(x)&&x.endsWith('?')&&(x.match(/\?/g)||[]).length===1&&!bad.test(x)&&!/[<>]/.test(x)&&ecoSelfReviewWords(x).some(t=>words.has(t.key)))?lines:[];
 }
 const ecoDreamWorkPreviousProgress=window.nativeSemanticProgress,ecoDreamWorkPreviousResult=window.nativeSemanticResult;

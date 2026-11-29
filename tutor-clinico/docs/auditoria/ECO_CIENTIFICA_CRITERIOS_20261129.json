@@ -1,0 +1,303 @@
+{
+  "date": "2026-11-29",
+  "baseline": "5c7fd949fd366fb0e03ffcf4787b9e286779b81c",
+  "rule": "Auditoria original enumerou 42 IDs (7+5+8+5+4+5+4+4), não 40. Preservar todos os IDs. Cada fechamento integral comprovado vale 100/42 pontos. Implementação parcial não conta.",
+  "criteria": [
+    {
+      "id": "A01",
+      "title": "Acervo curto",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "A02",
+      "title": "Localização de passagens",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "A03",
+      "title": "Conferência primária",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "A04",
+      "title": "Atribuição por conceito",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "A05",
+      "title": "Classificação da evidência",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Classificação de tipo e finalidade incorporada; certeza por desfecho ainda pendente.",
+      "closed": false
+    },
+    {
+      "id": "A06",
+      "title": "Separação teoria/evidência/aplicação",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Painel de três fontes científicas e rótulos no contexto Qwen; expansão pendente.",
+      "closed": false
+    },
+    {
+      "id": "A07",
+      "title": "Referências de genograma",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "B01",
+      "title": "Duas perspectivas por autor",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "B02",
+      "title": "Fases do pensamento",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "B03",
+      "title": "Jung no catálogo",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "B04",
+      "title": "Atribuição clarificação/confronto",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Reclassificação no catálogo e matriz; teste automatizado novo.",
+      "closed": false
+    },
+    {
+      "id": "B05",
+      "title": "Divergências entre escolas",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "C01",
+      "title": "Sínteses sem conferência",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "C02",
+      "title": "42 entradas fora do RAG",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "C03",
+      "title": "Benchmark recuperação",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "C04",
+      "title": "Limite de contexto",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "C05",
+      "title": "Sustentação de citações",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente.",
+      "closed": false
+    },
+    {
+      "id": "C06",
+      "title": "Precisão teórica",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "C07",
+      "title": "Verificação de hipóteses",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "C08",
+      "title": "Perspectivas pessoais",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "D01",
+      "title": "Exercícios sem validação",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "D02",
+      "title": "Pertinência das perguntas",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Gate rejeita alguns pressupostos e duplicações; avaliação humana ainda pendente.",
+      "closed": false
+    },
+    {
+      "id": "D03",
+      "title": "Avaliação longitudinal",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "D04",
+      "title": "Comparação de registros",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "D05",
+      "title": "Integração pessoal",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "E01",
+      "title": "Referências genéricas",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "E02",
+      "title": "Freud/Jung",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "E03",
+      "title": "Avaliação perguntas",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "E04",
+      "title": "Recorrências",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "F01",
+      "title": "DistilUSE",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "F02",
+      "title": "NLI",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "F03",
+      "title": "Reranker",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "F04",
+      "title": "Separação vozes",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "F05",
+      "title": "Benchmark físico",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "G01",
+      "title": "Fluxos fragmentados",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "G02",
+      "title": "Genograma",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "G03",
+      "title": "Hipóteses longitudinais",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "G04",
+      "title": "Intervenções",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "H01",
+      "title": "Casos fictícios",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "H02",
+      "title": "Revisão independente",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "H03",
+      "title": "Segurança/utilidade",
+      "status": "pendente",
+      "evidence": "",
+      "closed": false
+    },
+    {
+      "id": "H04",
+      "title": "Regressão CI",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Teste Chromium distingue 215 passagens de estudo de 173 elegíveis; CI pendente.",
+      "closed": false
+    }
+  ],
+  "closed": 0,
+  "percent": 0
+}

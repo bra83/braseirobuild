@@ -1206,10 +1206,11 @@
   },
   {
     "module": "técnica",
-    "author": "Sigmund Freud (Psicanálise Clássica)",
+    "author": "Psicoterapia psicodinâmica contemporânea (TFP · Clarkin, Yeomans e Kernberg)",
     "title": "Clarificação e Confronto",
     "ref": "Técnica psicodinâmica posterior, não exclusiva de Freud; Clarkin, Yeomans e Kernberg (2006).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "attribution_review": "Reclassificação da técnica neste catálogo; não reivindica origem exclusiva na TFP."
   },
   {
     "module": "técnica",
