@@ -52,4 +52,24 @@ final class DndRollContinuation {
             +". RESULTADO DE TESTE OBRIGATÓRIO: "+row.optString("actor_name")+" tentou: "+test.optString("action")
             +". Continue exatamente deste ponto. Em toda mechanical_basis.calculation copie exatamente todos os identificadores e valores acima; não peça o mesmo teste novamente.";
     }
+
+    /** Only the persisted host check and die can authorize continuation.
+     * Never use model-reported roll identifiers to decide whether a completed
+     * check is consumed, including a purely fictional outcome. */
+    static boolean isBoundResolution(String action){
+        return action!=null&&action.startsWith("MECANICA_LOCAL_VERIFICADA:")&&action.contains("roll_id=");
+    }
+    static JSONObject requireBoundReceipt(AppDb db,String action)throws Exception{
+        if(!isBoundResolution(action))return new JSONObject();
+        JSONObject check=pending(db);
+        JSONObject row=receipt(db,check);
+        if(row.length()==0||!DndPhysicalPosition.stillAtInterruption(check,db.getSceneState())
+                ||!resolution(check,row).equals(action))
+            throw new IllegalStateException("A resolução não corresponde à rolagem pendente confirmada.");
+        return row;
+    }
+    static void consumeBoundReceipt(AppDb db,JSONObject row)throws Exception{
+        if(row!=null&&row.optLong("id",0)>0)
+            db.consumeDiceHistoryChecked(row.getLong("id"),row.getString("test_key"),row.getString("consequence_key"));
+    }
 }
