@@ -6923,7 +6923,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private String masterConversationResolutionExcerpt(String raw){String clean=raw==null?"":stripMarkdown(raw).replaceAll("\\s+"," ").trim();if(clean.length()<=260)return clean;return clean.substring(0,257)+"…";}
 
-    private String masterQuestionKind(String raw){String q=raw==null?"":Normalizer.normalize(raw,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.US).trim();if(q.length()==0||CampaignContinuityGate.historicalQuestion(raw)||MasterSceneConsultation.isCountQuestion(raw))return "information";String[] observational={"o que estou vendo","o que eu vejo","quem esta na cena","onde estou","qual a distancia","o que meu personagem sabe","o que sabemos","posicao e distancias"};for(String t:observational)if(q.contains(t))return "information";String[] possibility={"consigo","posso","seria possivel","da para","tento","tentar","quero","vou ","subir","escalar","saltar","pular","abrir","forcar","arrombar","convencer","investigar","examinar","procurar","buscar","falar","conversar","perguntar","pedir","ler","olhar","seguir","esconder","atacar","nadar","pegar","comprar","vender","usar ","entrar","atravessar","desarmar","conjurar","ajudar"};for(String t:possibility)if(q.contains(t))return "action_possibility";return q.length()>=6?"action_possibility":"information";}
+    private String masterQuestionKind(String raw){String q=raw==null?"":Normalizer.normalize(raw,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.US).trim();if(q.length()==0||CampaignContinuityGate.historicalQuestion(raw)||MasterSceneConsultation.isCountQuestion(raw)||SceneWeatherContinuity.isWeatherQuestion(raw))return "information";String[] observational={"o que estou vendo","o que eu vejo","quem esta na cena","onde estou","qual a distancia","o que meu personagem sabe","o que sabemos","posicao e distancias"};for(String t:observational)if(q.contains(t))return "information";String[] possibility={"consigo","posso","seria possivel","da para","tento","tentar","quero","vou ","subir","escalar","saltar","pular","abrir","forcar","arrombar","convencer","investigar","examinar","procurar","buscar","falar","conversar","perguntar","pedir","ler","olhar","seguir","esconder","atacar","nadar","pegar","comprar","vender","usar ","entrar","atravessar","desarmar","conjurar","ajudar"};for(String t:possibility)if(q.contains(t))return "action_possibility";return q.length()>=6?"action_possibility":"information";}
 
     private boolean masterQuestionCanBecomeAction(String raw){return raw!=null&&raw.trim().length()>=4&&!"information".equals(masterQuestionKind(raw));}
 
@@ -7006,20 +7006,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(CampaignContinuityGate.historicalQuestion(question)){
             sendAuditedContinuityQuestion(question);return;
         }
-        if(MasterSceneConsultation.isOtherPeopleCount(question)){
-            String answer=MasterSceneConsultation.answerOtherPeopleCount(db.getSceneState());
+        if(MasterSceneConsultation.isOtherPeopleCount(question)||SceneWeatherContinuity.isWeatherQuestion(question)){
+            boolean weatherQuestion=SceneWeatherContinuity.isWeatherQuestion(question);
+            String answer=weatherQuestion?SceneWeatherContinuity.answer(db.getSceneState()):MasterSceneConsultation.answerOtherPeopleCount(db.getSceneState());
             try{
                 JSONObject previous=copyJsonObject(lastMasterSupport);
                 JSONObject support=new JSONObject().put("last_question",question).put("last_answer",answer)
                     .put("rules_status","scene_observation").put("rules_searched",false)
-                    .put("rules_explanation","Contagem observável do elenco confirmado da cena; não exige regra nem perícia.")
+                    .put("rules_explanation",weatherQuestion?"Clima registrado na cena; não exige regra nem perícia.":"Contagem observável do elenco confirmado da cena; não exige regra nem perícia.")
                     .put("evidence_count",0).put("skill_suggestions",new JSONArray()).put("sources",new JSONArray());
                 lastMasterSupport=appendMasterConversationHistory(previous,support,question,answer);
                 prefs.edit().putString("last_master_support_json",lastMasterSupport.toString()).apply();
-                db.addAuditEvent("consulta_auxiliar","Contagem local sem avanço",question,"{}",lastMasterSupport.toString(),false);
+                db.addAuditEvent("consulta_auxiliar",weatherQuestion?"Clima local sem avanço":"Contagem local sem avanço",question,"{}",lastMasterSupport.toString(),false);
             }catch(Exception failure){AppLog.e("MasterConsultation","Falha ao registrar contagem local.",failure);}
             strixhavenMasterCardHidden=false;strixhavenMasterCardCollapsed=false;masterSupportCardCollapsed=false;
-            setStatus("Consulta respondida pelo elenco da cena, sem avançar a aventura.");
+            setStatus("Consulta respondida pelo estado da cena, sem avançar a aventura.");
             if(isStrixhavenAdventure())showStrixhavenSession();
             else if("Mestre IA".equals(currentScreen))showNarrator();
             return;
@@ -8086,6 +8087,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void sendAi(final String mode,String userText,final String inputChannel){
         if(aiBusy){toast("Aguarde a resposta atual.");return;}
+        if("Narrador".equals(mode)&&"PLAYER_ACTION".equals(inputChannel)
+                &&SceneWeatherContinuity.isWeatherQuestion(userText)
+                &&FictionTurnIntent.classify(userText,db.getSceneState(),inputChannel)==FictionTurnIntent.Kind.FICTION_OBSERVATION){
+            lastFictionAnswer=SceneWeatherContinuity.answer(db.getSceneState());
+            lastFictionAnswerSceneHash=SceneActionEvidence.hash(lastNarration==null?"":lastNarration);
+            try{prefs.edit().putString("fiction_observation_"+activeWorldProfile(),
+                new JSONObject().put("scene_fingerprint",lastFictionAnswerSceneHash).put("answer",lastFictionAnswer).toString()).apply();}
+            catch(Exception ignored){AppLog.ignored("SceneWeather","Falha ao persistir esclarecimento climático.",ignored);}
+            if(narratorInput!=null&&userText.trim().equals(narratorInput.getText().toString().trim()))narratorInput.setText("");
+            setStatus("Clima confirmado pelo estado local; cena, relógio e turno inalterados.");
+            if(isStrixhavenAdventure())showStrixhavenSession();
+            else if("Mestre IA".equals(currentScreen))showNarrator();
+            return;
+        }
         final String requestedText=augmentStrixhavenOfficialPrompt(mode,inputChannel,userText==null?"":userText);
         final boolean openingRequest=RuleRetrievalEngine.isNarrativeOpeningRequest(requestedText);
         if(!persistMasterActionBeforeSend(mode,requestedText,inputChannel)){pendingRestoredNarratorDraft=requestedText;if("Mestre IA".equals(currentScreen))showNarrator();return;}
@@ -8760,6 +8775,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if (requestGen != aiRequestGeneration) return;
         try {
             JSONObject rawAgencyEnvelope = parseAiEnvelope(raw);
+            if("Narrador".equals(lastAiMode)){
+                JSONObject weatherPrior=db.getSceneState();
+                SceneWeatherContinuity.reconcile(rawAgencyEnvelope,weatherPrior,action,activeTurnNonAdvancing(action)||masterSideQueryActive);
+            }
             // Final admission also protects manual offline and any bypass of the remote editor.
             if(!masterSideQueryActive&&"Narrador".equals(lastAiMode)&&!activeTurnNonAdvancing(action)
                     &&!MasterTestRequestGuard.isPreparedPendingCheck(rawAgencyEnvelope)){
@@ -10356,6 +10375,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         p.append("PRIORIDADE DA INTENÇÃO E DO CONHECIMENTO NESTE TURNO: ")
             .append(FictionTurnDirective.forTurn(userText,db.getSceneState(),activeInputChannel())).append("\n");
         p.append("ESTADO COMPACTO AUTORITATIVO E PLANO LOCAL:\n").append(activeMasterPlan==null?"{}":activeMasterPlan.compactContext).append("\n");
+        p.append(SceneWeatherContinuity.instruction(db.getSceneState()));
         if(!isMystaraWorld()&&!isStrixhavenAdventure()&&!activeTurnNonAdvancing(userText)){
             try{
                 JSONObject principal=new BraseiroAdventureStore(db).principalNarrativeSource();
@@ -10389,7 +10409,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String buildSystemPrompt(String mode,String userText,String manualSummary){
         if("Narrador".equals(mode)){
             if(LiveMasterAcceptance.isOpening(userText)&&!isMystaraWorld()&&!isStrixhavenAdventure()){
-                try{JSONObject principal=new BraseiroAdventureStore(db).principalNarrativeSource();if(principal.length()>0)return LiveMasterOpeningPolicy.prompt(principal,db.getSceneState(),safeActiveCharacters(),manualSummary,userText);}
+                try{JSONObject principal=new BraseiroAdventureStore(db).principalNarrativeSource();if(principal.length()>0)return LiveMasterOpeningPolicy.prompt(principal,db.getSceneState(),safeActiveCharacters(),manualSummary,userText)+SceneWeatherContinuity.instruction(db.getSceneState());}
                 catch(Exception failure){throw new IllegalStateException("A abertura não pôde carregar a aventura principal.",failure);}
             }
             return buildFastNarratorPrompt(userText,manualSummary);
