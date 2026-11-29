@@ -26,6 +26,7 @@ final class DndRollContinuation {
         db.runInTransactionChecked(()->{
             JSONObject stored=pending(db);
             if(!sameCheck(expected,stored))throw new IllegalStateException("Este teste não pertence mais à cena confirmada.");
+            if(!DndPhysicalPosition.stillAtInterruption(stored,db.getSceneState()))throw new IllegalStateException("A posição confirmada diverge da origem deste teste.");
             JSONObject existing=receipt(db,stored);
             if(existing.length()>0){row[0]=existing;return;}
             String actor=stored.optString("character","");
