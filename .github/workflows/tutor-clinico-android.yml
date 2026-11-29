@@ -140,11 +140,23 @@ jobs:
         run: |
           python --version
           python -m pip install --only-binary=:all: --disable-pip-version-check numpy==1.26.4 onnxruntime==1.22.0 onnx==1.17.0 safetensors==0.5.3 tokenizers==0.21.1
+          node qa/export_theory_corpus.mjs
           python qa/provision_semantic.py
       - name: Preparar e testar NLI PT-BR experimental
         run: python qa/provision_nli.py
       - name: Preparar e testar reranker mMARCO
         run: python qa/provision_rerank.py
+      - name: Publicar métricas de recuperação teórica e NLI contextual
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECO-theory-neural-benchmark
+          path: |
+            tutor-clinico/android/build/eco-neural-audit/theory-retrieval.json
+            tutor-clinico/android/build/eco-neural-audit/theory-reranking.json
+            tutor-clinico/android/build/eco-neural-audit/nli-context.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Validar inferência TAGARELA em português
         run: |
           set -euo pipefail

@@ -6,21 +6,21 @@
     {
       "id": "A01",
       "title": "Acervo curto",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Definições de recalque e objeto transicional aprofundadas.",
       "closed": false
     },
     {
       "id": "A02",
       "title": "Localização de passagens",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "11 localizadores específicos adicionados, diferenciados por tipo de fonte.",
       "closed": false
     },
     {
       "id": "A03",
       "title": "Conferência primária",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "16 registros com confronto conceitual; oito com corroboração parcial adicional; não equivale a revisão integral.",
       "closed": false
     },
@@ -34,14 +34,14 @@
     {
       "id": "A05",
       "title": "Classificação da evidência",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Classificação de tipo e finalidade incorporada; certeza por desfecho ainda pendente.",
       "closed": false
     },
     {
       "id": "A06",
       "title": "Separação teoria/evidência/aplicação",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Painel de três fontes científicas e rótulos no contexto Qwen; expansão pendente.",
       "closed": false
     },
@@ -76,14 +76,14 @@
     {
       "id": "B04",
       "title": "Atribuição clarificação/confronto",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "Reclassificação no catálogo e matriz; teste automatizado novo.",
-      "closed": false
+      "status": "corrigido e CI aprovado",
+      "evidence": "Reclassificação no catálogo e matriz; teste automatizado novo. | CI 46229096682 no SHA 5da94f9b5ba9d436022acb83573d886c03a2c6b4 aprovado.",
+      "closed": true
     },
     {
       "id": "B05",
       "title": "Divergências entre escolas",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Contraste histórico Freud/Jung explicitado no capítulo dos sonhos; restantes pendentes.",
       "closed": false
     },
@@ -104,8 +104,8 @@
     {
       "id": "C03",
       "title": "Benchmark recuperação",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "Corpus de desenvolvimento de oito consultas com alvos verificáveis; inferência e validação independente pendentes.",
+      "status": "implementação parcial; benchmark real no novo CI pendente",
+      "evidence": "20 consultas pré-especificadas sobre o corpus efetivamente elegível; Recall@1/5/20 e MRR para DistilUSE e mMARCO. Resultados ainda não obtidos; validação independente pendente.",
       "closed": false
     },
     {
@@ -118,7 +118,7 @@
     {
       "id": "C05",
       "title": "Sustentação de citações",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente.",
       "closed": false
     },
@@ -153,7 +153,7 @@
     {
       "id": "D02",
       "title": "Pertinência das perguntas",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Gate rejeita alguns pressupostos e duplicações; avaliação humana ainda pendente.",
       "closed": false
     },
@@ -188,7 +188,7 @@
     {
       "id": "E02",
       "title": "Freud/Jung",
-      "status": "implementação parcial; CI pendente",
+      "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Distinção de trabalho onírico/cumprimento de desejo e compensação no capítulo.",
       "closed": false
     },
@@ -209,22 +209,22 @@
     {
       "id": "F01",
       "title": "DistilUSE",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "Corpus inicial de recuperação; métricas neurais ainda não medidas.",
+      "status": "implementação parcial; benchmark real no novo CI pendente",
+      "evidence": "20 consultas pré-especificadas sobre o corpus efetivamente elegível; Recall@1/5/20 e MRR para DistilUSE e mMARCO. Resultados ainda não obtidos; validação independente pendente.",
       "closed": false
     },
     {
       "id": "F02",
       "title": "NLI",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; benchmark real no novo CI pendente",
+      "evidence": "12 desafios de contexto, negação, temporalidade, falante e hipótese, com paridade Java e relatório de erros. Não é avaliação clínica.",
       "closed": false
     },
     {
       "id": "F03",
       "title": "Reranker",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "Alvos iniciais de relevância; avaliação real pendente.",
+      "status": "implementação parcial; benchmark real no novo CI pendente",
+      "evidence": "20 consultas pré-especificadas sobre o corpus efetivamente elegível; Recall@1/5/20 e MRR para DistilUSE e mMARCO. Resultados ainda não obtidos; validação independente pendente.",
       "closed": false
     },
     {
@@ -293,12 +293,12 @@
     {
       "id": "H04",
       "title": "Regressão CI",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "CI 46227232492 passou lógica e falhou por fixture sem contagem de fontes; atualizado fixture e expectativa de cache.",
-      "closed": false
+      "status": "corrigido e CI aprovado",
+      "evidence": "CI 46227232492 passou lógica e falhou por fixture sem contagem de fontes; atualizado fixture e expectativa de cache. | CI 46229096682 no SHA 5da94f9b5ba9d436022acb83573d886c03a2c6b4 aprovado.",
+      "closed": true
     }
   ],
-  "closed": 0,
-  "percent": 0,
+  "closed": 2,
+  "percent": 4.761904761904762,
   "last_update": "2026-11-29"
 }

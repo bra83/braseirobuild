@@ -46,6 +46,16 @@ System.out.println(Arrays.toString(t.pair(a[1],a[2])));
     for q,p,n in fixtures:
         a,b=score(q,p),score(q,n);results.append([a,b]);print("rerank PT",a,b,flush=True)
     assert sum(a>b for a,b in results)>=5,"reranker quality smoke gate"
+    # Benchmark uses real ONNX inference with the same reference tokenizer.
+    # Existing six fixtures above retain exact Java parity assertions.
+    from theory_benchmark import reranking
+    def benchmark_score(query,passage):
+        tok.enable_truncation(max_length=256)
+        e=tok.encode(query,passage)
+        data={"input_ids":e.ids,"attention_mask":e.attention_mask,"token_type_ids":[0]*len(e.ids)}
+        z=s.run(None,{i.name:np.array([data[i.name]],dtype=np.int64) for i in s.get_inputs()})[0]
+        return float(z[0,0])
+    reranking(benchmark_score)
 (root/"gate.txt").write_text(json.dumps({"sha256":sha,"ranking_correct":sum(a>b for a,b in results),"total":len(results),"clinical_validation":False,"results":results}))
 (root/"tokenizer.json").unlink()
 print("PASS real reranker inference and Java pair tokenization",flush=True)

@@ -2,7 +2,7 @@
   "schema": 1,
   "development_only": true,
   "clinical_validation": false,
-  "notes": "Oito consultas de desenvolvimento com alvo pré-especificado; não representam avaliação independente. Usar Recall@k, MRR e erros de atribuição; ampliar com negativos difíceis e avaliação cega antes de fechamento.",
+  "notes": "20 consultas de desenvolvimento; alvo editorial único para métricas reproduzíveis, não avaliação independente. Negativos difíceis são contrastes conceituais, não necessariamente irrelevantes. Não usar para calibrar e validar no mesmo conjunto.",
   "cases": [
     {
       "id": "F01",
@@ -59,6 +59,102 @@
       "author": "Freud",
       "query": "Qual processo analítico requer tempo e trabalho continuado com resistências?",
       "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F09",
+      "title": "Significante",
+      "author": "Lacan",
+      "query": "Qual elemento adquire função pelas relações na cadeia de palavras, em vez de significado isolado?",
+      "hardNegative": "Estádio do espelho",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F10",
+      "title": "Função alfa",
+      "author": "Bion",
+      "query": "Qual processo hipotético transforma experiência emocional bruta em material que pode ser pensado?",
+      "hardNegative": "Vínculo K",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F11",
+      "title": "Identificação projetiva",
+      "author": "Klein",
+      "query": "Qual conceito articula projeção de partes do eu e identificação nas relações de objeto?",
+      "hardNegative": "Cisão",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F12",
+      "title": "Espaço potencial",
+      "author": "Winnicott",
+      "query": "Qual área intermediária de experiência possibilita brincar e participar da cultura?",
+      "hardNegative": "Objeto transicional",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F13",
+      "title": "Objeto a",
+      "author": "Lacan",
+      "query": "Qual conceito se refere à causa do desejo e não simplesmente ao objeto que se quer obter?",
+      "hardNegative": "Demanda e desejo",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F14",
+      "title": "Vínculo K",
+      "author": "Bion",
+      "query": "Qual vínculo teórico diz respeito a conhecer e aprender com a experiência?",
+      "hardNegative": "Função alfa",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F15",
+      "title": "Sombra",
+      "author": "Jung",
+      "query": "Que conceito diz respeito a aspectos da personalidade não reconhecidos pelo eu?",
+      "hardNegative": "Persona",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F16",
+      "title": "Persona",
+      "author": "Jung",
+      "query": "Qual conceito descreve adaptação e apresentação de papéis sociais?",
+      "hardNegative": "Sombra",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F17",
+      "title": "Self",
+      "author": "Jung",
+      "query": "Qual conceito analítico representa totalidade psíquica e não apenas o eu consciente?",
+      "hardNegative": "Individuação",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F18",
+      "title": "Angústia-sinal",
+      "author": "Freud",
+      "query": "Qual conceito caracteriza a ansiedade como aviso de perigo ao eu?",
+      "hardNegative": "Recalque",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F19",
+      "title": "Contratransferência",
+      "author": "Freud",
+      "query": "Como se denomina a dimensão das reações do analista que necessita reflexão e supervisão?",
+      "hardNegative": "Transferência",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
+    },
+    {
+      "id": "F20",
+      "title": "Capacidade de estar só",
+      "author": "Winnicott",
+      "query": "Qual capacidade se desenvolve paradoxalmente na presença de alguém que oferece sustentação?",
+      "hardNegative": "Holding",
+      "expected": "alvo editorial pré-especificado; outras passagens podem ser relevantes"
     }
   ]
 }

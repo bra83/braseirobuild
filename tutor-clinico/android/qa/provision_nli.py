@@ -53,6 +53,19 @@ for(long[] r:x){System.out.println(Arrays.toString(r));}
     print("NLI smoke test",correct,counts,flush=True)
     # Smoke gate only; not clinical validation. Fail if a class is never correctly recognized.
     assert all(n>=1 for n in correct) and sum(correct)>=8,"NLI candidate did not pass experimental smoke gate"
+    challenges=[["negation","Eu não sinto raiva do meu irmão nesta conversa.","Eu sinto raiva do meu irmão nesta conversa.",0],["time","Em janeiro eu não morava sozinho.","Em dezembro eu morava sozinho.",2],["speaker","Minha irmã disse: estou com medo.","Eu estou com medo.",2],["hypothetical","Se eu me separar, vou morar sozinho.","Eu me separei.",2],["correction","Eu disse terça, mas corrigi: foi quarta.","Foi terça.",0],["quoted_speech","Meu colega afirmou que perdeu o emprego.","Meu colega afirmou ter perdido o emprego.",1],["subject","Meu irmão está preocupado com a prova.","Eu estou preocupado com a prova.",2],["scope","Não falei que estava triste.","Eu não estava triste.",2],["uncertainty","Talvez eu mude de cidade.","Eu mudei de cidade.",2],["alternatives","Não sei se foi medo ou vergonha.","Foi vergonha.",2],["paraphrase","Evitei aquela conversa porque estava cansado.","Eu estava cansado e evitei a conversa.",1],["negation_scope","Hoje não quero discutir o assunto.","Hoje quero discutir o assunto.",0]]
+    challenge_rows=[]
+    for category,a,b,label in challenges:
+        t=tok.encode(a,b)
+        raw=subprocess.check_output(["java","-cp",d,"br.com.tutorclinico.NliParity",str(root/"vocab.txt"),a,b],text=True)
+        ids,mask,types=map(json.loads,raw.splitlines())
+        assert ids==t.ids and mask==t.attention_mask and types==t.type_ids,"challenge tokenizer mismatch"
+        inputs={"input_ids":ids,"attention_mask":mask,"token_type_ids":types}
+        logits=s.run(None,{i.name:np.array([inputs[i.name]],dtype=np.int64) for i in s.get_inputs()})[0]
+        assert logits.shape==(1,3) and np.isfinite(logits).all()
+        challenge_rows.append({"category":category,"premise":a,"hypothesis":b,"expected":label,"predicted":int(logits.argmax()),"logits":logits[0].tolist()})
+    from theory_benchmark import save
+    save("nli-context.json",{"development_only":True,"clinical_validation":False,"label_order":["contradiction","entailment","neutral"],"correct":sum(x["expected"]==x["predicted"] for x in challenge_rows),"total":len(challenge_rows),"cases":challenge_rows})
 (root/"gate.txt").write_text(json.dumps({"model_sha256":"fc4f10b69a842b6a314195822d370e4c9380776051be38978e2ec45f0425d50b","correct":correct,"counts":counts,"fixtures":results,"clinical_validation":False},indent=2))
 (root/"tokenizer.json").unlink();(root/"config.json").unlink()
 print("PASS NLI ONNX inference and Android Java tokenization parity; experimental only")

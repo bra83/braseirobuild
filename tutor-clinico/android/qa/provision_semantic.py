@@ -82,5 +82,11 @@ with tempfile.TemporaryDirectory() as tmp:
     assert np.all(scores[:,0]-scores[:,1]>0.05), "U8U8 did not pass semantic quality gate"
     assert np.max(np.abs(scores-baseline))<=0.08, "Quantized score drift exceeds gate"
     assert candidate.stat().st_size<200_000_000,"Mobile model size exceeds gate"
+# Actual corpus benchmark; does not alter the existing smoke threshold.
+from theory_benchmark import retrieval
+opts=ort.SessionOptions();opts.intra_op_num_threads=2;opts.inter_op_num_threads=1
+theory_session=ort.InferenceSession(str(root/"model.onnx"),sess_options=opts,providers=["CPUExecutionProvider"])
+retrieval(lambda text:encode(theory_session,text))
+del theory_session
 (root/"tokenizer.json").unlink();(root/"dense.safetensors").unlink()
 print("PASS original and unsigned INT8 inference; six Portuguese ranking fixtures; score parity")
