@@ -227,6 +227,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private boolean nativeTtsRefreshAudioOnReady=false;
     /* package */ String pendingRequestedNativeNarration="";
     /* package */ final Object aiCommitLock=new Object();
+    // Accessed only under aiCommitLock; guards callbacks after retry prefs clear.
+    private long directStoryCommittedGeneration=Long.MIN_VALUE;
     /* package */ final NarrationPlaybackStateMachine narrationStateMachine=new NarrationPlaybackStateMachine();
     private Handler ui;
     private FrameLayout content;
@@ -9110,7 +9112,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     return;
                 }
 
-                final String directTurnId=(!isMystaraWorld()&&"Narrador".equals(lastAiMode)&&!nonAdvancing&&masterEnvelopeValid&&!changes&&prefs!=null)
+                if(!isMystaraWorld()&&requestGen==directStoryCommittedGeneration)return;
+                final String directTurnId=(!isMystaraWorld()&&"Narrador".equals(lastAiMode)&&!nonAdvancing&&masterEnvelopeValid&&!changes&&prefs!=null
+                    &&hasFailedGeminiRequest()&&prefs.getString(RETRY_PREFIX+"action","").equals(action)
+                    &&"Narrador".equals(prefs.getString(RETRY_PREFIX+"mode","")))
                     ? DndTurnEngine.directCommitId(prefs.getString(RETRY_PREFIX+"turn_id","")) : "";
                 if(!directTurnId.isEmpty()&&db.isSceneCommitCommitted(directTurnId)){
                     ui.post(()->{if(requestGen!=aiRequestGeneration)return;remoteMasterRequest=-1L;aiBusy=false;streamingNarration="";updateNarratorBusyUi();clearFailedGeminiRequest();setStatus("Este turno já foi registrado; nenhuma cena foi gravada novamente.");});
@@ -9254,6 +9259,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     if(!directTurnId.isEmpty()){
                         String history=narrativeResponse?SceneOptionDiversifier.appendHistory(optionHistory,newOptions).toString():null;
                         if(!DndTurnEngine.commitDirectStory(db,directTurnId,action,calculatedNarration,newVisualPrompt,optionsJson,pendingJson,history))return;
+                        directStoryCommittedGeneration=requestGen;
                     }else db.saveStoryState(calculatedNarration.length()>0,calculatedNarration,newVisualPrompt,optionsJson,pendingJson,action==null?"":action);
                 }
 
