@@ -30,6 +30,10 @@ public final class FictionTurnTrace {
         "(?i)(\"(?:api[_-]?key|secret|password|access[_-]?token|refresh[_-]?token|authorization)\"\\s*:\\s*\")[^\"]*(\")");
     private FictionTurnTrace(){}
 
+    // Completion fence for callers that need to inspect completed private trace IO.
+    // Never wait on this fence on the gameplay/UI thread.
+    static java.util.concurrent.Future<?> ioFence(){return TRACE_IO.submit(()->{});}
+
     public static boolean isEnabled(SharedPreferences preferences){
         return preferences!=null&&preferences.getBoolean(PREF_ENABLED,false);
     }
