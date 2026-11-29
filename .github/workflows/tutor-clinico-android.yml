@@ -14,7 +14,7 @@ on:
 
 concurrency:
   group: eco-android-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -33,6 +33,7 @@ jobs:
           sparse-checkout: |
             tutor-clinico/android
             .github/workflows/tutor-clinico-android.yml
+            tutor-clinico/docs/auditoria/ECO_CIENTIFICA_CRITERIOS_20261129.json
           sparse-checkout-cone-mode: false
           fetch-depth: 1
       - name: Configurar Java 17
@@ -205,8 +206,20 @@ jobs:
           gradle-version: '8.9'
       - name: Compilar APK debug
         run: |
+          set -euo pipefail
           python qa/eco23_migration_regression.py
-          gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace
+          mkdir -p build/eco-security-evidence
+          # Retry only the exact transient repository failure; never mask a test or compile failure.
+          for attempt in 1 2 3; do
+            log="build/eco-security-evidence/gradle-debug-attempt-${attempt}.log"
+            if gradle :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee "$log"; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ] || ! grep -Eq 'Received status code 429|HTTP (429|503)|Received status code 503' "$log"; then
+              exit 1
+            fi
+            sleep "$((attempt * 30))"
+          done
       - name: Verificar saida
         run: |
           set -euo pipefail
@@ -258,13 +271,23 @@ jobs:
           if grep -q '^application-debuggable' build/eco-security-evidence/release-badging.txt; then echo "::error::APK depurável."; exit 1; fi
           python qa/eco_security_policy.py build/eco-security-evidence/release-badging.txt
           python qa/verify_arm64_apk.py "$apk"
+          # Bind the verified release to the exact source checkout and APK bytes.
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          {
+            printf 'commit=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID"
+            printf 'certificate_sha256=%s\n' "$actual"
+            printf 'apk_sha256=%s\n' "$(sha256sum "$apk" | cut -d' ' -f1)"
+            grep '^package:' build/eco-security-evidence/release-badging.txt
+          } > app/build/outputs/apk/release/eco-release-provenance.txt
           echo "stable=true" >> "$GITHUB_OUTPUT"
       - name: Publicar APK atualizável
         if: steps.signing.outputs.stable == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: ECO-v0.24.0-arm64-stable
-          path: tutor-clinico/android/app/build/outputs/apk/release/eco-stable.apk
+          path: |
+            tutor-clinico/android/app/build/outputs/apk/release/eco-stable.apk
+            tutor-clinico/android/app/build/outputs/apk/release/eco-release-provenance.txt
           if-no-files-found: error
           retention-days: 30
       - name: Publicar APK de teste

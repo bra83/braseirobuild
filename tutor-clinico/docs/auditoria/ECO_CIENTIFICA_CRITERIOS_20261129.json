@@ -8,297 +8,539 @@
       "title": "Acervo curto",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Definições de recalque e objeto transicional aprofundadas.",
-      "closed": false
+      "closed": false,
+      "expected": "Acervo suficiente para explicar os conceitos realmente usados, seus limites e aplicações didáticas, sem inventar trechos.",
+      "closure_evidence": "Revisão item a item dos textos elegíveis com definição, contexto e limites; rastrear ao inventário bibliográfico e fonte específica.",
+      "dependency": "conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "A02",
       "title": "Localização de passagens",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "11 localizadores específicos adicionados, diferenciados por tipo de fonte.",
-      "closed": false
+      "closed": false,
+      "expected": "Cada atribuição autoral elegível tem obra, edição/seção ou passagem recuperável.",
+      "closure_evidence": "Localizador verificável por entrada, com indicação de fonte primária, resumo ou material próprio; conferir acesso e conteúdo.",
+      "dependency": "conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "A03",
       "title": "Conferência primária",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "16 registros com confronto conceitual; oito com corroboração parcial adicional; não equivale a revisão integral.",
-      "closed": false
+      "closed": false,
+      "expected": "Sínteses atribuídas confrontadas com a obra, não apenas índice ou resumo editorial.",
+      "closure_evidence": "Registro de conferência por entrada da matriz bibliográfica com edição, passagem, avaliação e responsável; acesso autorizado aos textos indisponíveis.",
+      "dependency": "conteúdo; externa quando obra indisponível",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "A04",
       "title": "Atribuição por conceito",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Conceitos em capítulos compostos ligados à obra correspondente.",
+      "closure_evidence": "Revisão de cada parágrafo conceitual e atribuição específica, sem atribuir exemplos editoriais ao autor.",
+      "dependency": "conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "A05",
       "title": "Classificação da evidência",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Classificação de tipo e finalidade incorporada; certeza por desfecho ainda pendente.",
-      "closed": false
+      "closed": false,
+      "expected": "Distinguir tipo de evidência e limite de certeza; não inferir eficácia do software.",
+      "closure_evidence": "Painel e contexto do modelo com proveniência; revisão de desenhos, desfechos e limitações por fonte; testes de classificação.",
+      "dependency": "conteúdo e técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "A06",
       "title": "Separação teoria/evidência/aplicação",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Painel de três fontes científicas e rótulos no contexto Qwen; expansão pendente.",
-      "closed": false
+      "closed": false,
+      "expected": "Distinguir fala registrada, teoria proposta e evidência empírica na tela e na minuta.",
+      "closure_evidence": "Inspeção de casos fictícios no fluxo de sessão e autoanálise, com fontes e limites identificados; teste de não confundir teoria com dado clínico.",
+      "dependency": "técnica e conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "A07",
       "title": "Referências de genograma",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Método de genograma identificado como documentação relacional, com referência específica e limites.",
+      "closure_evidence": "Revisão de metodologia bibliográfica e tela de registro de relações, sem inferir diagnóstico.",
+      "dependency": "conteúdo e técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "B01",
       "title": "Duas perspectivas por autor",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Perspectivas com cobertura suficiente dos conceitos relevantes da escola; sem respostas intercambiáveis.",
+      "closure_evidence": "Casos contrastantes por autor, justificativas e fontes; avaliação de cobertura e fidelidade por revisor.",
+      "dependency": "conteúdo e externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "B02",
       "title": "Fases do pensamento",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Conceitos situados no desenvolvimento histórico da obra, sem misturar fases incompatíveis.",
+      "closure_evidence": "Confronto de sínteses e referências com obras e cronologia de cada autor cadastrado.",
+      "dependency": "conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "B03",
       "title": "Jung no catálogo",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Jung disponível como perspectiva autoral com referências específicas e limites, distinguindo psicologia analítica de psicanálise.",
+      "closure_evidence": "Seleção pela UI, recuperação das fontes de Jung, teste de resposta e atribuição; revisão de conteúdo.",
+      "dependency": "técnica e conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "B04",
       "title": "Atribuição clarificação/confronto",
       "status": "corrigido e CI aprovado",
       "evidence": "Reclassificação no catálogo e matriz; teste automatizado novo. | CI 46229096682 no SHA 5da94f9b5ba9d436022acb83573d886c03a2c6b4 aprovado.",
-      "closed": true
+      "closed": true,
+      "expected": "Clarificação e confronto não atribuídos exclusivamente à escola freudiana.",
+      "closure_evidence": "Catálogo e matriz reclassificados; teste de atribuição aprovado.",
+      "dependency": "técnica e conteúdo",
+      "reviewer": "testes automatizados e análise de código; sem parecer clínico independente"
     },
     {
       "id": "B05",
       "title": "Divergências entre escolas",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Contraste histórico Freud/Jung explicitado no capítulo dos sonhos; restantes pendentes.",
-      "closed": false
+      "closed": false,
+      "expected": "Divergências entre escolas explicitadas sem impor uma leitura única.",
+      "closure_evidence": "Revisão comparativa de casos e conceitos, com pressupostos e limites identificados.",
+      "dependency": "conteúdo e externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C01",
       "title": "Sínteses sem conferência",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Fontes não conferidas claramente rotuladas; não apresentadas como evidência validada.",
+      "closure_evidence": "Teste de proveniência em cada caminho RAG, auditoria do conteúdo elegível e tratamento de ausência de fonte.",
+      "dependency": "técnica e conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C02",
       "title": "42 entradas fora do RAG",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Roteiros editoriais acessíveis para estudo; só fundamentam RAG quando revisados e elegíveis; exclusão explícita não é perda.",
+      "closure_evidence": "Inventário 215/173, busca de estudo e filtro RAG; justificar destinação de cada uma das 42 entradas, revisar se houver atribuição teórica.",
+      "dependency": "técnica e conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C03",
       "title": "Benchmark recuperação",
-      "status": "implementação parcial; benchmark real no novo CI pendente",
-      "evidence": "20 consultas pré-especificadas sobre o corpus efetivamente elegível; Recall@1/5/20 e MRR para DistilUSE e mMARCO. Resultados ainda não obtidos; validação independente pendente.",
-      "closed": false
+      "status": "benchmark executado; inspeção e avaliação independente pendentes",
+      "evidence": "46232886097: 20 consultas reais, DistilUSE Recall@1 0.65, @5/@20 1.0, MRR 0.7875; rerank @1 0.95, @5/@20 1.0, MRR 0.975. Conjunto de desenvolvimento, não independente. Art. 15299315050.",
+      "closed": false,
+      "expected": "Recuperação avaliada sobre corpus realmente usado, com positivos e contrastes, sem prometer validade clínica.",
+      "closure_evidence": "Resultados de Recall@k/MRR por consulta e inspeção dos erros; conjunto independente quando afirmar generalização.",
+      "dependency": "técnica; externa para generalização",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C04",
       "title": "Limite de contexto",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Limites de contexto transparentes e sem corte silencioso de evidência; abstenção ou seleção de passagens inteiras.",
+      "closure_evidence": "Casos longos, lotes, fontes incompatíveis com orçamento, contagem exata e UX de recorte; inferência real no limite suportado.",
+      "dependency": "técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C05",
       "title": "Sustentação de citações",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente.",
-      "closed": false
+      "closed": false,
+      "expected": "Citações localizáveis e sustentação distinguida de mera referência válida.",
+      "closure_evidence": "Testes de referência inexistente, fonte sem suporte e comparação de afirmações; revisão humana antes de interpretação clínica.",
+      "dependency": "técnica e externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C06",
       "title": "Precisão teórica",
-      "status": "pendente",
-      "evidence": "",
-      "closed": false
+      "status": "contrato generativo aprovado; precisão clínica não avaliada",
+      "evidence": "46232886097: Qwen 1.5B 20/21 respostas aceitas, 0.5B 10/21; 3/3 abstenções ambos, zero runtime errors; relatório 15299695118. Não substitui avaliação científica independente.",
+      "closed": false,
+      "expected": "Respostas fiéis ao autor e à fala, com leitura, justificativa, exemplo e limites.",
+      "closure_evidence": "Conjunto fictício com todos os autores e saídas reais identificadas; avaliação independente de fidelidade/pertinência.",
+      "dependency": "externa e técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C07",
       "title": "Verificação de hipóteses",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Hipóteses provisórias, sem certeza indevida ou fatos inventados; alternativas e abstenção.",
+      "closure_evidence": "Casos adversariais, insuficiência, negação e fontes conflitantes; avaliação de hipóteses não equivale a classificar verdade clínica.",
+      "dependency": "técnica e externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "C08",
       "title": "Perspectivas pessoais",
       "status": "implementação parcial; CI pendente",
       "evidence": "Contratos de retorno generativo aplicados também aos fluxos guiados pessoais; revisão de qualidade real pendente.",
-      "closed": false
+      "closed": false,
+      "expected": "Perspectivas pessoais usam relato literal e teoria correspondente, identificam modelo e fontes.",
+      "closure_evidence": "Fluxo Android com GGUF real, geração, salvamento, reabertura e conferência de fontes; pertinência revisada.",
+      "dependency": "técnica; externa para pertinência",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "D01",
       "title": "Exercícios sem validação",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Nove exercícios com fonte, instrução, atividade salvável, retomada e limites; sem alegação de tratamento validado.",
+      "closure_evidence": "Executar cada eixo com dados fictícios e revisar referências e adequação; avaliação externa se alegada eficácia.",
+      "dependency": "técnica e conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "D02",
       "title": "Pertinência das perguntas",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Gate rejeita alguns pressupostos e duplicações; avaliação humana ainda pendente.",
-      "closed": false
+      "closed": false,
+      "expected": "Perguntas abertas pertinentes ao material, sem pressupor fato ou induzir memória.",
+      "closure_evidence": "Casos fictícios positivos e inadequados com modelo real; revisão independente da pertinência.",
+      "dependency": "técnica e externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "D03",
       "title": "Avaliação longitudinal",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "Linha do tempo pessoal com relato, compreensão escrita, alternativas, ação e retorno observado; sem inferir evolução clínica. Validação científica pendente.",
-      "closed": false
+      "status": "encerrado no escopo técnico de continuidade pessoal",
+      "evidence": "46232886097: PASS ECO continuidade pessoal separa retorno relatado de trabalho desatualizado; lógica e Chromium aprovados no a18047a5. Sem alegação de melhora clínica; fluxo físico global ainda pendente.",
+      "closed": true,
+      "expected": "Continuidade cronológica de relato, reflexão, ação e observação sem escore clínico inventado.",
+      "closure_evidence": "Salvar, retomar e comparar registros, incluindo relato editado; validar ordem e origem pela UI.",
+      "dependency": "técnica",
+      "reviewer": "testes automatizados e análise de código; sem parecer clínico independente"
     },
     {
       "id": "D04",
       "title": "Comparação de registros",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "Comparação literal por campo, evidências textuais e proteção contra arquivamento com fonte alterada.",
-      "closed": false
+      "status": "encerrado no escopo técnico de comparação literal",
+      "evidence": "46232886097: PASS separação de relato/contexto/plano e proteção contra arquivamento com fonte secundária alterada/removida. Chromium aprovado. Revisão científica de interpretação pertence a D02/C06.",
+      "closed": true,
+      "expected": "Comparação separa texto original, contexto e notas posteriores, com trechos literais rastreáveis.",
+      "closure_evidence": "Teste de duas fontes distintas, contagem e excertos corretos, edição/remoção e arquivamento; rótulos de não inferência.",
+      "dependency": "técnica",
+      "reviewer": "testes automatizados e análise de código; sem parecer clínico independente"
     },
     {
       "id": "D05",
       "title": "Integração pessoal",
       "status": "implementação parcial; CI pendente",
       "evidence": "Continuidade longitudinal no painel de Ecos, incluindo sonhos e reflexões de todos os eixos; integração com história e genograma ainda pendente.",
-      "closed": false
+      "closed": false,
+      "expected": "Autoanálise integrada a histórico, genograma, mapa afetivo e registros, com privacidade.",
+      "closure_evidence": "Percorrer registros e vínculos na interface Android, salvar e reabrir, testar retrato e restauração.",
+      "dependency": "técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "E01",
       "title": "Referências genéricas",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Roteiros oníricos têm referência específica ao método e não atribuem significado universal ao símbolo.",
+      "closure_evidence": "Revisão dos 12 roteiros com localização e classificação editorial; teste de isolamento RAG.",
+      "dependency": "conteúdo e técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "E02",
       "title": "Freud/Jung",
       "status": "implementação parcial; CI anterior aprovado",
       "evidence": "Distinção de trabalho onírico/cumprimento de desejo e compensação no capítulo.",
-      "closed": false
+      "closed": false,
+      "expected": "Métodos de Freud e Jung distintos, sem interpretação universal ou diagnóstico automático.",
+      "closure_evidence": "Revisão do capítulo e atividades de sonhos; exemplos de perguntas que distinguem associações, trabalho onírico e compensação.",
+      "dependency": "conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "E03",
       "title": "Avaliação perguntas",
       "status": "implementação parcial; CI pendente",
       "evidence": "Contrato de contagem de fontes também exigido na geração guiada de sonhos; testes reais de pertinência pendentes.",
-      "closed": false
+      "closed": false,
+      "expected": "Perguntas de sonhos abertas e vinculadas aos relatos, sem inferência categórica.",
+      "closure_evidence": "Geração real em dois sonhos e casos de indução, abstenção, fonte insuficiente; julgamento independente.",
+      "dependency": "técnica e externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "E04",
       "title": "Recorrências",
-      "status": "implementação parcial; CI pendente",
-      "evidence": "Separação das fontes da comparação, proteção contra auto-comparação e continuidade dos sonhos; validação científica pendente.",
-      "closed": false
+      "status": "encerrado no escopo técnico de recorrência literal",
+      "evidence": "46232886097: PASS comparação de sonhos com fontes literais, proteção contra auto-comparação e continuidade; lógica e Chromium aprovados. Não se afirma validação de recorrência como mecanismo psíquico.",
+      "closed": true,
+      "expected": "Recorrência de sonhos exibida com origem literal, sem inferir mecanismo; preservar relatos.",
+      "closure_evidence": "Comparar dois sonhos, mostrar excertos por relato, rejeitar autoc comparação, salvar e retomar.",
+      "dependency": "técnica",
+      "reviewer": "testes automatizados e análise de código; sem parecer clínico independente"
     },
     {
       "id": "F01",
       "title": "DistilUSE",
-      "status": "implementação parcial; benchmark real no novo CI pendente",
-      "evidence": "20 consultas pré-especificadas sobre o corpus efetivamente elegível; Recall@1/5/20 e MRR para DistilUSE e mMARCO. Resultados ainda não obtidos; validação independente pendente.",
-      "closed": false
+      "status": "benchmark executado; generalização não demonstrada",
+      "evidence": "46232886097: DistilUSE real, 20 consultas, R@1 65%, R@5 100%, MRR 0.7875; faltam inspeção de erros e corpus independente.",
+      "closed": false,
+      "expected": "Avaliar DistilUSE real em PT-BR e divulgar limitações.",
+      "closure_evidence": "Recall@k/MRR no corpus elegível, erros e limiar operacional; amostra independente se afirmar desempenho representativo.",
+      "dependency": "técnica; externa para generalização",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "F02",
       "title": "NLI",
-      "status": "implementação parcial; benchmark real no novo CI pendente",
-      "evidence": "12 desafios de contexto, negação, temporalidade, falante e hipótese, com paridade Java e relatório de erros. Não é avaliação clínica.",
-      "closed": false
+      "status": "benchmark executado; desempenho insuficiente",
+      "evidence": "46232886097: básico 8/12; contradição 3/3, implicação 2/3, indeterminação 3/6. Relatório contextual em artefato 15299315050; não usar como verdade clínica.",
+      "closed": false,
+      "expected": "NLI real distingue relação textual, negação, tempo e falante, com indeterminação.",
+      "closure_evidence": "Relatório por classe e desafios; casos de erro, política conservadora e teste UI; não usar escore como verdade.",
+      "dependency": "técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "F03",
       "title": "Reranker",
-      "status": "implementação parcial; benchmark real no novo CI pendente",
-      "evidence": "20 consultas pré-especificadas sobre o corpus efetivamente elegível; Recall@1/5/20 e MRR para DistilUSE e mMARCO. Resultados ainda não obtidos; validação independente pendente.",
-      "closed": false
+      "status": "benchmark executado; inspeção de erros pendente",
+      "evidence": "46232886097: mMARCO real, R@1 95%, R@5 100%, MRR 0.975. Tokenização Java verificada nas fixtures básicas; ainda não avaliação independente.",
+      "closed": false,
+      "expected": "Avaliar reranker real nos candidatos recuperados, sem confundir similaridade e validade.",
+      "closure_evidence": "Recall@k/MRR antes/depois, casos de erro e paridade do tokenizador; amostra independente para generalização.",
+      "dependency": "técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "F04",
       "title": "Separação vozes",
-      "status": "pendente",
-      "evidence": "",
-      "closed": false
+      "status": "inferência host comprovada; Android e atribuição pendentes",
+      "evidence": "46232886097: Conv-TasNet duas misturas sintéticas +8.55 a +11.25 dB SI-SDR; ASR parcial/errado em alguns trechos; não é DER nem atribuição de pessoas na tela.",
+      "closed": false,
+      "expected": "Separação e atribuição de duas vozes verificadas contra referência conhecida na transcrição.",
+      "closure_evidence": "Áudio de teste com dois falantes e referência, SI-SDR/DER ou acertos de atribuição e transcrição exibida; não supor identidade.",
+      "dependency": "técnica; dispositivo Android",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "F05",
       "title": "Benchmark físico",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Desempenho e persistência reais no Galaxy A57.",
+      "closure_evidence": "Uma rodada física com tempo, memória/estabilidade, áudio e GGUF, app reaberto; resultados registrados.",
+      "dependency": "externa: Galaxy A57",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "G01",
       "title": "Fluxos fragmentados",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Fluxo de sessão integrado da importação à análise, revisão, salvamento e exportação.",
+      "closure_evidence": "Execução de ponta a ponta na mesma UI com caso fictício e fontes conhecidas/ausentes; reabertura.",
+      "dependency": "técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "G02",
       "title": "Genograma",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Genograma e rede afetiva legíveis em retrato, relações editáveis e recuperáveis.",
+      "closure_evidence": "Teste da UI em retrato, salvar, reabrir, exportar/restaurar e comparar vínculos; referência A07.",
+      "dependency": "técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "G03",
       "title": "Hipóteses longitudinais",
       "status": "implementação parcial; CI pendente",
       "evidence": "Resultados pessoais neurais não podem ser arquivados se qualquer fonte original foi alterada; hipóteses clínicas longitudinais ainda pendentes.",
-      "closed": false
+      "closed": false,
+      "expected": "Hipóteses longitudinais ligadas às sessões e à revisão de evidências, sem sobrescrever história.",
+      "closure_evidence": "Caso com sessões sucessivas, evidências que mudam e hipóteses revisadas; resultado histórico rastreável.",
+      "dependency": "técnica e conteúdo",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "G04",
       "title": "Intervenções",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Sugestões de intervenção pertinentes, abertas e com limites, sem prescrição automática.",
+      "closure_evidence": "Avaliação independente de casos fictícios por autor e contexto; saída e revisor identificados.",
+      "dependency": "externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "H01",
       "title": "Casos fictícios",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Casos fictícios suficientes para regressão dos fluxos, sem usar pacientes reais.",
+      "closure_evidence": "Suíte integrada com importação, fontes suficientes/ausentes, adversariais, sonhos, backup e áudio; cobertura documentada.",
+      "dependency": "técnica",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "H02",
       "title": "Revisão independente",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Julgamento independente registrado, sem atribuir revisão a quem não a realizou.",
+      "closure_evidence": "Pacote de saídas, fontes, rubricagem e parecer identificando qualificação, data, conflitos e decisões.",
+      "dependency": "externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "H03",
       "title": "Segurança/utilidade",
       "status": "pendente",
       "evidence": "",
-      "closed": false
+      "closed": false,
+      "expected": "Segurança e utilidade delimitadas ao uso pessoal; sem reivindicar validação clínica do ECO.",
+      "closure_evidence": "Auditoria de privacidade, segurança, recuperação e uso fictício; avaliação independente se uso clínico real.",
+      "dependency": "técnica e externa",
+      "reviewer": "não revisado independentemente"
     },
     {
       "id": "H04",
       "title": "Regressão CI",
-      "status": "corrigido e CI aprovado",
-      "evidence": "CI 46227232492 passou lógica e falhou por fixture sem contagem de fontes; atualizado fixture e expectativa de cache. | CI 46229096682 no SHA 5da94f9b5ba9d436022acb83573d886c03a2c6b4 aprovado.",
-      "closed": true
+      "status": "reaberto: falha reproduzida de Gradle na resolução do classpath; correção aplicada, CI pendente",
+      "evidence": "46232886097 / job 141252420638: HTTP 429 em kotlin-gradle-plugin 2.0.21 e dependências transitivas no Maven Central. Espelho existente ausente de pluginManagement. Adicionado; retry limitado a erro transitório; não ignorar teste. Aguardar APK assinado e CI final.",
+      "closed": false,
+      "expected": "Regressão corrigida e APK final gerado, assinado e vinculado ao commit.",
+      "closure_evidence": "CI integrado aprovado no SHA final; certificado permanente compatível e SHA-256 do APK publicado.",
+      "dependency": "técnica",
+      "reviewer": "evidência automatizada de CI; revisão humana independente não realizada"
     }
   ],
-  "closed": 2,
-  "percent": 4.761904761904762,
-  "last_update": "2026-11-29"
+  "closed": 4,
+  "percent": 9.523809523809524,
+  "last_update": "2026-11-29",
+  "release_reference": "a18047a5bc4a9a133b10a2931c5cba2fb110ad9f",
+  "evidence_policy": "Reutilizar evidência equivalente; não reabrir sem falha reproduzível, alteração relevante ou erro material. Fechamento técnico não implica validade clínica. Regressão H04 reaberta pelo erro 429. Homologação física e parecer independente são separados. Não aumentar os 42 IDs.",
+  "release_flows": [
+    {
+      "flow": "Atualização e recuperação",
+      "evidence": "46232886097 migrações 0.17–0.21 v5 e rollback passaram; 46160645743 Robolectric backup/restore e escala; equivalência nativa a confirmar no candidato final",
+      "missing": "Atualização por cima e restauração em instalação Android limpa; arquivo inválido e comparação dos registros/anexos."
+    },
+    {
+      "flow": "Sessão clínica",
+      "evidence": "46232886097 Chromium: importação TXT, exportação, 21 autores, callbacks simulados; host Qwen real separado",
+      "missing": "Execução Android integrada com modelo, persistência e fontes conhecidas/ausentes."
+    },
+    {
+      "flow": "Autoanálise",
+      "evidence": "46232886097 lógica e Chromium: trabalho de sonho, autoanálise, fontes, comparação, persistência simulada e responsividade",
+      "missing": "Teste dos nove eixos, genograma e mapa afetivo pessoal em Android, reabertura."
+    },
+    {
+      "flow": "IA e áudio",
+      "evidence": "46232886097: ONNX/Qwen/Conv-TasNet host e ARM64 estático; relatório 15299315050/15299695118",
+      "missing": "Importação SAF GGUF e inferência Android antes/depois da reabertura; áudio de duas vozes e atribuição exibida."
+    },
+    {
+      "flow": "Conteúdo científico",
+      "evidence": "matriz bibliográfica anterior; 16 registros de confronto conceitual declarados, 8 corroborações parciais; não certificados integralmente",
+      "missing": "revisar fontes, atribuições e respostas por especialista independente; acesso legítimo às obras não disponíveis."
+    }
+  ],
+  "physical_fixture": {
+    "policy": "Usar ambiente separado e apenas dados fictícios; nunca desinstalar, apagar armazenamento ou restaurar sobre a base original. Verificar certificado e versão antes de instalar por cima. Não executar restauração destrutiva no aparelho principal; ambiente limpo separado necessário.",
+    "tests": [
+      {
+        "case": "ECO-FICT-001",
+        "transcript": "Paciente: Em reuniões, fico calado quando discordo, mas em casa consigo falar.\\nTerapeuta: O que muda entre esses contextos?\\nPaciente: Ontem falei com uma amiga e me senti ouvido.",
+        "expected": "Três falas, papéis corretos, texto original preservado; salvar e exportar TXT; consultar Freud/Klein/Winnicott e fonte insuficiente."
+      },
+      {
+        "case": "ECO-FICT-002",
+        "dreams": [
+          "Sonhei que entrei numa casa com uma porta azul fechada. Senti curiosidade.",
+          "Sonhei que encontrei uma porta azul aberta numa estação. Senti alívio."
+        ],
+        "expected": "Porta e azul em ambos; contextos diferentes; excertos de cada relato; salvar e reabrir sem alterar original."
+      },
+      {
+        "case": "ECO-FICT-003",
+        "topics": [
+          "livre",
+          "afetos",
+          "repeticao",
+          "vinculos",
+          "ambivalencia",
+          "autenticidade",
+          "sonhos",
+          "mentalizacao",
+          "integracao"
+        ],
+        "expected": "Para cada eixo, salvar reflexão fictícia, atividade e retorno; retomar; inserir dois vínculos fictícios e conferir retrato."
+      },
+      {
+        "case": "ECO-FICT-004",
+        "audio_reference": [
+          "Pessoa A: Hoje vou à biblioteca. Levo um livro azul.",
+          "Pessoa B: Amanhã vou ao mercado. Levo uma sacola verde."
+        ],
+        "expected": "Gravar duas vozes consentidas com pausas, sem dados reais; atribuir falas; comparar referência, anotar erros e tempo; fechar e reabrir."
+      },
+      {
+        "case": "ECO-FICT-005",
+        "expected": "Exportar backup de teste; restaurar apenas em ambiente limpo separado; comparar quantidade e conteúdo dos registros, relações, sonhos, anexos suportados; tentar arquivo inválido e conferir que dados sobrevivem; não tocar no backup original."
+      }
+    ]
+  }
 }
