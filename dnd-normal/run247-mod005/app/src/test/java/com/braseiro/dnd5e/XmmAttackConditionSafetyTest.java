@@ -28,6 +28,13 @@ public final class XmmAttackConditionSafetyTest {
   assertTrue(r.getBoolean("additional_source_effects_manual"));assertFalse(r.getBoolean("condition_applied"));
  }
  @Test public void hybridXmmAttackSelectsValidMeleeAndRangedProfiles()throws Exception{
+  // The registry is process-local; backup/restore tests can replace it.
+  // Establish this test's own authorized XMM fixture before exercising geometry.
+  JSONObject installed=Xmm2025CompiledBestiaryEngine.install();
+  assertTrue(installed.toString(),installed.optBoolean("complete"));
+  assertTrue(CompiledStatblockEngine.has("Arch-hag"));
+  assertTrue(CompiledStatblockEngine.has("Djinni"));
+  assertTrue(CompiledStatblockEngine.has("Tarrasque"));
   JSONObject melee=StatblockCombatRuntimeEngine.rangeProfile("Arch-hag","Spectral Claw",5);
   assertTrue(melee.toString(),melee.optBoolean("resolved"));
   assertEquals("melee",melee.optString("attack_mode"));
