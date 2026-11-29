@@ -272,7 +272,7 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
 }
 const gate=JSON.parse(fs.readFileSync(assetRoot+'/gate.txt','utf8'));
 gate.clinical_audit=reports.light;
-gate.author_benchmark={schema:expanded.schema,clinical_validation:false,light:expanded.models.light.summary,advanced:expanded.models.advanced.summary};
+gate.author_benchmark={schema:expanded.schema,clinical_validation:false,authors:authorCases.map(x=>x.author),expected_authors:expanded.expected_authors,expected_adversarial:expanded.expected_adversarial,light:expanded.models.light.summary,advanced:expanded.models.advanced.summary};
 gate.advanced_audit={...reports.advanced,model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e'};
 fs.writeFileSync(assetRoot+'/gate.txt',JSON.stringify(gate,null,2));
 console.log('REAL structured acceptance:',JSON.stringify({light:reports.light.accepted,advanced:reports.advanced.accepted}));

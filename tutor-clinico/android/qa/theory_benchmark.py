@@ -22,10 +22,12 @@ def retrieval(embed):
         assert targets
         rank=next(j+1 for j,i in enumerate(order) if i in targets)
         negatives={i for i,r in enumerate(rows) if r["title"]==c.get("hardNegative") and r["author"]==c["author"]}
-        out.append({"id":c["id"],"target_rank":rank,"best_target_score":max(float(scores[i]) for i in targets),"hard_contrast_score":max((float(scores[i]) for i in negatives),default=None),"top20":[{"i":i,"score":float(scores[i])} for i in order[:20]],"top_author":rows[order[0]]["author"]})
+        out.append({"id":c["id"],"target_rank":rank,"best_target_score":max(float(scores[i]) for i in targets),"hard_contrast_score":max((float(scores[i]) for i in negatives),default=None),"top20":[{"i":i,"score":float(scores[i])} for i in order[:20]],"top_author":rows[order[0]]["author"],"top_title":rows[order[0]]["title"],"target_title":c["title"],"target_author":c["author"],"query":c["query"]})
     report={"development_only":True,"clinical_validation":False,"model":"DistilUSE U8U8 ONNX host","corpus_size":len(rows),"metrics":stats(out,"target_rank"),"cases":out}
     save("theory-retrieval.json",report)
     print("ECO theory retrieval",report["metrics"],flush=True)
+    for r in out:
+        if r["target_rank"]!=1: print("ECO retrieval miss",r["id"],r["target_title"],r["top_title"],r["target_rank"],flush=True)
 def reranking(score):
     data=load();rows=data["rows"];cases={c["id"]:c for c in data["cases"]}
     old=json.loads((ROOT/"theory-retrieval.json").read_text(encoding="utf-8"))
@@ -35,7 +37,9 @@ def reranking(score):
         ranked=sorted([(h["i"],float(score(c["query"],rows[h["i"]]["text"]))) for h in r["top20"]],key=lambda x:(-x[1],x[0]))
         assert all(math.isfinite(x[1]) for x in ranked)
         rank=next((j+1 for j,(i,_) in enumerate(ranked) if rows[i]["title"]==c["title"] and rows[i]["author"]==c["author"]),None)
-        out.append({"id":c["id"],"retrieval_rank":r["target_rank"],"rerank_rank":rank,"top_author":rows[ranked[0][0]]["author"],"top20":[{"i":i,"logit":s} for i,s in ranked]})
+        out.append({"id":c["id"],"retrieval_rank":r["target_rank"],"rerank_rank":rank,"top_author":rows[ranked[0][0]]["author"],"top_title":rows[ranked[0][0]]["title"],"target_title":c["title"],"target_author":c["author"],"query":c["query"],"top20":[{"i":i,"logit":s} for i,s in ranked]})
     report={"development_only":True,"clinical_validation":False,"model":"mMARCO ONNX host","candidate_count":20,"metrics":stats(out,"rerank_rank"),"cases":out}
     save("theory-reranking.json",report)
     print("ECO theory reranking",report["metrics"],flush=True)
+    for r in out:
+        if r["rerank_rank"]!=1: print("ECO rerank miss",r["id"],r["target_title"],r["top_title"],r["rerank_rank"],flush=True)

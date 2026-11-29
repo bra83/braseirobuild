@@ -65,6 +65,9 @@ for(long[] r:x){System.out.println(Arrays.toString(r));}
         assert logits.shape==(1,3) and np.isfinite(logits).all()
         challenge_rows.append({"category":category,"premise":a,"hypothesis":b,"expected":label,"predicted":int(logits.argmax()),"logits":logits[0].tolist()})
     from theory_benchmark import save
+    print("ECO NLI context",sum(x["expected"]==x["predicted"] for x in challenge_rows),"/",len(challenge_rows),flush=True)
+    for x in challenge_rows:
+        if x["expected"]!=x["predicted"]: print("ECO NLI context error",x["category"],"expected",x["expected"],"predicted",x["predicted"],flush=True)
     save("nli-context.json",{"development_only":True,"clinical_validation":False,"label_order":["contradiction","entailment","neutral"],"correct":sum(x["expected"]==x["predicted"] for x in challenge_rows),"total":len(challenge_rows),"cases":challenge_rows})
 (root/"gate.txt").write_text(json.dumps({"model_sha256":"fc4f10b69a842b6a314195822d370e4c9380776051be38978e2ec45f0425d50b","correct":correct,"counts":counts,"fixtures":results,"clinical_validation":False},indent=2))
 (root/"tokenizer.json").unlink();(root/"config.json").unlink()

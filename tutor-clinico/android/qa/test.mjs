@@ -973,11 +973,15 @@ test('ECO 0.16 A25: Diário do terapeuta segregado com persistência no SecureSt
 test('ECO 0.16 A27: Diferenciação epistemológica do espelho (Lacan 1949 vs Jung)', () => {
   const mirror = js("ecoSymbolDictionary.find(s => s.titulo.includes('Espelho'))");
   assert.ok(mirror, 'Verbete do Espelho presente no dicionário');
-  assert.match(mirror.freud, /inquietante/i);
+  // The old uncited 'uncanny mirror' assertion was removed from the editorial guide.
+  assert.match(mirror.freud, /dreams2\.htm/);
+  assert.doesNotMatch(mirror.freud, /inquietante/i);
   assert.match(mirror.lacan, /Estádio do Espelho/);
   assert.match(mirror.lacan, /1949/);
   assert.match(mirror.lacan, /imaginári[ao]/i);
-  assert.match(mirror.jung, /parágrafo não confirmados/);
+  assert.match(mirror.jung, /General Aspects of Dream Psychology/);
+  assert.match(mirror.jung, /j\.ctt5hhr1w\.14/);
+  assert.match(mirror.sentidos, /nenhuma interpretação fixa/);
   assert.notEqual(mirror.lacan, mirror.jung, 'Lacan e Jung claramente diferenciados');
 });
 
@@ -2006,3 +2010,5 @@ test('ECO Jung integra catálogo principal como psicologia analítica com dois l
 
 test('ECO 12 roteiros oníricos indicam fontes metodológicas recuperáveis sem atribuir sentido universal',()=>{assert.equal(js('ecoSymbolDictionary.length'),12);assert.ok(js('ecoSymbolDictionary.every(x=>x.freud.includes("dreams2.htm")&&x.jung.includes("jstor.org")&&x.limites.includes("guilford.com")&&x.sentidos.includes("nenhuma interpretação fixa"))'));assert.equal(js('ecoStudyOnlyInventory().length'),42);assert.ok(js('ecoGroundingChunks().every(x=>!x.studyOnly)'));});
 test('ECO genograma identifica referência documental e limites de aplicação',()=>{const m=js('ecoGenogramMethodMarkup()');assert.match(m,/McGoldrick/);assert.match(m,/101297310/);assert.match(m,/não uma reprodução integral/);assert.match(m,/Texto integral da obra não conferido/);});
+
+test('ECO NLI explicita desempenho e incerteza em todas as comparações',()=>{const m=js('ecoNliLimitMarkup()');assert.match(m,/8; a classe indeterminada teve 3 acertos em 6/);assert.match(m,/Um escore alto não confirma/);assert.match(m,/condição hipotética/);});

@@ -1,5 +1,5 @@
 """APK publication gate: model assets, JNI architecture, unique entries, ZIP integrity."""
-import sys,zipfile,collections,hashlib,json
+import sys,zipfile,collections,hashlib,json,re
 with zipfile.ZipFile(sys.argv[1]) as z:
     names=z.namelist()
     assert z.testzip() is None, "APK ZIP integrity failed"
@@ -43,11 +43,19 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     advanced=lg["advanced_audit"]
     expanded=lg["author_benchmark"]
     assert expanded["clinical_validation"] is False
+    # Read the actual catalog inside the APK. Never duplicate author counts.
+    html=z.read("assets/index.html").decode("utf-8")
+    catalog=json.loads(re.search(r"const ecoPerspectiveCatalog=(\[.*?\]);\n",html).group(1))
+    authors=[row[1] for row in catalog]
+    count=len(authors)
+    assert count>=22 and len(set(authors))==count and "Jung" in authors
+    assert expanded["authors"]==authors and expanded["expected_authors"]==count
+    assert expanded["expected_adversarial"]==3
     for model in ("light","advanced"):
         summary=expanded[model]
-        assert summary["tested"]==24 and summary["ordinary"]==21 and summary["adversarial_total"]==3
+        assert summary["tested"]==count+3 and summary["ordinary"]==count and summary["adversarial_total"]==3
         assert summary["runtime_errors"]==0 and summary["abstention_correct"]==3
-        assert 0<=summary["accepted"]<=21 and abs(summary["acceptance_rate"]-summary["accepted"]/21)<1e-8
+        assert 0<=summary["accepted"]<=count and abs(summary["acceptance_rate"]-summary["accepted"]/count)<1e-8
     assert advanced["model_sha256"]=="6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
     assert advanced["contract_enforced"] is True and advanced["clinical_validation"] is False
     assert len(advanced["fixtures"])==3 and advanced["accepted"]>=2 and advanced["accepted"]+advanced["editorial_fallbacks"]==3
