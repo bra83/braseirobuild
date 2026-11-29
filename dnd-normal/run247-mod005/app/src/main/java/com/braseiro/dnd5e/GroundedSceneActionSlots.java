@@ -124,7 +124,6 @@ public final class GroundedSceneActionSlots {
             out.put(SceneActionEvidence.bind(sanitized,visible));
             usedTypes.add(type);
         }
-        SceneChoiceRecovery.fill(out,ordered,recentHistory,narration,declaredAction,scene);
         return out;
     }
 

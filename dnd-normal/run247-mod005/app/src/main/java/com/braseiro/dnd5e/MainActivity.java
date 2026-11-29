@@ -8508,6 +8508,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private boolean activeTurnNonAdvancing(String userText){
         String channel=activeInputChannel();
         if("GM_HELP".equals(channel))return true;
+        if("PLAYER_ACTION".equals(channel)&&activeMasterPlan!=null)return activeMasterPlan.nonAdvancing;
         if("PLAYER_ACTION".equals(channel))return FictionTurnIntent.freezesWorld(
             FictionTurnIntent.classify(userText,db==null?null:db.getSceneState(),channel,safeActiveCharacters()),userText,db==null?null:db.getSceneState());
         return FictionTurnIntent.freezesWorld(FictionTurnIntent.classify(userText,db==null?null:db.getSceneState(),channel),
@@ -8942,7 +8943,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return;
             }
 
-            boolean nonAdvancing = "Narrador".equals(lastAiMode) && activeTurnNonAdvancing(action);
+            boolean nonAdvancing = "Narrador".equals(lastAiMode) && env.optBoolean("_non_advancing", activeTurnNonAdvancing(action));
             JSONObject finalValidation = env.optJSONObject("_master_validation");
             boolean masterEnvelopeValid = finalValidation != null && finalValidation.optBoolean("valid", false);
             // A failed rules/knowledge/agency validation must not replace the
