@@ -5,9 +5,20 @@
     "title": "Repetição e elaboração",
     "ref": "Recordar, repetir e elaborar (1914)",
     "locators": [
-      "https://pep-web.org/browse/document/se.012.0145a?index=27"
+      "https://pep-web.org/browse/document/se.012.0145a?index=27",
+      "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+      "edition": "Texto alemão, obra de 1914; publicação original Internationale Zeitschrift für Ärztliche Psychoanalyse 2(6), 485–491; GW 10, 126–136",
+      "section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "assessment": "A relação entre atuação, transferência e trabalho continuado sustenta a perspectiva editorial, não uma prova causal.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "perspectivas",
@@ -522,14 +533,40 @@
     "author": "Freud",
     "title": "Associação livre",
     "ref": "Sobre o início do tratamento (1913)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-i/chapter/17/"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-i/chapter/17/",
+      "edition": "Texto alemão, Kleine Schriften I, cap. 17, obra de 1913; transcrição digital sem paginação",
+      "section": "Grundregel, parágrafos sobre início da narrativa e regra fundamental",
+      "assessment": "Regra fundamental: comunicar as ideias que surgem, inclusive as julgadas irrelevantes.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Atenção flutuante",
     "ref": "Recomendações aos médicos que exercem a psicanálise (1912)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/ratschlaege-fuer-den-arzt-bei-der-psychoanalytischen-behandlung"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://www.textlog.de/freud/aufsaetze/ratschlaege-fuer-den-arzt-bei-der-psychoanalytischen-behandlung",
+      "edition": "Texto alemão, obra de 1912, transcrição digital; publicação original Zb 2, 483–489",
+      "section": "Seção a, atenção gleichschwebende e seleção do material",
+      "assessment": "Escuta sem seleção prévia guiada por expectativas; não implica ausência de avaliação clínica.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -543,14 +580,40 @@
     "author": "Freud",
     "title": "Repetição",
     "ref": "Recordar, repetir e elaborar (1914)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+      "edition": "Texto alemão, obra de 1914; publicação original Internationale Zeitschrift für Ärztliche Psychoanalyse 2(6), 485–491; GW 10, 126–136",
+      "section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "assessment": "A repetição pode manifestar-se em ações e relações, em vez de recordação.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Elaboração",
     "ref": "Recordar, repetir e elaborar (1914)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+      "edition": "Texto alemão, obra de 1914; publicação original Internationale Zeitschrift für Ärztliche Psychoanalyse 2(6), 485–491; GW 10, 126–136",
+      "section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "assessment": "O reconhecimento de uma resistência não encerra o trabalho; este demanda tempo.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -571,35 +634,100 @@
     "author": "Freud",
     "title": "Conteúdo manifesto",
     "ref": "A interpretação dos sonhos (1900)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm",
+      "edition": "Transcrição inglesa disponível na York University, obra de 1900; edição impressa não confirmada nesta consulta",
+      "section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "assessment": "Relato onírico lembrado, distinto dos pensamentos investigados na análise.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Conteúdo latente",
     "ref": "A interpretação dos sonhos (1900)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm",
+      "edition": "Transcrição inglesa disponível na York University, obra de 1900; edição impressa não confirmada nesta consulta",
+      "section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "assessment": "Pensamentos do sonho investigados pelo método; não há equivalência unívoca com imagens.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Condensação",
     "ref": "A interpretação dos sonhos (1900)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm",
+      "edition": "Transcrição inglesa disponível na York University, obra de 1900; edição impressa não confirmada nesta consulta",
+      "section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "assessment": "Convergência de múltiplos pensamentos em elementos do sonho, seção A.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Deslocamento",
     "ref": "A interpretação dos sonhos (1900)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm",
+      "edition": "Transcrição inglesa disponível na York University, obra de 1900; edição impressa não confirmada nesta consulta",
+      "section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "assessment": "Redistribuição de intensidades entre pensamentos e elementos oníricos, seção B.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Resistência",
     "ref": "Recordar, repetir e elaborar (1914)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+      "edition": "Texto alemão, obra de 1914; publicação original Internationale Zeitschrift für Ärztliche Psychoanalyse 2(6), 485–491; GW 10, 126–136",
+      "section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "assessment": "O texto articula dificuldades do recordar e repetir ao trabalho analítico; não valida inferência automática.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1033,14 +1161,40 @@
     "author": "Sigmund Freud (Psicanálise Clássica)",
     "title": "Associação Livre",
     "ref": "Freud, Sobre o início do tratamento (1913).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-i/chapter/17/"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-i/chapter/17/",
+      "edition": "Texto alemão, Kleine Schriften I, cap. 17, obra de 1913; transcrição digital sem paginação",
+      "section": "Grundregel, parágrafos sobre início da narrativa e regra fundamental",
+      "assessment": "O objetivo editorial de convidar à fala espontânea corresponde à regra fundamental.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "técnica",
     "author": "Sigmund Freud (Psicanálise Clássica)",
     "title": "Atenção Flutuante",
     "ref": "Freud, Recomendações aos médicos que exercem a psicanálise (1912).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/ratschlaege-fuer-den-arzt-bei-der-psychoanalytischen-behandlung"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://www.textlog.de/freud/aufsaetze/ratschlaege-fuer-den-arzt-bei-der-psychoanalytischen-behandlung",
+      "edition": "Texto alemão, obra de 1912, transcrição digital; publicação original Zb 2, 483–489",
+      "section": "Seção a, atenção gleichschwebende e seleção do material",
+      "assessment": "O objetivo editorial de não privilegiar elementos que confirmem expectativas é coerente com a seção a.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "técnica",
@@ -1061,7 +1215,20 @@
     "author": "Sigmund Freud (Psicanálise Clássica)",
     "title": "Elaboração (Durcharbeiten)",
     "ref": "Freud, Recordar, repetir e elaborar (1914).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "url": "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+      "edition": "Texto alemão, obra de 1914; publicação original Internationale Zeitschrift für Ärztliche Psychoanalyse 2(6), 485–491; GW 10, 126–136",
+      "section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "assessment": "O objetivo de retomar dificuldades ao longo do processo é coerente com o final do ensaio.",
+      "scope": "Comparação da definição/objetivo no index.html (blob 2e669f5e8eb8acc3d31b7640c1eac2b46e55ef6e). Perguntas e limites são editoriais; sem certificação de eficácia, edição portuguesa ou validação clínica.",
+      "rag_change": false
+    }
   },
   {
     "module": "técnica",
