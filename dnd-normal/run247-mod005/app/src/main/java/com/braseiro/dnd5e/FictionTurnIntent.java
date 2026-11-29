@@ -24,7 +24,7 @@ public final class FictionTurnIntent {
         if(s.isEmpty())return Kind.CHARACTER_ACTION;
         // A dependent question and conditional declaration cannot be split
         // into concurrent actions or silently discarded.
-        if(s.contains(" se ") && (s.contains("?") || s.startsWith("se ")))
+        if(s.startsWith("se ") || (s.contains(" se ") && s.contains("?")))
             return Kind.MIXED_CONDITIONAL;
         if(starts(s,"pergunto ","eu pergunto ","falo ","eu falo ","digo ",
                 "eu digo ","respondo ","eu respondo ","questiono ","converso ",

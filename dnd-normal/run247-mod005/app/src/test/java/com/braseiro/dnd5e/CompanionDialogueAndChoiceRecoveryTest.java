@@ -19,6 +19,20 @@ public class CompanionDialogueAndChoiceRecoveryTest {
         assertEquals(FictionTurnIntent.Kind.FICTION_OBSERVATION,FictionTurnIntent.classify("Como está o clima?",scene,"PLAYER_ACTION",heroes));
         assertEquals(FictionTurnIntent.Kind.MIXED_CONDITIONAL,FictionTurnIntent.classify("Se chover, posso entrar?",scene,"PLAYER_ACTION",heroes));
     }
+    @Test public void leadingRainConditionUsesCommittedWeather()throws Exception{
+        String q="Se chover, posso entrar?";
+        JSONObject scene=new JSONObject().put("weather","Céu limpo");
+        FictionTurnIntent.Kind k=FictionTurnIntent.classify(q,scene,"PLAYER_ACTION");
+        assertEquals(FictionTurnIntent.Kind.MIXED_CONDITIONAL,k);
+        assertEquals(FictionTurnIntent.Condition.FALSE,FictionTurnIntent.condition(q,scene));
+        assertTrue(FictionTurnIntent.freezesWorld(k,q,scene));
+        scene.put("weather","Chuva");
+        assertEquals(FictionTurnIntent.Condition.TRUE,FictionTurnIntent.condition(q,scene));
+        assertFalse(FictionTurnIntent.freezesWorld(k,q,scene));
+        assertEquals(FictionTurnIntent.Condition.UNKNOWN,FictionTurnIntent.condition(q,new JSONObject()));
+        assertTrue(FictionTurnIntent.freezesWorld(k,q,new JSONObject()));
+        assertEquals(FictionTurnIntent.Kind.MIXED_CONDITIONAL,FictionTurnIntent.classify("Se chover, entro."));
+    }
     @Test public void visibleCompanionsOfferDistinctDecisionsWithoutInventingProps()throws Exception{
         JSONObject scene=new JSONObject().put("_option_party_roster",new JSONArray()
             .put(new JSONObject().put("name","Wilem")).put(new JSONObject().put("name","Auri"))
