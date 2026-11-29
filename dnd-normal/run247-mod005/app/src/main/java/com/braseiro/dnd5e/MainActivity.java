@@ -9003,7 +9003,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return;
             }
 
-            boolean nonAdvancing = "Narrador".equals(lastAiMode) && env.optBoolean("_non_advancing", activeTurnNonAdvancing(action));
+            boolean nonAdvancing = "Narrador".equals(lastAiMode) && (isMystaraWorld()
+                ? env.optBoolean("_non_advancing", activeTurnNonAdvancing(action))
+                : DndTurnEngine.freezesResponse(activeTurnNonAdvancing(action),env.optBoolean("_non_advancing",false)));
             JSONObject finalValidation = env.optJSONObject("_master_validation");
             boolean masterEnvelopeValid = finalValidation != null && finalValidation.optBoolean("valid", false);
             // A failed rules/knowledge/agency validation must not replace the
@@ -9108,10 +9110,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     return;
                 }
 
+                final String directTurnId=(!isMystaraWorld()&&"Narrador".equals(lastAiMode)&&!nonAdvancing&&masterEnvelopeValid&&!changes&&prefs!=null)
+                    ? DndTurnEngine.directCommitId(prefs.getString(RETRY_PREFIX+"turn_id","")) : "";
+                if(!directTurnId.isEmpty()&&db.isSceneCommitCommitted(directTurnId)){
+                    ui.post(()->{if(requestGen!=aiRequestGeneration)return;remoteMasterRequest=-1L;aiBusy=false;streamingNarration="";updateNarratorBusyUi();clearFailedGeminiRequest();setStatus("Este turno já foi registrado; nenhuma cena foi gravada novamente.");});
+                    return;
+                }
                 // A voluntary world-initiative beat may develop an official event,
                 // but cannot complete it or award an academic milestone on its own.
                 // Invalid envelopes must never advance the official campaign.
-                if (isStrixhavenAdventure() && masterEnvelopeValid
+                if (isStrixhavenAdventure() && masterEnvelopeValid && (isMystaraWorld() || !nonAdvancing)
                         && !StoryMomentumAction.isRequest(action) && !changes) {
                     processStrixhavenOfficialProgress(env, calculatedNarration);
                 }
@@ -9157,7 +9165,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             db.transitionCombatState(CombatStateMachine.ACTIVE_ROUND, new JSONObject());
                         }
                     }
-                    if (narrativeResponse && !changes) {
+                    if (narrativeResponse && !changes && directTurnId.isEmpty()) {
                         db.saveSceneOptionHistory(SceneOptionDiversifier.appendHistory(optionHistory, newOptions).toString());
                     }
                     if (isOpeningNarrationRequest(action)) {
@@ -9241,10 +9249,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     provisionalNarrativeTransactionId=transactionId;
                 }
                 if (!nonAdvancing && !changes) {
-                    db.saveStoryState(calculatedNarration.length() > 0, calculatedNarration, newVisualPrompt,
-                            newOptions == null ? "[]" : newOptions.toString(),
-                            newPendingTest == null || newPendingTest.length() == 0 ? "" : newPendingTest.toString(),
-                            action == null ? "" : action);
+                    String optionsJson=newOptions==null?"[]":newOptions.toString();
+                    String pendingJson=newPendingTest==null||newPendingTest.length()==0?"":newPendingTest.toString();
+                    if(!directTurnId.isEmpty()){
+                        String history=narrativeResponse?SceneOptionDiversifier.appendHistory(optionHistory,newOptions).toString():null;
+                        if(!DndTurnEngine.commitDirectStory(db,directTurnId,action,calculatedNarration,newVisualPrompt,optionsJson,pendingJson,history))return;
+                    }else db.saveStoryState(calculatedNarration.length()>0,calculatedNarration,newVisualPrompt,optionsJson,pendingJson,action==null?"":action);
                 }
 
                 if (!changes && masterEnvelopeValid && narrativeResponse)try{
