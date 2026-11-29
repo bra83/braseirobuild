@@ -9208,6 +9208,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }
                 }
 
+                if(!nonAdvancing&&masterEnvelopeValid&&!changes&&narrativeResponse)queueJournalCheckpoint();
                 final AiResponseUiPayload payload = new AiResponseUiPayload(
                         requestGen, nonAdvancing, masterEnvelopeValid, changes, transactionId, env,
                         calculatedNarration, newOptions, newCast, newVisualPrompt, newAudioPlan,
@@ -9638,6 +9639,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 provisionalNarrativeTransactionId=-1L;
             }
         }
+        if(provisionalNarrativeTransactionId<=0)queueJournalCheckpoint();
         // RUN187: apply narrative memory updates only after successful SQL commit.
         try{HumanMasterDynamicDirector.confirmed(this,db,run187CommittedEnvelope[0]);}
         catch(Throwable dynamicError){AppLog.w("DynamicMaster","Commit mecânico preservado; memória auxiliar indisponível.",dynamicError);}
@@ -12141,6 +12143,45 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
             }).show();
     }
 
+    private void queueJournalCheckpoint(){
+        if(isMystaraWorld()||isStrixhavenAdventure()||safety==null)return;
+        final long revision=db.getStoryState().optLong("updated_at",0L);
+        if(revision<=0)return;
+        AppExecutors.io().execute(()->{try{safety.captureJournalScene(revision);}
+            catch(Exception e){AppLog.w("JournalCheckpoint","Ponto do Diário não gravado; campanha preservada.",e);}});
+    }
+
+    private void confirmJournalRewind(final JSONObject entry,final boolean returnPoint){
+        if(aiBusy||provisionalNarrativeTransactionId>0){toast("Conclua ou descarte a ação pendente antes de voltar.");return;}
+        new AlertDialog.Builder(this).setTitle(returnPoint?"Voltar ao ponto anterior?":"Voltar a esta cena?")
+            .setMessage("Fichas, inventário, relógio, Diário e consequências voltarão ao ponto salvo. A história atual será guardada separadamente para você poder desfazer o retorno. Cenas sem snapshot íntegro não podem ser restauradas.")
+            .setNegativeButton("CANCELAR",null).setPositiveButton("VOLTAR",(d,w)->{
+                aiBusy=true;cancelNarrationAudio();
+                final android.app.ProgressDialog progress=new android.app.ProgressDialog(this);
+                progress.setMessage("Verificando e preservando a campanha atual…");progress.setCancelable(false);progress.show();
+                AppExecutors.io().execute(()->{
+                    String error="";
+                    try{if(returnPoint)safety.restoreJournalReturn();else safety.restoreJournalScene(entry);}
+                    catch(Exception failure){error=safeMessage(failure);}
+                    final String problem=error;
+                    ui.post(()->{
+                        progress.dismiss();aiBusy=false;
+                        if(!problem.isEmpty()){toast(problem);return;}
+                        clearFailedGeminiRequest();activeMasterPlan=null;
+                        if(masterOrchestrator!=null)masterOrchestrator.setActivePlanForValidation(null);
+                        lastFictionAnswer="";lastFictionAnswerSceneHash="";
+                        prefs.edit().remove("fiction_observation_"+activeWorldProfile())
+                            .remove("last_scene_cast_preview").remove("last_audio_plan").remove("last_master_support_json")
+                            .remove("last_source_audit").remove("last_state_update_summary")
+                            .remove(narrativeMemoryPrefKey()).remove(recentNarrationsPrefKey())
+                            .putString("last_ai_response_mode","Narrador").apply();
+                        reloadRestoredSession();setStatus("Ponto do Diário restaurado. A história anterior está guardada.");
+                        returnToActiveSession();
+                    });
+                });
+            }).show();
+    }
+
     private void showJournal(){
         currentScreen="Diário";
         if(shellNavScroll!=null)shellNavScroll.setVisibility(View.VISIBLE);
@@ -12149,6 +12190,13 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
         backToSession.setTextColor(Color.BLACK);
         backToSession.setOnClickListener(new View.OnClickListener(){public void onClick(View v){returnToActiveSession();}});
         b.addView(backToSession);
+        if(!isMystaraWorld()&&!isStrixhavenAdventure()&&safety!=null){
+            if(!aiBusy&&provisionalNarrativeTransactionId<=0)queueJournalCheckpoint();
+            if(safety.hasJournalReturn()){
+                Button undo=button("DESFAZER RETORNO À CENA",GOLD);
+                undo.setOnClickListener(v->confirmJournalRewind(null,true));b.addView(undo);
+            }
+        }
         Button add=button("+ NOVA ANOTAÇÃO",GREEN);add.setOnClickListener(new View.OnClickListener(){public void onClick(View v){journalDialog();}});b.addView(add);Button locate=button("BUSCAR NO DIÁRIO E NO ARQUIVO",PANEL2);locate.setOnClickListener(new View.OnClickListener(){public void onClick(View v){searchJournalEntries();}});b.addView(locate);List<JSONObject> list=visibleJournalEntries();if(list.size()==0)b.addView(empty("O diário ainda está vazio."));for(int i=0;i<list.size();i++){final JSONObject j=list.get(i);LinearLayout c=card();c.addView(text(j.optString("title"),19,GOLD,true));c.addView(text(j.optString("kind")+" • "+formatDate(j.optLong("created_at")),12,MUTED,false));TextView body=text(j.optString("body"),15,TEXT,false);body.setMaxLines(12);c.addView(body);Button read=smallButton("LER REGISTRO COMPLETO",PANEL2);read.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showFullJournalEntry(j);}});c.addView(read);Button del=smallButton("EXCLUIR",RED);del.setOnClickListener(new View.OnClickListener(){public void onClick(View v){db.deleteJournal(j.optLong("id"));showJournal();}});c.addView(del);b.addView(c);}
         Button export=button("EXPORTAR DIÁRIO COMO TEXTO",PANEL2);export.setOnClickListener(new View.OnClickListener(){public void onClick(View v){StringBuilder text=new StringBuilder();List<JSONObject> list=visibleJournalEntries();for(int i=list.size()-1;i>=0;i--){JSONObject j=list.get(i);text.append("# ").append(j.optString("title")).append("\n").append(j.optString("body")).append("\n\n");}Intent x=new Intent(Intent.ACTION_SEND);x.setType("text/plain");x.putExtra(Intent.EXTRA_TEXT,text.toString());startActivity(Intent.createChooser(x,"Exportar diário"));}});b.addView(export);
         Button bard=button("EXPORTAR COMO CRÔNICA DE BARDO (PDF)",GREEN);bard.setOnClickListener(new View.OnClickListener(){public void onClick(View v){bardChronicleDialog();}});b.addView(bard);
@@ -12161,8 +12209,12 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
         body.addView(text(entry.optString("kind","Cena")+" • "+formatDate(entry.optLong("created_at")),12,MUTED,false));
         TextView complete=text(entry.optString("body",""),15,TEXT,false);
         complete.setTextIsSelectable(true);body.addView(complete);
-        new AlertDialog.Builder(this).setTitle(entry.optString("title","Cena"))
-                .setView(scrollableDialogView(body)).setPositiveButton("FECHAR",null).show();
+        AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle(entry.optString("title","Cena"))
+                .setView(scrollableDialogView(body)).setPositiveButton("FECHAR",null);
+        if("Cena".equalsIgnoreCase(entry.optString("kind"))&&!isMystaraWorld()&&!isStrixhavenAdventure()&&safety!=null
+                &&entry.optString("adventure_archive_key","").isEmpty())
+            dialog.setNeutralButton("VOLTAR A ESTA CENA",(d,w)->confirmJournalRewind(entry,false));
+        dialog.show();
     }
     private void searchJournalEntries(){
         final EditText query=input("Buscar em título, ação, diálogo ou narração","",false);

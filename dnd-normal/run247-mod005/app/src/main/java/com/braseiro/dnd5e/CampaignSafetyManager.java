@@ -111,6 +111,94 @@ public final class CampaignSafetyManager {
         return target;
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
 
+    // Journal checkpoints live separately from the five rotating safety
+    // snapshots. They never delete or overwrite the user's normal backups.
+    private File journalDir(){return new File(context.getFilesDir(),"journal_checkpoints");}
+    private File journalFile(JSONObject entry){return new File(journalDir(),"scene_"+activeWorld()+"_"+JournalSceneCheckpoint.identity(entry)+".json");}
+    private File journalReturn(){return new File(journalDir(),"return_"+activeWorld()+".json");}
+
+    private void writeJournalBackup(File target,JSONObject backup,String reason)throws Exception{
+        validateBackup(backup);
+        String payload=backup.toString();
+        JSONObject env=new JSONObject().put("format","braseiro-safe-snapshot").put("format_version",1)
+            .put("app_version",BuildConfig.VERSION_NAME).put("created_at",System.currentTimeMillis())
+            .put("reason",reason).put("payload_sha256",sha256(payload.getBytes("UTF-8")))
+            .put("payload",payload).put("backup",backup);
+        atomicWrite(target,env.toString());
+        readAndValidate(target);
+    }
+
+    /** Call on a worker only; skip if a newer scene has already been saved. */
+    public synchronized void captureJournalScene(long expectedRevision)throws Exception{
+        if(!"dnd".equals(activeWorld()))return;
+        JSONObject story=db.getStoryState();
+        if(expectedRevision<=0||story.optLong("updated_at")!=expectedRevision)return;
+        JSONObject entry=JournalSceneCheckpoint.currentEntry(story,db.listJournal());
+        if(entry.length()==0)return;
+        File dest=journalFile(entry);
+        if(dest.isFile())return;
+        final JSONObject[] backup={null};
+        db.runInTransactionChecked(()->{
+            if(db.getStoryState().optLong("updated_at")!=expectedRevision)return;
+            JSONObject candidate=db.exportAll();
+            if(JournalSceneCheckpoint.matches(candidate,entry))backup[0]=candidate;
+        });
+        if(backup[0]==null)return;
+        writeJournalBackup(dest,backup[0],"Cena do Diário");
+        File[] points=journalDir().listFiles((dir,name)->name.startsWith("scene_dnd_")&&name.endsWith(".json"));
+        if(points!=null){
+            Arrays.sort(points,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
+            long bytes=0;
+            for(int i=0;i<points.length;i++){
+                bytes+=points[i].length();
+                if(i>=20||bytes>256L*1024L*1024L){if(!points[i].equals(dest))points[i].delete();}
+            }
+        }
+    }
+
+    public boolean hasJournalReturn(){return journalReturn().isFile();}
+
+    private JSONObject findJournalBackup(JSONObject entry)throws Exception{
+        File exact=journalFile(entry);
+        if(exact.isFile()){
+            JSONObject backup=readAndValidate(exact).getJSONObject("backup");
+            if(JournalSceneCheckpoint.matches(backup,entry))return backup;
+        }
+        // Older scenes may be recoverable from a pre-existing safety snapshot.
+        // A text match alone is insufficient: require the exact journal record.
+        for(File file:snapshotFiles())try{
+            JSONObject backup=readAndValidate(file).getJSONObject("backup");
+            if(JournalSceneCheckpoint.matches(backup,entry))return backup;
+        }catch(Exception ignored){}
+        throw new Exception("Esta cena não possui um ponto de restauração íntegro correspondente. O Diário antigo guardava somente o texto.");
+    }
+
+    public synchronized void restoreJournalScene(JSONObject entry)throws Exception{
+        if(!"dnd".equals(activeWorld()))throw new Exception("Disponível apenas em D&D Normal.");
+        restoreJournalBackup(findJournalBackup(entry));
+    }
+
+    public synchronized void restoreJournalReturn()throws Exception{
+        restoreJournalBackup(readAndValidate(journalReturn()).getJSONObject("backup"));
+    }
+
+    private void restoreJournalBackup(JSONObject target)throws Exception{
+        validateBackup(target);
+        if(!activeWorld().equals(target.optString("worldProfile")))throw new Exception("Ponto pertence a outro mundo.");
+        final JSONObject[] current={null};
+        db.runInTransactionChecked(()->current[0]=db.exportAll());
+        // Preserve the current branch even if the restore fails or the app dies.
+        File rescue=journalReturn();
+        writeJournalBackup(rescue,current[0],"Antes de voltar pelo Diário");
+        try{
+            db.importAll(target);
+            if(!db.healthCheck().optBoolean("healthy",false))throw new Exception("Integridade do ponto restaurado não confirmada.");
+        }catch(Exception failure){
+            try{restore(rescue);}catch(Exception rollback){failure.addSuppressed(rollback);}
+            throw failure;
+        }
+    }
+
     public synchronized String restoreLatest() throws Exception {
         File latest = latestValidSnapshot();
         if (latest == null) throw new Exception("Nenhum snapshot válido foi encontrado.");
