@@ -8987,7 +8987,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     if (requestGen != aiRequestGeneration) return;
                     prefs.edit().putString("last_master_support_json", finalSupport.toString()).apply();
                     // Consultations are not canonical facts; do not commit unverified answers to narrative memory.
-                    if (masterOrchestrator != null) masterOrchestrator.afterAccepted(activeMasterPlan, answer, env, pendingAiInputChars, raw == null ? 0 : raw.length());
+                    if(masterOrchestrator!=null){
+                        if(isMystaraWorld())masterOrchestrator.afterAccepted(activeMasterPlan,answer,env,pendingAiInputChars,raw==null?0:raw.length());
+                        else masterOrchestrator.afterConsultationAccepted(activeMasterPlan,env,pendingAiInputChars,raw==null?0:raw.length());
+                    }
                     db.addAuditEvent("consulta_auxiliar", "Pergunta ao Mestre sem avanço", question, "{}", finalSupport.toString(), false);
                     ui.post(new Runnable() {
                         public void run() {
@@ -9160,7 +9163,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             strixhavenMasterCardCollapsed = true;
                         }
                     }
-                    if(!changes&&directTurnId.isEmpty())applyAcceptedNarrativeCombatPhase(newPendingTest);
+                    if((isMystaraWorld()||!changes)&&directTurnId.isEmpty())applyAcceptedNarrativeCombatPhase(newPendingTest);
                     if (narrativeResponse && !changes && directTurnId.isEmpty()) {
                         db.saveSceneOptionHistory(SceneOptionDiversifier.appendHistory(optionHistory, newOptions).toString());
                     }
@@ -9282,8 +9285,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         calculatedNarration,db.getSceneState().optString("location",""),
                         db.getSceneState().optInt("day_number",1));
                 }
-                if (masterOrchestrator != null && !changes && directTurnId.isEmpty() && (isMystaraWorld()||!nonAdvancing||!masterEnvelopeValid)) {
-                    masterOrchestrator.afterAccepted(activeMasterPlan, calculatedNarration, env, pendingAiInputChars, raw == null ? 0 : raw.length());
+                if (masterOrchestrator != null && !changes && directTurnId.isEmpty()) {
+                    if(!isMystaraWorld()&&nonAdvancing)masterOrchestrator.afterConsultationAccepted(activeMasterPlan,env,pendingAiInputChars,raw==null?0:raw.length());
+                    else masterOrchestrator.afterAccepted(activeMasterPlan, calculatedNarration, env, pendingAiInputChars, raw == null ? 0 : raw.length());
                 }
 
                 if (!nonAdvancing && masterEnvelopeValid && !changes && "Narrador".equals(lastAiMode)) {
@@ -9649,7 +9653,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(combined.length()==0)combined="Consequências confirmadas.";
                 combinedHolder[0]=combined;
                 consumeMechanicalRolls(prepared);
-                if(!isMystaraWorld())applyAcceptedNarrativeCombatPhase(prepared.optJSONObject("pending_test"));
+                if(!isMystaraWorld())applyAcceptedNarrativeCombatPhase(provisionalNarrativeTransactionId==transactionId&&transactionId>0?pendingTest:prepared.optJSONObject("pending_test"));
                 if(stateTransactionManager!=null&&transactionId>0)stateTransactionManager.applied(transactionId);
                 db.addAuditEvent("mecânica","Consequências confirmadas pelo jogador",combined,"{}",prepared.toString(),true);
 
