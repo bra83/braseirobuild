@@ -73,5 +73,10 @@ final class DndPhysicalPosition {
         // Destination is an intention, never a mutation of current position.
         if(explicitThreshold(action))check.put("intended_destination","porta do quarto");
         else if(explicitRoomEntry(action))check.put("intended_destination","quarto");
+        else {
+            String declared=FictionTurnIntent.fold(SceneActionClock.cleanPlayerAction(action));
+            if(matches(declared,"\\b(?:subo|subir|subimos|vou|vamos|ir)\\b.*\\b(?:pro|para o|para meu|ao|ate o|no|meu)\\b.*\\bquarto\\b"))
+                check.put("intended_destination","quarto");
+        }
     }
 }
