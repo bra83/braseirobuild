@@ -36,7 +36,9 @@ public final class WorldStateEngine {
 
     public JSONObject preview(String playerAction){return previewInternal(playerAction,Double.NaN,false);}
 
-    private JSONObject previewInternal(String playerAction,double confirmedHours,boolean resourcesAlreadyHandled){/*BR_JSON_WRAP*/try{
+    public JSONObject previewNarrativeTurn(String playerAction){return previewInternal(playerAction,Double.NaN,false,true);}
+    private JSONObject previewInternal(String playerAction,double confirmedHours,boolean resourcesAlreadyHandled){return previewInternal(playerAction,confirmedHours,resourcesAlreadyHandled,false);}
+    private JSONObject previewInternal(String playerAction,double confirmedHours,boolean resourcesAlreadyHandled,boolean narrativeKernel){/*BR_JSON_WRAP*/try{
         JSONObject report=new JSONObject();try{
             boolean nonAdvancingInquiry=SandboxActionDuration.isInquiry(playerAction);
             // A combat round cannot be transformed into hours of rest or
@@ -44,7 +46,8 @@ public final class WorldStateEngine {
             if(!nonAdvancingInquiry&&db.getCombatState().optInt("running",0)==1
                     &&(isLongRest(playerAction)||isShortRest(playerAction)))
                 return report.put("error","Descanso não permitido durante combate ativo.");
-            int requestedHours=nonAdvancingInquiry?0:inferHours(playerAction);
+            boolean vagueSleep=narrativeKernel&&NarrativeTurnKernel.vagueSleep(playerAction);
+            int requestedHours=nonAdvancingInquiry||vagueSleep?0:inferHours(playerAction);
             JSONObject scene=db.getSceneState();
             int currentDay=Math.max(1,scene.optInt("day_number",1));
             double currentHour=normalizeHour(scene.optDouble("clock_hour",hourFromLabel(scene.optString("time_of_day",""))));
@@ -65,6 +68,10 @@ public final class WorldStateEngine {
                 double minutes=explicitMinutes(playerAction);
                 elapsedHours=minutes>0d?minutes:sandbox.hours;
                 durationSource=minutes>0d?"explicit_minutes":sandbox.source;
+                if(narrativeKernel&&elapsedHours<=0d&&!vagueSleep){
+                    elapsedHours=NarrativeTurnKernel.shortActionHours(playerAction);
+                    if(elapsedHours>0d)durationSource="local_scene_action";
+                }
             }
             if(resourcesAlreadyHandled){
                 elapsedHours=confirmedHours;
@@ -73,7 +80,7 @@ public final class WorldStateEngine {
             double total=currentHour+elapsedHours;
             int projectedDay=currentDay+(int)Math.floor(total/24d);
             double projectedHour=normalizeHour(total);
-            boolean validLongRest=!nonAdvancingInquiry&&SandboxRestPolicy.validLong(isLongRest(playerAction),elapsedHours);
+            boolean validLongRest=!nonAdvancingInquiry&&!vagueSleep&&SandboxRestPolicy.validLong(isLongRest(playerAction),elapsedHours);
             boolean validShortRest=!nonAdvancingInquiry&&SandboxRestPolicy.validShort(isShortRest(playerAction),elapsedHours,validLongRest);
             report.put("world_tick_fingerprint",previewFingerprint).put("world_clocks_fingerprint",clocksFingerprint)
                     .put("hours_requested",resourcesAlreadyHandled?round2(confirmedHours):requestedHours).put("hours_advanced",round2(elapsedHours))
@@ -192,6 +199,8 @@ public final class WorldStateEngine {
                     scene.put("day_number",Math.max(1,report.optInt("day_after",scene.optInt("day_number",1))));
                     scene.put("clock_hour",normalizeHour(report.optDouble("clock_hour_after",scene.optDouble("clock_hour",9d))));
                     scene.put("time_of_day",report.optString("time_after",scene.optString("time_of_day","Manhã")));
+                    if(!"mystara".equalsIgnoreCase(db.getActiveMapProfile()))
+                        scene.put("lighting",SceneTemporalResolver.resolveLighting(scene.optString("time_of_day"),"",scene.optString("lighting","")));
                     db.saveSceneStateChecked(scene);
                     double absoluteAfter=(Math.max(1,scene.optInt("day_number",1))-1)*24d+scene.optDouble("clock_hour",0d);
                     report.put("timed_character_recoveries",db.resolveTimedCharacterRecoveries(absoluteAfter));

@@ -1,0 +1,114 @@
+package com.braseiro.dnd5e;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.util.List;
+import java.util.regex.Pattern;
+
+/** D&D Normal: one turn contract. The provider is a writer, never the world clock.
+ * No database writes, additional AI call or schema migration in this kernel. */
+final class NarrativeTurnKernel {
+    private NarrativeTurnKernel(){}
+    static boolean enabled(String profile){return "dnd".equalsIgnoreCase(profile)||"normal".equalsIgnoreCase(profile)||"faerun".equalsIgnoreCase(profile);}
+    static String prompt(String declared,String raw,JSONObject scene,String channel,boolean frozen,
+                         boolean opening,boolean strixhaven,JSONObject tick,JSONObject environment,
+                         List<JSONObject> heroes){
+        String where=scene==null?"":scene.optString("location","");
+        String hex=scene==null?"":scene.optString("hex_id","");
+        String weather=scene==null?"":scene.optString("weather","");
+        String period=scene==null?"":scene.optString("time_of_day","");
+        String after=tick==null?period:tick.optString("time_after",period);
+        String plannedWeather=weatherAfter(scene,environment,frozen,false);
+        StringBuilder b=new StringBuilder("MESTRE HUMANO IMERSIVO — CONTRATO ÚNICO DE TURNO D&D NORMAL\n");
+        b.append("Você conduz uma mesa presencial de fantasia medieval. Fale diretamente aos jogadores em segunda pessoa: nome do personagem e você, ou vocês. Não use a companhia/os heróis como voz do mestre. A ficção precede a regra e retorna imediatamente após a resolução. Não escreva ações, sentimentos, falas ou escolhas de personagens manuais. PT-BR natural, sem relatório de sistema.\n");
+        b.append(FictionTurnDirective.forTurn(raw,scene,channel,heroes)).append('\n');
+        b.append("POSIÇÃO INICIAL CONFIRMADA: ").append(where).append("; hex ").append(hex)
+         .append(". Hex é localização regional, não é o aposento. Respeite o sublocal; porta do quarto não é porta da estalagem. O relato anterior é evidência histórica, não ordem para recomeçar. Ao mover-se, indique origem, percurso necessário e ponto exato alcançado; se houver teste antes do movimento, permaneça na origem até o resultado. Não reintroduza locais mencionados como destinos.\n");
+        b.append("AMBIENTE DO HOST: ").append(period).append(", ").append(weather)
+         .append(". Após a ação completa: ").append(after).append(", ").append(plannedWeather)
+         .append(". Só o motor local define tempo, clima, iluminação, NPCs e eventos. Narre a transição observável autorizada pelo plano; se houver interrupção ou teste pendente, não narre o resultado futuro. Tempo e meteorologia não se inferem da prosa. Não invente chuva, sol ou vento incompatíveis. Não exponha hora numérica sem instrumento ou conhecimento válido.\n");
+        b.append("MUNDO VIVO: use apenas eventos, agendas, consequências, clima, terreno e relações do contexto persistente. NPCs trabalham, interrompem, chegam e saem por causalidade; não aguardam passivamente perguntas. Mostre consequências perceptíveis, nunca segredos. Aventura principal e posição atual têm prioridade; secundárias são oportunidades, não roteiro. Não crie hidrologia ou cidade a partir de palavra incidental. ");
+        if(!strixhaven) b.append(LiveMasterAcceptance.canonicalInstruction(scene,raw));
+        b.append('\n');
+        if(opening)b.append("ABERTURA: use exclusivamente a introdução e o gancho da aventura principal e o elenco realmente presente. Situe o mundo, aproxime o foco, apresente o estímulo e pare na primeira decisão. Sem teste nem avanço de relógio nesta apresentação.\n");
+        else if(!frozen)b.append("BATIDA: responda à declaração agora. Mostre tentativa, consequência autorizada e reação do mundo. Gestos simples podem ser breves; descoberta, lugar novo ou conflito merecem parágrafos completos e sensoriais. Diálogo real entre NPCs presentes: falas identificadas Nome: — fala, voz própria, reação à última fala, sem culpar o interlocutor por uma contradição do mestre. Termine em ponto de decisão, não em resumo. Não force diálogos em cena solitária.\n");
+        else b.append("CONSULTA/OBSERVAÇÃO: responda somente ao pedido no canal de origem, sem recriar a cena, avançar o tempo ou substituir opções existentes.\n");
+        b.append("AGÊNCIA: quando a cena for jogável, apresente organicamente fatos que sustentem três decisões distintas e viáveis (por exemplo interação, exploração, observação ou deslocamento). Proponha options com label, action, description e action_type; mencione o alvo e a possibilidade na própria prosa. Não proponha ação sobre objeto remoto, pessoa ausente ou detalhe abstrato. O host acrescenta a quarta opção de iniciativa do mundo. A ação livre permanece sempre válida. Não invente alternativas para preencher cota.\n");
+        b.append("MECÂNICA: game_bus, control_contract, rules_frame, barbara, supplement_capabilities e rule_retrieval são autoridades operacionais. Regras compiladas precedem RAG. Sem prova suficiente, não invente regra, CD ou resultado. Um teste pendente antecede qualquer consequência dependente. Manual só age por comando explícito; companion age dentro de seus conhecimentos e curated propõe para aprovação. Não gaste recursos sem autorização. Mutações exigem mechanical_basis e evidence do host; manual exige book/page/excerpt e cálculo verificável, sources com a mesma prova, rolagem existente em game_bus.recent_dice. Em pending_transactions preserve transaction_id/effect_key como resolution_key. Não recalcule relógio, mapa, recursos ou iniciativa. Não revele campos privados de facção, rumor ou NPC. JSON de resposta conforme protocolo existente; narração completa, scene_state precisa e npc_updates com identidade canônica/presença. Nenhuma mutação fora do protocolo.\n");
+        if(StoryMomentumAction.isRequest(raw))b.append("INICIATIVA DO MUNDO: mostre uma nova reação causal, sem decidir pelos protagonistas; não repita a batida anterior.\n");
+        b.append("AÇÃO DECLARADA PELO JOGADOR:\n").append(declared==null?"":declared);
+        return b.toString();
+    }
+
+    static double hour(JSONObject scene){
+        double h=scene==null?Double.NaN:scene.optDouble("clock_hour",Double.NaN);
+        return Double.isFinite(h)&&h>=0d&&h<24d?h:SceneTemporalResolver.hourForLabel(scene==null?"":scene.optString("time_of_day",""));
+    }
+    static String weatherAfter(JSONObject prior,JSONObject environment,boolean frozen,boolean pending){
+        String old=prior==null?"":prior.optString("weather","");
+        if(frozen||pending||environment==null)return old;
+        JSONObject commit=environment.optJSONObject("_state_commit");
+        JSONObject change=commit==null?null:commit.optJSONObject("scene_update");
+        if(change==null||!change.optBoolean("apply",false))return old;
+        String w=change.optString("weather","").trim();
+        return w.isEmpty()?old:w;
+    }
+    static boolean pending(JSONObject env){
+        if(env==null)return false;
+        JSONObject test=env.optJSONObject("pending_test");
+        return env.optBoolean("_deferred_until_test",false)||
+            (test!=null&&test.length()>0&&(test.optBoolean("required",false)||!test.optString("skill",test.optString("ability","")).trim().isEmpty()));
+    }
+    static boolean localMovement(String raw){
+        String a=FictionTurnIntent.fold(SceneActionClock.cleanPlayerAction(raw));
+        // A destination in a question, recollection or conditional plan is not
+        // a completed movement. Pending tests are separately fenced.
+        if(a.matches(".*\\b(?:nao vou|nao entro|nao saio|se eu|e se|antes de ir|antes de entrar|antes de sair|pretendo ir|penso em ir|posso ir)\\b.*"))return false;
+        return Pattern.compile("\\b(?:vou|vamos|fui|ir|sigo|seguimos|subo|subimos|subir|desco|descemos|descer|entro|entramos|entrar|saio|saimos|sair|caminho|caminhamos|caminhar|atravesso|atravessamos|atravessar|aproximo|aproximamos|aproximar|retorno|retornamos|volto|voltamos|voltar|dirijo|dirigimos|desloco|deslocamos|chego|chegamos|viajo|viajamos|viajar|deslocamento confirmado|exploracao livre confirmada)\\b").matcher(a).find();
+    }
+    static JSONObject bindProposal(JSONObject raw,JSONObject prior,JSONObject environment,
+                                   String action,String channel,boolean frozen,boolean opening)throws Exception{
+        if(raw==null)return null;
+        JSONObject env=new JSONObject(raw.toString());
+        JSONObject scene=env.optJSONObject("scene_state");
+        if(scene==null||frozen)return env;
+        boolean pending=pending(env);
+        // Clock, date, ambient weather and exterior lighting are not provider mutations.
+        for(String key:new String[]{"clock_hour","day_number","time_of_day","weather"})scene.remove(key);
+        String oldWeather=prior==null?"":prior.optString("weather","");
+        String newWeather=weatherAfter(prior,environment,false,pending);
+        if(!newWeather.isEmpty()&&!newWeather.equals(oldWeather))scene.put("weather",newWeather);
+        String old=prior==null?"":prior.optString("location","");
+        String oldHex=prior==null?"":prior.optString("hex_id","");
+        boolean confirmedMap=false;
+        JSONArray moves=env.optJSONArray("map_updates");
+        if(moves!=null)for(int i=0;i<moves.length();i++){
+            JSONObject m=moves.optJSONObject(i);
+            if(m!=null&&!m.optString("current_hex_id","").isEmpty()&&!oldHex.equalsIgnoreCase(m.optString("current_hex_id","")))confirmedMap=true;
+        }
+        boolean speech=FictionTurnIntent.classify(action,prior,channel)==FictionTurnIntent.Kind.CHARACTER_SPEECH;
+        if(!opening&&(pending||(!confirmedMap&&(speech||!localMovement(action))))){
+            if(!old.isEmpty())scene.put("location",old);
+            if(!oldHex.isEmpty())scene.put("hex_id",oldHex);
+        }
+        if(pending){scene.remove("lighting");scene.remove("weather");}
+        // Never let a contradictory cosmetic line change canonical weather.
+        if(!newWeather.isEmpty())env.put("narration",SceneWeatherContinuity.repair(env.optString("narration",""),newWeather));
+        return env;
+    }
+
+    /** Ordinary local actions advance a small amount; no eight-hour sleep
+     * inferred from an intention to reach a bedroom or take a short nap. */
+    static double shortActionHours(String action){
+        if(StoryMomentumAction.isRequest(action))return 1d/60d;
+        String a=FictionTurnIntent.fold(SceneActionClock.cleanPlayerAction(action));
+        if(a.matches(".*\\b(?:dormir|durmo|dormimos|cochilar|cochilo)\\b.*"))return 0d;
+        if(FictionTurnIntent.classify(action)==FictionTurnIntent.Kind.FICTION_OBSERVATION)return 0d;
+        return Math.min(15d,SceneActionClock.minutesFor(action))/60d;
+    }
+    static boolean vagueSleep(String action){
+        String a=FictionTurnIntent.fold(action);
+        return a.matches(".*\\b(?:dormir|durmo|dormimos|cochilar|cochilo)\\b.*")
+            &&!a.matches(".*\\b(?:descanso longo|a noite toda|toda a noite|ate amanhecer|ate de manha|oito horas|8 horas|\\d+ horas?|\\d+ minutos?)\\b.*");
+    }
+}

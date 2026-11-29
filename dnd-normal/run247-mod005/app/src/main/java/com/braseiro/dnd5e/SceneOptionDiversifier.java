@@ -104,7 +104,7 @@ public final class SceneOptionDiversifier {
             natural,recentHistory,narration,declaredAction,scene,beatNumber);
         // The novelty filter must not exhaust still-valid opportunities in the
         // live VTT. Keep the existing strict selector for non-live callers.
-        if(complete.length()<3&&scene!=null&&scene.has("_option_party_roster")){
+        if(complete.length()<3&&scene!=null&&(scene.has("_option_party_roster")||scene.has("location"))){
             JSONArray available=diversify(source,new JSONArray(),narration,declaredAction,scene,beatNumber);
             java.util.ArrayList<JSONObject> pool=new java.util.ArrayList<>();
             for(int i=0;i<available.length();i++){JSONObject option=available.optJSONObject(i);if(option!=null)pool.add(option);}

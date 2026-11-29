@@ -107,10 +107,11 @@ public final class MasterOrchestrator {
         final String effectiveMapContext=strixhavenActive?strixhavenProfile.narrativeMapContext():mapContext;
         boolean narrative="Narrador".equals(mode);boolean explicitAction="PLAYER_ACTION".equals(inputChannel);boolean explicitHelp="GM_HELP".equals(inputChannel);BraseiroNarrativeDirector.Intent routedIntent=BraseiroNarrativeDirector.classify(rawAction);FictionTurnIntent.Kind fictionKind=FictionTurnIntent.classify(rawAction,db.getSceneState(),inputChannel,party.activeHeroRoster());boolean nonAdvancing=narrative&&(explicitHelp||FictionTurnIntent.freezesWorld(fictionKind,rawAction,db.getSceneState()));boolean queued=narrative&&!nonAdvancing&&!StoryMomentumAction.isRequest(rawAction)&&party.hasQueuedActions();JSONArray frozenActionIds=queued?party.queuedActionIds():new JSONArray();String action=queued?party.buildActionBatch(rawAction):(rawAction==null?"":rawAction.trim());// The first scene is a read-only presentation, NOT a world tick or NPC
         // offscreen turn. Existing facts are read from game_bus and SQLite.
-        JSONObject tick=narrative&&!nonAdvancing&&!cleanOpening?world.preview(action):new JSONObject();
+        final boolean rebuiltNarration=narrative&&!"mystara".equalsIgnoreCase(db.getActiveMapProfile());
+        JSONObject tick=narrative&&!nonAdvancing&&!cleanOpening?(rebuiltNarration?world.previewNarrativeTurn(action):world.preview(action)):new JSONObject();
         JSONObject effectiveRuleRetrieval=mergeRuleRetrieval(ruleRetrieval,worldRuleRetrieval(tick));
         rules.setActiveRuleRetrieval(effectiveRuleRetrieval);
-        JSONObject environmental=narrative&&!nonAdvancing&&!cleanOpening?environmentalDirector.preview(action):new JSONObject();
+        JSONObject environmental=narrative&&!nonAdvancing&&!cleanOpening?(rebuiltNarration?environmentalDirector.preview(action,tick):environmentalDirector.preview(action)):new JSONObject();
         JSONObject environmentalPrompt=narrative&&!nonAdvancing&&!cleanOpening?environmentalDirector.promptView(environmental):new JSONObject();
         try{if(narrative&&!nonAdvancing&&!cleanOpening)tick.put("environmental_director",environmentalPrompt);}catch(Exception failure){AppLog.e("MasterOrchestrator","Falha ao anexar o plano ambiental.",failure);}
         JSONObject cognitive=narrative&&!nonAdvancing&&!cleanOpening?cognition.plan(action,tick):new JSONObject();
@@ -213,6 +214,12 @@ public final class MasterOrchestrator {
         // move one causal beat while leaving all PC choices under player control.
         if(narrative&&!nonAdvancing&&StoryMomentumAction.isRequest(action))
             prompt=StoryMomentumAction.instruction(strixhavenActive,action)+"\n\n"+prompt;
+        if(rebuiltNarration&&!cleanOpening){
+            JSONObject authoritative=AtlasScenePositionReconciler.authoritativeSceneSnapshot(db);
+            if(strixhavenActive)authoritative=strixhavenProfile.sceneProjection(authoritative);
+            prompt=NarrativeTurnKernel.prompt(action,rawAction,authoritative,inputChannel,nonAdvancing,false,strixhavenActive,tick,environmental,party.activeHeroRoster());
+            if(strixhavenActive)prompt=strixhavenProfile.masterInstruction()+"\n\n"+prompt;
+        }
         Plan prepared=new Plan(prompt,context,tick,cognitive,npcTick,environmental,effectiveRuleRetrieval,groundingEnvelope,queued,quota.economyMode(),narrative,nonAdvancing,(explicitHelp?"GM_HELP":(explicitAction?"PLAYER_ACTION":routedIntent.name())),actionHash,stateHash,cacheKey,contextReady,contextError,barbaraOccasion,barbaraLocation,barbaraImprint,inputChannel,discoveryDecision,frozenActionIds);
         prepared.declaredAction=action;
         AppLog.i("MasterPrepPerf","PLAN_READY_MS="+((System.nanoTime()-preparationNanos)/1000000L));
@@ -276,6 +283,11 @@ public final class MasterOrchestrator {
     public JSONObject validateEnvelope(JSONObject envelope){return validateEnvelope(envelope,"");}
     public JSONObject validateEnvelope(JSONObject envelope,String action){
         JSONObject candidate=envelope;if(activePlanForValidation!=null&&activePlanForValidation.nonAdvancing)candidate=BraseiroNarrativeDirector.freezeEnvelope(candidate,action,activePlanForValidation.inputChannel);
+        if(activePlanForValidation!=null&&activePlanForValidation.narrative&&!activePlanForValidation.nonAdvancing
+                &&!"mystara".equalsIgnoreCase(db.getActiveMapProfile())&&!LiveMasterAcceptance.isOpening(action)){
+            try{candidate=NarrativeTurnKernel.bindProposal(candidate,db.getSceneState(),activePlanForValidation.environmentalPlan,action,activePlanForValidation.inputChannel,false,false);}
+            catch(Exception failure){AppLog.e("MasterOrchestrator","Falha ao vincular proposta à cena.",failure);candidate=new JSONObject();}
+        }
         JSONObject safe=validator.validate(candidate,action);
         // Independent post-LLM adjudication gate: a consequential skill
         // attempt cannot be completed by descriptive prose without a pending
@@ -433,6 +445,10 @@ public final class MasterOrchestrator {
         if(envelope.optBoolean("_deferred_until_test",false))return;
         JSONObject pendingTest=envelope.optJSONObject("pending_test");
         if(pendingTest!=null&&pendingTest.length()>0&&!pendingTest.optString("skill",pendingTest.optString("ability","")).trim().isEmpty())return;
+        // Normal D&D has one writer: the verified WorldStateEngine tick.
+        // Never move its clock before the transaction (fingerprint would be stale)
+        // or accept clock claims from Gemini. Bounded openings have no tick.
+        if(!"mystara".equalsIgnoreCase(db.getActiveMapProfile()))return;
         double minutes=SceneActionClock.minutesFor(plan.declaredAction);
         try{
             JSONObject scene=db.getSceneState();

@@ -25,7 +25,8 @@ public final class EnvironmentalDirector {
 
     public EnvironmentalDirector(AppDb database){db=database;travelRules=new TravelRulesEngine(database);}
 
-    public JSONObject preview(String playerAction){/*BR_JSON_WRAP*/try{
+    public JSONObject preview(String playerAction){return preview(playerAction,null);}
+    public JSONObject preview(String playerAction,JSONObject hostTick){/*BR_JSON_WRAP*/try{
         JSONObject out=new JSONObject();
         try{
             JSONObject map=db.getMapState();
@@ -48,6 +49,13 @@ public final class EnvironmentalDirector {
             String actionSignature=signature(safe(playerAction)+"|"+current+"|"+day+"|"+time);
             boolean progression=travelling&&!actionSignature.equals(memory.optString("last_action_signature",""));
             double clockHour=scene.optDouble("clock_hour",hourForTimeLabel(time));
+            if(hostTick!=null&&hostTick.has("day_after")&&hostTick.has("clock_hour_after")){
+                day=Math.max(day,hostTick.optInt("day_after",day));
+                clockHour=hostTick.optDouble("clock_hour_after",clockHour);
+                time=SceneTemporalResolver.labelForHour(clockHour);
+                // Merely proposing travel must not advance the climate.
+                progression=progression&&hostTick.optDouble("hours_advanced",0d)>0d;
+            }
             int weatherProgressSteps=weatherProgressSteps(memory,day,clockHour,time,progression);
             boolean weatherProgression=weatherProgressSteps>0;
             boolean outdoors=travelling||!isIndoor(scene,playerAction);

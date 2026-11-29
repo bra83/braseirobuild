@@ -33,7 +33,9 @@ public final class SceneStateEngine {
             }
             if (mapState != null && mapState.optString("current_hex_id").length() > 0)
                 merged.put("hex_id", mapState.optString("current_hex_id"));
-            infer(merged, narration);
+            // Normal D&D state comes from structured proposals and the world tick,
+            // never incidental words in dialogue or scene prose.
+            if("mystara".equalsIgnoreCase(db.getActiveMapProfile()))infer(merged, narration);
             // Only the deterministic world clock may advance a campaign's time.
             // AI scene_state and narrated cues are not authorized temporal commits.
             // Reconcile lighting against the persisted clock, without changing that clock.
@@ -41,13 +43,13 @@ public final class SceneStateEngine {
   // never jump day/hour. Preserve 6.6.54 accepted-action minutes,
   // unless the WorldStateEngine already committed their duration.
   int resolvedDay=Math.max(1,current.optInt("day_number",1));
-  double hour=current.optDouble("clock_hour",9d);
-  if(!Double.isFinite(hour))hour=9d;
+  double hour=NarrativeTurnKernel.hour(current);
   String declared=envelope==null?"":envelope.optString("_accepted_player_action","");
   boolean alreadyAdvancedOnAccept=envelope!=null
           &&envelope.optBoolean("_clock_advanced_on_accept",false);
-  double minutes=(alreadyAdvancedOnAccept
-          ||(envelope!=null&&envelope.optBoolean("_non_advancing",false)))
+  boolean hostTick=envelope!=null&&envelope.optJSONObject("_local_tick")!=null;
+  double minutes=(alreadyAdvancedOnAccept||hostTick
+          ||(envelope!=null&&(envelope.optBoolean("_non_advancing",false)||NarrativeTurnKernel.pending(envelope))))
           ?0d:SceneActionClock.minutesFor(declared);
   if(minutes>0d){
       double total=hour+minutes/60d;

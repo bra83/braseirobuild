@@ -1,8 +1,8 @@
-name: DnD 6.6.90 Table Voice and Journal Checkpoint QA
+name: DnD 6.6.91 Narrative Kernel Candidate QA
 on:
   push:
     branches:
-      - fix/dnd-6668-startup-master-continuity-20261126
+      - rebuild/dnd-narrative-kernel-20261129
     paths:
       - dnd-normal/run247-mod005/**
       - .github/workflows/dnd-6668-startup-master-continuity-qa.yml
@@ -43,6 +43,7 @@ jobs:
           ./gradlew :app:testDebugUnitTest \
             --tests com.braseiro.dnd5e.DndStartupContinuityPerformanceRobolectricTest \
             --tests com.braseiro.dnd5e.AtlasBundledImportRobolectricTest \
+            --tests com.braseiro.dnd5e.NarrativeTurnKernelTest \
             --tests com.braseiro.dnd5e.LiveMaster674RegressionTest \
             --tests com.braseiro.dnd5e.LiveMasterProseRegressionTest \
             --tests com.braseiro.dnd5e.AdventureInitialEnvironmentTest \
@@ -100,14 +101,14 @@ jobs:
           set -euo pipefail
           ./gradlew :app:assembleDebug --no-daemon --console=plain
           test -s app/build/outputs/apk/debug/app-debug.apk
-          grep -q '^VERSION_CODE=203900653$' version.properties
+          grep -q '^VERSION_CODE=203900654$' version.properties
           grep -q '^DB_SCHEMA=61$' version.properties
           grep -q '^BACKUP_FORMAT=21$' version.properties
       - name: Upload Android QA build
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: BRASEIRO_DND_6.6.90_TABLE_VOICE_JOURNAL_QA
+          name: BRASEIRO_DND_6.6.91_NARRATIVE_KERNEL_CANDIDATE
           path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
