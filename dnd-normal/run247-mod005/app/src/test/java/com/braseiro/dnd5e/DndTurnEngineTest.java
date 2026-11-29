@@ -1,0 +1,46 @@
+package com.braseiro.dnd5e;
+import org.json.JSONObject;
+import java.util.Collections;
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public final class DndTurnEngineTest {
+ @Test public void realSearchUsesManualConsultAndHostInterruption()throws Exception{
+   JSONObject scene=new JSONObject().put("location","Salão da Pousada").put("hex_id","DO40").put("clock_hour",15.5).put("weather","Garoa");
+   String[] actions={"Antes de subir pro meu quarto, quero ficar quieto e tentar ouvir se alguém está me vigiando.",
+      "Vou pro meu quarto descansar. Mas não sem antes me espreitar pelo corredor que dá acesso aos cômodos, para ter certeza de que o ajudante do estalajadeiro não está bisbilhotando.",
+      "Antes de entrar, quero ouvir melhor. Ver se noto a presença de Bast. Achei aquele cara estranho. Parecia espionando."};
+   for(String action:actions){
+      DndTurnEngine.Request req=DndTurnEngine.route(action,"PLAYER_ACTION",scene,Collections.emptyList());
+      assertEquals(DndTurnEngine.Route.SEARCH,req.route);
+      assertTrue(DndTurnEngine.rules(req,"Narrador",action,false).searchRequired);
+      assertTrue(DndTurnEngine.searchText(req,action).contains("Sabedoria (Percepção)"));
+      JSONObject check=DndTurnEngine.planCheck(req,scene,"Kvothe");
+      JSONObject e=DndTurnEngine.pendingEnvelope(check);
+      assertTrue(MasterTestRequestGuard.isPreparedPendingCheck(e));
+      assertFalse(MasterTestRequestGuard.requiresRemoteCorrection(action,e));
+      assertTrue(DndTurnEngine.matchesCompiledCheck(check,e.getJSONObject("pending_test")));
+      assertEquals(0,e.getJSONObject("scene_state").length());
+      assertTrue(e.getString("narration").startsWith("Kvothe, você"));
+      assertEquals("Salão da Pousada",scene.getString("location"));
+      assertEquals(15.5,scene.getDouble("clock_hour"),0.0);
+   }
+ }
+ @Test public void helpAndBoundRollDoNotReenterSearch(){
+   String a="Antes de subir pro meu quarto, quero ficar quieto e tentar ouvir se alguém está me vigiando.";
+   assertEquals(DndTurnEngine.Route.GM_HELP,DndTurnEngine.route(a,"GM_HELP",new JSONObject(),Collections.emptyList()).route);
+   assertEquals(DndTurnEngine.Route.ROLL,DndTurnEngine.route("MECANICA_LOCAL_VERIFICADA: actor=Kvothe; roll_id=7. RESULTADO DE TESTE OBRIGATÓRIO: "+a,"PLAYER_ACTION",new JSONObject(),Collections.emptyList()).route);
+ }
+ @Test public void modifiedCheckCannotClaimHostAuthority()throws Exception{
+   DndTurnEngine.Request r=new DndTurnEngine.Request("buscar","PLAYER_ACTION",DndTurnEngine.Route.SEARCH,false);
+   JSONObject check=DndTurnEngine.planCheck(r,new JSONObject(),"Kvothe");
+   JSONObject altered=new JSONObject(check.toString()).put("dc",5);
+   assertFalse(DndTurnEngine.matchesCompiledCheck(check,altered));
+   assertFalse(DndTurnEngine.matchesCompiledCheck(new JSONObject(),check));
+ }
+ @Test public void stableRetryIdentity(){
+   String id=DndTurnEngine.turnId("",false);
+   assertEquals(id,DndTurnEngine.turnId(id,true));
+   assertNotEquals(id,DndTurnEngine.turnId(id,false));
+ }
+}

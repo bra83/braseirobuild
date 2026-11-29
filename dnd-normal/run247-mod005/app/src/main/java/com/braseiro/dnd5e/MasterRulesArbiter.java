@@ -24,6 +24,8 @@ public final class MasterRulesArbiter {
         return CompiledSidekickLevelCommitContract.commit(new AppDbSidekickLevelStore(db),input);
     }
 
+    private JSONObject hostCheck=new JSONObject();
+    void setHostCheck(JSONObject check){hostCheck=check==null?new JSONObject():check;}
     public void setActiveRuleRetrieval(JSONObject retrieval){activeRuleRetrieval=retrieval==null?new JSONObject():retrieval;}
 
     public JSONObject rulesFrame(String action){
@@ -103,14 +105,15 @@ public final class MasterRulesArbiter {
             if(verifiedTest!=null&&verifiedTest.optBoolean("required",true)&&activeRuleRetrieval.optBoolean("required",false)){
                 JSONArray retrievedEvidence=activeRuleRetrieval.optJSONArray("evidence");
                 boolean sufficient=activeRuleRetrieval.optBoolean("sufficient_for_mechanics",retrievedEvidence!=null&&retrievedEvidence.length()>0);
-                if(!sufficient){
+                boolean compiled=DndTurnEngine.matchesCompiledCheck(hostCheck,verifiedTest);
+                if(!sufficient&&!compiled){
                     envelope.put("pending_test",JSONObject.NULL);
                     envelope.put("_mechanics_blocked",true);
                     warnings.put("O teste foi bloqueado porque a consulta obrigatória aos manuais não encontrou procedimento pertinente.");
-                }else if(retrievedEvidence!=null&&retrievedEvidence.length()>0){
+                }else if(sufficient&&retrievedEvidence!=null&&retrievedEvidence.length()>0){
                     JSONObject source=resolutionVerifier.bestEvidenceForTest(verifiedTest,activeRuleRetrieval);
-                    if(source==null){envelope.put("pending_test",JSONObject.NULL);envelope.put("_mechanics_blocked",true);warnings.put("O teste foi bloqueado porque nenhuma passagem recuperada corresponde ao tipo de teste proposto.");}
-                    else {String procedureId=source.optString("_matched_procedure_id","");verifiedTest.put("procedure_id",procedureId);verifiedTest.put("rule_support",new JSONObject().put("rule_id",source.optString("rule_id")).put("procedure_id",procedureId).put("book",source.optString("book")).put("page",source.optInt("page")).put("excerpt",source.optString("excerpt")));}
+                    if(source==null&&!compiled){envelope.put("pending_test",JSONObject.NULL);envelope.put("_mechanics_blocked",true);warnings.put("O teste foi bloqueado porque nenhuma passagem recuperada corresponde ao tipo de teste proposto.");}
+                    else if(source!=null){String procedureId=source.optString("_matched_procedure_id","");verifiedTest.put("procedure_id",procedureId);verifiedTest.put("rule_support",new JSONObject().put("rule_id",source.optString("rule_id")).put("procedure_id",procedureId).put("book",source.optString("book")).put("page",source.optInt("page")).put("excerpt",source.optString("excerpt")));}
                 }
             }
             boolean unresolvedTest=envelope.optJSONObject("pending_test")!=null&&envelope.optJSONObject("pending_test").optBoolean("required",true);

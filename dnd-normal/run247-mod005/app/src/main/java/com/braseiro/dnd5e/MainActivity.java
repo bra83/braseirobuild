@@ -7793,6 +7793,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if(hasFailedGeminiRequest())e.putString(RETRY_PREFIX+"archived_action",prefs.getString(RETRY_PREFIX+"action",""));
             e.remove(RETRY_PREFIX+"checkpoint");
         }
+        if("Narrador".equals(mode)&&!isMystaraWorld())e.putString(RETRY_PREFIX+"turn_id",DndTurnEngine.turnId(prefs.getString(RETRY_PREFIX+"turn_id",""),same));
         boolean saved=e.putBoolean(RETRY_PREFIX+"pending",true).putString(RETRY_PREFIX+"mode",mode)
             .putString(RETRY_PREFIX+"action",action).putString(RETRY_PREFIX+"channel",channel)
             .putString(RETRY_PREFIX+"scene",scene).putString(RETRY_PREFIX+"error","Ação salva antes da execução; pode ser retomada se o app fechar.")
@@ -8111,7 +8112,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         final long pipelineId=++aiPipelineGeneration;
         if(FictionTurnTrace.isEnabled(prefs))try{
             FictionTurnTrace.append(this,prefs,"request",new JSONObject()
-                .put("request_id",pipelineId)
+                .put("request_id",pipelineId).put("turn_id",prefs.getString(RETRY_PREFIX+"turn_id",""))
                 .put("mode",mode).put("channel",inputChannel==null?"":inputChannel)
                 .put("scene_fingerprint",SceneActionEvidence.hash(lastNarration))
                 .put("state_revision",db.getStoryState().optLong("updated_at",0L))
@@ -8141,7 +8142,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 // RUN111: classifica antes do RAG. SQLite/Atlas continuam fora da main thread.
                 String policyText=ruleRetrievalPolicyText(requestedText,inputChannel);
                 JSONObject combatState=db.getCombatState();boolean combatRunning=combatState.optInt("running",0)==1;
-                final RuleRetrievalPolicy.Decision decision=RuleRetrievalPolicy.decide(mode,inputChannel,policyText,openingRequest,combatRunning);
+                final DndTurnEngine.Request turn=DndTurnEngine.route(requestedText,inputChannel,db.getSceneState(),safeActiveCharacters());
+                final RuleRetrievalPolicy.Decision decision=!isMystaraWorld()&&"Narrador".equals(mode)?
+                    DndTurnEngine.rules(turn,mode,policyText,combatRunning):
+                    RuleRetrievalPolicy.decide(mode,inputChannel,policyText,openingRequest,combatRunning);
                 if(!openingRequest&&combatRunning){String state=combatState.optString("state","");if(CombatStateMachine.ACTIVE_ROUND.equals(state))db.transitionCombatState(CombatStateMachine.RESOLVING,new JSONObject());}
                 final long mapStarted=android.os.SystemClock.elapsedRealtime();
                 mapContext=openingRequest?buildOpeningMapAiContext():buildMapAiContext(requestedText);
@@ -8183,7 +8187,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
                 JSONObject sceneSnapshot=copyJsonObject(db.getSceneState());boolean mystara=isMystaraWorld();boolean economy=aiQuotaGovernor!=null&&aiQuotaGovernor.economyMode();
                 RuleRetrievalEngine engine=ruleRetrievalEngine==null?new RuleRetrievalEngine(db):ruleRetrievalEngine;
-                retrieval=engine.retrieve(mode,policyText,lastNarration,sceneSnapshot,mystara,economy);
+                retrieval=engine.retrieve(mode,!mystara&&"Narrador".equals(mode)?DndTurnEngine.searchText(turn,policyText):policyText,lastNarration,sceneSnapshot,mystara,economy);
                 try{retrieval.bundle.put("retrieval_reason",decision.reason).put("cache_scope",decision.cacheScope).put("cache_key",decision.cacheKey).put("policy_text",policyText.length()>900?policyText.substring(0,900):policyText);}catch(Exception ignored){AppLog.ignored("RuleRetrievalPolicy","Falha ao anexar diagnóstico de política.",ignored);}
                 storeRuleRetrievalCache(decision,retrieval);
             }catch(Throwable failure){
@@ -8245,6 +8249,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
     private void deliverAiRuleSearch(final long pipelineId,final String mode,final String requestedText,final String mapContext,final RuleRetrievalEngine.Result retrieval,MasterOrchestrator.Plan ignoredPlan,final String inputChannel){
         if(!claimAiRuleSearch(pipelineId))return;
+        if(retrieval!=null&&FictionTurnTrace.isEnabled(prefs))try{
+            FictionTurnTrace.append(this,prefs,"rules_receipt",new JSONObject()
+                .put("turn_id",prefs.getString(RETRY_PREFIX+"turn_id",""))
+                .put("status",retrieval.bundle.optString("status"))
+                .put("executed_queries",retrieval.bundle.optInt("executed_query_count",0))
+                .put("search_ms",retrieval.bundle.optLong("search_elapsed_ms",0))
+                .put("evidence_count",retrieval.bundle.optInt("evidence_count",0))
+                .put("cache_hit",retrieval.bundle.optBoolean("cache_hit",false)));
+        }catch(Exception ignored){}
         masterStage(pipelineId,"rule_search_delivered");
         saveMasterRuleCheckpoint(requestedText,mapContext,retrieval);
         String status=retrieval==null?"":retrieval.bundle.optString("status");
@@ -8397,6 +8410,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     prefs.edit().putString("last_manual_context",readyManualSummary).apply();
                     if(sourceBlocked){lastAiUsedRag=false;lastRagCitations=new JSONArray();lastNarration="Não encontrei, no índice local deste mundo, um trecho verificável que responda a esse pedido. Para não inventar uma regra, tabela, livro ou página, a resposta foi interrompida. Confirme que o manual correspondente está marcado como PRONTO e refaça a pergunta com o nome da regra, criatura, magia, local ou tabela.";lastVisualPrompt="";currentOptions=new JSONArray();pendingTest=new JSONObject();prefs.edit().remove("last_rag_citations").putString("last_manual_context","Nenhuma fonte verificável encontrada.").apply();persistStory(userText);aiBusy=false;setStatus("Resposta bloqueada por falta de fonte local verificável.");showNarrator();return;}
                     lastPrompt=effectiveUserText;pendingAiInputChars=inputChars;
+                    // A mandatory check is an interruption owned by the host,
+                    // not a Gemini answer to be repaired after an invented result.
+                    if(!isMystaraWorld()&&activeMasterPlan!=null&&activeMasterPlan.hostCheck.length()>0){
+                        try{
+                            JSONObject local=DndTurnEngine.pendingEnvelope(activeMasterPlan.hostCheck);
+                            pendingAiInputChars=0;manualOfflinePipelineId=-1L;++aiRequestGeneration;
+                            setStatus("Arbitragem local: Sabedoria (Percepção). A cena aguarda a rolagem.");
+                            handleAiResponse(local.toString(),userText);
+                        }catch(Exception failure){markMasterPreparationFailed(mode,userText,inputChannel,safeMessage(failure));}
+                        return;
+                    }
                     if(cached.length()>0&&!"Narrador".equals(mode)&&manualOfflinePipelineId!=preparationPipeline){pendingAiInputChars=0;aiBusy=false;handleAiResponse(cached,userText);setStatus("Resposta idêntica recuperada do cache local; nenhuma chamada Gemini foi consumida.");return;}
                     if(manualOfflinePipelineId==preparationPipeline){
                         manualOfflinePipelineId=-1L;

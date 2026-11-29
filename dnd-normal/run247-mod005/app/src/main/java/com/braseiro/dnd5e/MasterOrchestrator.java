@@ -17,6 +17,7 @@ import java.util.Locale;
 public final class MasterOrchestrator {
     public static final class Plan {
         public final String userPrompt;
+        public JSONObject hostCheck=new JSONObject();
         /** Exact command without prompt scaffolding, canonical only for state and journal. */
         public String declaredAction;
         public final String compactContext;
@@ -105,17 +106,21 @@ public final class MasterOrchestrator {
         final boolean strixhavenActive=strixhavenProfile!=null&&strixhavenProfile.isActive();
         if(!strixhavenActive)try{AtlasScenePositionReconciler.reconcilePersistedScene(db,"preflight do Mestre");}catch(Exception failure){AppLog.e("MasterOrchestrator","Falha ao reconciliar Atlas antes do planejamento.",failure);}
         final String effectiveMapContext=strixhavenActive?strixhavenProfile.narrativeMapContext():mapContext;
-        boolean narrative="Narrador".equals(mode);boolean explicitAction="PLAYER_ACTION".equals(inputChannel);boolean explicitHelp="GM_HELP".equals(inputChannel);BraseiroNarrativeDirector.Intent routedIntent=BraseiroNarrativeDirector.classify(rawAction);FictionTurnIntent.Kind fictionKind=FictionTurnIntent.classify(rawAction,db.getSceneState(),inputChannel,party.activeHeroRoster());boolean nonAdvancing=narrative&&(explicitHelp||FictionTurnIntent.freezesWorld(fictionKind,rawAction,db.getSceneState()));boolean queued=narrative&&!nonAdvancing&&!StoryMomentumAction.isRequest(rawAction)&&party.hasQueuedActions();JSONArray frozenActionIds=queued?party.queuedActionIds():new JSONArray();String action=queued?party.buildActionBatch(rawAction):(rawAction==null?"":rawAction.trim());// The first scene is a read-only presentation, NOT a world tick or NPC
+        boolean narrative="Narrador".equals(mode);boolean explicitAction="PLAYER_ACTION".equals(inputChannel);boolean explicitHelp="GM_HELP".equals(inputChannel);BraseiroNarrativeDirector.Intent routedIntent=BraseiroNarrativeDirector.classify(rawAction);FictionTurnIntent.Kind fictionKind=FictionTurnIntent.classify(rawAction,db.getSceneState(),inputChannel,party.activeHeroRoster());DndTurnEngine.Request turn=DndTurnEngine.route(rawAction,inputChannel,db.getSceneState(),party.activeHeroRoster());boolean nonAdvancing=narrative&&("mystara".equalsIgnoreCase(db.getActiveMapProfile())?(explicitHelp||FictionTurnIntent.freezesWorld(fictionKind,rawAction,db.getSceneState())):turn.frozen);boolean queued=narrative&&!nonAdvancing&&!StoryMomentumAction.isRequest(rawAction)&&party.hasQueuedActions();JSONArray frozenActionIds=queued?party.queuedActionIds():new JSONArray();String action=queued?party.buildActionBatch(rawAction):(rawAction==null?"":rawAction.trim());// The first scene is a read-only presentation, NOT a world tick or NPC
         // offscreen turn. Existing facts are read from game_bus and SQLite.
         final boolean rebuiltNarration=narrative&&!"mystara".equalsIgnoreCase(db.getActiveMapProfile());
-        JSONObject tick=narrative&&!nonAdvancing&&!cleanOpening?(rebuiltNarration?world.previewNarrativeTurn(action):world.preview(action)):new JSONObject();
+        JSONObject hostCheck=new JSONObject();
+        if(rebuiltNarration&&!nonAdvancing&&!cleanOpening&&!queued&&turn.route==DndTurnEngine.Route.SEARCH)
+            try{hostCheck=DndTurnEngine.planCheck(turn,db.getSceneState(),DndTurnEngine.actor(rawAction,party.activeHeroRoster(),db));}catch(Exception e){throw new IllegalStateException("Falha ao planejar busca ativa",e);}
+        final boolean interrupted=hostCheck.length()>0;
+        JSONObject tick=narrative&&!nonAdvancing&&!cleanOpening&&!interrupted?(rebuiltNarration?world.previewNarrativeTurn(action):world.preview(action)):new JSONObject();
         JSONObject effectiveRuleRetrieval=mergeRuleRetrieval(ruleRetrieval,worldRuleRetrieval(tick));
         rules.setActiveRuleRetrieval(effectiveRuleRetrieval);
-        JSONObject environmental=narrative&&!nonAdvancing&&!cleanOpening?(rebuiltNarration?environmentalDirector.preview(action,tick):environmentalDirector.preview(action)):new JSONObject();
+        JSONObject environmental=narrative&&!nonAdvancing&&!cleanOpening&&!interrupted?(rebuiltNarration?environmentalDirector.preview(action,tick):environmentalDirector.preview(action)):new JSONObject();
         JSONObject environmentalPrompt=narrative&&!nonAdvancing&&!cleanOpening?environmentalDirector.promptView(environmental):new JSONObject();
         try{if(narrative&&!nonAdvancing&&!cleanOpening)tick.put("environmental_director",environmentalPrompt);}catch(Exception failure){AppLog.e("MasterOrchestrator","Falha ao anexar o plano ambiental.",failure);}
         JSONObject cognitive=narrative&&!nonAdvancing&&!cleanOpening?cognition.plan(action,tick):new JSONObject();
-        JSONObject npcTick=narrative&&!nonAdvancing&&!cleanOpening?npcAgency.previewOffscreenTick(tick):new JSONObject();
+        JSONObject npcTick=narrative&&!nonAdvancing&&!cleanOpening&&!interrupted?npcAgency.previewOffscreenTick(tick):new JSONObject();
         AppLog.i("MasterPrepPerf","PREVIEWS_MS="+((System.nanoTime()-preparationNanos)/1000000L));JSONObject root=new JSONObject();boolean contextReady=true;String contextError="";String barbaraLocation="",barbaraImprint="",barbaraOccasion="continuation";JSONObject discoveryDecision=new JSONObject();JSONObject groundingEnvelope=new JSONObject();
         try{
             root.put("campaign",compact(db.getCampaign(),new String[]{"name","rules_profile","tone","feats","multiclass","flanking","notes"}));
@@ -221,7 +226,7 @@ public final class MasterOrchestrator {
             if(strixhavenActive)prompt=strixhavenProfile.masterInstruction()+"\n\n"+prompt;
         }
         Plan prepared=new Plan(prompt,context,tick,cognitive,npcTick,environmental,effectiveRuleRetrieval,groundingEnvelope,queued,quota.economyMode(),narrative,nonAdvancing,(explicitHelp?"GM_HELP":(explicitAction?"PLAYER_ACTION":routedIntent.name())),actionHash,stateHash,cacheKey,contextReady,contextError,barbaraOccasion,barbaraLocation,barbaraImprint,inputChannel,discoveryDecision,frozenActionIds);
-        prepared.declaredAction=action;
+        prepared.declaredAction=action;prepared.hostCheck=hostCheck;
         AppLog.i("MasterPrepPerf","PLAN_READY_MS="+((System.nanoTime()-preparationNanos)/1000000L));
         return prepared;
     }
@@ -344,7 +349,7 @@ public final class MasterOrchestrator {
         // accepted for a response that did not change the fiction.
         try{
             if(activePlanForValidation!=null&&activePlanForValidation.narrative
-                    &&!activePlanForValidation.nonAdvancing){
+                    &&!activePlanForValidation.nonAdvancing&&activePlanForValidation.hostCheck.length()==0){
                 String previous=db.getStoryState().optString("last_narration","");
                 String repetition=BraseiroNarrativeDirector.repeatedTurnProblem(
                         safe.optString("narration",""),previous);
@@ -381,7 +386,7 @@ public final class MasterOrchestrator {
             }catch(Exception ignored){AppLog.ignored("MasterOrchestrator","Bloqueio de repetição indisponível.",ignored);}
         }
         try{
-            if(activePlanForValidation!=null&&activePlanForValidation.narrative&&!activePlanForValidation.nonAdvancing){
+            if(activePlanForValidation!=null&&activePlanForValidation.narrative&&!activePlanForValidation.nonAdvancing&&activePlanForValidation.hostCheck.length()==0){
                 String onboardingProblem=WorldOnboardingNarrativeGuard.problem(safe.optString("narration"),activePlanForValidation.barbaraStoryOccasion,activePlanForValidation.discoveryDecision);
                 if(onboardingProblem.length()>0){JSONObject master=safe.optJSONObject("_master_validation");if(master==null){master=new JSONObject();safe.put("_master_validation",master);}master.put("valid",false).put("fail_closed",true).put("world_onboarding_problem",onboardingProblem);JSONArray warnings=master.optJSONArray("warnings");if(warnings==null){warnings=new JSONArray();master.put("warnings",warnings);}warnings.put("Apresentação do mundo: "+onboardingProblem);}
             }
@@ -406,7 +411,7 @@ public final class MasterOrchestrator {
     }
 
     private Plan activePlanForValidation;
-    public void setActivePlanForValidation(Plan plan){activePlanForValidation=plan;rules.setActiveRuleRetrieval(plan==null?new JSONObject():plan.ruleRetrieval);}
+    public void setActivePlanForValidation(Plan plan){activePlanForValidation=plan;rules.setActiveRuleRetrieval(plan==null?new JSONObject():plan.ruleRetrieval);rules.setHostCheck(plan==null?new JSONObject():plan.hostCheck);}
     public boolean hasStructuredChanges(JSONObject envelope){JSONObject report=envelope==null?null:envelope.optJSONObject("_master_validation");return report!=null&&report.optBoolean("valid",false)&&validator.hasStructuredChanges(envelope);}
 
     private static void stripRejectedStructuredState(JSONObject envelope){

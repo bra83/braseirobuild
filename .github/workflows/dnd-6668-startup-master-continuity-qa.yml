@@ -1,4 +1,4 @@
-name: DnD 6.6.92 Journal ANR and Active Search QA
+name: DnD Narrative Rebuild Stage 1 QA
 on:
   push:
     branches:
@@ -43,6 +43,7 @@ jobs:
           ./gradlew :app:testDebugUnitTest \
             --tests com.braseiro.dnd5e.DndStartupContinuityPerformanceRobolectricTest \
             --tests com.braseiro.dnd5e.AtlasBundledImportRobolectricTest \
+            --tests com.braseiro.dnd5e.DndTurnEngineTest \
             --tests com.braseiro.dnd5e.JournalAndSearchRegressionTest \
             --tests com.braseiro.dnd5e.NarrativeTurnKernelTest \
             --tests com.braseiro.dnd5e.LiveMaster674RegressionTest \
