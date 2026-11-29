@@ -1,4 +1,4 @@
-name: DnD 6.6.80 Live Master and Adventure Journal QA
+name: DnD 6.6.81 Pending Action Recovery and Live Master QA
 on:
   push:
     branches:
@@ -47,6 +47,7 @@ jobs:
             --tests com.braseiro.dnd5e.LiveMasterProseRegressionTest \
             --tests com.braseiro.dnd5e.AdventureInitialEnvironmentTest \
             --tests com.braseiro.dnd5e.MasterActionDurabilityRobolectricTest \
+            --tests com.braseiro.dnd5e.MasterPreparationFailureUiRobolectricTest \
             --tests com.braseiro.dnd5e.PortraitStorageDurabilityRobolectricTest \
             --tests com.braseiro.dnd5e.NpcPortraitBindingRobolectricTest \
             --tests com.braseiro.dnd5e.RemoteMasterTransportPolicyTest \
@@ -90,14 +91,14 @@ jobs:
           set -euo pipefail
           ./gradlew :app:assembleDebug --no-daemon --console=plain
           test -s app/build/outputs/apk/debug/app-debug.apk
-          grep -q '^VERSION_CODE=203900643$' version.properties
+          grep -q '^VERSION_CODE=203900644$' version.properties
           grep -q '^DB_SCHEMA=61$' version.properties
           grep -q '^BACKUP_FORMAT=21$' version.properties
       - name: Upload Android QA build
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: BRASEIRO_DND_6.6.80_MASTER_TRANSPORT_RECOVERY_QA
+          name: BRASEIRO_DND_6.6.81_PENDING_ACTION_RECOVERY_QA
           path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error

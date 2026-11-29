@@ -1831,23 +1831,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 Button off=smallButton("MESTRE OFFLINE",PANEL2);off.setOnClickListener(new View.OnClickListener(){public void onClick(View v){runExplicitOfflineMaster();}});
                 failRow.addView(retry,new LinearLayout.LayoutParams(0,dp(38),1));
                 Button unlock=smallButton("LIBERAR CENA SEM APAGAR O SAVE",PANEL2);
-                unlock.setOnClickListener(v->{
-                    if(aiBusy){toast("Termine ou interrompa a tentativa em andamento.");return;}
-                    new AlertDialog.Builder(MainActivity.this)
-                        .setTitle("Liberar a cena existente?")
-                        .setMessage("Apenas o pedido que falhou será retirado da fila de repetição. " +
-                            "A cena, fichas, campanha, diário e posição não serão apagados. " +
-                            "O texto da ação será mantido no campo para você revisar.")
-                        .setNegativeButton("CANCELAR",null)
-                        .setPositiveButton("LIBERAR", (dialog,which)->{
-                            String saved=prefs.getString(RETRY_PREFIX+"action","");
-                            pendingRestoredNarratorDraft=saved;
-                            clearFailedGeminiRequest();
-                            setStatus("Cena preservada; ação anterior no campo para revisão. Nenhuma nova ação executada.");
-                            if(isStrixhavenAdventure())showStrixhavenSession();else showNarrator();
-                        }).show();
-                });
-                failCard.addView(unlock);
+                unlock.setOnClickListener(v->showReleasePendingMasterActionDialog());
+                 failCard.addView(unlock);
                 failCard.addView(failRow);controlsBox.addView(failCard);
             }
             if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true))addPendingTestCard(controlsBox,pendingTest);
@@ -7861,6 +7846,42 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 .show();
         }
     }
+    /** Archive only the pending request; never mutate the accepted scene. */
+    private boolean releasePendingMasterActionForReview(){
+        if(aiBusy||!hasFailedGeminiRequest())return false;
+        final String draft=prefs.getString(RETRY_PREFIX+"action","");
+        final JSONObject archive=new JSONObject();
+        try{
+            archive.put("action",draft).put("mode",prefs.getString(RETRY_PREFIX+"mode","Narrador"))
+                .put("channel",prefs.getString(RETRY_PREFIX+"channel","PLAYER_ACTION"))
+                .put("scene",prefs.getString(RETRY_PREFIX+"scene",""))
+                .put("error",prefs.getString(RETRY_PREFIX+"error",""));
+        }catch(org.json.JSONException e){return false;}
+        boolean saved=prefs.edit().putString(RETRY_PREFIX+"archived_action",draft)
+            .putString(RETRY_PREFIX+"archived_request",archive.toString())
+            .remove(RETRY_PREFIX+"pending").remove(RETRY_PREFIX+"mode")
+            .remove(RETRY_PREFIX+"action").remove(RETRY_PREFIX+"channel")
+            .remove(RETRY_PREFIX+"scene").remove(RETRY_PREFIX+"error")
+            .remove(RETRY_PREFIX+"api_failure").remove(RETRY_PREFIX+"context_failure")
+            .remove(RETRY_PREFIX+"checkpoint").commit();
+        if(!saved)return false;
+        ++aiPipelineGeneration;++aiRequestGeneration;remoteMasterRequest=-1L;
+        if(masterContextPreparation!=null)masterContextPreparation.cancel();
+        pendingRestoredNarratorDraft=draft;
+        return true;
+    }
+    private void showReleasePendingMasterActionDialog(){
+        if(aiBusy){toast("Termine ou interrompa a tentativa em andamento.");return;}
+        if(!hasFailedGeminiRequest())return;
+        new AlertDialog.Builder(this).setTitle("Liberar a cena existente?")
+            .setMessage("Apenas a ação pendente será arquivada. A cena, fichas, campanha, diário e posição serão mantidos. O texto voltará ao campo para revisão; nada será executado automaticamente.")
+            .setNegativeButton("CANCELAR",null)
+            .setPositiveButton("LIBERAR",(d,w)->{
+                if(!releasePendingMasterActionForReview()){toast("Não foi possível liberar a ação com segurança.");return;}
+                setStatus("Cena preservada; ação anterior arquivada para revisão.");
+                if(isStrixhavenAdventure())showStrixhavenSession();else showNarrator();
+            }).show();
+    }
     private void retryFailedGeminiRequest(){
         if(aiBusy){toast("O Mestre já está trabalhando.");return;}
         if(!hasFailedGeminiRequest()){toast("Nenhuma ação pendente do Gemini.");return;}
@@ -7874,8 +7895,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     +"Recupere o texto para revisar e enviar no contexto atual, sem apagar a campanha.")
                 .setNegativeButton("CANCELAR",null)
                 .setPositiveButton("RECUPERAR TEXTO",(d,w)->{
-                    pendingRestoredNarratorDraft=draft;
-                    clearFailedGeminiRequest();
+                    if(!releasePendingMasterActionForReview()){toast("Não foi possível recuperar a ação com segurança.");return;}
                     navigate("Mestre IA");
                 }).show();
             return;
@@ -8013,7 +8033,24 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             retry.setEnabled(!aiBusy);
             retry.setOnClickListener(new View.OnClickListener(){public void onClick(View v){retryFailedGeminiRequest();}});
             panel.addView(retry);
-        }else panel.addView(text("A narração usa o Gemini. Falha de rede não ativa o motor offline.",11,MUTED,false));
+            Button unlock=button("LIBERAR CENA SEM APAGAR O SAVE",PANEL2);
+            unlock.setOnClickListener(v->showReleasePendingMasterActionDialog());
+            panel.addView(unlock);
+        }else{
+            panel.addView(text("A narração usa o Gemini. Falha de rede não ativa o motor offline.",11,MUTED,false));
+            if(prefs.contains(RETRY_PREFIX+"archived_request")){
+                Button restore=button("RECUPERAR TEXTO DA ÚLTIMA AÇÃO ARQUIVADA",PANEL2);
+                restore.setOnClickListener(v->{
+                    if(aiBusy)return;
+                    String draft=prefs.getString(RETRY_PREFIX+"archived_action","");
+                    if(narratorInput!=null&&narratorInput.length()>0&&!draft.equals(narratorInput.getText().toString())){
+                        toast("Salve ou limpe o texto atual antes de recuperar outro.");return;
+                    }
+                    pendingRestoredNarratorDraft=draft;showNarrator();
+                });
+                panel.addView(restore);
+            }
+        }
         Button offline=button("MESTRE OFFLINE • USAR MANUALMENTE",PANEL2);
         offline.setEnabled(!aiBusy);
         offline.setOnClickListener(new View.OnClickListener(){public void onClick(View v){runExplicitOfflineMaster();}});
@@ -8051,7 +8088,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if("Narrador".equals(mode)&&"Mestre IA".equals(currentScreen)&&!isStrixhavenAdventure())showNarrator();
         updateAdventureStartupMessage(openingRequest?"Preparando a abertura e verificando se ela precisa de regras…":"Preparando contexto; o índice de regras só será consultado se houver necessidade mecânica nova…");
         updateNarratorBusyUi();
-        AppExecutors.io().execute(new Runnable(){public void run(){
+        // Arm before submission: a blocked queue/map lookup cannot strand the saved action.
+        final java.util.concurrent.ExecutorService preflightExecutor=AppExecutors.masterPreflight();
+        ui.postDelayed(()->{
+            if(!aiBusy||pipelineId!=aiPipelineGeneration||aiRuleSearchResolvedPipeline==pipelineId)return;
+            ++aiPipelineGeneration;
+            AppExecutors.masterPreparationTimedOut(preflightExecutor);
+            markMasterPreparationFailed(mode,requestedText,inputChannel,"A leitura inicial do mapa/regras não concluiu. A ação foi preservada.");
+        },180000L);
+        try{preflightExecutor.execute(new Runnable(){public void run(){
             String mapContext="";RuleRetrievalEngine.Result retrieval=null;
             try{
                 // RUN111: classifica antes do RAG. SQLite/Atlas continuam fora da main thread.
@@ -8109,7 +8154,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
             final String readyMapContext=mapContext;final RuleRetrievalEngine.Result readyRetrieval=retrieval;
             ui.post(new Runnable(){public void run(){deliverAiRuleSearch(pipelineId,mode,requestedText,readyMapContext,readyRetrieval,null,inputChannel);}});
-        }});
+        }});}catch(java.util.concurrent.RejectedExecutionException rejected){
+            ++aiPipelineGeneration;
+            markMasterPreparationFailed(mode,requestedText,inputChannel,"Executor inicial do Mestre indisponível: "+safeMessage(rejected));
+        }
     }
 
     private synchronized boolean claimAiRuleSearch(long pipelineId){
@@ -8251,7 +8299,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(openingRequest)adventureStartupCoordinator.phase(AdventureStartupCoordinator.Phase.NARRATIVE,"Montando prompt e escrevendo a primeira cena");
         updateAdventureStartupMessage(openingRequest?"Regras prontas. Montando o contexto da campanha em segundo plano…":"Regras prontas. Montando o contexto da cena em segundo plano…");
         updateNarratorBusyUi();
-        AppExecutors.io().execute(new Runnable(){public void run(){
+        final java.util.concurrent.ExecutorService promptExecutor=AppExecutors.masterPrompt();
+        final boolean[] promptDelivered={false}; // UI-thread ownership
+        ui.postDelayed(()->{
+            if(!aiBusy||preparationPipeline!=aiPipelineGeneration||promptDelivered[0])return;
+            ++aiPipelineGeneration;
+            AppExecutors.masterPreparationTimedOut(promptExecutor);
+            markMasterPreparationFailed(mode,userText,inputChannel,"A montagem final do prompt não concluiu. Nenhuma cena foi confirmada.");
+        },180000L);
+        try{promptExecutor.execute(new Runnable(){public void run(){
             try{
                 final List<JSONObject> localHits=retrieval==null||retrieval.hits==null?new ArrayList<JSONObject>():new ArrayList<JSONObject>(retrieval.hits);
                 prioritizeAttachedLocalHits(localHits);
@@ -8282,6 +8338,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final int inputChars=sys.length()+effectiveUserText.length();
                 ui.post(new Runnable(){public void run(){
                     if(!aiBusy||preparationPipeline!=aiPipelineGeneration)return;
+                    promptDelivered[0]=true;
                     lastAiMode=mode;lastAiManuals=new JSONArray();lastRagCitations=citations;lastAiUsedRag=usedRag;
                     if(lastRagCitations.length()>0)prefs.edit().putString("last_rag_citations",lastRagCitations.toString()).apply();else prefs.edit().remove("last_rag_citations").apply();
                     prefs.edit().putString("last_manual_context",readyManualSummary).apply();
@@ -8327,9 +8384,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 }});
             }catch(final Throwable failure){
                 AppLog.e("MainActivity","Falha ao montar prompt/contexto em segundo plano.",failure);
-                ui.post(new Runnable(){public void run(){if(!aiBusy||preparationPipeline!=aiPipelineGeneration)return;markGeminiRequestFailed(mode,userText,inputChannel,"Falha ao preparar o contexto: "+safeMessage(failure));}});
+                ui.post(new Runnable(){public void run(){if(!aiBusy||preparationPipeline!=aiPipelineGeneration)return;promptDelivered[0]=true;markMasterPreparationFailed(mode,userText,inputChannel,"Falha ao preparar o contexto: "+safeMessage(failure));}});
             }
-        }});
+        }});}catch(java.util.concurrent.RejectedExecutionException rejected){
+            promptDelivered[0]=true;
+            ++aiPipelineGeneration;
+            markMasterPreparationFailed(mode,userText,inputChannel,"Executor de prompt indisponível: "+safeMessage(rejected));
+        }
     }
 
     private void remoteMasterProgress(long id,String value){
