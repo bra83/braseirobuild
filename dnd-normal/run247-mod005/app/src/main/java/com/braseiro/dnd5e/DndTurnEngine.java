@@ -70,6 +70,7 @@ final class DndTurnEngine {
                 .put("source_rule_id",PERCEPTION_RULE).put("procedure_id",PERCEPTION_PROCEDURE)
                 .put("target","presença possivelmente oculta");
         if(actor!=null&&!actor.trim().isEmpty())check.put("character",actor);
+        DndPhysicalPosition.bindInterruption(check,scene,request.action);
         return check;
     }
     static String actor(String action,List<JSONObject> heroes,AppDb db){
