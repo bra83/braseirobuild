@@ -79,4 +79,14 @@ final class DndPhysicalPosition {
                 check.put("intended_destination","quarto");
         }
     }
+
+    /** Older saves without position evidence are not silently rejected. */
+    static boolean stillAtInterruption(JSONObject check,JSONObject current){
+        JSONObject origin=check==null?null:check.optJSONObject("position_at_interrupt");
+        if(origin==null)return true;
+        Position now=read(current);
+        String hex=origin.optString("hex_id",""),loc=origin.optString("confirmed_location","");
+        return (hex.isEmpty()||hex.equalsIgnoreCase(now.hex))
+            &&(loc.isEmpty()||FictionTurnIntent.fold(loc).equals(FictionTurnIntent.fold(now.location)));
+    }
 }
