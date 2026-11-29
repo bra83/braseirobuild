@@ -105,13 +105,17 @@ final class DndTurnEngine {
     }
 
     /** Same durable journal used by confirmed structured scenes, for prose-only
-     * story state and choice history. No auxiliary effects run inside this API. */
+     * story state, choice history and synchronous host effects. */
     static String directCommitId(String turnId){
         if(turnId==null||turnId.trim().isEmpty())return "";
         return "direct-"+IntegrityHash.sha256(turnId);
     }
     static boolean commitDirectStory(AppDb db,String id,String action,String narration,
             String visual,String options,String pending,String history)throws Exception{
+        return commitDirectStory(db,id,action,narration,visual,options,pending,history,null);
+    }
+    static boolean commitDirectStory(AppDb db,String id,String action,String narration,
+            String visual,String options,String pending,String history,AppDb.CheckedTransaction effects)throws Exception{
         if(id==null||id.isEmpty())throw new IllegalArgumentException("Turno sem identidade persistida.");
         final boolean[] written={false};
         db.runInTransactionChecked(()->{
@@ -122,6 +126,7 @@ final class DndTurnEngine {
             db.markSceneCommitCommittingChecked(id);
             db.saveStoryState(!narration.isEmpty(),narration,visual,options,pending,action);
             if(history!=null)db.saveSceneOptionHistory(history);
+            if(effects!=null)effects.run();
             db.markSceneCommitCommittedChecked(id);
             written[0]=true;
         });
