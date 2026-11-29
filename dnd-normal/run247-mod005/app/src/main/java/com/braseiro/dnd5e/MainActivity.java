@@ -9127,6 +9127,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     ui.post(()->{if(requestGen!=aiRequestGeneration)return;remoteMasterRequest=-1L;aiBusy=false;streamingNarration="";updateNarratorBusyUi();clearFailedGeminiRequest();setStatus("Este turno já foi registrado; nenhuma cena foi gravada novamente.");});
                     return;
                 }
+                final JSONObject hostRollReceipt=(!isMystaraWorld()&&"Narrador".equals(lastAiMode)&&!nonAdvancing&&masterEnvelopeValid)
+                    ? DndRollContinuation.requireBoundReceipt(db,action):new JSONObject();
+                if(hostRollReceipt.length()>0&&!changes&&directTurnId.isEmpty())
+                    throw new IllegalStateException("Resolução de teste sem identidade persistida; nenhuma consequência aplicada.");
                 // A voluntary world-initiative beat may develop an official event,
                 // but cannot complete it or award an academic milestone on its own.
                 // Invalid envelopes must never advance the official campaign.
@@ -9259,6 +9263,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         final JSONArray acceptedCast=newCast;
                         final String acceptedText=calculatedNarration;
                         if(!DndTurnEngine.commitDirectStory(db,directTurnId,action,acceptedText,newVisualPrompt,optionsJson,pendingJson,history,()->{
+                            DndRollContinuation.consumeBoundReceipt(db,hostRollReceipt);
                             applyAcceptedNarrativeCombatPhase(acceptedTest);
                             synchronizeVisualSceneCastWith(acceptedCast);
                             if(isStrixhavenAdventure()&&!StoryMomentumAction.isRequest(action))
@@ -9551,8 +9556,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         dialog.show();
     }
 
-    private void consumeMechanicalRolls(JSONObject envelope)throws Exception{
+    private void consumeMechanicalRolls(JSONObject envelope,JSONObject hostRollReceipt)throws Exception{
         java.util.LinkedHashMap<Long,JSONObject> bindings=new java.util.LinkedHashMap<Long,JSONObject>();collectMechanicalRollBindings(envelope,bindings);
+        if(hostRollReceipt!=null&&hostRollReceipt.optLong("id",0)>0){
+            long id=hostRollReceipt.getLong("id");JSONObject existing=bindings.get(id);
+            String key=hostRollReceipt.getString("test_key"),consequence=hostRollReceipt.getString("consequence_key");
+            if(existing!=null&&(!key.equals(existing.optString("test_key"))||!consequence.equals(existing.optString("consequence_key"))))throw new IllegalStateException("A consequência diverge da rolagem confirmada.");
+            bindings.put(id,new JSONObject().put("test_key",key).put("consequence_key",consequence));
+        }
         for(java.util.Map.Entry<Long,JSONObject> entry:bindings.entrySet()){JSONObject binding=entry.getValue();db.consumeDiceHistoryChecked(entry.getKey(),binding.optString("test_key"),binding.optString("consequence_key"));}
     }
 
@@ -9620,6 +9631,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             JSONObject grounding=masterOrchestrator==null?GroundingEnvelope.build(activeRuleRetrieval,new JSONObject(),new JSONObject().put("scene",db.getSceneState()).put("campaign",db.getCampaign()),new JSONObject()):masterOrchestrator.groundingFor(activeMasterPlan);
             final JSONObject prepared=consequenceEngine==null?copyJsonObject(envelope):consequenceEngine.prepare(envelope,grounding,sceneCommitId);
             final String commitId=sceneCommitId;
+            // The persisted staged action, not the selected/model envelope,
+            // determines which mandatory die belongs to this settlement.
+            final String stagedAction=transactionId>0&&stateTransactionManager!=null
+                ? new JSONObject(stateTransactionManager.get(transactionId).optString("payload_json","{}")).optString("action","")
+                : "";
 
             rollback=safety.beforeDestructiveChange("aplicar consequências confirmadas da cena");
             if(stateTransactionManager!=null&&transactionId>0)stateTransactionManager.attachRollbackSnapshot(transactionId,rollback.getName());
@@ -9632,6 +9648,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     prepared,safeActiveCharacters(),db);
                 if(!mixedCuratedEffect.isEmpty())
                     throw new IllegalStateException(mixedCuratedEffect);
+                final JSONObject confirmedRoll=isMystaraWorld()?new JSONObject():DndRollContinuation.requireBoundReceipt(db,stagedAction);
                 db.markSceneCommitCommittingChecked(commitId);
                 // The sealed world preview must be applied against the ORIGINAL scene.
                 // Keep it in the host transaction, before position, cast or clock mutation.
@@ -9655,7 +9672,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 String combined=joinSummaries(stateSummary,combatSummary,sceneSummary,stateTransactionManager==null?"":stateTransactionManager.describe(prepared));
                 if(combined.length()==0)combined="Consequências confirmadas.";
                 combinedHolder[0]=combined;
-                consumeMechanicalRolls(prepared);
+                consumeMechanicalRolls(prepared,confirmedRoll);
                 if(!isMystaraWorld())applyAcceptedNarrativeCombatPhase(provisionalNarrativeTransactionId==transactionId&&transactionId>0?pendingTest:prepared.optJSONObject("pending_test"));
                 if(stateTransactionManager!=null&&transactionId>0)stateTransactionManager.applied(transactionId);
                 db.addAuditEvent("mecânica","Consequências confirmadas pelo jogador",combined,"{}",prepared.toString(),true);
