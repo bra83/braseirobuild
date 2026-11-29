@@ -422,6 +422,14 @@ public final class MasterOrchestrator {
         }catch(Exception failure){AppLog.e("MasterOrchestrator","Falha ao neutralizar envelope rejeitado; mantendo execução bloqueada.",failure);}
     }
 
+    /** A host-frozen consultation may account for provider use, never fiction. */
+    public synchronized void afterConsultationAccepted(Plan plan,JSONObject envelope,int inputChars,int outputChars){
+        if(plan==null||plan.accepted)return;
+        boolean offline=envelope!=null&&envelope.optJSONObject("_offline_master")!=null;
+        if(!plan.fromCache&&!offline)quota.recordCall(inputChars,outputChars);
+        plan.accepted=true;
+    }
+
     public synchronized void afterAccepted(Plan plan,String narration,int inputChars,int outputChars){afterAccepted(plan,narration,null,inputChars,outputChars);}
     public synchronized void afterAccepted(Plan plan,String narration,JSONObject envelope,int inputChars,int outputChars){
         if(plan==null)return;
