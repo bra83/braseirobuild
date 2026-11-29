@@ -2104,176 +2104,326 @@ const ecoAnamneseCategories = [
 ];
 
 const ecoSymbolDictionary = [
- {
-   id: "animais",
-   titulo: "Animais e Forças Instintuais",
-   freud: "A Interpretação dos Sonhos (1900), Cap. VI — A elaboração onírica. Animais condensam impulsos pulsionais em conflito e representações totêmicas de figuras parentais.",
-   jung: "Obras Completas, vol. 8 (§540) e vol. 16 (§310). O animal expressa a psique instintiva, a sabedoria somática e forças arquetípicas da Sombra a integrar.",
-   sentidos: "Instintualidade, ameaça interna desdobrada, vitalidade reprimida ou forças de autoconservação.",
-   perguntas: "Qual a atitude do sonhador diante do animal? Houve fuga, agressão ou aproximação?",
-   limites: "Não universalizar: cada espécie carrega valências culturais e histórias singulares da infância."
- },
- {
-   id: "casas",
-   titulo: "Casas, Andares e Cômodos",
-   freud: "Conferências Introdutórias (1916-17), Conf. X. A casa como representação do aparelho psíquico ou do corpo; portas e janelas como aberturas perceptivas.",
-   jung: "Obras Completas, vol. 16 (§312) e Sonho da Casa (1909). Os andares refletem estratos da consciência: sótão (pensamento consciente), porão (inconsciente arcaico/coletivo).",
-   sentidos: "Estruturação egóica, áreas desconhecidas da identidade, recolhimento íntimo ou desabamento psíquico.",
-   perguntas: "Em qual cômodo o sonho transcorria? Havia portas trancadas, quartos secretos ou reformas?",
-   limites: "Diferenciar a casa atual da infância; cômodos habitados expressam posições subjetivas vigentes."
- },
- {
-   id: "parentes",
-   titulo: "Parentes e Figuras Familiares",
-   freud: "A Interpretação dos Sonhos, Cap. V. Fontes somáticas e infantis. Pais e irmãos como matrizes do drama edípico, condensando lealdades e rivalidades inconscientes.",
-   jung: "Obras Completas, vol. 8 (§555). No nível subjetivo, parentes simbolizam aspectos personificados do Animus/Anima ou do complexo parental introjetado.",
-   sentidos: "Dívidas simbólicas inconscientes, mandatos transgeracionais, busca de diferenciação ou culpa de separação.",
-   perguntas: "Que afeto predominava no sonho em contraste com o relacionamento na vida de vigília?",
-   limites: "Não confundir a pessoa empírica com o significante psíquico que ela opera no sonho."
- },
- {
-   id: "morte",
-   titulo: "Morte e Renascimento",
-   freud: "Além do Princípio do Prazer (1920) e Cap. VI dos Sonhos. Desejo de apaziguamento radical de tensão (princípio de Nirvana) ou ruptura de laços psíquicos.",
-   jung: "Obras Completas, vol. 16 (§320). Mors et regeneratio: dissolução de uma atitude consciente unilateral indispensável para uma nova síntese da personalidade.",
-   sentidos: "Fim de ciclo psíquico, perda de um ideal egóico, luto não elaborado ou transição subjetiva profunda.",
-   perguntas: "Quem ou o que estava morrendo ou sepultado? Havia serenidade, desespero ou indiferença?",
-   limites: "Raramente indica aniquilação física real; trata-se de desvitalização ou transformação de investimentos."
- },
- {
-   id: "viagem",
-   titulo: "Viagem, Caminhos e Cruzamentos",
-   freud: "A Interpretação dos Sonhos, Cap. VI. A viagem como afastamento dos objetos primários, partida rumo à autonomia ou transição entre tempos da vida.",
-   jung: "Obras Completas, vol. 8 (§562). A navegação noturna e a jornada heroica como metáfora do processo de individuação e confronto com o inconsciente.",
-   sentidos: "Busca de direção, hesitação em bifurcações vitais, sensação de atraso existencial ou deslocamento de lugar psíquico.",
-   perguntas: "Qual era o destino pretendido? Havia perda de bilhete, trens perdidos ou bagagens esquecidas?",
-   limites: "Atrasos e perdas de transporte frequentemente apontam para conflitos inconscientes de ambivalência."
- },
- {
-   id: "queda",
-   titulo: "Queda e Desamparo",
-   freud: "Conferências Introdutórias, Conf. X. Relaxamento do controle motor no adormecer, cedência de defesas morais ou reativação da angústia primordial de desamparo (Hilflosigkeit).",
-   jung: "Obras Completas, vol. 16 (§330). Compensação arquetípica contra inflação egóica: o sonho devolve o sonhador à base corporal e terrestre.",
-   sentidos: "Perda de sustentação imaginária, colapso de defesas obsessivas, temor de sucumbir a impulsos rejeitados.",
-   perguntas: "O que desencadeou o desequilíbrio? Ocorreu aterrissagem, queda infinita ou despertar súbito?",
-   limites: "Diferenciar a mioclonia hipnagógica física do conteúdo dramatizado narrativamente."
- },
- {
-   id: "perseguicao",
-   titulo: "Perseguição e Fuga",
-   freud: "O Inconsciente (1915). A figura perseguidora resulta da projeção de uma exigência pulsional recalcada que retorna do exterior sob forma ameaçadora.",
-   jung: "Obras Completas, vol. 8 (§570). O perseguidor personifica a Sombra não reconhecida; quanto mais se foge, mais potente torna-se a figura arquetípica.",
-   sentidos: "Culpa persecutória inconsciente, recusa em admitir desejos conflitantes, esquiva diante de decisões.",
-   perguntas: "O perseguidor possuía rosto distinguível? Era possível enfrentá-lo ou falar com ele?",
-   limites: "Parar de fugir no sonho frequentemente coincide com momentos de integração terapêutica."
- },
- {
-   id: "espelhos",
-   titulo: "Espelhos e Reflexos",
-   freud: "O Inquietante (Das Unheimliche, 1919). O duplo especular como garantia narcísica contra a destruição e anunciador do estranhamento radical.",
-   lacan: "O Estádio do Espelho como Formador da Função do Eu (1949), Escritos. A imagem especular antecipa uma unidade corporal imaginária alienante, ocultando a divisão subjetiva (clivagem).",
-   jung: "Obras Completas, vol. 8 (§580) e vol. 9/I. O espelho como superfície de projeção arquetípica onde o sujeito é confrontado com a Sombra e o Si-Mesmo.",
-   sentidos: "Confronto com a própria imagem, sentimento de impostura, divisão entre persona social e verdade íntima.",
-   perguntas: "O reflexo respondia fielmente aos movimentos ou agia de forma autônoma e discrepante?",
-   limites: "Distorções no espelho onírico revelam descompassos entre o eu ideal e a realidade subjetiva."
- },
- {
-   id: "dentes",
-   titulo: "Dentes e Vulnerabilidade Corporal",
-   freud: "A Interpretação dos Sonhos, Cap. VI. Sonhos típicos de perda dentária associados a ameaças de castração simbólica e transformações corporais da puberdade.",
-   jung: "Obras Completas, vol. 8 (§588). Dificuldade de morder ou assimilar realidades duras; crise na potência de autoafirmação e envelhecimento.",
-   sentidos: "Perda de força agressiva legítima, angústia de mutilação simbólica ou esgotamento de defesas.",
-   perguntas: "Havia dor, sangue ou vergonha no sonho? Quem testemunhou a queda dos dentes?",
-   limites: "Evitar leituras fatalistas; remeter sempre à potência de sustentação do sujeito."
- },
- {
-   id: "numeros",
-   titulo: "Números e Quantidades",
-   freud: "A Interpretação dos Sonhos, Cap. VI. Números cifram cálculos inconscientes, datas de nascimento/luto, idades decisivas ou ordens de fratria condensadas.",
-   jung: "Obras Completas, vol. 8 (§590). O número como princípio ordenador arquetípico da psique (trindade dinâmica, quaternidade integradora).",
-   sentidos: "Exatidão defensiva, criptas mnemônicas de datas recalcadas, contagem de anos restantes.",
-   perguntas: "Esse número remete a alguma idade, endereço, ano ou combinação significativa da história pessoal?",
-   limites: "Decifrar pelas associações livres do paciente, nunca por tabelas cabalísticas arbitrárias."
- },
- {
-   id: "cores",
-   titulo: "Cores e Iluminação",
-   freud: "A Interpretação dos Sonhos, Cap. VI. A cor como elemento de intensificação afetiva da representação onírica e ligação libidinal direta.",
-   jung: "Obras Completas, vol. 8 (§595). Alquimia e psicologia: nigredo (depressão), albedo (reflexão), rubedo (integração apaixonada).",
-   sentidos: "Clima afetivo subjacente, temperatura emocional da cena, emergência de tonalidades afetivas dissociadas.",
-   perguntas: "Qual cor atraiu o olhar e que sensação física ela provocou no momento do sonho?",
-   limites: "A ausência de cor (sonho cinza ou preto-e-branco) também é significante de amortecimento afetivo."
- },
- {
-   id: "natureza",
-   titulo: "Natureza, Água e Elementos",
-   freud: "Conferências Introdutórias, Conf. X. Água como representação do nascimento, do líquido amniótico e da relação originária materna.",
-   jung: "Obras Completas, vol. 8 (§600). A água profunda é o símbolo primordial do inconsciente; tempestades retratam comoções afetivas avassaladoras.",
-   sentidos: "Mergulho em conteúdos inconscientes, risco de inundação de angústia ou anseio de purificação e renascimento.",
-   perguntas: "O sonhador estava nadando, afogando-se ou contemplando a água da margem segura?",
-   limites: "Águas mansas e revoltas representam dinâmicas afetivas e recursos egoicos radicalmente distintos."
- }
+  {
+    "id": "animais",
+    "titulo": "Animais e Forças Instintuais",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Que animal apareceu? Que lembrança ou afeto você associa a ele?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "casas",
+    "titulo": "Casas, Andares e Cômodos",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Que lugar era esse? Você o reconhece? Que experiência associa a cada ambiente?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "parentes",
+    "titulo": "Parentes e Figuras Familiares",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Quem apareceu? Como era a relação no sonho? Que associações pessoais surgem?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "morte",
+    "titulo": "Morte e Renascimento",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "O que aconteceu antes e depois da morte ou mudança? Que afetos apareceram?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "viagem",
+    "titulo": "Viagem, Caminhos e Cruzamentos",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Qual era o trajeto? Havia destino ou obstáculos? O que isso evoca?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "queda",
+    "titulo": "Queda e Desamparo",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Como ocorreu a queda? O que sentiu? Que experiências associa a ela?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "perseguicao",
+    "titulo": "Perseguição e Fuga",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Quem ou o que perseguia você? Que associações surgem sem pressupor ameaça real?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "espelhos",
+    "titulo": "Espelhos e Reflexos",
+    "freud": "Leitura geral: O inquietante (1919) aborda o duplo; não estabelece interpretação de todo sonho com espelho. Edição e página a conferir.",
+    "lacan": "O Estádio do Espelho (1949), em Écrits: conceito de identificação à imagem imaginária, não chave de interpretação de sonhos.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "O que viu no reflexo? Que lembranças ou sentimentos a imagem evoca?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "dentes",
+    "titulo": "Dentes e Vulnerabilidade Corporal",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "O que ocorreu com os dentes? Havia dor ou outra sensação? Que associações faz?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "numeros",
+    "titulo": "Números e Quantidades",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Quais números foram lembrados? Têm relação pessoal reconhecida por você?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "cores",
+    "titulo": "Cores e Iluminação",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Quais cores ou luzes estavam presentes? Que afetos e lembranças associa a elas?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  },
+  {
+    "id": "natureza",
+    "titulo": "Natureza, Água e Elementos",
+    "freud": "Leitura geral: A interpretação dos sonhos (1900), método associativo; sem significado específico confirmado para esta imagem.",
+    "jung": "Leitura geral: General Aspects of Dream Psychology, Obras completas, vol. 8; significado específico e parágrafo não confirmados.",
+    "sentidos": "Questões exploratórias do ECO; nenhuma interpretação fixa ou atribuição autoral específica.",
+    "perguntas": "Como eram os elementos naturais? Que experiências pessoais vêm à mente?",
+    "limites": "Não inferir trauma, diagnóstico, intenção ou acontecimento pela imagem. Registrar associações pessoais e incertezas."
+  }
 ];
 
 const ecoInvestigationAxes = [
- { id: "repeticao", nome: "1. Repetição e Compulsão", descricao: "Padrões relacionais, escolhas objetais e impasses que se reencenam involuntariamente na vida do paciente.", perguntaPadrao: "Que situações recentes o paciente relaciona a experiências anteriores, se houver? Em quais contextos elas diferem?" },
- { id: "ambivalencia", nome: "2. Ambivalência Afetiva", descricao: "Coexistência de sentimentos opostos (amor/ódio, desejo/repulsa) em relação ao mesmo objeto ou decisão.", perguntaPadrao: "Que sentimentos a pessoa descreve sobre a situação? Eles coexistem ou aparecem em momentos distintos?" },
- { id: "divergencias", nome: "3. Divergências e Deslocamentos", descricao: "Discrepâncias entre diferentes versões do mesmo acontecimento ou incongruências temporais e de afeto.", perguntaPadrao: "Que divergências aparecem entre o relato cronológico inicial e as recordações posteriores?" },
- { id: "lacunas", nome: "4. Lacunas e Silêncios", descricao: "Omissões significativas no discurso, pausas prolongadas e assuntos sistematicamente desviados.", perguntaPadrao: "Que assuntos ainda não foram abordados? A pessoa deseja retomá-los ou prefere não fazê-lo?" },
- { id: "associacao", nome: "5. Associação Livre e Deriva", descricao: "Cadeias significantes espontâneas que escapam ao controle consciente e revelam nexos inconscientes.", perguntaPadrao: "Para onde se deslocou o pensamento do paciente quando permitiu o fluxo sem censura?" },
- { id: "familia", nome: "6. Família de Origem e Transgeracional", descricao: "Mandatos, lealdades invisíveis, segredos familiares e identificações primárias introjetadas.", perguntaPadrao: "Como a pessoa descreve seus papéis familiares? Que expectativas reconhece, se houver?" },
- { id: "transferencia", nome: "7. Transferência e Suposição de Saber", descricao: "Afetos, expectativas e fantasias endereçadas à figura do terapeuta e ao enquadre clínico.", perguntaPadrao: "Como a pessoa descreve a relação terapêutica e suas expectativas sobre o atendimento?" },
- { id: "defesas", nome: "8. Defesas e Resistência ao Saber", descricao: "Mecanismos de evitação (racionalização, negação, isolamento do afeto, projeção) acionados na escuta.", perguntaPadrao: "Como a pessoa descreve sua experiência ao abordar esse assunto? O que facilita ou dificulta falar dele?" },
- { id: "discurso", nome: "9. Discurso e Significantes-Mestre", descricao: "Metáforas recorrentes, palavras-chave idiossincráticas e modulações discursivas próprias do paciente.", perguntaPadrao: "Quais termos ou metáforas singulares retornam com frequência como marcos de identidade?" },
- { id: "sonhos", nome: "10. Sonhos, Fantasias e Imaginário", descricao: "Produções oníricas, devaneios diurnos, mitos individuais e fantasias fundamentais.", perguntaPadrao: "Quais imagens do sonho chamam a atenção da pessoa? Que associações ela própria apresenta?" },
- { id: "desejos", nome: "11. Desejos e Demandas", descricao: "Distinção entre a demanda explícita feita ao tratamento e a emergência do desejo singular do sujeito.", perguntaPadrao: "O que a pessoa pede ao tratamento e que outros objetivos ou questões ela menciona?" },
- { id: "angustias", nome: "12. Angústias e Afetos Corporais", descricao: "Manifestações somáticas, sensação de desamparo, pânico, inibição e passagens ao ato.", perguntaPadrao: "Em que momentos a angústia ultrapassa a fala e se manifesta como sintoma físico ou paralisia?" }
+  {
+    "id": "repeticao",
+    "nome": "1. Repetição e Compulsão",
+    "descricao": "Semelhanças e diferenças entre situações relatadas, sem presumir compulsão.",
+    "perguntaPadrao": "Que situações recentes o paciente relaciona a experiências anteriores, se houver? Em quais contextos elas diferem?"
+  },
+  {
+    "id": "ambivalencia",
+    "nome": "2. Ambivalência Afetiva",
+    "descricao": "Sentimentos coexistentes ou variáveis conforme relato.",
+    "perguntaPadrao": "Que sentimentos a pessoa descreve sobre a situação? Eles coexistem ou aparecem em momentos distintos?"
+  },
+  {
+    "id": "divergencias",
+    "nome": "3. Divergências e Deslocamentos",
+    "descricao": "Diferenças entre relatos, datas e contextos, sem inferir mentira.",
+    "perguntaPadrao": "Que divergências aparecem entre o relato cronológico inicial e as recordações posteriores?"
+  },
+  {
+    "id": "lacunas",
+    "nome": "4. Lacunas e Silêncios",
+    "descricao": "Temas não abordados, pausas e limites de informação, sem inferir resistência.",
+    "perguntaPadrao": "Que assuntos ainda não foram abordados? A pessoa deseja retomá-los ou prefere não fazê-lo?"
+  },
+  {
+    "id": "associacao",
+    "nome": "5. Associação Livre e Deriva",
+    "descricao": "Associações e mudanças de assunto observáveis, sem inferir nexos inconscientes.",
+    "perguntaPadrao": "Para onde se deslocou o pensamento do paciente quando permitiu o fluxo sem censura?"
+  },
+  {
+    "id": "familia",
+    "nome": "6. Família de Origem e Transgeracional",
+    "descricao": "Papéis, expectativas e relações familiares conforme descritos, sem presumir segredos.",
+    "perguntaPadrao": "Como a pessoa descreve seus papéis familiares? Que expectativas reconhece, se houver?"
+  },
+  {
+    "id": "transferencia",
+    "nome": "7. Transferência e Suposição de Saber",
+    "descricao": "Expectativas e sentimentos relatados sobre o vínculo terapêutico.",
+    "perguntaPadrao": "Como a pessoa descreve a relação terapêutica e suas expectativas sobre o atendimento?"
+  },
+  {
+    "id": "defesas",
+    "nome": "8. Defesas e Resistência ao Saber",
+    "descricao": "Experiência ao abordar temas difíceis; mecanismos de defesa são hipóteses.",
+    "perguntaPadrao": "Como a pessoa descreve sua experiência ao abordar esse assunto? O que facilita ou dificulta falar dele?"
+  },
+  {
+    "id": "discurso",
+    "nome": "9. Discurso e Significantes-Mestre",
+    "descricao": "Termos e metáforas recorrentes; frequência não comprova significante-mestre.",
+    "perguntaPadrao": "Quais termos ou metáforas singulares retornam com frequência como marcos de identidade?"
+  },
+  {
+    "id": "sonhos",
+    "nome": "10. Sonhos, Fantasias e Imaginário",
+    "descricao": "Sonhos e imagens relatados, afetos e associações pessoais.",
+    "perguntaPadrao": "Quais imagens do sonho chamam a atenção da pessoa? Que associações ela própria apresenta?"
+  },
+  {
+    "id": "desejos",
+    "nome": "11. Desejos e Demandas",
+    "descricao": "Pedidos, expectativas e objetivos expressos; não inferir desejo oculto.",
+    "perguntaPadrao": "O que a pessoa pede ao tratamento e que outros objetivos ou questões ela menciona?"
+  },
+  {
+    "id": "angustias",
+    "nome": "12. Angústias e Afetos Corporais",
+    "descricao": "Afetos e sensações corporais relatados; considerar causas diversas.",
+    "perguntaPadrao": "Em que situações percebe essas sensações ou afetos? Que outras circunstâncias os acompanham?"
+  }
 ];
 
 const ecoSchoolsLibrary = [
- {
-   escola: "Sigmund Freud (Psicanálise Clássica)",
-   tecnicas: [
-     { nome: "Associação Livre", objetivo: "Regra fundamental: convidar o paciente a relatar tudo o que surge à consciência sem seleção, julgamento ou censura prévia.", indicacao: "Início e condução permanente do tratamento psicanalítico.", limites: "Não forçar em momentos de extrema fragilidade egóica ou agitação aguda." },
-     { nome: "Atenção Flutuante", objetivo: "Atitude de escuta do terapeuta que não privilegia a priori nenhum elemento do discurso sobre outro.", indicacao: "Sustentação da escuta analítica em todas as sessões.", limites: "Exige constante autoanálise e supervisão para não ser contaminada por preconceitos." },
-     { nome: "Clarificação e Confronto", objetivo: "Organizar o material trazido pelo paciente para focar a atenção em incongruências ou contradições manifestas.", indicacao: "Quando defesas de isolamento ou racionalização obscurecem o conflito.", limites: "Deve ser feita com tato e sem tom persecutório ou inquisitório." },
-     { nome: "Interpretação (Deutung)", objetivo: "Tornar consciente o sentido inconsciente latente a partir de manifestações no sintoma, no sonho ou na transferência.", indicacao: "Quando o paciente já forneceu o material associativo prévio necessário.", limites: "Interpretações prematuras geram resistência ou submissão intelectual estéril." },
-     { nome: "Elaboração (Durcharbeiten)", objetivo: "Superação repetida das resistências ao longo do tempo para integrar os insights na vida prática.", indicacao: "Fases médias e avançadas diante da compulsão à repetição.", limites: "Requer tempo e paciência temporal; não há atalhos cognitivos." }
-   ]
- },
- {
-   escola: "Jacques Lacan (Retorno a Freud)",
-   tecnicas: [
-     { nome: "Pontuação e Escansão", objetivo: "Marcar com a voz ou com a parada uma frase ou significante decisivo, interrompendo o sentido ordinário.", indicacao: "Para suspender o discurso queixoso imaginário e abrir à dimensão do significante.", limites: "Não utilizar como punição; deve ecoar a fala do próprio sujeito." },
-     { nome: "Corte da Sessão (Sessões Variáveis)", objetivo: "Interromper a sessão no momento exato em que um ato falho ou significante crucial é emitido.", indicacao: "Para fixar o enigma no paciente entre as sessões.", limites: "Requer enquadre rigoroso e sólida sustentação transferencial." },
-     { nome: "Retificação Subjetiva", objetivo: "Conduzir o sujeito a implicar-se naquilo de que se queixa, passando da queixa passiva à responsabilidade pelo seu sintoma.", indicacao: "Entrevistas preliminares e entrada em análise.", limites: "Não culpar moralmente o sujeito; apontar a cumplicidade inconsciente." },
-     { nome: "Localização do Significante-Mestre (S1)", objetivo: "Identificar os significantes primordiais aos quais o sujeito alienou sua existência e seu desejo.", indicacao: "Investigação da história infantil e mandatos simbólicos.", limites: "O analista não define o significante; apenas o pontua quando emerge." }
-   ]
- },
- {
-   escola: "Carl G. Jung (Psicologia Analítica)",
-   tecnicas: [
-     { nome: "Imaginação Ativa", objetivo: "Diálogo consciente com imagens espontâneas do inconsciente em estado de vigília receptiva.", indicacao: "Elaboração de sonhos não finalizados, bloqueios criativos e integração da Sombra.", limites: "Contraindicado em psicoses ou fragilidade extrema de limites egóicos." },
-     { nome: "Amplificação Simbólica", objetivo: "Enriquecer imagens oníricas ou sintomas conectando-os a temas míticos, artísticos e culturais universais.", indicacao: "Sonhos arquetípicos com imagens grandiosas ou estranhas.", limites: "Não substituir as associações pessoais particulares do sonhador." },
-     { nome: "Integração da Sombra", objetivo: "Reconhecimento gradual e acolhimento ético de aspectos rejeitados de si mesmo projetados nos outros.", indicacao: "Padrões de hostilidade, julgamento moral severo ou autossabotagem.", limites: "Exige ego com força suficiente para tolerar o confronto sem colapso." }
-   ]
- },
- {
-   escola: "Donald W. Winnicott (Relações Objetais)",
-   tecnicas: [
-     { nome: "Sustentação (Holding)", objetivo: "Prover um ambiente terapêutico seguro e previsível que neutralize a ansiedade impensável de desintegração.", indicacao: "Pacientes com falhas ambientais primárias, depressão essencial e trauma precoce.", limites: "Não confundir holding com superproteção infantilizante." },
-     { nome: "Espaço Transicional e Brincar", objetivo: "Criar uma área intermediária de experiência onde imaginação e realidade possam se entrelaçar sem colisão.", indicacao: "Dificuldade de simbolização, rigidez obsessiva e empobrecimento criativo.", limites: "A terapia só ocorre na sobreposição de duas áreas de brincar: a do paciente e a do terapeuta." },
-     { nome: "Uso do Objeto e Sobrevivência do Terapeuta", objetivo: "Permitir que o paciente dirija agressividade sincera ao terapeuta sem que este retalie ou se desintegre.", indicacao: "Fase de diferenciação subjetiva e saída da onipotência imaginária.", limites: "Manter firmeza e afeto sem cair na contratransferência agressiva." }
-   ]
- },
- {
-   escola: "Melanie Klein & Wilfred Bion",
-   tecnicas: [
-     { nome: "Interpretação no Aqui-e-Agora da Transferência (Klein)", objetivo: "Interpretar as fantasias inconscientes primitivas projetadas diretamente na relação com o analista.", indicacao: "Ansiedades agudas de perseguição e culpa depressiva intensa.", limites: "Exige clareza de que a fantasia pertence ao paciente e não à pessoa do terapeuta." },
-     { nome: "Função Alfa e Continência (Bion)", objetivo: "O analista acolhe sensações brutas impensáveis (elementos beta) e as devolve metabolizadas em pensamento (elementos alfa).", indicacao: "Estados de desorganização emocional, vazio de palavras e somatizações.", limites: "Exige reverie materna do terapeuta e tolerância à frustração." },
-     { nome: "Capacidade Negativa (Bion)", objetivo: "Capacidade de sustentar incertezas, mistérios e dúvidas sem correr precipitadamente atrás de fatos ou razões.", indicacao: "Diante de momentos obscuros ou estagnações na escuta clínica.", limites: "Não descambar para o descuido ou passividade vazia." }
-   ]
- }
+  {
+    "escola": "Sigmund Freud (Psicanálise Clássica)",
+    "tecnicas": [
+      {
+        "nome": "Associação Livre",
+        "objetivo": "Convidar à expressão espontânea sem seleção antecipada.",
+        "indicacao": "Freud, Sobre o início do tratamento (1913).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Atenção Flutuante",
+        "objetivo": "Escutar sem escolher antecipadamente o material que confirma uma teoria.",
+        "indicacao": "Freud, Recomendações aos médicos que exercem a psicanálise (1912).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Clarificação e Confronto",
+        "objetivo": "Esclarecer o relato e explorar divergências com perguntas abertas.",
+        "indicacao": "Técnica psicodinâmica posterior, não exclusiva de Freud; Clarkin, Yeomans e Kernberg (2006).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Interpretação (Deutung)",
+        "objetivo": "Propor compreensão provisória, considerando associações e contexto.",
+        "indicacao": "Discussão histórica da interpretação; não é descoberta certa de sentido oculto.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Elaboração (Durcharbeiten)",
+        "objetivo": "Retomar padrões e dificuldades ao longo do processo.",
+        "indicacao": "Freud, Recordar, repetir e elaborar (1914).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      }
+    ]
+  },
+  {
+    "escola": "Jacques Lacan (Retorno a Freud)",
+    "tecnicas": [
+      {
+        "nome": "Pontuação e Escansão",
+        "objetivo": "Estudar a pontuação na escuta do discurso.",
+        "indicacao": "Lacan, Função e campo da fala e da linguagem (1953).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Corte da Sessão (Sessões Variáveis)",
+        "objetivo": "Estudar o debate histórico sobre duração e escansão.",
+        "indicacao": "Lacan, Função e campo da fala e da linguagem (1953); não é instrução para interromper atendimento.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Retificação Subjetiva",
+        "objetivo": "Explorar a posição relatada sem atribuir culpa.",
+        "indicacao": "Lacan, A direção do tratamento (1958); síntese didática.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Localização do Significante-Mestre (S1)",
+        "objetivo": "Observar palavras recorrentes como material para perguntas.",
+        "indicacao": "Conceito lacaniano de significante-mestre; referência específica a conferir.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      }
+    ]
+  },
+  {
+    "escola": "Carl G. Jung (Psicologia Analítica)",
+    "tecnicas": [
+      {
+        "nome": "Imaginação Ativa",
+        "objetivo": "Estudar o trabalho com imagens espontâneas.",
+        "indicacao": "Jung, The Transcendent Function, Obras completas vol. 8; não é exercício automatizado.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Amplificação Simbólica",
+        "objetivo": "Considerar paralelos culturais sem substituir associações pessoais.",
+        "indicacao": "Jung, General Aspects of Dream Psychology, Obras completas vol. 8.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Integração da Sombra",
+        "objetivo": "Estudar aspectos pouco reconhecidos de si, sem rotular.",
+        "indicacao": "Jung, Aion (1951).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      }
+    ]
+  },
+  {
+    "escola": "Donald W. Winnicott (Relações Objetais)",
+    "tecnicas": [
+      {
+        "nome": "Sustentação (Holding)",
+        "objetivo": "Considerar continuidade, previsibilidade e cuidado.",
+        "indicacao": "Winnicott, The Theory of the Parent-Infant Relationship (1960).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Espaço Transicional e Brincar",
+        "objetivo": "Estudar a função do brincar e experiência intermediária.",
+        "indicacao": "Winnicott, Playing and Reality (1971).",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Uso do Objeto e Sobrevivência do Terapeuta",
+        "objetivo": "Estudar o uso do objeto sem provocar agressividade.",
+        "indicacao": "Winnicott, Playing and Reality (1971), capítulo sobre uso do objeto.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      }
+    ]
+  },
+  {
+    "escola": "Melanie Klein & Wilfred Bion",
+    "tecnicas": [
+      {
+        "nome": "Interpretação no Aqui-e-Agora da Transferência (Klein)",
+        "objetivo": "Explorar expectativas e afetos no vínculo.",
+        "indicacao": "Klein, The Origins of Transference (1952); não presumir projeções.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Função Alfa e Continência (Bion)",
+        "objetivo": "Estudar o modelo de transformação da experiência emocional.",
+        "indicacao": "Bion, Learning from Experience (1962); modelo teórico.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      },
+      {
+        "nome": "Capacidade Negativa (Bion)",
+        "objetivo": "Sustentar incerteza e considerar alternativas.",
+        "indicacao": "Bion, Attention and Interpretation (1970); conceito de capacidade negativa de origem em Keats.",
+        "limites": "Material de estudo; não é indicação, prescrição ou protocolo validado. Edição e passagem a conferir; requer avaliação e supervisão profissionais."
+      }
+    ]
+  }
 ];
 
 function ecoRenderDreamAtlas(c){
@@ -3731,7 +3881,7 @@ function ecoDocPreset(type){
  return p[type]||p.resumo;
 }
 function ecoKnowledgeRows(){
- return [...ecoClinicalChapters.map(r=>({id:r[0],title:r[1],author:r[2],type:'capitulos',body:r.slice(3).join('\n')})),...ecoGlossary.map(([title,author,ref,def,question])=>({title,author,type:'glossario',body:def+'\nPergunta aberta: '+question+'\nLeitura de referência: '+ref})),...ecoSymbolDictionary.map(s=>({title:s.titulo,author:'Freud · Jung'+(s.lacan?' · Lacan':''),type:'sonhos',body:[s.freud,s.lacan,s.jung,s.sentidos,s.perguntas,s.limites].filter(Boolean).join('\n')})),...ecoSchoolsLibrary.flatMap(s=>s.tecnicas.map(t=>({title:t.nome,author:s.escola,type:'tecnicas',body:[t.objetivo,t.indicacao,t.limites].join('\n')}))),...ecoInvestigationAxes.map(a=>({title:a.nome,author:'Eixos de investigação',type:'eixos',body:a.descricao+'\n'+a.perguntaPadrao}))];
+ return [...ecoClinicalChapters.map(r=>({id:r[0],title:r[1],author:r[2],type:'capitulos',body:r.slice(3).join('\n')})),...ecoGlossary.map(([title,author,ref,def,question])=>({title,author,type:'glossario',body:def+'\nPergunta aberta: '+question+'\nLeitura de referência: '+ref})),...ecoSymbolDictionary.map(s=>({title:s.titulo,author:'Roteiro de associações ECO',type:'sonhos',body:[s.freud,s.lacan,s.jung,s.sentidos,s.perguntas,s.limites].filter(Boolean).join('\n')})),...ecoSchoolsLibrary.flatMap(s=>s.tecnicas.map(t=>({title:t.nome,author:s.escola,type:'tecnicas',body:[t.objetivo,t.indicacao,t.limites].join('\n')}))),...ecoInvestigationAxes.map(a=>({title:a.nome,author:'Eixos de investigação',type:'eixos',body:a.descricao+'\n'+a.perguntaPadrao}))];
 }
 function ecoKnowledgeResults(){
  const q=ecoFoldText(ecoKnowledgeQuery).trim().split(/\s+/).filter(Boolean);
@@ -4135,9 +4285,10 @@ function ecoLibraryChunks(){
  const rows=ecoKnowledgeRows();
  return [...ecoPerspectiveCatalogRows().map(x=>({...x,speaker:'desconhecido',source:'síntese didática por autor ECO',entry:'perspective:'+x.author,part:x.title})),...rows.flatMap((r,index)=>{
   const parts=r.type==='capitulos'?(ecoClinicalChapters.find(x=>x[0]===r.id)?.slice(5)||[]):[r.body];
-  return parts.map((text,part)=>({text:r.title+' — '+r.author+'\n'+text,speaker:'desconhecido',source:'biblioteca didática local',entry:index,part,title:r.title,author:r.author,ref:r.type==='capitulos'?ecoClinicalChapters.find(x=>x[0]===r.id)?.[3]||'':r.type==='glossario'?ecoGlossary.find(x=>x[0]===r.title)?.[2]||'':'Referência a conferir',chapter:r.id||''}));
+  return parts.map((text,part)=>({text:r.title+' — '+r.author+'\n'+text,speaker:'desconhecido',source:'biblioteca didática local',studyOnly:['sonhos','tecnicas','eixos'].includes(r.type),entry:index,part,title:r.title,author:r.author,ref:r.type==='capitulos'?ecoClinicalChapters.find(x=>x[0]===r.id)?.[3]||'':r.type==='glossario'?ecoGlossary.find(x=>x[0]===r.title)?.[2]||'':'Material didático ECO; sem atribuição primária específica',chapter:r.id||''}));
  }),...ecoPersonalSemanticChunks()];
 }
+function ecoGroundingChunks(){return ecoLibraryChunks().filter(x=>!x.studyOnly);}
 function ecoLibraryCancel(){if(ecoLibraryRun?.pending)try{window.NativeVault.cancelSemantic?.(ecoLibraryRun.id);}catch(e){}ecoLibraryRun=null;}
 function ecoLibraryStart(){
  if(screen!=='study'||ecoLibraryRun?.pending||ecoReviewRun?.pending||ecoNliRun?.pending||ecoNeuralRun?.pending||ecoIsCapturing()){notify('Finalize a operação anterior.','red');return;}
@@ -4245,7 +4396,7 @@ act=function(name,id,button){
 
 let ecoAiRun=null,ecoAiSerial=0,ecoAiScope='paciente';
 function ecoAiRows(c,scope){
- const theory=()=>ecoLibraryChunks().map(x=>({...x,speaker:'desconhecido',sourceScope:'teoria'}));
+ const theory=()=>ecoGroundingChunks().map(x=>({...x,speaker:'desconhecido',sourceScope:'teoria'}));
  const clinical=k=>ecoReviewRows(c,k,ecoAiFrom,ecoAiTo).filter(x=>!ecoAiSession||x.sessionId===ecoAiSession).map(x=>({...x,sourceScope:k}));
  if(scope==='teoria')return theory();
  if(scope==='integrado')return [...clinical('paciente'),...clinical('manual'),...theory()];
@@ -4294,7 +4445,7 @@ function ecoAiWatch(id){const r=ecoAiRun;if(!r?.pending||r.id!==id)return;if(!ec
 function ecoAiSourceInventory(c,from='',to='',session=''){
  const sessions=(c?.sessoes||[]).filter(s=>(!from||s.data>=from)&&(!to||s.data<=to)&&(!session||s.id===session));
  const scoped={sessoes:sessions};
- return {sessions:sessions.length,patient:ecoReviewRows(scoped,'paciente','','').length,manual:ecoReviewRows(scoped,'manual','','').length,unknown:sessions.reduce((n,s)=>n+ecoAnalysisRows(s,'desconhecido').length,0),theory:ecoLibraryChunks().length};
+ return {sessions:sessions.length,patient:ecoReviewRows(scoped,'paciente','','').length,manual:ecoReviewRows(scoped,'manual','','').length,unknown:sessions.reduce((n,s)=>n+ecoAnalysisRows(s,'desconhecido').length,0),theory:ecoGroundingChunks().length};
 }
 function ecoAiInventoryText(x){
  return 'Sessões no filtro: '+x.sessions+' · Falas do paciente: '+x.patient+' · Notas manuais: '+x.manual+' · Trechos sem falante: '+x.unknown+' · Passagens teóricas: '+x.theory+'.'+(!x.patient&&!x.manual?' Nenhuma fonte clínica elegível. Revise os papéis dos falantes ou salve uma nota manual; o texto original não foi excluído.':'');
@@ -4393,7 +4544,7 @@ function ecoAiDraftVerification(r){
 function ecoAiSource(r,x){const u=r.rows[x.i];return '<p>'+esc(u.text)+'</p><small>'+esc(u.sourceScope==='teoria'?('Teoria · '+u.author+' · '+u.ref):(formatDate(u.sessionDate)+' · '+u.source))+' · cosseno '+Number(x.score).toFixed(3)+(Number.isFinite(x.rank)?' · relevância neural '+x.rank.toFixed(3):'')+'</small>';}
 function ecoAiPanel(c){
  const r=ecoAiCurrent(ecoAiRun)?ecoAiRun:null;
- let out='<section class="card"><h2>Assistente IA local · RAG</h2><p class="alert">Experimental: recuperação, reranking e geração em etapas, sem APIs. A minuta pode conter erros, mesmo quando cita fontes. Não é diagnóstico, prescrição, avaliação de risco ou conclusão clínica. Não é salva automaticamente.</p><div class="actions">'+[['paciente','Paciente'],['manual','Notas manuais'],['teoria','Biblioteca teórica'],['integrado','Caso + teoria']].map(([k,l])=>btn(l,'ecoAiScope',ecoAiScope===k?'':'secondary','data-id="'+k+'"')).join('')+'</div><p class="small muted">Corpus: '+esc(ecoAiScope==='teoria'?'Somente material didático; não inclua dados pessoais na consulta.':ecoAiScope==='manual'?'Notas profissionais, não falas literais.':ecoAiScope==='integrado'?'Relatos, notas e teoria em fontes separadas. Teoria não comprova fatos clínicos.':'Falas atribuídas ao paciente deste caso.')+'</p><div class="field"><label>Questão ou síntese a preparar</label><textarea id="ecoAiQuery" maxlength="500">'+esc(r?.query||ecoAiPrefill||'')+'</textarea></div>'+ecoAiTaskButtons()+(ecoAiScope==='teoria'?'':ecoAiFilterFields(c))+'<p id="ecoAiInventory" class="small" role="status">'+esc(ecoAiScope==='teoria'?'Passagens teóricas disponíveis: '+ecoLibraryChunks().length:ecoAiInventoryText(ecoAiSourceInventory(c,ecoAiFrom,ecoAiTo,ecoAiSession)))+'</p>'+ecoQwenStatusMarkup()+btn('Recuperar e reordenar fontes','ecoAiStart','secondary','data-case="'+esc(c.id)+'"')+(ecoAiScope==='integrado'?btn('Executar análise integrada','ecoAiAutomatic','','data-case="'+esc(c.id)+'"')+'<p class="small muted">Pesquisa clínica e teórica, seleção automática de fontes inteiras, Qwen e conferência NLI. Minuta não arquivada sem revisão humana.</p>':'');
+ let out='<section class="card"><h2>Assistente IA local · RAG</h2><p class="alert">Experimental: recuperação, reranking e geração em etapas, sem APIs. A minuta pode conter erros, mesmo quando cita fontes. Não é diagnóstico, prescrição, avaliação de risco ou conclusão clínica. Não é salva automaticamente.</p><div class="actions">'+[['paciente','Paciente'],['manual','Notas manuais'],['teoria','Biblioteca teórica'],['integrado','Caso + teoria']].map(([k,l])=>btn(l,'ecoAiScope',ecoAiScope===k?'':'secondary','data-id="'+k+'"')).join('')+'</div><p class="small muted">Corpus: '+esc(ecoAiScope==='teoria'?'Somente material didático; não inclua dados pessoais na consulta.':ecoAiScope==='manual'?'Notas profissionais, não falas literais.':ecoAiScope==='integrado'?'Relatos, notas e teoria em fontes separadas. Teoria não comprova fatos clínicos.':'Falas atribuídas ao paciente deste caso.')+'</p><div class="field"><label>Questão ou síntese a preparar</label><textarea id="ecoAiQuery" maxlength="500">'+esc(r?.query||ecoAiPrefill||'')+'</textarea></div>'+ecoAiTaskButtons()+(ecoAiScope==='teoria'?'':ecoAiFilterFields(c))+'<p id="ecoAiInventory" class="small" role="status">'+esc(ecoAiScope==='teoria'?'Passagens teóricas disponíveis: '+ecoGroundingChunks().length:ecoAiInventoryText(ecoAiSourceInventory(c,ecoAiFrom,ecoAiTo,ecoAiSession)))+'</p>'+ecoQwenStatusMarkup()+btn('Recuperar e reordenar fontes','ecoAiStart','secondary','data-case="'+esc(c.id)+'"')+(ecoAiScope==='integrado'?btn('Executar análise integrada','ecoAiAutomatic','','data-case="'+esc(c.id)+'"')+'<p class="small muted">Pesquisa clínica e teórica, seleção automática de fontes inteiras, Qwen e conferência NLI. Minuta não arquivada sem revisão humana.</p>':'');
  if(r?.lexical?.length)out+='<h3>Termos frequentes no corpus clínico filtrado</h3><p class="small muted">Contagem lexical descritiva, não diagnóstico.</p>'+r.lexical.map(x=>'<span class="chip">'+esc(x.word)+' · '+x.count+'</span>').join('');
  if(r?.autoNotice)out+='<p class="alert">'+esc(r.autoNotice)+'</p>';
  if(r?.phase==='ready'&&r.scope==='integrado'&&(!r.ranked.some(x=>r.rows[x.i].sourceScope==='teoria')||!r.ranked.some(x=>r.rows[x.i].sourceScope!=='teoria')))out+='<p class="alert">A busca não encontrou candidatos dos dois grupos (clínico e teoria). Reformule a consulta ou altere o período; a geração integrada não pode prosseguir sem ambos.</p>';
@@ -5174,7 +5325,7 @@ act=function(name,id,button){
 
 /* Compare three distinct schools against one explicitly selected patient passage.
    All retrieval/generation occurs through the existing offline native models. */
-const ecoPerspectiveCatalog=[["Psicanálise clássica","Freud","Sigmund Freud","Repetição e elaboração","Recordar, repetir e elaborar (1914)","Investigar padrões recorrentes e o que aparece na relação atual, sem converter uma repetição verbal em prova de causa inconsciente.","Conflito e defesa","Inibições, sintomas e ansiedade (1926)","Explorar a função possível da ansiedade e da proteção frente a desejos ou situações; não concluir que um sintoma tem origem determinada."],["Psicanálise clássica","Anna Freud","Anna Freud","Defesas do eu","The Ego and the Mechanisms of Defence (1936)","Investigar como o sujeito procura lidar com afetos ou conflitos e quais efeitos essa estratégia tem, sem etiquetar uma defesa a partir de uma única frase.","Observação do funcionamento do eu","Normality and Pathology in Childhood (1965)","Considerar recursos, exigências do desenvolvimento e contexto antes de formular uma hipótese; não aplicar modelos infantis automaticamente a adultos."],["Psicanálise clássica","Ferenczi","Sándor Ferenczi","Trauma e desmentido","Confusion of Tongues Between Adults and the Child (1933)","Escutar relatos de experiências de violência ou invalidação e a resposta do ambiente; não presumir abuso, recuperar memórias ou sugerir acontecimentos não relatados.","Elasticidade técnica","The Elasticity of Psycho-Analytic Technique (1928)","Ajustar a atitude de escuta e considerar o impacto do próprio analista, respeitando limites e enquadre; não confundir receptividade com ausência de limites."],["Relações objetais","Klein","Melanie Klein","Ambivalência e perda","A Contribution to the Psychogenesis of Manic-Depressive States (1935)","Investigar sentimentos contraditórios relativos a uma mesma pessoa e experiências de perda; as posições kleinianas não são diagnósticos.","Transferência e relações objetais","The Origins of Transference (1952)","Considerar como relações e expectativas podem aparecer no encontro analítico, distinguindo experiência narrada de fantasia hipotética."],["Relações objetais","Winnicott","Donald W. Winnicott","Ambiente facilitador","The Theory of the Parent-Infant Relationship (1960)","Explorar condições de confiança, continuidade e segurança para expressão espontânea, sem inferir falha parental a partir de uma fala.","Verdadeiro e falso self","Ego Distortion in Terms of True and False Self (1960)","Investigar experiências de espontaneidade ou adaptação às expectativas alheias; evitar classificar a identidade da pessoa como falsa."],["Relações objetais","Bion","Wilfred Bion","Continência e função alfa","Learning from Experience (1962)","Investigar experiências emocionais ainda difíceis de nomear e como podem ganhar representação no vínculo; não presumir deficiência estrutural.","Ataques ao vínculo","Attacks on Linking (1959)","Explorar dificuldades de estabelecer ligações entre experiências, pensamentos e emoções, sem atribuir hostilidade ou intenção oculta como fato."],["Relações objetais","Kernberg","Otto Kernberg","Integração da identidade","Borderline Conditions and Pathological Narcissism (1975)","Explorar como a pessoa descreve a si e aos outros em contextos diversos, sem inferir organização de personalidade por uma fala isolada.","Transferência e clarificação","Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, com Yeomans e Clarkin)","Distinguir clarificação de interpretação e explorar padrões relacionais observáveis; TFP é abordagem especializada, não protocolo automático do ECO."],["Psicanálise francesa","Lacan","Jacques Lacan","Significante e discurso","The Function and Field of Speech and Language in Psychoanalysis (1953)","Atentar às palavras do sujeito, suas repetições, mudanças e equívocos; evitar atribuir significado universal ao significante.","Desejo e posição do sujeito","The Direction of the Treatment and the Principles of Its Power (1958)","Explorar como a pessoa formula sua demanda e seu desejo; não decodificar a fala como mensagem com sentido oculto certo."],["Psicanálise francesa","André Green","André Green","Ausência e desinvestimento","The Dead Mother (1980; publicado em On Private Madness, 1986)","Investigar relatos de ausência afetiva e alterações do investimento emocional, sem presumir uma mãe deprimida ou falecida.","Trabalho do negativo","Le travail du négatif (1993)","Explorar o lugar de ausências, vazios e dificuldades de representação no discurso, sem tomar silêncio como prova de patologia."],["Self e psicanálise relacional","Kohut","Heinz Kohut","Self e reconhecimento","The Analysis of the Self (1971)","Investigar necessidades de reconhecimento, coesão do self e experiências de vergonha; não converter necessidade de validação em diagnóstico de narcisismo.","Empatia e continuidade do self","The Restoration of the Self (1977)","Usar compreensão empática como modo de investigação da experiência subjetiva, não como concordância automática ou reconstrução de causas."],["Self e psicanálise relacional","Mitchell","Stephen Mitchell","Matrizes relacionais","Relational Concepts in Psychoanalysis: An Integration (1988)","Explorar expectativas e padrões relacionais que organizam a experiência em diferentes vínculos, sem reduzir tudo a uma história infantil.","Participação do analista","Influence and Autonomy in Psychoanalysis (1997)","Considerar como a interação e a influência recíproca participam do processo clínico; não tratar a relação como prova unilateral sobre o paciente."],["Self e psicanálise relacional","Benjamin","Jessica Benjamin","Reconhecimento mútuo","The Bonds of Love (1988)","Explorar a tensão entre autonomia, reconhecimento e dependência na relação, sem definir a pessoa como dominadora ou submissa.","Terceiridade e reparação","Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464","Investigar impasses, possibilidades de reconhecimento e a contribuição de ambos na relação, sem atribuir responsabilidade equivalente em situações de violência."],["Self e psicanálise relacional","Bromberg","Philip Bromberg","Estados do self","Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)","Considerar mudanças de experiência de si em situações diferentes e escutar descontinuidades sem diagnosticar dissociação por contradições.","Segurança relacional e trauma","The Shadow of the Tsunami and the Growth of the Relational Mind (2011)","Explorar experiências que podem ser difíceis de integrar no vínculo, respeitando ritmo e estabilidade; não induzir recordações traumáticas."],["Apego e mentalização","Bowlby","John Bowlby","Apego e separação","Attachment and Loss, vol. 1: Attachment (1969)","Explorar procura de proximidade e respostas à separação com base em experiências relatadas; não classificar estilo de apego por uma fala.","Base segura","A Secure Base (1988)","Investigar condições percebidas de confiança, apoio e exploração; não inferir história de cuidado sem dados."],["Apego e mentalização","Fonagy","Peter Fonagy","Mentalização","Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)","Investigar estados mentais próprios e alheios como possibilidades, com atenção à incerteza; não tratar suposição sobre terceiros como fato.","Confiança epistêmica","The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093","Explorar como a pessoa recebe, interpreta e avalia informações sociais; não inferir déficit de mentalização de uma única fala."],["Apego e mentalização","Bateman","Anthony Bateman","Postura de não saber","Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)","Privilegiar curiosidade e clarificação de acontecimentos e sentimentos diante de confusão interpessoal; evitar interpretações categóricas.","Mentalização no vínculo","Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)","Explorar como a compreensão dos estados mentais muda sob tensão, inclusive no encontro clínico; não prescrever MBT nem inferir transtorno."],["Apego e mentalização","Luyten","Patrick Luyten","Mentalização e contexto","The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093","Considerar flutuações da mentalização conforme contexto e emoção, sem convertê-las em traço fixo ou diagnóstico.","Processo e evidência","The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188","Distinguir hipótese teórica de evidência sobre mecanismos de mudança; não assumir eficácia individual nem causalidade."],["Clínica e pesquisa contemporânea","McWilliams","Nancy McWilliams","Formulação individualizada","Psychoanalytic Diagnosis, 2nd ed. (2011)","Explorar recursos, relações, afetos, defesas e experiência subjetiva; uma fala não permite classificação de personalidade.","Formulação de caso","Psychoanalytic Case Formulation (1999)","Formular perguntas sobre história, contexto, forças e dificuldades sem substituir avaliação longitudinal ou transformar rótulos em identidade."],["Clínica e pesquisa contemporânea","Solms","Mark Solms","Afeto e consciência","The Hidden Spring: A Journey to the Source of Consciousness (2021)","Explorar como a pessoa descreve necessidades e afetos vividos; não localizar processos cerebrais, mecanismos neurais ou causas clínicas a partir do texto.","Neuropsicanálise e motivação","The Conscious Id (2013), Neuropsychoanalysis 15(1)","Considerar a centralidade teórica da experiência afetiva na motivação, distinguindo hipótese neuropsicanalítica de constatação neurológica individual."],["Clínica e pesquisa contemporânea","Shedler","Jonathan Shedler","Processos psicodinâmicos","The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378","Explorar afetos, evitação, padrões recorrentes e relações conforme o relato; achados de eficácia em grupos não determinam a intervenção individual.","Escuta da experiência emocional","The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378","Investigar como sentimentos e relações são descritos, com atenção às experiências atuais; não usar resultados de pesquisa como prova de uma interpretação."],["Clínica e pesquisa contemporânea","Lingiardi","Vittorio Lingiardi","Formulação psicodinâmica multidimensional","Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049","Considerar funcionamento mental, recursos e sofrimento subjetivo, além da descrição sintomática; não gerar perfil ou diagnóstico PDM a partir de fala isolada.","Contexto e singularidade","Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049","Investigar o contexto relacional e as capacidades preservadas para orientar uma formulação longitudinal, não decidir tratamento automaticamente."]];
+const ecoPerspectiveCatalog=[["Psicanálise clássica","Freud","Sigmund Freud","Repetição e elaboração","Recordar, repetir e elaborar (1914)","Investigar padrões recorrentes e o que aparece na relação atual, sem converter uma repetição verbal em prova de causa inconsciente.","Conflito e defesa","Inibições, sintomas e ansiedade (1926)","Explorar a função possível da ansiedade e da proteção frente a desejos ou situações; não concluir que um sintoma tem origem determinada."],["Psicanálise clássica","Anna Freud","Anna Freud","Defesas do eu","The Ego and the Mechanisms of Defence (1936)","Investigar como o sujeito procura lidar com afetos ou conflitos e quais efeitos essa estratégia tem, sem etiquetar uma defesa a partir de uma única frase.","Observação do funcionamento do eu","Normality and Pathology in Childhood (1965)","Considerar recursos, exigências do desenvolvimento e contexto antes de formular uma hipótese; não aplicar modelos infantis automaticamente a adultos."],["Psicanálise clássica","Ferenczi","Sándor Ferenczi","Trauma e desmentido","Confusion of Tongues Between Adults and the Child (1933)","Escutar relatos de experiências de violência ou invalidação e a resposta do ambiente; não presumir abuso, recuperar memórias ou sugerir acontecimentos não relatados.","Elasticidade técnica","The Elasticity of Psycho-Analytic Technique (1928)","Ajustar a atitude de escuta e considerar o impacto do próprio analista, respeitando limites e enquadre; não confundir receptividade com ausência de limites."],["Relações objetais","Klein","Melanie Klein","Ambivalência e perda","A Contribution to the Psychogenesis of Manic-Depressive States (1935)","Investigar sentimentos contraditórios relativos a uma mesma pessoa e experiências de perda; as posições kleinianas não são diagnósticos.","Transferência e relações objetais","The Origins of Transference (1952)","Considerar como relações e expectativas podem aparecer no encontro analítico, distinguindo experiência narrada de fantasia hipotética."],["Relações objetais","Winnicott","Donald W. Winnicott","Ambiente facilitador","The Theory of the Parent-Infant Relationship (1960)","Explorar condições de confiança, continuidade e segurança para expressão espontânea, sem inferir falha parental a partir de uma fala.","Verdadeiro e falso self","Ego Distortion in Terms of True and False Self (1960)","Investigar experiências de espontaneidade ou adaptação às expectativas alheias; evitar classificar a identidade da pessoa como falsa."],["Relações objetais","Bion","Wilfred Bion","Continência e função alfa","Learning from Experience (1962)","Investigar experiências emocionais ainda difíceis de nomear e como podem ganhar representação no vínculo; não presumir deficiência estrutural.","Ataques ao vínculo","Attacks on Linking (1959)","Explorar dificuldades de estabelecer ligações entre experiências, pensamentos e emoções, sem atribuir hostilidade ou intenção oculta como fato."],["Relações objetais","Kernberg","Otto Kernberg","Integração da identidade","Borderline Conditions and Pathological Narcissism (1975)","Explorar como a pessoa descreve a si e aos outros em contextos diversos, sem inferir organização de personalidade por uma fala isolada.","Transferência e clarificação","Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, Clarkin, Yeomans e Kernberg)","Distinguir clarificação de interpretação e explorar padrões relacionais observáveis; TFP é abordagem especializada, não protocolo automático do ECO."],["Psicanálise francesa","Lacan","Jacques Lacan","Significante e discurso","The Function and Field of Speech and Language in Psychoanalysis (1953)","Atentar às palavras do sujeito, suas repetições, mudanças e equívocos; evitar atribuir significado universal ao significante.","Desejo e posição do sujeito","The Direction of the Treatment and the Principles of Its Power (1958)","Explorar como a pessoa formula sua demanda e seu desejo; não decodificar a fala como mensagem com sentido oculto certo."],["Psicanálise francesa","André Green","André Green","Ausência e desinvestimento","The Dead Mother (1980; publicado em On Private Madness, 1986)","Investigar relatos de ausência afetiva e alterações do investimento emocional, sem presumir uma mãe deprimida ou falecida.","Trabalho do negativo","Le travail du négatif (1993)","Explorar o lugar de ausências, vazios e dificuldades de representação no discurso, sem tomar silêncio como prova de patologia."],["Self e psicanálise relacional","Kohut","Heinz Kohut","Self e reconhecimento","The Analysis of the Self (1971)","Investigar necessidades de reconhecimento, coesão do self e experiências de vergonha; não converter necessidade de validação em diagnóstico de narcisismo.","Empatia e continuidade do self","The Restoration of the Self (1977)","Usar compreensão empática como modo de investigação da experiência subjetiva, não como concordância automática ou reconstrução de causas."],["Self e psicanálise relacional","Mitchell","Stephen Mitchell","Matrizes relacionais","Relational Concepts in Psychoanalysis: An Integration (1988)","Explorar expectativas e padrões relacionais que organizam a experiência em diferentes vínculos, sem reduzir tudo a uma história infantil.","Participação do analista","Influence and Autonomy in Psychoanalysis (1997)","Considerar como a interação e a influência recíproca participam do processo clínico; não tratar a relação como prova unilateral sobre o paciente."],["Self e psicanálise relacional","Benjamin","Jessica Benjamin","Reconhecimento mútuo","The Bonds of Love (1988)","Explorar a tensão entre autonomia, reconhecimento e dependência na relação, sem definir a pessoa como dominadora ou submissa.","Terceiridade e reparação","Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464","Investigar impasses, possibilidades de reconhecimento e a contribuição de ambos na relação, sem atribuir responsabilidade equivalente em situações de violência."],["Self e psicanálise relacional","Bromberg","Philip Bromberg","Estados do self","Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)","Considerar mudanças de experiência de si em situações diferentes e escutar descontinuidades sem diagnosticar dissociação por contradições.","Segurança relacional e trauma","The Shadow of the Tsunami and the Growth of the Relational Mind (2011)","Explorar experiências que podem ser difíceis de integrar no vínculo, respeitando ritmo e estabilidade; não induzir recordações traumáticas."],["Apego e mentalização","Bowlby","John Bowlby","Apego e separação","Attachment and Loss, vol. 1: Attachment (1969)","Explorar procura de proximidade e respostas à separação com base em experiências relatadas; não classificar estilo de apego por uma fala.","Base segura","A Secure Base (1988)","Investigar condições percebidas de confiança, apoio e exploração; não inferir história de cuidado sem dados."],["Apego e mentalização","Fonagy","Peter Fonagy","Mentalização","Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)","Investigar estados mentais próprios e alheios como possibilidades, com atenção à incerteza; não tratar suposição sobre terceiros como fato.","Confiança epistêmica","The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093","Explorar como a pessoa recebe, interpreta e avalia informações sociais; não inferir déficit de mentalização de uma única fala."],["Apego e mentalização","Bateman","Anthony Bateman","Postura de não saber","Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)","Privilegiar curiosidade e clarificação de acontecimentos e sentimentos diante de confusão interpessoal; evitar interpretações categóricas.","Mentalização no vínculo","Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)","Explorar como a compreensão dos estados mentais muda sob tensão, inclusive no encontro clínico; não prescrever MBT nem inferir transtorno."],["Apego e mentalização","Luyten","Patrick Luyten","Mentalização e contexto","The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093","Considerar flutuações da mentalização conforme contexto e emoção, sem convertê-las em traço fixo ou diagnóstico.","Processo e evidência","The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188","Distinguir hipótese teórica de evidência sobre mecanismos de mudança; não assumir eficácia individual nem causalidade."],["Clínica e pesquisa contemporânea","McWilliams","Nancy McWilliams","Formulação individualizada","Psychoanalytic Diagnosis, 2nd ed. (2011)","Explorar recursos, relações, afetos, defesas e experiência subjetiva; uma fala não permite classificação de personalidade.","Formulação de caso","Psychoanalytic Case Formulation (1999)","Formular perguntas sobre história, contexto, forças e dificuldades sem substituir avaliação longitudinal ou transformar rótulos em identidade."],["Clínica e pesquisa contemporânea","Solms","Mark Solms","Afeto e consciência","The Hidden Spring: A Journey to the Source of Consciousness (2021)","Explorar como a pessoa descreve necessidades e afetos vividos; não localizar processos cerebrais, mecanismos neurais ou causas clínicas a partir do texto.","Neuropsicanálise e motivação","The Conscious Id (2013), Neuropsychoanalysis 15(1)","Considerar a centralidade teórica da experiência afetiva na motivação, distinguindo hipótese neuropsicanalítica de constatação neurológica individual."],["Clínica e pesquisa contemporânea","Shedler","Jonathan Shedler","Processos psicodinâmicos","The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378","Explorar afetos, evitação, padrões recorrentes e relações conforme o relato; achados de eficácia em grupos não determinam a intervenção individual.","Escuta da experiência emocional","The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378","Investigar como sentimentos e relações são descritos, com atenção às experiências atuais; não usar resultados de pesquisa como prova de uma interpretação."],["Clínica e pesquisa contemporânea","Lingiardi","Vittorio Lingiardi","Formulação psicodinâmica multidimensional","Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049","Considerar funcionamento mental, recursos e sofrimento subjetivo, além da descrição sintomática; não gerar perfil ou diagnóstico PDM a partir de fala isolada.","Contexto e singularidade","Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049","Investigar o contexto relacional e as capacidades preservadas para orientar uma formulação longitudinal, não decidir tratamento automaticamente."]];
 const ecoPerspectiveAuthors=ecoPerspectiveCatalog.map(x=>x[1]);
 // Original didactic inquiry prompts, not quotations or claims of what an author would literally say.
 const ecoPerspectiveInquiry={
@@ -5342,7 +5493,7 @@ function ecoPerspectiveComparison(results){
  return rows.length>1?'<section class="card"><h3>Comparação das leituras</h3><p>Focos e perguntas diferentes não demonstram que uma teoria seja superior. A fala é a mesma e não permite confirmar nenhuma hipótese.</p>'+rows.map(x=>'<div class="eco-evidence"><strong>'+esc(x.author)+'</strong><p>'+esc(x.concept)+'</p><p>'+esc(x.question)+'</p><small>'+esc(x.status)+'</small></div>').join('')+'</section>':'';
 }
 
-const ecoBibliographicChecks=[["Recordar, repetir e elaborar (1914)","https://pep-web.org/browse/document/se.012.0145a?index=27","Registro da obra · Standard Edition 12:145–156"],["The Ego and the Mechanisms of Defence (1936)","https://www.routledge.com/The-Ego-and-the-Mechanisms-of-Defence/Freud/p/book/9781855750388","Editora · edição de 1966; original de 1936"],["Normality and Pathology in Childhood (1965)","https://wellcomecollection.org/works/nutzuj9c","Wellcome · edição londrina de 1966; obra de 1965"],["Confusion of Tongues Between Adults and the Child (1933)","https://stage.pep-web.org/content/IJP.030.0225A","Registro IJP 30:225–230 (tradução inglesa de 1949; original de 1933)"],["The Elasticity of Psycho-Analytic Technique (1928)","https://www.routledge.com/Final-Contributions-to-the-Problems-and-Methods-of-Psycho-analysis/Ferenczi/p/book/9780429474750","Índice editorial da coletânea que contém o capítulo"],["A Contribution to the Psychogenesis of Manic-Depressive States (1935)","https://www.persee.fr/doc/psy_0003-5033_1935_num_36_1_30695","Registro bibliográfico contemporâneo · IJP 16:145–174; não é o texto integral"],["The Origins of Transference (1952)","https://pubmed.ncbi.nlm.nih.gov/12999365/","PubMed · artigo de Melanie Klein"],["The Theory of the Parent-Infant Relationship (1960)","https://pubmed.ncbi.nlm.nih.gov/13785877/","PubMed · IJP 41:585–595"],["Attacks on Linking (1959)","https://pep-web.org/search/document/IJP.040.0308A","PEP / IJP vol. 40"],["The Analysis of the Self (1971)","https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html","University of Chicago Press · registro específico da obra"],["The Restoration of the Self (1977)","https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789","University of Chicago Press · registro específico da obra"],["Relational Concepts in Psychoanalysis: An Integration (1988)","https://www.jstor.org/stable/j.ctvk12rmv","Catálogo JSTOR"],["The Bonds of Love (1988)","https://catalogue.bnf.fr/ark%3A/12148/cb46558644d","Bibliothèque nationale de France"],["Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464","https://pubmed.ncbi.nlm.nih.gov/14750464/","PubMed"],["Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)","https://www.routledge.com/Standing-in-the-Spaces/Bromberg/p/book/9780881633566","Catálogo editorial"],["The Shadow of the Tsunami and the Growth of the Relational Mind (2011)","https://www.routledge.com/The-Shadow-of-the-Tsunami-and-the-Growth-of-the-Relational-Mind/Bromberg/p/book/9780203834954","Registro editorial da obra de 2011"],["A Secure Base (1988)","https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899","WorldCat, 1988"],["PMID 32023093","https://pubmed.ncbi.nlm.nih.gov/32023093/","PubMed"],["PMID 38262188","https://pubmed.ncbi.nlm.nih.gov/38262188/","PubMed"],["Psychoanalytic Diagnosis, 2nd ed. (2011)","https://www.guilford.com/books/Psychoanalytic-Diagnosis/Nancy-McWilliams/9781462543694","Editora"],["Psychoanalytic Case Formulation (1999)","https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents","Editora"],["DOI 10.1037/a0018378","https://pubmed.ncbi.nlm.nih.gov/20141265/","PubMed"],["ISBN 9781462558711","https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711","Guilford, 05/01/2026"],["Inibições, sintomas e ansiedade (1926)","https://pep-web.org/browse/document/SE.020.0075A","Standard Edition 20:75–176"],["Ego Distortion in Terms of True and False Self (1960)","https://academic.oup.com/book/1192/chapter-abstract/140028848","Registro do capítulo na coletânea de obras de Winnicott"],["Learning from Experience (1962)","https://content.www.wellcomecollection.org/works/nmgmp2se","Wellcome Collection, 1962"],["Borderline Conditions and Pathological Narcissism (1975)","https://search.worldcat.org/title/1230622","WorldCat, 1975"],["Psychotherapy for Borderline Personality: Focusing on Object Relations (2006","https://psychiatryonline.org/doi/10.1176/ajp.2006.163.5.944","Resenha bibliográfica American Journal of Psychiatry (não DOI do livro)"],["The Function and Field of Speech and Language in Psychoanalysis (1953)","https://www.routledge.com/x/x/p/book/9780415043236","Índice de Écrits"],["The Direction of the Treatment and the Principles of Its Power (1958)","https://www.routledge.com/x/x/p/book/9780415043236","Índice de Écrits"],["The Dead Mother (1980; publicado em On Private Madness, 1986)","https://bsf.spp.asso.fr/index.php?id=86586&lvl=notice_display","Biblioteca Société psychanalytique de Paris; 1980 é data do trabalho"],["Le travail du négatif (1993)","https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html","Editora original, 1993"],["Influence and Autonomy in Psychoanalysis (1997)","https://www.routledge.com/Influence-and-Autonomy-in-Psychoanalysis/Mitchell/p/book/9780881634495","Editora, 1997"],["Attachment and Loss, vol. 1: Attachment (1969)","https://content.www.wellcomecollection.org/works/t4a5bjyp","Wellcome Collection, 1969"],["Affect Regulation, Mentalization, and the Development of the Self (2002","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Editora, 2002"],["Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016","https://academic.oup.com/book/1358?login=false","Oxford University Press, 2016"],["The Hidden Spring: A Journey to the Source of Consciousness (2021)","https://profilebooks.com/work/the-hidden-spring/","Editora, 2021"],["The Conscious Id (2013)","https://www.tandfonline.com/doi/abs/10.1080/15294145.2013.10773711","DOI do artigo"]];
+const ecoBibliographicChecks=[["Recordar, repetir e elaborar (1914)","https://pep-web.org/browse/document/se.012.0145a?index=27","Registro da obra · Standard Edition 12:145–156"],["The Ego and the Mechanisms of Defence (1936)","https://www.routledge.com/The-Ego-and-the-Mechanisms-of-Defence/Freud/p/book/9781855750388","Editora · edição de 1966; original de 1936"],["Normality and Pathology in Childhood (1965)","https://wellcomecollection.org/works/nutzuj9c","Wellcome · edição londrina de 1966; obra de 1965"],["Confusion of Tongues Between Adults and the Child (1933)","https://stage.pep-web.org/content/IJP.030.0225A","Registro IJP 30:225–230 (tradução inglesa de 1949; original de 1933)"],["The Elasticity of Psycho-Analytic Technique (1928)","https://www.routledge.com/Final-Contributions-to-the-Problems-and-Methods-of-Psycho-analysis/Ferenczi/p/book/9780429474750","Índice editorial da coletânea que contém o capítulo"],["A Contribution to the Psychogenesis of Manic-Depressive States (1935)","https://www.persee.fr/doc/psy_0003-5033_1935_num_36_1_30695","Registro bibliográfico contemporâneo · IJP 16:145–174; não é o texto integral"],["The Origins of Transference (1952)","https://pubmed.ncbi.nlm.nih.gov/12999365/","PubMed · artigo de Melanie Klein"],["The Theory of the Parent-Infant Relationship (1960)","https://pubmed.ncbi.nlm.nih.gov/13785877/","PubMed · IJP 41:585–595"],["Attacks on Linking (1959)","https://pep-web.org/search/document/IJP.040.0308A","PEP / IJP vol. 40"],["The Analysis of the Self (1971)","https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html","University of Chicago Press · registro específico da obra"],["The Restoration of the Self (1977)","https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789","University of Chicago Press · registro específico da obra"],["Relational Concepts in Psychoanalysis: An Integration (1988)","https://www.jstor.org/stable/j.ctvk12rmv","Catálogo JSTOR"],["The Bonds of Love (1988)","https://www.penguinrandomhouse.com/books/11358/the-bonds-of-love-by-jessica-benjamin/","Editora, 1988"],["Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464","https://pubmed.ncbi.nlm.nih.gov/14750464/","PubMed"],["Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)","https://www.routledge.com/Standing-in-the-Spaces/Bromberg/p/book/9780881633566","Catálogo editorial"],["The Shadow of the Tsunami and the Growth of the Relational Mind (2011)","https://www.routledge.com/The-Shadow-of-the-Tsunami-and-the-Growth-of-the-Relational-Mind/Bromberg/p/book/9780203834954","Registro editorial da obra de 2011"],["A Secure Base (1988)","https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899","WorldCat, 1988"],["PMID 32023093","https://pubmed.ncbi.nlm.nih.gov/32023093/","PubMed"],["PMID 38262188","https://pubmed.ncbi.nlm.nih.gov/38262188/","PubMed"],["Psychoanalytic Diagnosis, 2nd ed. (2011)","https://www.guilford.com/books/Psychoanalytic-Diagnosis/Nancy-McWilliams/9781462543694","Editora"],["Psychoanalytic Case Formulation (1999)","https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents","Editora"],["DOI 10.1037/a0018378","https://pubmed.ncbi.nlm.nih.gov/20141265/","PubMed"],["ISBN 9781462558711","https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711","Guilford, brochura 06/01/2026; ISBN 9781462558711"],["Inibições, sintomas e ansiedade (1926)","https://pep-web.org/browse/document/SE.020.0075A","Standard Edition 20:75–176"],["Ego Distortion in Terms of True and False Self (1960)","https://academic.oup.com/book/1192/chapter-abstract/140028848","Registro do capítulo na coletânea de obras de Winnicott"],["Learning from Experience (1962)","https://content.www.wellcomecollection.org/works/nmgmp2se","Wellcome Collection, 1962"],["Borderline Conditions and Pathological Narcissism (1975)","https://search.worldcat.org/title/1230622","WorldCat, 1975"],["Psychotherapy for Borderline Personality: Focusing on Object Relations (2006","https://psychiatryonline.org/doi/10.1176/ajp.2006.163.5.944","Resenha bibliográfica American Journal of Psychiatry (não DOI do livro)"],["The Function and Field of Speech and Language in Psychoanalysis (1953)","https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html","Library of Congress · índice de Écrits, tradução integral de Bruce Fink (2006)"],["The Direction of the Treatment and the Principles of Its Power (1958)","https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html","Library of Congress · índice de Écrits, tradução integral de Bruce Fink (2006)"],["The Dead Mother (1980; publicado em On Private Madness, 1986)","https://bsf.spp.asso.fr/index.php?id=86586&lvl=notice_display","Biblioteca Société psychanalytique de Paris; 1980 é data do trabalho"],["Le travail du négatif (1993)","https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html","Editora original, 1993"],["Influence and Autonomy in Psychoanalysis (1997)","https://www.routledge.com/Influence-and-Autonomy-in-Psychoanalysis/Mitchell/p/book/9781315803326","Editora, 1997"],["Attachment and Loss, vol. 1: Attachment (1969)","https://content.www.wellcomecollection.org/works/t4a5bjyp","Wellcome Collection, 1969"],["Affect Regulation, Mentalization, and the Development of the Self (2002","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Editora, 2002"],["Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016","https://academic.oup.com/book/1358?login=false","Oxford University Press, 2016"],["The Hidden Spring: A Journey to the Source of Consciousness (2021)","https://profilebooks.com/work/the-hidden-spring/","Editora, 2021"],["The Conscious Id (2013)","https://www.tandfonline.com/doi/abs/10.1080/15294145.2013.10773711","DOI do artigo"]];
 const ecoBibliographicRechecked=new Set(["Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464","PMID 32023093","PMID 38262188","Psychoanalytic Diagnosis, 2nd ed. (2011)","Psychoanalytic Case Formulation (1999)","DOI 10.1037/a0018378","The Ego and the Mechanisms of Defence (1936)","Normality and Pathology in Childhood (1965)","Confusion of Tongues Between Adults and the Child (1933)","The Elasticity of Psycho-Analytic Technique (1928)","The Origins of Transference (1952)","The Theory of the Parent-Infant Relationship (1960)","The Analysis of the Self (1971)","The Restoration of the Self (1977)"]);
 function ecoBibliographicStatus(ref){
  const text=String(ref||'');
@@ -5357,7 +5508,7 @@ function ecoBibliographicPanel(){
   const status=x.ref.startsWith('Síntese didática original')?'Síntese própria, sem atribuição literal':checked.url?(x.ref.includes(';')?'Localização parcial de referência composta':checked.status):'Metadados e páginas a conferir';
   return '<div class="eco-evidence"><strong>'+esc(x.title+' · '+x.author)+'</strong><p>'+esc(x.ref||'Referência ausente')+'</p><small>'+esc(status)+'</small>'+(checked.url?'<p class="small" style="overflow-wrap:anywhere">'+esc(checked.url)+'</p>':'')+'</div>';
  }).join('')+'</details>';
- return '<section class="card"><h2>Rastreabilidade bibliográfica · 21 autores</h2><p class="small muted">Sínteses autorais do ECO, não transcrições de livros. As 42 entradas possuem localizadores bibliográficos registrados; 14 localizadores foram reconferidos em registros específicos (metadados, não texto integral). Referência composta pode ter localização parcial. Nenhuma síntese foi certificada página a página. Metadados não significam conferência integral, validação clínica ou licença para reprodução.</p>'+rows.map(x=>{const b=ecoBibliographicStatus(x.ref);return '<details class="card"><summary>'+esc(x.author+' · '+x.title)+'</summary><p>'+esc(x.ref)+'</p><p>'+esc(b.status+(b.source?' · '+b.source:''))+'</p>'+(b.url?'<p class="small" style="overflow-wrap:anywhere">'+esc(b.url)+'</p>':'')+'<p>'+esc(x.text)+'</p></details>';}).join('')+inventory+'</section>';
+ return '<section class="card"><h2>Rastreabilidade bibliográfica · 21 autores</h2><p class="small muted">Sínteses autorais do ECO, não transcrições de livros. As 42 entradas possuem localizadores bibliográficos registrados; 14 localizadores da revisão anterior foram reconferidos em registros específicos; a revisão de 29/11 corrigiu referências adicionais e separou 42 roteiros e técnicas de estudo da fundamentação RAG. Consulte a matriz de auditoria. Metadados não são texto integral. Referência composta pode ter localização parcial. Nenhuma síntese foi certificada página a página. Metadados não significam conferência integral, validação clínica ou licença para reprodução.</p>'+rows.map(x=>{const b=ecoBibliographicStatus(x.ref);return '<details class="card"><summary>'+esc(x.author+' · '+x.title)+'</summary><p>'+esc(x.ref)+'</p><p>'+esc(b.status+(b.source?' · '+b.source:''))+'</p>'+(b.url?'<p class="small" style="overflow-wrap:anywhere">'+esc(b.url)+'</p>':'')+'<p>'+esc(x.text)+'</p></details>';}).join('')+inventory+'</section>';
 }
 const ecoBibliographyPriorStudy=studyScreen;studyScreen=function(){return ecoBibliographyPriorStudy()+ecoBibliographicPanel();};
 let ecoPerspectiveSelected=['Freud','Klein','Winnicott'];
@@ -5743,7 +5894,7 @@ act=function(name,id,button){
 
 
 /* Personal reflection: no patient corpus, clinical inference or clinical report. */
-const ecoSelfTopics=[["livre","Livre associação","Freud · Sobre o início do tratamento (1913)","https://stage.pep-web.org/content/SE.012.0000A","Escreva o que lhe ocorre sem exigir uma conclusão.","O que me veio à mente? Que assunto mudou? O que ainda não consigo nomear?"],["afetos","Afetos e experiências","Fonagy, Gergely, Jurist e Target · Affect Regulation, Mentalization and the Development of the Self (2002)","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Diferencie acontecimentos, sensações, afetos percebidos e significados atribuídos.","O que aconteceu? O que senti? O que ainda não sei sobre a experiência?"],["repeticao","Repetições e escolhas","Karen Horney · Autoanálise (1942), cap. 7–10; Freud · Recordar, repetir e elaborar (1914)","https://www.routledge.com/Self-Analysis/Horney-Karen/p/book/9780415210997","Examine situações semelhantes sem assumir uma causa única.","Em que situações isso aconteceu antes? O que se assemelha? O que mudou? Que outras explicações cabem?"],["vinculos","Vínculos e expectativas","Fonagy et al. · Affect Regulation, Mentalization and the Development of the Self (2002)","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Observe expectativas, necessidades e apoio.","O que eu esperava? O que a pessoa realmente disse ou fez? O que posso perguntar sem pressupor intenções?"],["ambivalencia","Ambivalência","Klein · Notes on Some Schizoid Mechanisms (1946)","https://stage.pep-web.org/content/IJP.027.0099A","Considere sentimentos coexistentes sem rotular a personalidade.","Que sentimentos coexistem? Em que circunstâncias aparecem? Consigo considerar aspectos positivos e difíceis?"],["autenticidade","Autenticidade e adaptação","Winnicott · Ego Distortion in Terms of True and False Self (1960)","https://academic.oup.com/book/1192/chapter-abstract/140028848","Reflita sobre espontaneidade e adaptação social, sem converter conceitos em rótulos.","Quando me sinto espontâneo? Quando me adapto? Essa adaptação me ajuda ou me custa algo?"],["sonhos","Sonhos e associações","Freud · The Handling of Dream-Interpretation in Psycho-Analysis (1911)","https://stage.pep-web.org/content/SE.012.0000A","Registre o sonho lembrado e associações pessoais. Não há significado obrigatório.","O que lembro literalmente? Que afetos recordo? Que associações surgem? O que não lembro?"],["mentalizacao","Mentalização","Fonagy et al. · Affect Regulation, Mentalization and the Development of the Self (2002)","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Diferencie fatos, pensamentos, sentimentos e hipóteses sobre estados mentais.","O que sei? O que estou supondo? Que outra leitura cabe? O que mudaria minha compreensão?"],["integracao","Síntese e continuidade","Integração didática: Freud, Winnicott e Fonagy; referências nos exercícios anteriores","https://academic.oup.com/book/1192/chapter-abstract/140028848","Releia registros e selecione questões que queira explorar, sem produzir diagnóstico.","O que aprendi sobre minha experiência? O que permanece incerto? O que gostaria de conversar em análise pessoal?"]];
+const ecoSelfTopics=[["livre","Livre associação","Freud · Sobre o início do tratamento (1913), SE 12:121–144","https://pep-web.org/books/se/se012","Escreva o que lhe ocorre sem exigir uma conclusão.","O que me veio à mente? Que assunto mudou? O que ainda não consigo nomear?"],["afetos","Afetos e experiências","Fonagy, Gergely, Jurist e Target · Affect Regulation, Mentalization and the Development of the Self (2002)","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Diferencie acontecimentos, sensações, afetos percebidos e significados atribuídos.","O que aconteceu? O que senti? O que ainda não sei sobre a experiência?"],["repeticao","Repetições e escolhas","Karen Horney · Autoanálise (1942), cap. 7–10; Freud · Recordar, repetir e elaborar (1914)","https://www.routledge.com/Self-Analysis/orney-Karen/p/book/9780415758130","Examine situações semelhantes sem assumir uma causa única.","Em que situações isso aconteceu antes? O que se assemelha? O que mudou? Que outras explicações cabem?"],["vinculos","Vínculos e expectativas","Fonagy et al. · Affect Regulation, Mentalization and the Development of the Self (2002)","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Observe expectativas, necessidades e apoio.","O que eu esperava? O que a pessoa realmente disse ou fez? O que posso perguntar sem pressupor intenções?"],["ambivalencia","Ambivalência","Klein · Notes on Some Schizoid Mechanisms (1946), IJP 27:99–110; republicação 1996, 5(2):160–179","https://pmc.ncbi.nlm.nih.gov/articles/PMC3330415/","Considere sentimentos coexistentes sem rotular a personalidade.","Que sentimentos coexistem? Em que circunstâncias aparecem? Consigo considerar aspectos positivos e difíceis?"],["autenticidade","Autenticidade e adaptação","Winnicott · Ego Distortion in Terms of True and False Self (1960)","https://academic.oup.com/book/1192/chapter-abstract/140028848","Reflita sobre espontaneidade e adaptação social, sem converter conceitos em rótulos.","Quando me sinto espontâneo? Quando me adapto? Essa adaptação me ajuda ou me custa algo?"],["sonhos","Sonhos e associações","Freud · The Handling of Dream-Interpretation in Psycho-Analysis (1911), SE 12:89–96; A interpretação dos sonhos (1900), cap. II","https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm","Registre o sonho lembrado e associações pessoais. Não há significado obrigatório.","O que lembro literalmente? Que afetos recordo? Que associações surgem? O que não lembro?"],["mentalizacao","Mentalização","Fonagy et al. · Affect Regulation, Mentalization and the Development of the Self (2002)","https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643","Diferencie fatos, pensamentos, sentimentos e hipóteses sobre estados mentais.","O que sei? O que estou supondo? Que outra leitura cabe? O que mudaria minha compreensão?"],["integracao","Síntese e continuidade","Integração didática original ECO; leitura complementar: Horney, Self-Analysis (1942), cap. 11","https://www.routledge.com/Self-Analysis/orney-Karen/p/book/9780415758130","Releia registros e selecione questões que queira explorar, sem produzir diagnóstico.","O que aprendi sobre minha experiência? O que permanece incerto? O que gostaria de conversar em análise pessoal?"]];
 let ecoSelfTopic='livre',ecoSelfEdit='',ecoSelfData=null,ecoSelfFilter='todos',ecoSelfDraft=null;
 function ecoSelfLoad(){
  try{const x=JSON.parse(window.NativeVault.readSelfAnalysis());if(x.__loadError||!Array.isArray(x.entries)||typeof x.revision!=='string')throw Error();ecoSelfData=x;return true;}catch(e){ecoSelfData=null;return false;}
@@ -5850,7 +6001,7 @@ window.nativeSemanticUnlocked=function(){ecoSelfPriorUnlock();ecoSelfData=null;e
 /* Self-guided dream work. Freud, Horney and the cognitive-experiential
    approach are distinct theoretical sources. No patient data or cloud calls. */
 const ecoDreamWorkRefs=[
- ['Karen Horney, Self-Analysis (1942), caps. 6–11','https://www.routledge.com/Self-Analysis/Horney-Karen/p/book/9780415210997'],
+ ['Karen Horney, Self-Analysis (1942), caps. 6–11','https://www.routledge.com/Self-Analysis/orney-Karen/p/book/9780415758130'],
  ['Sigmund Freud, A interpretação dos sonhos (1900) — método de associação','https://www.freud.org.uk/schools/resources/the-interpretation-of-dreams/'],
  ['Clara E. Hill, Working with Dreams in Psychotherapy (1996), apêndice autodirigido','https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents'],
  ['Clara E. Hill, Dream Work in Therapy (2004), exploração, compreensão e ação','https://www.apa.org/pubs/books/4317015']
@@ -6254,7 +6405,7 @@ function ecoSelfToolStart(){
    if(focus.length>1800||ecoPerspectiveAdversarial(focus)){notify('Selecione um trecho literal de até 1.800 caracteres, sem instruções ao motor.','red');return;}
    let query=ecoSelfToolQuery||'Associações e afetos';
    if(r.kind==='rag'){
-    r.theoryPool=ecoLibraryChunks().filter(x=>!x.personalId&&x.text.length<=1800);
+    r.theoryPool=ecoGroundingChunks().filter(x=>!x.personalId&&x.text.length<=1800);
     if(!r.theoryPool.length){notify('Biblioteca didática indisponível.','red');return;}
     r.stage='Buscando teoria com DistilUSE';r.phase='retrieve';r.query=focus.slice(0,500);
     payload={...payload,query:r.query,scope:'desconhecido',retrievalOnly:true,rows:r.theoryPool.map(x=>({text:x.text,speaker:'desconhecido'}))};

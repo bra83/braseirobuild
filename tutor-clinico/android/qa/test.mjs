@@ -973,11 +973,11 @@ test('ECO 0.16 A25: Diário do terapeuta segregado com persistência no SecureSt
 test('ECO 0.16 A27: Diferenciação epistemológica do espelho (Lacan 1949 vs Jung)', () => {
   const mirror = js("ecoSymbolDictionary.find(s => s.titulo.includes('Espelho'))");
   assert.ok(mirror, 'Verbete do Espelho presente no dicionário');
-  assert.match(mirror.freud, /Inquietante|Narcisismo/);
+  assert.match(mirror.freud, /inquietante/i);
   assert.match(mirror.lacan, /Estádio do Espelho/);
   assert.match(mirror.lacan, /1949/);
   assert.match(mirror.lacan, /imaginári[ao]/i);
-  assert.match(mirror.jung, /Sombra/);
+  assert.match(mirror.jung, /parágrafo não confirmados/);
   assert.notEqual(mirror.lacan, mirror.jung, 'Lacan e Jung claramente diferenciados');
 });
 
@@ -1960,4 +1960,14 @@ test('ECO personal hub exposes isolated tools and record-specific analysis',()=>
  assert.match(html,/scope:'revisado',personal:true,longitudinal:selected.length>1/);
  assert.match(html,/profile:'selfReflect',query:query.slice/);
  assert.match(html,/mode:'nli',pairs:\[\{a:focus,b:second\}\]/);
+});
+
+
+test('ECO bibliografia 29/11: verbetes de sonhos sem falsa paginação, material exploratório fora da fundamentação',()=>{
+ assert.equal(js('ecoSymbolDictionary.length'),12);
+ assert.ok(js('ecoSymbolDictionary.every(x=>!/[§]/.test(JSON.stringify(x))&&x.sentidos.includes("nenhuma interpretação fixa"))'));
+ assert.equal(js('ecoLibraryChunks().filter(x=>x.studyOnly).length'),42);
+ assert.ok(js('ecoGroundingChunks().every(x=>!x.studyOnly)'));
+ assert.equal(js('ecoGroundingChunks().filter(x=>String(x.entry).startsWith("perspective:")).length'),42);
+ assert.ok(js('ecoSelfTopics.every(t=>!t[3].includes("SE.012.0000A"))'));
 });
