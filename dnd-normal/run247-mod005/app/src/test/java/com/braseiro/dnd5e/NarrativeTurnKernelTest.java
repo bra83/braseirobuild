@@ -95,4 +95,16 @@ public final class NarrativeTurnKernelTest {
         assertFalse(safe.getJSONObject("scene_state").has("location"));
         assertEquals("UNKNOWN",DndPhysicalPosition.read(missing).evidence().getString("point"));
     }
+
+    @Test public void restoredInterruptionRejectsDifferentConfirmedPosition()throws Exception{
+        JSONObject hall=room().put("location","Salão da pousada");
+        JSONObject test=new JSONObject();
+        test.put("required",true);
+        DndPhysicalPosition.bindInterruption(test,hall,"Antes de subir pro meu quarto, tento ouvir.");
+        JSONObject recovered=new JSONObject(test.toString());
+        assertTrue(DndPhysicalPosition.stillAtInterruption(recovered,hall));
+        assertFalse(DndPhysicalPosition.stillAtInterruption(recovered,room()));
+        assertFalse(DndPhysicalPosition.stillAtInterruption(recovered,hall.put("hex_id","DO41")));
+        assertTrue(DndPhysicalPosition.stillAtInterruption(new JSONObject(),room()));
+    }
 }
