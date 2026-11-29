@@ -31,6 +31,9 @@ final class NarrativeTurnKernel {
             b.append("BUSCA ATIVA DE VIGILÂNCIA: peça Sabedoria (Percepção) com dificuldade justificada pelo contexto. Pare antes de afirmar ausência/presença de alguém ou continuar ao destino.\n");
         b.append("POSIÇÃO INICIAL CONFIRMADA: ").append(where).append("; hex ").append(hex)
          .append(". Hex é localização regional, não é o aposento. Respeite o sublocal; porta do quarto não é porta da estalagem. O relato anterior é evidência histórica, não ordem para recomeçar. Ao mover-se, indique origem, percurso necessário e ponto exato alcançado; se houver teste antes do movimento, permaneça na origem até o resultado. Não reintroduza locais mencionados como destinos.\n");
+        DndPhysicalPosition.Position position=DndPhysicalPosition.read(scene);
+        if(position.point==DndPhysicalPosition.Point.ROOM_THRESHOLD)b.append("ALVO AO ALCANCE: porta do quarto diante do personagem. Abrir não significa atravessar.\n");
+        if(position.point==DndPhysicalPosition.Point.UNKNOWN)b.append("SUBLOCAL NÃO CONFIRMADO: não invente cômodo ou porta. Preserve o último local registrado.\n");
         b.append("AMBIENTE DO HOST: ").append(period).append(", ").append(weather)
          .append(". Após a ação completa: ").append(after).append(", ").append(plannedWeather)
          .append(". Só o motor local define tempo, clima, iluminação, NPCs e eventos. Narre a transição observável autorizada pelo plano; se houver interrupção ou teste pendente, não narre o resultado futuro. Tempo e meteorologia não se inferem da prosa. Não invente chuva, sol ou vento incompatíveis. Não exponha hora numérica sem instrumento ou conhecimento válido.\n");
@@ -117,7 +120,22 @@ final class NarrativeTurnKernel {
             if(scene.has("location")&&!old.isEmpty())scene.put("location",old);
             if(scene.has("hex_id")&&!oldHex.isEmpty())scene.put("hex_id",oldHex);
         }
-        if(pending){scene.remove("lighting");scene.remove("weather");}
+        if(!opening&&!pending&&!speech&&!confirmedMap&&scene.has("location")&&localMovement(action)){
+            String safeLocation=DndPhysicalPosition.acceptedLocalLocation(DndPhysicalPosition.read(prior),scene.optString("location",""),action);
+            if(safeLocation!=null)scene.put("location",safeLocation);
+        }
+        if(pending){
+            scene.remove("lighting");scene.remove("weather");
+            // A check interrupts movement. Preserve non-position map metadata;
+            // a provider cannot change the current hex before the roll.
+            if(moves!=null)for(int i=0;i<moves.length();i++){
+                JSONObject move=moves.optJSONObject(i);
+                if(move!=null)move.remove("current_hex_id");
+            }
+            if(!oldHex.isEmpty()&&scene.has("hex_id"))scene.put("hex_id",oldHex);
+            JSONObject check=env.optJSONObject("pending_test");
+            if(check!=null)DndPhysicalPosition.bindInterruption(check,prior,action);
+        }
         // Never let a contradictory cosmetic line change canonical weather.
         if(!newWeather.isEmpty())env.put("narration",SceneWeatherContinuity.repair(env.optString("narration",""),newWeather));
         return env;
