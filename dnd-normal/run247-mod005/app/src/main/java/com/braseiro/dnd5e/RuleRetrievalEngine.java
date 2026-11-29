@@ -63,6 +63,11 @@ public final class RuleRetrievalEngine {
     private static final Pattern DICE=Pattern.compile("(?i)\\b(?:\\d{1,3})?d\\d{1,4}(?:\\s*[+\\-]\\s*\\d{1,3})?\\b");
     private static final Pattern NUMBER_WITH_UNIT=Pattern.compile("(?i)\\b\\d+(?:[.,]\\d+)?\\s*(?:ft|feet|p[eé]s?|m|metros?|km|milhas?|horas?|dias?|rodadas?|turnos?|po|pp|pc|gp|sp|cp|%)\\b");
     private final AppDb db;
+    // One budget across all autonomous world queries in this preview, not per NPC.
+    private long worldSearchStartedNanos;
+    private static final long WORLD_SEARCH_BUDGET_MS=8000L;
+    static boolean worldSearchBudgetExhausted(long started,long now){return started!=0L&&now-started>=WORLD_SEARCH_BUDGET_MS*1000000L;}
+    private boolean worldSearchExpired(){return worldSearchBudgetExhausted(worldSearchStartedNanos,System.nanoTime());}
 
     public RuleRetrievalEngine(AppDb database){db=database;}
 
@@ -75,13 +80,23 @@ public final class RuleRetrievalEngine {
             // perigos. Agora a busca usa somente o foco explícito da abertura,
             // evitando que frases meta ou proibições contaminem os termos.
             boolean openingRequest=isNarrativeOpeningRequest(action);
+            boolean worldSearch="Mundo Vivo".equals(mode)&&!openingRequest;
+            if(worldSearch){
+                if(worldSearchStartedNanos==0L)worldSearchStartedNanos=System.nanoTime();
+                if(worldSearchExpired())return deferredWorldRules();
+            }
             String retrievalAction=openingRequest?openingRuleFocus(action):action;
             String stateFocus=stateFocus(retrievalAction,mystara);
             String focus=clean(retrievalAction)+" "+tail(clean(lastNarration),openingRequest?260:900)+" "+sceneFocus(scene)+" "+stateFocus;
-            JSONObject indexHealth=openingRequest?db.manualIndexHealthFast(mystara):db.manualIndexHealth(mystara);int ready=indexHealth.optInt("ready",0);int enabled=indexHealth.optInt("enabled",0);boolean completeIndex=indexHealth.optBoolean("complete",false);
+            JSONObject indexHealth=(openingRequest||worldSearch)?db.manualIndexHealthFast(mystara):db.manualIndexHealth(mystara);int ready=indexHealth.optInt("ready",0);int enabled=indexHealth.optInt("enabled",0);boolean completeIndex=indexHealth.optBoolean("complete",false);
             JSONArray intents=detectIntents(focus);
             JSONArray queries=openingRequest?buildOpeningFastQueries(retrievalAction,intents,mystara):buildQueries(mode,retrievalAction,lastNarration,scene,mystara,intents);
             if(!openingRequest){appendQuery(queries,trimWords(clean(retrievalAction)+" "+stateFocus,36),18);appendQuery(queries,trimWords(stateFocus+" "+(mystara?"Rules Cyclopedia BECMI procedimento tabela":"D&D 5e 2014 2024 regra procedimento"),36),18);}
+            if(worldSearch){
+                JSONArray limited=new JSONArray();
+                for(int i=0;i<queries.length()&&i<2;i++)limited.put(queries.opt(i));
+                queries=limited;
+            }
             boolean narrative="Narrador".equals(mode);
             // RUN111: ser Narrador não torna toda mensagem uma candidata mecânica.
             // O sendAi já classificou a necessidade; aqui preservamos apenas sinais reais.
@@ -99,8 +114,9 @@ public final class RuleRetrievalEngine {
 
             long retrievalStarted=System.nanoTime();Map<String,JSONObject> merged=new LinkedHashMap<String,JSONObject>();int executedQueries=0;
             for(int qi=0;qi<queries.length();qi++){
+                if(worldSearch&&worldSearchExpired())break;
                 String query=queries.optString(qi).trim();if(query.length()==0)continue;
-                List<JSONObject> rows=openingRequest?db.searchManualLocalPagesFast(query,mystara,8):db.searchManualLocalPages(query,mystara,economy?10:16);executedQueries++;
+                List<JSONObject> rows=(openingRequest||worldSearch)?db.searchManualLocalPagesFast(query,mystara,8):db.searchManualLocalPages(query,mystara,economy?10:16);executedQueries++;
                 for(JSONObject row:rows){
                     JSONObject copy=copy(row);String key=copy.optLong("manual_id")+"|"+copy.optInt("page_no");
                     int adjusted=copy.optInt("_score",0)+Math.max(0,42-qi*4)+intentCoverage(copy.optString("content"),intents)*7;
@@ -113,8 +129,10 @@ public final class RuleRetrievalEngine {
 
             ArrayList<JSONObject> ranked=new ArrayList<JSONObject>(merged.values());
             sortHits(ranked);
-            int seedCount=Math.min(economy?3:6,ranked.size());
+            if(worldSearch&&executedQueries==0)return deferredWorldRules();
+            int seedCount=Math.min(worldSearch?1:(economy?3:6),ranked.size());
             for(int i=0;i<seedCount;i++){
+                if(worldSearch&&worldSearchExpired())break;
                 JSONObject seed=ranked.get(i);List<JSONObject> neighbors=db.getManualLocalPageWindow(seed.optLong("manual_id"),seed.optInt("page_no"),1);
                 for(JSONObject n:neighbors){
                     String key=n.optLong("manual_id")+"|"+n.optInt("page_no");if(merged.containsKey(key))continue;
@@ -134,11 +152,11 @@ public final class RuleRetrievalEngine {
                 JSONObject preliminary=structuredFact(preliminarySource,intents);JSONArray keys=preliminary.optJSONArray("mechanic_keys");
                 if(keys!=null)for(int k=0;k<keys.length();k++){String term=keys.optString(k).replace(':',' ').replace('_',' ').trim();if(term.length()>=3)mechanicTerms.add(term);}
             }
-            if(!openingRequest&&!mechanicTerms.isEmpty()){
+            if(!openingRequest&&!mechanicTerms.isEmpty()&&(!worldSearch||!worldSearchExpired())){
                 StringBuilder exact=new StringBuilder();for(String term:mechanicTerms){if(exact.length()>0)exact.append(' ');exact.append(term);if(exact.length()>180)break;}
                 for(int i=0;i<intents.length();i++){IntentSpec spec=findIntent(intents.optString(i));if(spec!=null)exact.append(' ').append(spec.pt);}
                 String exactQuery=trimWords(exact.toString(),38);secondPassQueries.put(exactQuery);
-                for(JSONObject row:db.searchManualLocalPages(exactQuery,mystara,economy?12:20)){
+                for(JSONObject row:worldSearch?db.searchManualLocalPagesFast(exactQuery,mystara,8):db.searchManualLocalPages(exactQuery,mystara,economy?12:20)){
                     JSONObject copy=copy(row);String key=copy.optLong("manual_id")+"|"+copy.optInt("page_no");int adjusted=copy.optInt("_score",0)+75+intentCoverage(copy.optString("content"),intents)*10;
                     copy.put("_score",adjusted).put("_matched_query",exactQuery).put("_second_pass",true);
                     JSONObject old=merged.get(key);if(old==null||adjusted>old.optInt("_score",0))merged.put(key,copy);
@@ -216,6 +234,14 @@ public final class RuleRetrievalEngine {
     }
 
     private static void appendQuery(JSONArray queries,String query,int max){/*BR_JSON_WRAP*/try{if(queries==null||query==null||query.trim().length()<3||queries.length()>=max)return;String normalized=norm(query);for(int i=0;i<queries.length();i++)if(norm(queries.optString(i)).equals(normalized))return;queries.put(query.trim());}catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
+
+    private Result deferredWorldRules()throws Exception{
+        JSONObject bundle=new JSONObject().put("status","world_budget_deferred")
+            .put("required",true).put("sufficient_for_mechanics",false)
+            .put("evidence",new JSONArray()).put("structured_rules",new JSONArray())
+            .put("evidence_count",0).put("instruction","Consulta autônoma adiada pelo orçamento do turno; consequência mecânica sem prova deve permanecer pendente.");
+        return new Result(bundle,new ArrayList<JSONObject>());
+    }
 
     public Result retrieveForWorld(JSONObject worldTick,JSONArray factionActions,JSONArray npcActions,JSONArray activities,boolean mystara){
         StringBuilder query=new StringBuilder("mundo vivo facções npc agenda eventos calendário downtime domain faction morale reaction travel economy");

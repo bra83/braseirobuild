@@ -8099,6 +8099,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         },180000L);
         try{preflightExecutor.execute(new Runnable(){public void run(){
             String mapContext="";RuleRetrievalEngine.Result retrieval=null;
+            masterStage(pipelineId,"preflight_worker_started");
             try{
                 // RUN111: classifica antes do RAG. SQLite/Atlas continuam fora da main thread.
                 String policyText=ruleRetrievalPolicyText(requestedText,inputChannel);
@@ -8108,6 +8109,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final long mapStarted=android.os.SystemClock.elapsedRealtime();
                 mapContext=openingRequest?buildOpeningMapAiContext():buildMapAiContext(requestedText);
                 AppLog.i("AdventureStartPerf","MAP_CONTEXT_MS="+(android.os.SystemClock.elapsedRealtime()-mapStarted));
+                masterStage(pipelineId,"map_context_ready");
 
                 RuleRetrievalEngine.Result cached=loadMasterRuleCheckpoint(requestedText,decision);
                 if(cached==null)cached=cachedRuleRetrieval(decision);
@@ -8201,8 +8203,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }catch(Exception e){return null;}
     }
 
+    private void masterStage(long id,String stage){
+        try{FictionTurnTrace.append(this,prefs,"master_stage",new JSONObject().put("request_id",id).put("stage",stage));}catch(Exception ignored){}
+    }
     private void deliverAiRuleSearch(final long pipelineId,final String mode,final String requestedText,final String mapContext,final RuleRetrievalEngine.Result retrieval,MasterOrchestrator.Plan ignoredPlan,final String inputChannel){
         if(!claimAiRuleSearch(pipelineId))return;
+        masterStage(pipelineId,"rule_search_delivered");
         saveMasterRuleCheckpoint(requestedText,mapContext,retrieval);
         String status=retrieval==null?"":retrieval.bundle.optString("status");
         boolean opening=RuleRetrievalEngine.isNarrativeOpeningRequest(requestedText)||(retrieval!=null&&retrieval.bundle.optBoolean("opening_narrative",false));
@@ -8225,8 +8231,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             @Override public MasterOrchestrator.Plan call(){
                 // The source scene, party, NPC and knowledge state are assembled
                 // off the UI thread, isolated from RAG/index/image I/O queues.
-                return masterOrchestrator.prepare(mode,requestedText,mapContext,
-                    audioDiagnosticSnapshot(),retrieval==null?new JSONObject():retrieval.bundle,inputChannel);
+                masterStage(pipelineId,"operational_plan_started");
+                // Audio readiness is auxiliary; do not acquire the playback lock
+                // while preparing an authoritative game turn.
+                JSONObject audioContext=new JSONObject();
+                try{audioContext.put("ready",audioEngineReady).put("initializing",audioEngineInitializing);}catch(Exception ignored){}
+                MasterOrchestrator.Plan plan=masterOrchestrator.prepare(mode,requestedText,mapContext,
+                    audioContext,retrieval==null?new JSONObject():retrieval.bundle,inputChannel);
+                masterStage(pipelineId,"operational_plan_returned");
+                return plan;
             }
         },new MasterPreparationCoordinator.Callbacks<MasterOrchestrator.Plan>(){
             @Override public void onPrepared(MasterOrchestrator.Plan readyPlan){
@@ -8310,6 +8323,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         },180000L);
         try{promptExecutor.execute(new Runnable(){public void run(){
             try{
+                masterStage(preparationPipeline,"prompt_worker_started");
                 final List<JSONObject> localHits=retrieval==null||retrieval.hits==null?new ArrayList<JSONObject>():new ArrayList<JSONObject>(retrieval.hits);
                 prioritizeAttachedLocalHits(localHits);
                 final boolean sourceBlocked=("Regras RAW/RAI".equals(mode)||"Sortear dos livros".equals(mode))&&localHits.isEmpty();
@@ -8340,6 +8354,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 ui.post(new Runnable(){public void run(){
                     if(!aiBusy||preparationPipeline!=aiPipelineGeneration)return;
                     promptDelivered[0]=true;
+                    masterStage(preparationPipeline,"prompt_ready");
                     lastAiMode=mode;lastAiManuals=new JSONArray();lastRagCitations=citations;lastAiUsedRag=usedRag;
                     if(lastRagCitations.length()>0)prefs.edit().putString("last_rag_citations",lastRagCitations.toString()).apply();else prefs.edit().remove("last_rag_citations").apply();
                     prefs.edit().putString("last_manual_context",readyManualSummary).apply();

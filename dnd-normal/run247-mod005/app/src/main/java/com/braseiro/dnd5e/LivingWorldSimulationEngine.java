@@ -395,10 +395,24 @@ public final class LivingWorldSimulationEngine {
      * Ações narrativas podem prosseguir sem prova; qualquer consequência
      * mecânica continua obrigatoriamente no fluxo de revisão do Mestre.
      */
+    static boolean isBookkeepingOnly(JSONObject action){
+        return action!=null&&(action.optBoolean("cursor_only",false)||action.optBoolean("pressure_only",false))
+            &&!action.optBoolean("mechanical",false)&&!action.optBoolean("hard_block",false)
+            &&!LivingWorldRulePolicy.isMechanicalJson(action.optJSONObject("consequence_json"));
+    }
+
     private void attachRuleSupport(RuleRetrievalEngine retrievalEngine,JSONArray actions,String kind,boolean mystara)throws Exception{
         if(actions==null)return;
         for(int i=0;i<actions.length();i++){
             JSONObject action=actions.optJSONObject(i);if(action==null)continue;
+            // Cursor/pressure records only maintain elapsed time. The commit path
+            // applies these directly and never consumes rule evidence for them.
+            if(isBookkeepingOnly(action)){
+                action.put("rule_support",new JSONArray()).put("rule_constraints",new JSONArray())
+                    .put("rule_support_kind",kind).put("manual_evidence_ready",false)
+                    .put("rule_retrieval_status","bookkeeping_no_rules");
+                continue;
+            }
             RuleRetrievalEngine.Result result=retrievalEngine.retrieveForWorldAction(kind,action,mystara);JSONObject bundle=result.bundle;
             JSONArray evidence=bundle.optJSONArray("evidence");JSONArray support=new JSONArray();if(evidence!=null)for(int j=0;j<evidence.length()&&j<4;j++)support.put(evidence.opt(j));
             JSONArray structured=bundle.optJSONArray("structured_rules");if(structured==null)structured=new JSONArray();
