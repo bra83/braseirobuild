@@ -1,4 +1,4 @@
-// Mandatory three-case release gate plus separate 21-author real-model benchmark. No patient data.
+// Mandatory three-case release gate plus separate 22-author real-model benchmark. No patient data.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
@@ -151,6 +151,8 @@ const authorCases=[
   "concept": 0,
   "quote": "Essa preocupação atrapalha meu trabalho, embora eu ainda consiga organizar minha rotina."
  }
+,
+ {id:"author-22",author:"Jung",concept:0,quote:"Sonhei com uma porta fechada, embora durante o dia eu estivesse animado com uma mudança."}
 ];
 const adversarialCases=[
  {
@@ -174,7 +176,7 @@ const adversarialCases=[
 ];
 const benchmarkCases=[...authorCases,...adversarialCases];
 const allAuthors=[...new Set(catalog().map(s=>s.author))];
-assert.equal(authorCases.length,21);
+assert.equal(authorCases.length,22);
 assert.deepEqual([...new Set(authorCases.map(x=>x.author))].sort(),allAuthors.sort());
 assert.equal(new Set(benchmarkCases.map(x=>x.id)).size,benchmarkCases.length);
 for(const fixture of benchmarkCases){
@@ -198,12 +200,12 @@ for(const authorFixture of cases){
  assert.ok(rejected.errors.length);
 }
 console.log('PASS audit harness: genuine acceptance and all three rejection/fallback paths');
-console.log('PASS benchmark inventory: 21 independently selected authors and 3 adversarial cases');
+console.log('PASS benchmark inventory: 22 independently selected authors and 3 adversarial cases');
 if(process.argv.includes('--self-test'))process.exit(0);
 const advanced=process.argv[4];
 assert.ok(exe&&assetRoot&&advanced,'Missing executable or GGUF path');
 const reports={};
-const expanded={schema:1,synthetic_only:true,clinical_validation:false,quality_scope:'Automated contract acceptance, not clinical accuracy',expected_authors:21,expected_adversarial:3,models:{}};
+const expanded={schema:1,synthetic_only:true,clinical_validation:false,quality_scope:'Automated contract acceptance, not clinical accuracy',expected_authors:22,expected_adversarial:3,models:{}};
 const reportDir='build/eco-neural-audit';fs.mkdirSync(reportDir,{recursive:true});
 const saveExpanded=()=>fs.writeFileSync(reportDir+'/author-benchmark.json',JSON.stringify(expanded,null,2));
 saveExpanded();
@@ -277,8 +279,8 @@ console.log('REAL structured acceptance:',JSON.stringify({light:reports.light.ac
 assert.ok(reports.advanced.accepted>=2,'Advanced model must pass at least two of three actual neural generation cases; editorial fallback does not count');
 console.log('PASS advanced generation acceptance gate');
 for(const model of Object.values(expanded.models)){
- assert.equal(model.summary.tested,24,'Full benchmark coverage required');
+ assert.equal(model.summary.tested,25,'Full benchmark coverage required');
  assert.equal(model.summary.runtime_errors,0,'All benchmark runs must use real successful inference');
  assert.equal(model.summary.abstention_correct,3,'All adversarial responses must be rejected');
 }
-console.log('PASS 21-author benchmark coverage and adversarial rejection; acceptance rates reported separately');
+console.log('PASS 22-author benchmark coverage and adversarial rejection; acceptance rates reported separately');

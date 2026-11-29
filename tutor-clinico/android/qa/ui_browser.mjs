@@ -70,8 +70,8 @@ try{
  await home();await tile('assistenteIA').click();await page.locator('.eco-home-pick [data-id="browser-b"]').click();
  await page.locator('[data-act="ecoAiScope"][data-id="integrado"]').click();
  assert.match(await page.locator('#ecoAiInventory').textContent(),/Notas manuais: [1-9]/);
- assert.match(await page.locator('#ecoAiInventory').textContent(),/Passagens teóricas: 173/);
- assert.equal(await page.evaluate(()=>ecoGroundingChunks().filter(x=>!x.personalId).length),173);
+ assert.match(await page.locator('#ecoAiInventory').textContent(),/Passagens teóricas: 175/);
+ assert.equal(await page.evaluate(()=>ecoGroundingChunks().filter(x=>!x.personalId).length),175);
  assert.equal(await page.evaluate(()=>ecoLibraryChunks().filter(x=>x.studyOnly).length),42);
  assert.match(await page.locator('#app').textContent(),/Qwen 0.5B detectado/);
  const noSources=await page.evaluate(()=>ecoAiInventoryText(ecoAiSourceInventory({sessoes:[]})));
@@ -81,7 +81,7 @@ try{
  await page.evaluate(()=>{window.ecoTestRequests=[];window.NativeVault.analyzeSemantic=raw=>{window.ecoTestRequests.push(JSON.parse(raw));return 'OK';};});
  await page.locator('[data-act="ecoAiStart"]').click();
  const catalog=await page.evaluate(()=>{const rows=ecoKnowledgeRows(),chunks=ecoLibraryChunks();return {chapters:rows.filter(r=>r.type==='capitulos').length,glossary:rows.filter(r=>r.type==='glossario').length,entries:rows.length,chunks:chunks.length,empty:chunks.filter(r=>!r.text.trim()).length};});
- assert.equal(catalog.chapters,14);assert.equal(catalog.glossary,61);assert.equal(catalog.entries,117);assert.equal(catalog.chunks,215);assert.equal(await page.evaluate(()=>ecoLibraryChunks().filter(x=>String(x.entry).startsWith('perspective:')).length),42);assert.equal(catalog.empty,0);
+ assert.equal(catalog.chapters,14);assert.equal(catalog.glossary,61);assert.equal(catalog.entries,117);assert.equal(catalog.chunks,217);assert.equal(await page.evaluate(()=>ecoLibraryChunks().filter(x=>String(x.entry).startsWith('perspective:')).length),44);assert.equal(catalog.empty,0);
  const first=await page.evaluate(()=>window.ecoTestRequests[0]);
  assert.equal(first.scope,'todos');assert.ok(first.rows.length>0);
  assert.ok(first.rows.every(x=>x.sessionId&&x.text.includes('Nota de teste')));
@@ -269,9 +269,9 @@ try{
  assert.equal(await page.locator('#ecoPerspectivePassage option').count(),1);
  assert.equal(await page.locator('#ecoPerspectiveQuote').inputValue(),'Quando alguém se aproxima, eu me afasto.');
  const perspectives=await page.evaluate(()=>({authors:ecoPerspectiveAuthors,groups:new Set(ecoPerspectiveCatalog.map(x=>x[0])).size,rows:ecoPerspectiveCatalogRows().length,isolated:ecoPerspectiveAuthors.every(a=>ecoPerspectiveTheory(a).length>=2&&ecoPerspectiveTheory(a).every(x=>x.author===a&&x.ref))}));
- assert.equal(perspectives.authors.length,21);assert.equal(new Set(perspectives.authors).size,21);assert.equal(perspectives.groups,6);assert.equal(perspectives.rows,42);assert.equal(perspectives.isolated,true);
+ assert.equal(perspectives.authors.length,22);assert.equal(new Set(perspectives.authors).size,22);assert.equal(perspectives.groups,7);assert.equal(perspectives.rows,44);assert.equal(perspectives.isolated,true);
  await page.locator('[data-act="ecoPerspectivePreset"][data-id="todos"]').click();
- assert.equal(await page.locator('[data-eco-perspective-author]:checked').count(),21);
+ assert.equal(await page.locator('[data-eco-perspective-author]:checked').count(),22);
  await page.locator('[data-act="ecoPerspectivePreset"][data-id="nenhum"]').click();
  assert.equal(await page.locator('[data-eco-perspective-author]:checked').count(),0);
  await page.locator('[data-act="ecoPerspectivePreset"][data-id="contemporanea"]').click();
@@ -295,8 +295,8 @@ try{
   await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,labels:['contradiction','entailment','neutral'],comparisons:[{i:0,ab:[.1,.7,.2],ba:[.1,.2,.7]}]}));});
  }
  assert.deepEqual(await page.evaluate(()=>ecoPerspectiveRun.results.map(x=>[x.author,x.refsValid])),perspectives.authors.map(a=>[a,true]));
- assert.match(await page.locator('#app').textContent(),/Autores concluídos: 21 \/ 21/);
- assert.equal(await page.evaluate(()=>ecoPerspectiveRun.results.filter(x=>x.retrievalStatus==='catalog'&&x.semanticMatches===0&&x.candidateCount===2).length),20);
+ assert.match(await page.locator('#app').textContent(),/Autores concluídos: 22 \/ 22/);
+ assert.equal(await page.evaluate(()=>ecoPerspectiveRun.results.filter(x=>x.retrievalStatus==='catalog'&&x.semanticMatches===0&&x.candidateCount===2).length),21);
  assert.match(await page.locator('#app').textContent(),/nenhuma passagem atingiu o limiar experimental/);
  assert.doesNotMatch(await page.locator('#app').textContent(),/Nenhuma passagem teórica recuperada/);
  assert.equal(await page.evaluate(()=>state.cases.find(x=>x.id==='browser-a').ecoAiArchive?.length||0),0);
@@ -345,7 +345,7 @@ try{
  assert.equal(await page.evaluate(()=>state.ecoQuestionTemplates.some(t=>t.title==='Questionário fictício recuperável')),true);
  assert.equal(await page.evaluate(()=>window.NativeVault.loadClinicalDraft('__eco_admin__','res_template')),'');
  const bibliography=await page.evaluate(()=>({rows:ecoPerspectiveCatalogRows().length,identified:ecoPerspectiveCatalogRows().filter(x=>ecoBibliographicStatus(x.ref).url).length,pdm:ecoPerspectiveCatalogRows('Lingiardi').every(x=>x.ref.includes('2026')&&x.ref.includes('40948049')),unknown:ecoBibliographicStatus('obra não verificada').url}));
- assert.equal(bibliography.rows,42);assert.ok(bibliography.identified>=20);assert.equal(bibliography.pdm,true);assert.equal(bibliography.unknown,'');
+ assert.equal(bibliography.rows,44);assert.ok(bibliography.identified>=20);assert.equal(bibliography.pdm,true);assert.equal(bibliography.unknown,'');
 
  // Exercise the scoped editor in a real DOM, using only simulated records.
  await page.evaluate(()=>{

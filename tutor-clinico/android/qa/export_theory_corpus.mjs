@@ -8,7 +8,7 @@ const element={innerHTML:'',value:'',querySelector(){return null},querySelectorA
 const c=vm.createContext({document:{querySelector(){return element},getElementById(){return element},querySelectorAll(){return []},addEventListener(){},body:{appendChild(){}}},window:{scrollTo(){},NativeVault:{}},setTimeout(){},console,Date,Math,JSON,Number,String,Object,Array,Set,Error});
 vm.runInContext(script,c);
 const rows=vm.runInContext('ecoGroundingChunks().filter(x=>!x.personalId).map(x=>({title:x.title,author:x.author,ref:x.ref,text:x.text,source:x.source}))',c);
-assert.equal(rows.length,173);
+assert.equal(rows.length,175);
 assert.ok(rows.every(x=>x.title&&x.author&&x.text));
 const fixtures=JSON.parse(fs.readFileSync('qa/corpus/theory_retrieval_ptbr.json','utf8'));
 for(const x of fixtures.cases)assert.ok(rows.some(r=>r.title===x.title&&r.author===x.author),x.id);

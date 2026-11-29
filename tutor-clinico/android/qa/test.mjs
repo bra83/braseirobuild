@@ -1718,8 +1718,8 @@ test('ECO security regression: no network permission, exported clinical service,
  assert.match(activity,/FLAG_SECURE/);
 });
 test('ECO bibliographic inventory: each author entry has an actual catalogue locator, no fake page proof',()=>{
- assert.equal(js('ecoPerspectiveCatalogRows().length'),42);
- assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoBibliographicStatus(x.ref).url.startsWith("https://")).length'),42);
+ assert.equal(js('ecoPerspectiveCatalogRows().length'),44);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoBibliographicStatus(x.ref).url.startsWith("https://")).length'),44);
  assert.equal(js("ecoBibliographicStatus('referência desconhecida').url"),'');
  assert.equal(js("ecoPerspectiveCatalogRows('Lingiardi').every(x=>x.ref.includes('2026')&&x.ref.includes('40948049'))"),true);
 });
@@ -1825,9 +1825,9 @@ test('ECO perspective audit rejects wrong references, missing fields, certainty 
  }
  assert.equal(js('ecoPerspectiveNliPairs(ecoPerspectiveAudit(perspectiveFixture,2),ecoPerspectiveCatalogRows("Freud")).length'),1);
  assert.equal(js('ecoPerspectiveAuthors.every(a=>ecoPerspectiveInquiry[a].length===2)'),true);
- assert.equal(js('new Set(ecoPerspectiveAuthors.flatMap(a=>ecoPerspectiveInquiry[a])).size'),42);
+ assert.equal(js('new Set(ecoPerspectiveAuthors.flatMap(a=>ecoPerspectiveInquiry[a])).size'),44);
  assert.equal(js('ecoPerspectiveAuthors.every(a=>ecoPerspectiveFallback(a,[],"Fala fictícia").fallback)'),true);
- assert.equal(js('ecoLibraryChunks().filter(x=>String(x.entry).startsWith("perspective:")).length'),42);
+ assert.equal(js('ecoLibraryChunks().filter(x=>String(x.entry).startsWith("perspective:")).length'),44);
  assert.match(js('ecoBibliographicStatus("The Shadow of the Tsunami and the Growth of the Relational Mind (2011)").url'),/9780203834954/);
 });
 
@@ -1968,7 +1968,7 @@ test('ECO bibliografia 29/11: verbetes de sonhos sem falsa paginação, material
  assert.ok(js('ecoSymbolDictionary.every(x=>!/[§]/.test(JSON.stringify(x))&&x.sentidos.includes("nenhuma interpretação fixa"))'));
  assert.equal(js('ecoLibraryChunks().filter(x=>x.studyOnly).length'),42);
  assert.ok(js('ecoGroundingChunks().every(x=>!x.studyOnly)'));
- assert.equal(js('ecoGroundingChunks().filter(x=>String(x.entry).startsWith("perspective:")).length'),42);
+ assert.equal(js('ecoGroundingChunks().filter(x=>String(x.entry).startsWith("perspective:")).length'),44);
  assert.ok(js('ecoSelfTopics.every(t=>!t[3].includes("SE.012.0000A"))'));
 });
 
@@ -1990,7 +1990,7 @@ test('ECO conferência primária é por entrada, não pelo livro inteiro ou auto
 test('ECO classificação científica separa teoria, fonte pessoal, roteiro e estudo empírico',()=>{assert.equal(js("ecoEvidenceClass({personalId:'x'}).kind"),'fonte pessoal declarada');assert.equal(js('ecoEvidenceClass({studyOnly:true}).kind'),'roteiro editorial');assert.equal(js('ecoEvidenceStudies.length'),3);assert.match(js('ecoEvidencePanel()'),/Não demonstra eficácia do ECO/);});
 test('ECO atribuição de clarificação e confronto não é escola freudiana',()=>{assert.ok(js("ecoSchoolsLibrary.find(x=>x.escola.includes('TFP')).tecnicas.some(t=>t.nome==='Clarificação e Confronto')"));assert.ok(js("!ecoSchoolsLibrary.find(x=>x.escola.includes('Sigmund Freud')).tecnicas.some(t=>t.nome==='Clarificação e Confronto')"));});
 test('ECO perguntas pessoais rejeitam pressupostos e duplicação',()=>{assert.equal(js("ecoDreamWorkQuestionGate('Quando você percebeu que a porta escondia algo?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?\\nQue lembrança a porta lhe traz?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?',['Vi uma porta.'])").length,1);});
-test('ECO inventário diferencia 215 passagens de estudo e 173 elegíveis ao RAG',()=>{assert.equal(js('ecoLibraryChunks().filter(x=>!x.personalId).length'),215);assert.equal(js('ecoGroundingChunks().filter(x=>!x.personalId).length'),173);});
+test('ECO inventário diferencia 217 passagens de estudo e 175 elegíveis ao RAG',()=>{assert.equal(js('ecoLibraryChunks().filter(x=>!x.personalId).length'),217);assert.equal(js('ecoGroundingChunks().filter(x=>!x.personalId).length'),175);});
 
 test('ECO diferencia texto primário de corroboração parcial',()=>{assert.equal(js('ecoSupportingReview.length'),8);assert.match(js("ecoTheoryStatus({title:'Falso self',author:'Winnicott',ref:'Distorção do ego em termos de verdadeiro e falso self (1960)'})"),/Corroboração parcial/);assert.match(js("ecoTheoryStatus({title:'Recalque',author:'Freud',ref:'O recalque (1915)'})"),/Núcleo conceitual conferido/);});
 
@@ -2001,3 +2001,5 @@ test('ECO distingue recorrência original de palavras acrescentadas em contexto 
 test('ECO não arquiva resultado com qualquer fonte secundária modificada ou removida',()=>{context.a={id:'a',date:'2026-11-29',topic:'sonhos',reflection:'porta'};context.b={id:'b',date:'2026-11-28',topic:'sonhos',reflection:'janela'};assert.ok(js('ecoSelfSourcesCurrent(ecoSelfSourceSnapshots([a,b]),[a,b])'));assert.ok(!js('ecoSelfSourcesCurrent(ecoSelfSourceSnapshots([a,b]),[a,{...b,reflection:"alterado"}])'));assert.ok(!js('ecoSelfSourcesCurrent(ecoSelfSourceSnapshots([a,b]),[a])'));});
 test('ECO continuidade pessoal separa retorno relatado de trabalho desatualizado',()=>{context.a={id:'a',date:'2026-11-29',topic:'sonhos',reflection:'porta',dreamWork:{source:'porta',insight:'associação pessoal',followup:'retorno observado'}};context.b={id:'b',date:'2026-11-28',topic:'afetos',reflection:'novo',reflectionWork:{source:'antigo',insight:'não atribuir ao relato atual'}};const x=js('ecoSelfLongitudinal([a,b])');assert.equal(x[0].id,'b');assert.equal(x[0].insight,'');assert.ok(x[0].stale);assert.equal(x[1].followup,'retorno observado');assert.match(js('ecoSelfLongitudinalMarkup([a,b])'),/Retorno observado/);});
 test('ECO sonho não é comparado consigo mesmo',()=>{context.a={id:'a',reflection:'Vi uma porta.'};assert.equal(js('ecoDreamWorkCompare(a,a).shared.length'),0);});
+
+test('ECO Jung integra catálogo principal como psicologia analítica com dois localizadores recuperáveis',()=>{assert.equal(js("ecoPerspectiveTheory('Jung').length"),2);assert.ok(js("ecoPerspectiveTheory('Jung').every(x=>x.group==='Psicologia analítica'&&ecoBibliographicStatus(x.ref).url.includes('press.princeton.edu'))"));assert.ok(js("ecoPerspectiveFallback('Jung',[],'Sonhei com uma porta.').draft.includes('Hipótese provisória')"));});

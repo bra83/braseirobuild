@@ -105,8 +105,8 @@
     {
       "id": "B03",
       "title": "Jung no catálogo",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementado; CI e revisão primária pendentes",
+      "evidence": "Jung integrado com dois conceitos e localizadores Princeton, grupo Psicologia analítica; cobertura UI e benchmark ampliados a 22 autores. Fontes editoriais confirmam capítulos, não texto integral.",
       "closed": false,
       "expected": "Jung disponível como perspectiva autoral com referências específicas e limites, distinguindo psicologia analítica de psicanálise.",
       "closure_evidence": "Seleção pela UI, recuperação das fontes de Jung, teste de resposta e atribuição; revisão de conteúdo.",
@@ -381,7 +381,7 @@
       "id": "G01",
       "title": "Fluxos fragmentados",
       "status": "pendente",
-      "evidence": "",
+      "evidence": "46236040047: Chromium importação/exportação, fluxo RAG e 21 perspectivas com ponte simulada; Robolectric imported text survives reopen; execução Android integrada com inferência real pendente.",
       "closed": false,
       "expected": "Fluxo de sessão integrado da importação à análise, revisão, salvamento e exportação.",
       "closure_evidence": "Execução de ponta a ponta na mesma UI com caso fictício e fontes conhecidas/ausentes; reabertura.",
@@ -392,7 +392,7 @@
       "id": "G02",
       "title": "Genograma",
       "status": "pendente",
-      "evidence": "",
+      "evidence": "46236040047: Chromium real 16 destinos, 3 larguras, dois temas; módulos reabrem e backup nativo aprovado; ciclo Android físico completo pendente.",
       "closed": false,
       "expected": "Genograma e rede afetiva legíveis em retrato, relações editáveis e recuperáveis.",
       "closure_evidence": "Teste da UI em retrato, salvar, reabrir, exportar/restaurar e comparar vínculos; referência A07.",
@@ -425,7 +425,7 @@
       "id": "H01",
       "title": "Casos fictícios",
       "status": "pendente",
-      "evidence": "",
+      "evidence": "46236040047: fixtures de UI, 24 casos generativos, 20 consultas teóricas, NLI, persistência/backup e duas misturas de áudio; novo catálogo acrescenta caso Jung. Cobertura Android integrada ainda pendente.",
       "closed": false,
       "expected": "Casos fictícios suficientes para regressão dos fluxos, sem usar pacientes reais.",
       "closure_evidence": "Suíte integrada com importação, fontes suficientes/ausentes, adversariais, sonhos, backup e áudio; cobertura documentada.",
@@ -457,19 +457,19 @@
     {
       "id": "H04",
       "title": "Regressão CI",
-      "status": "reaberto: falha reproduzida de Gradle na resolução do classpath; correção aplicada, CI pendente",
-      "evidence": "46232886097 / job 141252420638: HTTP 429 em kotlin-gradle-plugin 2.0.21 e dependências transitivas no Maven Central. Espelho existente ausente de pluginManagement. Adicionado; retry limitado a erro transitório; não ignorar teste. Aguardar APK assinado e CI final.",
-      "closed": false,
+      "status": "encerrado na versão 0.24.0; nova versão exige CI próprio",
+      "evidence": "46236040047 aprovado; Gradle debug/release, verificação e assinatura permanente, publicação 15300333121; commit ec06db623dcf7ea37f59c9124ce77678aa71aed3. A causa Maven 429 foi corrigida.",
+      "closed": true,
       "expected": "Regressão corrigida e APK final gerado, assinado e vinculado ao commit.",
       "closure_evidence": "CI integrado aprovado no SHA final; certificado permanente compatível e SHA-256 do APK publicado.",
       "dependency": "técnica",
       "reviewer": "evidência automatizada de CI; revisão humana independente não realizada"
     }
   ],
-  "closed": 4,
-  "percent": 9.523809523809524,
+  "closed": 5,
+  "percent": 11.904761904761905,
   "last_update": "2026-11-29",
-  "release_reference": "a18047a5bc4a9a133b10a2931c5cba2fb110ad9f",
+  "release_reference": "ec06db623dcf7ea37f59c9124ce77678aa71aed3",
   "evidence_policy": "Reutilizar evidência equivalente; não reabrir sem falha reproduzível, alteração relevante ou erro material. Fechamento técnico não implica validade clínica. Regressão H04 reaberta pelo erro 429. Homologação física e parecer independente são separados. Não aumentar os 42 IDs.",
   "release_flows": [
     {
@@ -542,5 +542,13 @@
         "expected": "Exportar backup de teste; restaurar apenas em ambiente limpo separado; comparar quantidade e conteúdo dos registros, relações, sonhos, anexos suportados; tentar arquivo inválido e conferir que dados sobrevivem; não tocar no backup original."
       }
     ]
+  },
+  "approved_release": {
+    "commit": "ec06db623dcf7ea37f59c9124ce77678aa71aed3",
+    "run": 46236040047,
+    "apk_artifact": 15300333121,
+    "model_artifact": 15299828557,
+    "version": "0.24.0-arm64-beta",
+    "versionCode": 29
   }
 }

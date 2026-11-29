@@ -1619,5 +1619,41 @@
       "https://www.routledge.com/Self-Analysis/orney-Karen/p/book/9780415758130"
     ],
     "status": "exercício editorial; não validado"
+  },
+  {
+    "module": "perspectivas",
+    "author": "Carl Gustav Jung",
+    "title": "Sonho e compensação",
+    "ref": "General Aspects of Dream Psychology, Collected Works 8, seção do capítulo",
+    "locators": [
+      "https://press.princeton.edu/books/hardcover/9780691097749/collected-works-of-c-g-jung-volume-8"
+    ],
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "publisher_catalogue",
+      "url": "https://press.princeton.edu/books/hardcover/9780691097749/collected-works-of-c-g-jung-volume-8",
+      "section": "General Aspects of Dream Psychology",
+      "assessment": "Sumário editorial confirma existência e localização do capítulo; não certifica o texto integral.",
+      "scope": "Atribuição bibliográfica, não validação clínica."
+    }
+  },
+  {
+    "module": "perspectivas",
+    "author": "Carl Gustav Jung",
+    "title": "Sombra e reconhecimento de aspectos de si",
+    "ref": "Aion (1951), Collected Works 9, parte 2, capítulo II: The Shadow",
+    "locators": [
+      "https://press.princeton.edu/books/hardcover/9780691097596/collected-works-of-c-g-jung-volume-9-part-2"
+    ],
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "publisher_catalogue",
+      "url": "https://press.princeton.edu/books/hardcover/9780691097596/collected-works-of-c-g-jung-volume-9-part-2",
+      "section": "The Shadow",
+      "assessment": "Sumário editorial confirma existência e localização do capítulo; não certifica o texto integral.",
+      "scope": "Atribuição bibliográfica, não validação clínica."
+    }
   }
 ]
