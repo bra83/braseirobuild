@@ -6,22 +6,22 @@
     {
       "id": "A01",
       "title": "Acervo curto",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Definições de recalque e objeto transicional aprofundadas.",
       "closed": false
     },
     {
       "id": "A02",
       "title": "Localização de passagens",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "11 localizadores específicos adicionados, diferenciados por tipo de fonte.",
       "closed": false
     },
     {
       "id": "A03",
       "title": "Conferência primária",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "16 registros com confronto conceitual; oito com corroboração parcial adicional; não equivale a revisão integral.",
       "closed": false
     },
     {
@@ -83,8 +83,8 @@
     {
       "id": "B05",
       "title": "Divergências entre escolas",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Contraste histórico Freud/Jung explicitado no capítulo dos sonhos; restantes pendentes.",
       "closed": false
     },
     {
@@ -104,8 +104,8 @@
     {
       "id": "C03",
       "title": "Benchmark recuperação",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Corpus de desenvolvimento de oito consultas com alvos verificáveis; inferência e validação independente pendentes.",
       "closed": false
     },
     {
@@ -188,8 +188,8 @@
     {
       "id": "E02",
       "title": "Freud/Jung",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Distinção de trabalho onírico/cumprimento de desejo e compensação no capítulo.",
       "closed": false
     },
     {
@@ -209,8 +209,8 @@
     {
       "id": "F01",
       "title": "DistilUSE",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Corpus inicial de recuperação; métricas neurais ainda não medidas.",
       "closed": false
     },
     {
@@ -223,8 +223,8 @@
     {
       "id": "F03",
       "title": "Reranker",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Alvos iniciais de relevância; avaliação real pendente.",
       "closed": false
     },
     {
@@ -294,10 +294,11 @@
       "id": "H04",
       "title": "Regressão CI",
       "status": "implementação parcial; CI pendente",
-      "evidence": "Teste Chromium distingue 215 passagens de estudo de 173 elegíveis; CI pendente.",
+      "evidence": "CI 46227232492 passou lógica e falhou por fixture sem contagem de fontes; atualizado fixture e expectativa de cache.",
       "closed": false
     }
   ],
   "closed": 0,
-  "percent": 0
+  "percent": 0,
+  "last_update": "2026-11-29"
 }

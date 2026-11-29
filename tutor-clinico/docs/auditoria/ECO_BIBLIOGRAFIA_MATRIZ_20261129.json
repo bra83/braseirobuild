@@ -109,7 +109,15 @@
     "locators": [
       "https://academic.oup.com/book/1192/chapter-abstract/140028848"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "abstract",
+      "url": "https://academic.oup.com/book/1192/chapter-abstract/140028848",
+      "section": "Resumo editorial do capítulo de 1960",
+      "assessment": "Espontaneidade, adaptação e proteção do verdadeiro self como conceitos teóricos.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "perspectivas",
@@ -576,7 +584,20 @@
     "author": "Freud",
     "title": "Transferência",
     "ref": "A dinâmica da transferência (1912)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.freudedition.net/werke/zur-dynamik-der-ubertragung/druckschrift-0"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "confronto conceitual primário limitado",
+      "url": "https://www.freudedition.net/werke/zur-dynamik-der-ubertragung/druckschrift-0",
+      "edition": "Impressão 1912.2; discussão da transferência positiva e negativa",
+      "section": "Impressão 1912.2; discussão da transferência positiva e negativa",
+      "assessment": "Modalidades de relação reeditadas no tratamento; não é mera repetição lexical.",
+      "scope": "Núcleo conceitual; edição em português e revisão integral pendentes.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -625,7 +646,20 @@
     "author": "Freud",
     "title": "Recalque",
     "ref": "O recalque (1915)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.freudedition.net/en/werke/die-verdrangung/druckschrift"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "confronto conceitual primário limitado",
+      "url": "https://www.freudedition.net/en/werke/die-verdrangung/druckschrift",
+      "edition": "Impressão 1915.1; discussão do afastamento da consciência e representantes pulsionais",
+      "section": "Impressão 1915.1; discussão do afastamento da consciência e representantes pulsionais",
+      "assessment": "A definição histórica diz respeito a representantes psíquicos e não a qualquer lembrança omitida.",
+      "scope": "Núcleo conceitual; edição em português e revisão integral pendentes.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -789,14 +823,36 @@
     "author": "Winnicott",
     "title": "Holding",
     "ref": "The theory of the parent-infant relationship (1960)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://academic.oup.com/book/1192/chapter-abstract/140028276"
+    ],
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "abstract",
+      "url": "https://academic.oup.com/book/1192/chapter-abstract/140028276",
+      "section": "Resumo editorial de The Theory of the Parent-Infant Relationship",
+      "assessment": "Sustentação e dependência no desenvolvimento; aplicação ao enquadre exige contexto.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "verbete",
     "author": "Winnicott",
     "title": "Objeto transicional",
     "ref": "Transitional objects and transitional phenomena (1953)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://academic.oup.com/book/1054/chapter-abstract/138204120"
+    ],
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "abstract",
+      "url": "https://academic.oup.com/book/1054/chapter-abstract/138204120",
+      "section": "Resumo editorial de Transitional Objects and Transitional Phenomena",
+      "assessment": "Primeira possessão não-eu e paradoxo de criação/reconhecimento do objeto.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "verbete",
@@ -810,14 +866,36 @@
     "author": "Klein",
     "title": "Posição esquizoparanoide",
     "ref": "Notes on some schizoid mechanisms (1946)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/"
+    ],
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "secondary",
+      "url": "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/",
+      "section": "Verbete institucional de especialista; obra original 1946",
+      "assessment": "Constelação de ansiedades, defesas e relações objetais, não categoria diagnóstica.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Posição depressiva",
     "ref": "A contribution to the psychogenesis of manic-depressive states (1935)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://melanie-klein-trust.org.uk/theory/depressive-position/"
+    ],
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "secondary",
+      "url": "https://melanie-klein-trust.org.uk/theory/depressive-position/",
+      "section": "Verbete institucional; discussão das ansiedades depressivas, culpa e reparação",
+      "assessment": "Integração de aspectos do objeto, preocupação e reparação; não equivale a depressão clínica.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "verbete",
@@ -880,7 +958,20 @@
     "author": "Freud",
     "title": "Luto",
     "ref": "Luto e melancolia (1917)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.freudedition.net/werke/trauer-und-melancholie/druckschrift"
+    ],
+    "primary_review": {
+      "date": "2026-11-29",
+      "result": "confronto conceitual primário limitado",
+      "url": "https://www.freudedition.net/werke/trauer-und-melancholie/druckschrift",
+      "edition": "Impressão inicial catalogada 1918 pelo Freud Edition; data convencional da edição inglesa 1917",
+      "section": "Impressão inicial catalogada 1918 pelo Freud Edition; data convencional da edição inglesa 1917",
+      "assessment": "Trabalho psíquico da perda e distinção teórica da melancolia, sem estabelecer prazo.",
+      "scope": "Núcleo conceitual; edição em português e revisão integral pendentes.",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -985,7 +1076,18 @@
     "author": "Jung",
     "title": "Compensação onírica",
     "ref": "Aspectos gerais da psicologia do sonho",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/"
+    ],
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "secondary",
+      "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/",
+      "section": "Revisão histórica do desenvolvimento da teoria de Jung",
+      "assessment": "Compensação como hipótese histórica que se desenvolveu ao longo da obra, não regra universal.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "verbete",
@@ -1006,14 +1108,36 @@
     "author": "Winnicott",
     "title": "Capacidade de estar só",
     "ref": "A capacidade de estar só (1958)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://academic.oup.com/book/1054/chapter-abstract/138192729"
+    ],
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "abstract",
+      "url": "https://academic.oup.com/book/1054/chapter-abstract/138192729",
+      "section": "Resumo editorial de The Capacity to Be Alone",
+      "assessment": "Relação entre capacidade de estar só e ambiente sustentador, distinta de isolamento.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "verbete",
     "author": "Winnicott",
     "title": "Falso self",
     "ref": "Distorção do ego em termos de verdadeiro e falso self (1960)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://academic.oup.com/book/1192/chapter-abstract/140028848"
+    ],
+    "supporting_review": {
+      "date": "2026-11-29",
+      "kind": "abstract",
+      "url": "https://academic.oup.com/book/1192/chapter-abstract/140028848",
+      "section": "Resumo editorial de Ego Distortion in Terms of True and False Self",
+      "assessment": "Organização adaptativa com função protetora, não julgamento moral.",
+      "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    }
   },
   {
     "module": "verbete",

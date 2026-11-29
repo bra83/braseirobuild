@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "development_only": true,
+  "clinical_validation": false,
+  "notes": "Oito consultas de desenvolvimento com alvo pré-especificado; não representam avaliação independente. Usar Recall@k, MRR e erros de atribuição; ampliar com negativos difíceis e avaliação cega antes de fechamento.",
+  "cases": [
+    {
+      "id": "F01",
+      "title": "Transferência",
+      "author": "Freud",
+      "query": "Na sessão, como compreender a reedição de modalidades de relação com o analista?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F02",
+      "title": "Recalque",
+      "author": "Freud",
+      "query": "Qual o conceito metapsicológico de manter representantes pulsionais fora da consciência?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F03",
+      "title": "Posição depressiva",
+      "author": "Klein",
+      "query": "Como a teoria descreve preocupação e integração de aspectos amados e odiados de um objeto?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F04",
+      "title": "Objeto transicional",
+      "author": "Winnicott",
+      "query": "Qual conceito designa a primeira possessão não-eu?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F05",
+      "title": "Compensação onírica",
+      "author": "Jung",
+      "query": "Como investigar o contraste entre um sonho e a atitude consciente?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F06",
+      "title": "Condensação",
+      "author": "Freud",
+      "query": "Qual operação onírica reúne diversos pensamentos numa representação?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F07",
+      "title": "Capacidade de estar só",
+      "author": "Winnicott",
+      "query": "Qual formulação distingue estar só em presença sustentadora de isolamento?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    },
+    {
+      "id": "F08",
+      "title": "Elaboração",
+      "author": "Freud",
+      "query": "Qual processo analítico requer tempo e trabalho continuado com resistências?",
+      "expected": "relevância conceitual editorial; não é rótulo clínico"
+    }
+  ]
+}

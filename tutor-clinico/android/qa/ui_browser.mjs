@@ -471,7 +471,7 @@ try{
  await page.locator('[data-act="ecoSelfToolStart"]').click();
  const selfQ=await page.evaluate(()=>window.ecoTestRequests.at(-1));
  assert.equal(selfQ.profile,'selfReflect');assert.deepEqual(selfQ.sources,[{text:'REGISTRO PESSOAL FICTÍCIO'}]);
- await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,draft:'Como você compreende esse registro pessoal?',model:'fixture'}));});
+ await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,sourceCount:x.sources.length,clinicalValidation:false,draft:'Como você compreende esse registro pessoal?',model:'fixture'}));});
  assert.match(await page.locator('#app').textContent(),/Como você compreende esse registro pessoal/);
  assert.ok(await page.evaluate(()=>!JSON.stringify(state).includes('REGISTRO PESSOAL FICTÍCIO')));
  page.once('dialog',d=>d.accept());
@@ -481,7 +481,7 @@ try{
  await page.locator('[data-act="ecoSelfToolTab"][data-id="rag"]').click();
  await page.locator('[data-act="ecoSelfToolStart"]').click();
  const personalRag=await page.evaluate(()=>window.ecoTestRequests.at(-1));
- assert.equal(personalRag.retrievalOnly,true);assert.equal(personalRag.cacheScope,undefined);assert.equal(personalRag.scope,'desconhecido');
+ assert.equal(personalRag.retrievalOnly,true);assert.equal(personalRag.cacheScope,'library');assert.equal(personalRag.scope,'desconhecido');
  assert.ok(personalRag.rows.every(x=>!x.text.includes('REGISTRO PESSOAL FICTÍCIO')));
  await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,scope:x.scope,count:x.rows.length,hits:[{i:0,score:.8}]}));});
  assert.equal(await page.evaluate(()=>window.ecoTestRequests.at(-1).mode),'rerank');
