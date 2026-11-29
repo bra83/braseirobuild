@@ -7803,6 +7803,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
     private void markMasterRequestFailed(final String mode,final String action,final String channel,final String error,final boolean apiFailure){
         remoteMasterRequest=-1L;aiBusy=false;streamingNarration="";
+        try{FictionTurnTrace.append(this,prefs,"master_failed",new JSONObject().put("mode",mode).put("channel",channel).put("api_failure",apiFailure).put("reason",FictionTurnTrace.redact(error)));}catch(Exception ignored){}
         final boolean contextFailure=!apiFailure&&error!=null&&error.startsWith("CONTEXTO DO MESTRE:");
         final boolean choicesFailure=!apiFailure&&error!=null&&error.startsWith("ESCOLHAS:");
         final boolean narrativeFailure=!apiFailure&&error!=null&&error.startsWith("NARRATIVA:");
@@ -8364,7 +8365,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     updateAdventureStartupMessage(writingStatus);updateNarratorBusyUi();
                     final ArrayList<String> noRemoteFiles=new ArrayList<String>();
                     armRemoteMasterDeadline(requestId,mode,userText,inputChannel);
-                    gemini.generateTextWithFilesStreaming(key,model,sys,effectiveUserText,noRemoteFiles,new GeminiService.StreamingTextCallback(){
+                    final String transportSystem="Narrador".equals(mode)?"BRAS_SINGLE_CALL\n"+sys:sys;
+                    gemini.generateTextWithFilesStreaming(key,model,transportSystem,effectiveUserText,noRemoteFiles,new GeminiService.StreamingTextCallback(){
                         public void onPartial(String rawPartial){remoteMasterProgress(requestId,rawPartial);streamNarrationPartial(requestId,rawPartial);}
                         public void onSuccess(final String text){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;prefs.edit().putString("gemini_connection_state","online").putLong("gemini_last_ok_at",System.currentTimeMillis()).remove("gemini_last_error").apply();acceptOrRepairNarration(mode,userText,text,sys,key,model,requestId,0);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){
@@ -8405,6 +8407,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             long now=android.os.SystemClock.elapsedRealtime();
             if(!RemoteMasterTransportPolicy.expired(started,remoteMasterLastProgress,now)){ui.postDelayed(this,15000L);return;}
             remoteMasterRequest=-1L;++aiRequestGeneration;
+            AppExecutors.masterPreparationTimedOut(AppExecutors.masterRemote());
             markGeminiRequestFailed(mode,action,channel,"Gemini não concluiu a resposta dentro do limite de comunicação. A ação e as regras recuperadas continuam salvas; nenhum Mestre offline foi ativado.");
         }},15000L);
     }
@@ -8537,10 +8540,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(aiQuotaGovernor!=null)
                     aiQuotaGovernor.recordCall(pendingAiInputChars,raw==null?0:raw.length());
                 aiBusy=false;streamingNarration="";
-                markGeminiRequestFailed(mode,originalUserText,activeInputChannel(),
-                        "A resposta do Gemini repetiu a narração anterior. "
+                markMasterRequestFailed(mode,originalUserText,activeInputChannel(),
+                        "NARRATIVA: A resposta do Gemini repetiu a narração anterior. "
                        +"A ação não foi aplicada e não houve nova chamada de revisão. "
-                       +"A cena anterior permanece válida.");
+                       +"A cena anterior permanece válida.",false);
                 return;
             }
         }

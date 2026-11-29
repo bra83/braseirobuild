@@ -109,6 +109,7 @@ public class GeminiService {
      * sem criar uma segunda chamada nem consumir uma segunda resposta. */
     public void generateTextWithFilesStreaming(final String apiKey,final String model,final String system,final String prompt,final List<String> fileUris,final StreamingTextCallback cb){
         final boolean singleBudgetCall=isSingleBudgetCall(system);
+        if(singleBudgetCall){generateMasterRemote(apiKey,model,system,prompt,fileUris,cb);return;}
         final long transportId=MASTER_TRANSPORT_SEQUENCE.incrementAndGet();
         final long queued=android.os.SystemClock.elapsedRealtime();
         if(singleBudgetCall)masterTransportLog(transportId,"queued",queued,"");
@@ -184,13 +185,86 @@ public class GeminiService {
         }
     }
 
+    /** Independent remote path: complete JSON first, then SSE/approved model recovery. */
+    private void generateMasterRemote(final String apiKey,final String model,final String system,
+            final String prompt,final List<String> fileUris,final StreamingTextCallback cb){
+        final long id=MASTER_TRANSPORT_SEQUENCE.incrementAndGet(),queued=android.os.SystemClock.elapsedRealtime();
+        masterTransportLog(id,"remote_queued",queued,"");
+        try{AppExecutors.masterRemote().execute(()->{
+            MasterRemoteRecovery.Result result=null;String failure=null;
+            try{
+                ensureKey(apiKey);
+                JSONObject body=buildTextBody(system,prompt,fileUris);
+                result=MasterRemoteRecovery.run(resolveCandidates(apiKey,model,Kind.TEXT),(candidate,route,timeout)->{
+                    masterTransportLog(id,"remote_attempt",queued,"route="+route+" model="+candidate);
+                    try{return masterRemoteRequest(candidate,apiKey,body,route,timeout);}
+                    catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));throw e;}
+                });
+                rememberWorkingModel("last_text_model_ok",result.model);
+            }catch(Exception error){failure=FictionTurnTrace.redact(clean(error));}
+            if(result!=null){masterTransportLog(id,"remote_complete",queued,"model="+result.model);cb.onSuccess(result.text);}
+            else{masterTransportLog(id,"remote_failed",queued,"");cb.onError(failure==null?"Resposta remota não concluída.":failure);}
+        });}catch(java.util.concurrent.RejectedExecutionException e){cb.onError("Fila de transporte remoto indisponível.");}
+    }
+    private static final java.util.concurrent.ScheduledExecutorService MASTER_HTTP_DEADLINES=
+        java.util.concurrent.Executors.newScheduledThreadPool(2,r->{Thread t=new Thread(r,"braseiro-master-http-deadline");t.setDaemon(true);return t;});
+    private String masterRemoteRequest(String model,String key,JSONObject body,MasterRemoteRecovery.Route route,int timeout)throws Exception{
+        boolean stream=route==MasterRemoteRecovery.Route.STREAM;
+        String endpoint=stream?"https://generativelanguage.googleapis.com/v1beta/models/"+normalizeModel(model)+":streamGenerateContent?alt=sse":modelEndpoint(model);
+        HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
+        c.setRequestMethod("POST");c.setDoOutput(true);c.setUseCaches(false);
+        c.setRequestProperty("Content-Type","application/json; charset=UTF-8");
+        c.setRequestProperty("Accept",stream?"text/event-stream":"application/json");
+        c.setRequestProperty("x-goog-api-key",key.trim());
+        c.setConnectTimeout(10000);c.setReadTimeout(timeout);
+        byte[] payload=body.toString().getBytes("UTF-8");
+        c.setFixedLengthStreamingMode(payload.length);
+        java.util.concurrent.atomic.AtomicBoolean expired=new java.util.concurrent.atomic.AtomicBoolean();
+        java.util.concurrent.ScheduledFuture<?> deadline=MASTER_HTTP_DEADLINES.schedule(()->{
+            expired.set(true);c.disconnect();
+        },timeout,java.util.concurrent.TimeUnit.MILLISECONDS);
+        try{
+            try(OutputStream out=c.getOutputStream()){out.write(payload);out.flush();}
+            int code=c.getResponseCode();
+            if(code<200||code>=300){
+                String raw=read(c.getErrorStream());String detail="HTTP "+code;
+                try{JSONObject error=new JSONObject(raw).optJSONObject("error");if(error!=null)detail+=": "+error.optString("message","");}catch(Exception ignored){}
+                throw new MasterRemoteRecovery.Failure(code,detail);
+            }
+            if(!stream){
+                String result=MasterRemoteRecovery.visibleText(new JSONObject(read(c.getInputStream())));
+                if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota direta encerrado");
+                return result;
+            }
+            StringBuilder event=new StringBuilder(),full=new StringBuilder();
+            try(BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
+                String line;
+                while((line=reader.readLine())!=null){
+                    if(line.isEmpty()){
+                        if(event.length()>0){full.append(MasterRemoteRecovery.visibleText(new JSONObject(event.toString())));event.setLength(0);}
+                    }else if(line.startsWith("data:")){
+                        String data=line.substring(5).trim();if("[DONE]".equals(data))break;
+                        if(event.length()>0)event.append('\n');event.append(data);
+                    }
+                    if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota SSE encerrado");
+                }
+            }
+            if(event.length()>0)full.append(MasterRemoteRecovery.visibleText(new JSONObject(event.toString())));
+            if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota SSE encerrado");
+            return full.toString();
+        }finally{deadline.cancel(false);c.disconnect();}
+    }
+
     private static final java.util.concurrent.atomic.AtomicLong MASTER_TRANSPORT_SEQUENCE=new java.util.concurrent.atomic.AtomicLong();
-    private static void masterTransportLog(long id,String phase,long queued,String detail){
-        AppLog.i("MasterTransport","transport="+id+" phase="+phase+" elapsed_ms="+(android.os.SystemClock.elapsedRealtime()-queued)+(detail.isEmpty()?"":" "+detail));
+    private void masterTransportLog(long id,String phase,long queued,String detail){
+        long elapsed=android.os.SystemClock.elapsedRealtime()-queued;
+        AppLog.i("MasterTransport","transport="+id+" phase="+phase+" elapsed_ms="+elapsed+(detail.isEmpty()?"":" "+detail));
+        try{FictionTurnTrace.append(context,settings,"master_transport",new JSONObject().put("transport_id",id).put("phase",phase).put("elapsed_ms",elapsed).put("detail",detail));}catch(Exception ignored){}
     }
     private static String transportFailureKind(Exception error){
         for(Throwable cause=error;cause!=null;cause=cause.getCause()){
             if(cause instanceof HttpStatusException)return "http="+((HttpStatusException)cause).status;
+            if(cause instanceof MasterRemoteRecovery.Failure)return "http="+((MasterRemoteRecovery.Failure)cause).status;
             if(cause.getCause()==cause)break;
         }
         return "type="+error.getClass().getSimpleName();

@@ -29,6 +29,7 @@ public final class AppExecutors {
     private static final ExecutorService MASTER_PREPARATION = new RecoveringMasterExecutor();
     private static final ExecutorService MASTER_PREFLIGHT = new RecoveringMasterExecutor();
     private static final ExecutorService MASTER_PROMPT = new RecoveringMasterExecutor();
+    private static final ExecutorService MASTER_REMOTE = new RecoveringMasterExecutor();
     // This pool cannot be saturated by failed Gemini/RAG context preparation.
     private static final ExecutorService OFFLINE_RECOVERY = new RecoveringMasterExecutor();
 
@@ -47,6 +48,7 @@ public final class AppExecutors {
     public static ExecutorService masterPreparation() { return MASTER_PREPARATION; }
     public static ExecutorService masterPreflight() { return MASTER_PREFLIGHT; }
     public static ExecutorService masterPrompt() { return MASTER_PROMPT; }
+    public static ExecutorService masterRemote() { return MASTER_REMOTE; }
     public static ExecutorService offlineRecovery() { return OFFLINE_RECOVERY; }
 
     /** A real timeout must retire the blocked workers, not merely cancel their Future. */
