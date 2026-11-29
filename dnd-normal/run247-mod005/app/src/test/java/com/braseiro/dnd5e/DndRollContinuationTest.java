@@ -91,4 +91,36 @@ public final class DndRollContinuationTest {
       assertEquals("[\"efeito confirmado\"]",db.getSceneOptionHistory());
     }finally{db.close();c.deleteDatabase(file);}
  }
+
+ @Test public void hostReceiptSettlesNarrativeOnlyRollOnceAndSurvivesRollback()throws Exception{
+    android.content.Context c=RuntimeEnvironment.getApplication();
+    String file="host-roll-settlement-"+System.nanoTime()+".db";
+    AppDb db=new AppDb(c,file);
+    try{
+      db.setActiveMapProfile("dnd");
+      JSONObject test=new JSONObject().put("required",true).put("dc",15).put("character","Kvothe").put("action","Tento ouvir.");
+      for(String k:new String[]{"test_key","consequence_key","action_signature","scene_fingerprint","campaign_fingerprint","target_signature","source_rule_id","procedure_id"})test.put(k,k+"-settlement");
+      db.saveStoryState(true,"Faça Percepção.","","[]",test.toString(),test.getString("action"));
+      JSONObject context=new JSONObject(test.toString()).put("actor_name","Kvothe").put("outcome","failure").put("natural_roll",4).put("modifier",0).put("roll_mode","Normal");
+      JSONObject die=DndRollContinuation.record(db,test,"d20+0","4",4,context);
+      String action=DndRollContinuation.resolution(test,die);
+      final JSONObject bound=DndRollContinuation.requireBoundReceipt(db,action);
+      try{DndRollContinuation.requireBoundReceipt(db,action.replace("total=4","total=20"));fail("forged resolution");}catch(IllegalStateException expected){}
+      String id=DndTurnEngine.directCommitId("settle-test");
+      try{
+        DndTurnEngine.commitDirectStory(db,id,action,"Você não distingue os passos.","","[]","",null,()->{
+          DndRollContinuation.consumeBoundReceipt(db,bound);
+          throw new IllegalStateException("rollback");
+        });
+        fail("rollback expected");
+      }catch(IllegalStateException expected){assertEquals("rollback",expected.getMessage());}
+      assertEquals(0,db.getDiceHistoryById(die.getLong("id")).optLong("consumed_at"));
+      assertEquals(test.getString("test_key"),DndRollContinuation.pending(db).getString("test_key"));
+      assertTrue(DndTurnEngine.commitDirectStory(db,id,action,"Você não distingue os passos.","","[]","",null,()->DndRollContinuation.consumeBoundReceipt(db,bound)));
+      assertTrue(db.getDiceHistoryById(die.getLong("id")).optLong("consumed_at")>0);
+      assertEquals(0,DndRollContinuation.pending(db).length());
+      assertFalse(DndTurnEngine.commitDirectStory(db,id,action,"Duplicada.","","[]","",null,()->DndRollContinuation.consumeBoundReceipt(db,bound)));
+      assertEquals("Você não distingue os passos.",db.getStoryState().optString("last_narration"));
+    }finally{db.close();c.deleteDatabase(file);}
+ }
 }
