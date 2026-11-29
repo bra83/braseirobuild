@@ -7622,6 +7622,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         try{
             JSONObject stored=DndRollContinuation.pending(db);
             if(!DndRollContinuation.sameCheck(test,stored)){toast("O teste não pertence mais à cena atual.");return;}
+            if(!DndPhysicalPosition.stillAtInterruption(stored,db.getSceneState())){toast("A posição confirmada diverge da origem deste teste. A rolagem foi preservada.");return;}
             JSONObject receipt=DndRollContinuation.receipt(db,stored);
             if(receipt.length()>0){resumeRecordedDndRoll(stored,receipt);return;}
         }catch(Exception error){toast("Não foi possível verificar a rolagem: "+safeUiError(error));return;}
@@ -7694,6 +7695,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         try{
             JSONObject stored=DndRollContinuation.pending(db);
             if(!DndRollContinuation.sameCheck(test,stored)){toast("O teste não pertence mais à cena atual.");return;}
+            if(!DndPhysicalPosition.stillAtInterruption(stored,db.getSceneState())){toast("A posição confirmada diverge da origem deste teste. A rolagem foi preservada.");return;}
             JSONObject canonical=DndRollContinuation.receipt(db,stored);
             if(canonical.length()==0||canonical.optLong("id")!=receipt.optLong("id")){toast("Rolagem registrada não está mais disponível.");return;}
             sendAi("Narrador",DndRollContinuation.resolution(stored,canonical),"PLAYER_ACTION");
@@ -7706,6 +7708,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             JSONObject support=test.optJSONObject("rule_support");String ruleId=support==null?test.optString("source_rule_id",test.optString("rule_id","")):support.optString("rule_id","");
             if(ruleId.trim().length()==0)ruleId="local-engine:"+(isMystaraWorld()?"mystara":"dnd5e")+":"+test.optString("type","ability");
             String procedureId=test.optString("procedure_id",support==null?"":support.optString("procedure_id",""));if(procedureId.trim().length()==0)procedureId=ruleId+":procedure:local";test.put("procedure_id",procedureId);
+            if(!isMystaraWorld())DndPhysicalPosition.bindInterruption(test,db.getSceneState(),safeAction);
             String scene=stableFingerprint(db.getActiveMapProfile()+"|"+db.getSceneState().toString()+"|"+lastNarration);
             String actionSignature=stableFingerprint(db.getActiveMapProfile()+"|"+safeAction.trim().toLowerCase(Locale.ROOT));
             String testKey=test.optString("test_key","");if(testKey.trim().length()==0)testKey=stableFingerprint(scene+"|"+actionSignature+"|"+testLabel(test)+"|"+ruleId);
