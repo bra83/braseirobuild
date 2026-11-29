@@ -56,4 +56,43 @@ public final class NarrativeTurnKernelTest {
         assertTrue(p.contains("segunda pessoa"));assertTrue(p.contains("três decisões"));
         assertFalse(p.contains("500 a 900 palavras"));
     }
+
+    @Test public void doorwayIsNotInteriorAndOpeningDoesNotCrossThreshold()throws Exception{
+        JSONObject e=new JSONObject().put("scene_state",new JSONObject().put("location","Quarto"));
+        JSONObject safe=NarrativeTurnKernel.bindProposal(e,room(),null,"Abro a porta.","PLAYER_ACTION",false,false);
+        assertEquals(room().getString("location"),safe.getJSONObject("scene_state").getString("location"));
+        assertEquals("porta do quarto",DndPhysicalPosition.read(room()).evidence().getString("reachable_target"));
+        assertEquals("",DndPhysicalPosition.read(room()).evidence().getString("room"));
+        assertEquals("Quarto",NarrativeTurnKernel.bindProposal(e,room(),null,"Entro no quarto.","PLAYER_ACTION",false,false).getJSONObject("scene_state").getString("location"));
+    }
+    @Test public void explicitStopAtDoorRejectsProviderShortcutIntoRoom()throws Exception{
+        JSONObject hall=room().put("location","Salão da pousada");
+        String action="Subo e paro diante da porta do quarto.";
+        JSONObject bad=new JSONObject().put("scene_state",new JSONObject().put("location","Quarto"));
+        assertEquals("Salão da pousada",NarrativeTurnKernel.bindProposal(bad,hall,null,action,"PLAYER_ACTION",false,false).getJSONObject("scene_state").getString("location"));
+        JSONObject good=new JSONObject().put("scene_state",new JSONObject().put("location","Corredor, diante da porta do quarto"));
+        assertEquals("Corredor, diante da porta do quarto",NarrativeTurnKernel.bindProposal(good,hall,null,action,"PLAYER_ACTION",false,false).getJSONObject("scene_state").getString("location"));
+    }
+    @Test public void interruptedSearchRetainsOriginAndDestinationWithoutAtlasMove()throws Exception{
+        JSONObject hall=room().put("location","Salão da pousada");
+        String action="Antes de subir pro meu quarto, quero ficar quieto e tentar ouvir se alguém está me vigiando.";
+        JSONObject check=DndTurnEngine.planCheck(new DndTurnEngine.Request(action,"PLAYER_ACTION",DndTurnEngine.Route.SEARCH,false),hall,"Kvothe");
+        assertEquals("quarto",check.getString("intended_destination"));
+        assertEquals("HALL",check.getJSONObject("position_at_interrupt").getString("point"));
+        JSONObject e=new JSONObject().put("scene_state",new JSONObject().put("location","Quarto").put("hex_id","DO41"))
+            .put("pending_test",check).put("map_updates",new JSONArray().put(new JSONObject().put("current_hex_id","DO41")));
+        JSONObject safe=NarrativeTurnKernel.bindProposal(e,hall,null,action,"PLAYER_ACTION",false,false);
+        assertEquals("Salão da pousada",safe.getJSONObject("scene_state").getString("location"));
+        assertEquals("DO40",safe.getJSONObject("scene_state").getString("hex_id"));
+        assertEquals(0,safe.getJSONArray("map_updates").length());
+        assertEquals("DO40",safe.getJSONObject("pending_test").getJSONObject("position_at_interrupt").getString("hex_id"));
+    }
+    @Test public void legacyMissingLocationDoesNotInventRoom()throws Exception{
+        JSONObject missing=new JSONObject().put("hex_id","DO40");
+        JSONObject e=new JSONObject().put("scene_state",new JSONObject().put("location","Quarto"))
+            .put("pending_test",new JSONObject().put("required",true).put("skill","Percepção"));
+        JSONObject safe=NarrativeTurnKernel.bindProposal(e,missing,null,"Tento ouvir.","PLAYER_ACTION",false,false);
+        assertFalse(safe.getJSONObject("scene_state").has("location"));
+        assertEquals("UNKNOWN",DndPhysicalPosition.read(missing).evidence().getString("point"));
+    }
 }
