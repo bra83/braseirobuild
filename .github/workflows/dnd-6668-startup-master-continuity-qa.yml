@@ -1,4 +1,4 @@
-name: DnD Narrative Rebuild Stage 1 QA
+name: DnD Narrative Rebuild Stage 2 QA
 on:
   push:
     branches:
@@ -43,6 +43,7 @@ jobs:
           ./gradlew :app:testDebugUnitTest \
             --tests com.braseiro.dnd5e.DndStartupContinuityPerformanceRobolectricTest \
             --tests com.braseiro.dnd5e.AtlasBundledImportRobolectricTest \
+            --tests com.braseiro.dnd5e.DndRollContinuationTest \
             --tests com.braseiro.dnd5e.DndTurnEngineTest \
             --tests com.braseiro.dnd5e.JournalAndSearchRegressionTest \
             --tests com.braseiro.dnd5e.NarrativeTurnKernelTest \
@@ -110,7 +111,7 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: BRASEIRO_DND_6.6.92_JOURNAL_SEARCH_QA
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_INTERNAL_QA
           path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
