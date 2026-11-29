@@ -72,7 +72,7 @@ public final class SceneOptionDiversifier {
                 String action = optionAction(option);
                 if (StoryMomentumAction.isRequest(action)) continue; // reserved stable CTA
                 if (action.isEmpty() || !SceneOptionVisibleEvidence.supported(option,narration) || !isCompatibleWithScene(action, narration, scene) || !isGroundedInScene(action,narration,scene) || !isRelevantToCurrentBeat(action,narration)) continue;
-                if (isRepeated(action, history) || isRepeated(action, accepted) || repeatsIntent(action,accepted)) continue;
+                if (isRepeated(action, accepted) || repeatsIntent(action,accepted)) continue;
                 out.put(option);
                 accepted.add(action);
             }
@@ -85,7 +85,7 @@ public final class SceneOptionDiversifier {
         for(JSONObject fallback:fallbacks){
             if(out.length()>=MAX_OPTIONS)break;
             String action=optionAction(fallback);
-            if(action.isEmpty()||!SceneOptionVisibleEvidence.supported(fallback,narration)||isWeakOption(fallback.optString("label",""),fallback.optString("description",""),action)||!isCompatibleWithScene(action,narration,scene)||!isGroundedInScene(action,narration,scene)||!isRelevantToCurrentBeat(action,narration)||isRepeated(action,history)||isRepeated(action,accepted)||repeatsIntent(action,accepted))continue;
+            if(action.isEmpty()||!SceneOptionVisibleEvidence.supported(fallback,narration)||isWeakOption(fallback.optString("label",""),fallback.optString("description",""),action)||!isCompatibleWithScene(action,narration,scene)||!isGroundedInScene(action,narration,scene)||!isRelevantToCurrentBeat(action,narration)||isRepeated(action,accepted)||repeatsIntent(action,accepted))continue;
             try{fallback.put("_fallback",true);}catch(Exception ignored){}
             out.put(fallback);accepted.add(action);
         }

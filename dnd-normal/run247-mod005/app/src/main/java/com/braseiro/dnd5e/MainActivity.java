@@ -8089,7 +8089,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(aiBusy){toast("Aguarde a resposta atual.");return;}
         if("Narrador".equals(mode)&&"PLAYER_ACTION".equals(inputChannel)
                 &&SceneWeatherContinuity.isWeatherQuestion(userText)
-                &&FictionTurnIntent.classify(userText,db.getSceneState(),inputChannel)==FictionTurnIntent.Kind.FICTION_OBSERVATION){
+                &&FictionTurnIntent.classify(userText,db.getSceneState(),inputChannel,safeActiveCharacters())==FictionTurnIntent.Kind.FICTION_OBSERVATION){
             lastFictionAnswer=SceneWeatherContinuity.answer(db.getSceneState());
             lastFictionAnswerSceneHash=SceneActionEvidence.hash(lastNarration==null?"":lastNarration);
             try{prefs.edit().putString("fiction_observation_"+activeWorldProfile(),
@@ -8111,7 +8111,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 .put("mode",mode).put("channel",inputChannel==null?"":inputChannel)
                 .put("scene_fingerprint",SceneActionEvidence.hash(lastNarration))
                 .put("state_revision",db.getStoryState().optLong("updated_at",0L))
-                .put("intent",FictionTurnIntent.contract(requestedText,db.getSceneState(),inputChannel))
+                .put("intent",FictionTurnIntent.contract(requestedText,db.getSceneState(),inputChannel,safeActiveCharacters()))
                 .put("selected_model",prefs.getString("text_model",""))
                 .put("request_text",requestedText));
         }catch(Exception ignored){}
@@ -8509,7 +8509,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String channel=activeInputChannel();
         if("GM_HELP".equals(channel))return true;
         if("PLAYER_ACTION".equals(channel))return FictionTurnIntent.freezesWorld(
-            FictionTurnIntent.classify(userText,db==null?null:db.getSceneState(),channel),userText,db==null?null:db.getSceneState());
+            FictionTurnIntent.classify(userText,db==null?null:db.getSceneState(),channel,safeActiveCharacters()),userText,db==null?null:db.getSceneState());
         return FictionTurnIntent.freezesWorld(FictionTurnIntent.classify(userText,db==null?null:db.getSceneState(),channel),
             userText,db==null?null:db.getSceneState())||BraseiroNarrativeDirector.isNonAdvancing(userText);
     }
@@ -8942,7 +8942,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 return;
             }
 
-            boolean nonAdvancing = "Narrador".equals(lastAiMode) && env.optBoolean("_non_advancing", activeTurnNonAdvancing(action));
+            boolean nonAdvancing = "Narrador".equals(lastAiMode) && activeTurnNonAdvancing(action);
             JSONObject finalValidation = env.optJSONObject("_master_validation");
             boolean masterEnvelopeValid = finalValidation != null && finalValidation.optBoolean("valid", false);
             // A failed rules/knowledge/agency validation must not replace the
@@ -9007,6 +9007,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
             boolean narrativeResponse = "Narrador".equals(lastAiMode);
             JSONObject projectedScene = projectSceneForSuggestions(env, newCast);
+            JSONArray optionHeroes=new JSONArray();for(JSONObject hero:safeActiveCharacters())optionHeroes.put(new JSONObject().put("name",hero.optString("name","")));projectedScene.put("_option_party_roster",optionHeroes);
             // A perceptive answer must NOT replace the scene or rebind choices.
             newOptions = nonAdvancing?previousOptions:(narrativeResponse ? SceneOptionDiversifier.ensureAlways(choiceSplit.options, optionHistory, calculatedNarration, action, projectedScene, db.getMasterRuntimeState().optInt("beat_no", 0) + 1) : new JSONArray());
             if(!SceneChoiceCommitGate.canCommit(narrativeResponse,nonAdvancing,
@@ -10373,7 +10374,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         p.append("Todo conteúdo visível deve estar em português do Brasil. Responda SOMENTE com um JSON válido, começando por narration. Termine a narração em frase completa e revise palavras coladas. Na prosa de narration, nunca diga hex, hexágono, célula, grade nem um código cartográfico como EH92. Use o nome confirmado do local, a região ou reino confirmado, o tipo de terreno confirmado ou, quando o atlas ainda não souber, a expressão esta região. Códigos de hex só podem existir em campos técnicos de estado e rota. Referência narrativa do local atual: ").append(NarrativeLocationNaturalizer.currentNarrativeLabel(db)).append(".\n");
         p.append("CANAL DE ENTRADA AUTORITATIVO: ").append(activeInputChannel().length()==0?"LEGACY":activeInputChannel()).append(". PLAYER_ACTION nunca vira dúvida por pontuação; GM_HELP nunca avança a ficção.\n");
         p.append("PRIORIDADE DA INTENÇÃO E DO CONHECIMENTO NESTE TURNO: ")
-            .append(FictionTurnDirective.forTurn(userText,db.getSceneState(),activeInputChannel())).append("\n");
+            .append(FictionTurnDirective.forTurn(userText,db.getSceneState(),activeInputChannel(),safeActiveCharacters())).append("\n");
         p.append("ESTADO COMPACTO AUTORITATIVO E PLANO LOCAL:\n").append(activeMasterPlan==null?"{}":activeMasterPlan.compactContext).append("\n");
         p.append(SceneWeatherContinuity.instruction(db.getSceneState()));
         if(!isMystaraWorld()&&!isStrixhavenAdventure()&&!activeTurnNonAdvancing(userText)){

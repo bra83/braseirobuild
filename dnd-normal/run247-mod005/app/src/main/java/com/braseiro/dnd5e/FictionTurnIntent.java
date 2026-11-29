@@ -57,6 +57,35 @@ public final class FictionTurnIntent {
         return Kind.CHARACTER_ACTION;
     }
 
+    /** The party is a separate roster, not part of present_npcs. Never persist it into the NPC ledger. */
+    static Kind classify(String raw,JSONObject scene,String channel,java.util.List<JSONObject> heroes){
+        if(!"PLAYER_ACTION".equals(channel))return classify(raw,scene,channel);
+        String clean=raw==null?"":raw.trim();
+        if(heroes!=null){
+            // The composer prefixes a selected actor with "Name: ".
+            for(JSONObject hero:heroes){
+                if(hero==null)continue;
+                String name=hero.optString("name","").trim();
+                if(!name.isEmpty()&&clean.regionMatches(true,0,name+":",0,name.length()+1)){
+                    clean=clean.substring(name.length()+1).trim();break;
+                }
+            }
+        }
+        Kind base=classify(clean,scene,channel);
+        if(base==Kind.RULES_HELP||base==Kind.CHARACTER_SPEECH)return base;
+        String q=fold(clean);
+        if(heroes!=null)for(JSONObject hero:heroes){
+            if(hero==null)continue;
+            String name=fold(hero.optString("name",""));
+            if(name.isEmpty())continue;
+            if(q.startsWith(name+" ")&&(clean.contains("?")||clean.matches("(?iu)^"+java.util.regex.Pattern.quote(hero.optString("name").trim())+"\\s*,.*")))return Kind.CHARACTER_SPEECH;
+            if(q.matches("^(?:eu )?(?:pergunto|questiono|digo|falo|converso|respondo|indago|perguntar|questionar|falar|dizer) (?:a |ao |para |com )?"+java.util.regex.Pattern.quote(name)+"\\b.*"))return Kind.CHARACTER_SPEECH;
+        }
+        if(q.matches("^(?:mas |ora )?voce (?:acabou de|tinha|havia|disse|falou|mencionou|afirmou|comentou|esta dizendo)\\b.*"))return Kind.CHARACTER_SPEECH;
+        if(q.matches("^(?:mas )?(?:nao foi voce|por que voce|porque voce|como assim voce)\\b.*"))return Kind.CHARACTER_SPEECH;
+        return base;
+    }
+
     /** Main composer: direct address of a present NPC is dialogue, not observation. */
     public static Kind classify(String raw,JSONObject scene,String channel){
         if("GM_HELP".equals(channel))return Kind.RULES_HELP;
@@ -149,10 +178,11 @@ public final class FictionTurnIntent {
         return result;
     }
 
-    public static JSONObject contract(String raw,JSONObject scene,String inputChannel){
+    public static JSONObject contract(String raw,JSONObject scene,String inputChannel){return contract(raw,scene,inputChannel,null);}
+    static JSONObject contract(String raw,JSONObject scene,String inputChannel,java.util.List<JSONObject> heroes){
         JSONObject result=new JSONObject();
         try{
-            Kind kind=classify(raw,scene,inputChannel);
+            Kind kind=classify(raw,scene,inputChannel,heroes);
             JSONObject referent=resolveReferent(raw,scene);
             if(kind==Kind.FICTION_OBSERVATION&&referent.optBoolean("ambiguous",false))
                 kind=Kind.AMBIGUOUS_REFERENCE;
