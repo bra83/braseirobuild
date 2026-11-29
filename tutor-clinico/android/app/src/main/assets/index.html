@@ -5978,6 +5978,29 @@ function ecoSelfReviewWords(text){
  const stop=new Set(('a o as os um uma uns umas de do da dos das e em no na nos nas pra pro para por com ao aos pela pelo que quem qual quais como quando onde porque pois mas ou se eu me voce você ele ela eles elas meu minha meus minhas seu sua seus suas nosso nossa nos nós ser estar ter tinha tenho tem foi era estava estavam sao são sou mais menos mesmo ainda entao então aqui ali la lá isso isto aquele aquela muito muita muitas muitos sobre entre depois antes durante sempre nunca tudo nada tambem também algum alguma cada fui vou achei penso sinto acho quero posso podia pode poderia disse dizer fazer fiz faz fica fiquei tenho tinha').split(/\s+/).map(w=>ecoFoldText(w)));
  return (String(text||'').match(/[\p{L}\p{M}]+/gu)||[]).map(raw=>({raw,key:ecoFoldText(raw)})).filter(x=>x.key.length>=4&&!stop.has(x.key));
 }
+function ecoSelfLiteralComparison(a,b){
+ const fields=['reflection','context','next'];
+ const index=row=>{
+  const out=new Map();
+  for(const field of fields){
+   const text=String(row?.[field]||'');
+   const segments=text.split(/(?<=[.!?…])\s+|\n+/u).filter(Boolean);
+   for(const segment of segments)for(const token of ecoSelfReviewWords(segment)){
+    const x=out.get(token.key)||{word:token.raw,reflection:0,context:0,next:0,examples:{}};
+    x[field]++;if(!x.examples[field])x.examples[field]=segment;out.set(token.key,x);
+   }
+  }
+  return out;
+ };
+ if(!a||!b||a.id===b.id)return [];
+ const x=index(a),y=index(b);
+ return [...x].filter(([k,v])=>v.reflection&&y.get(k)?.reflection).map(([k,v])=>({word:v.word,a:v,b:y.get(k)})).sort((l,r)=>(r.a.reflection+r.b.reflection)-(l.a.reflection+l.b.reflection)||l.word.localeCompare(r.word)).slice(0,15);
+}
+function ecoSelfLiteralComparisonMarkup(a,b){
+ if(!b||a.id===b.id)return '';
+ const rows=ecoSelfLiteralComparison(a,b);
+ return '<details class="eco-help-topic"><summary>Conferência das recorrências no relato original</summary><p>Somente palavras presentes nos dois relatos originais. Contexto e próximos passos são mostrados separadamente; nenhuma frequência demonstra um mecanismo psíquico.</p>'+(rows.length?rows.map(x=>'<div class="eco-evidence"><strong>'+esc(x.word)+'</strong><p>A · relato: '+x.a.reflection+' · contexto: '+x.a.context+' · próximos passos: '+x.a.next+'</p><p>'+esc(x.a.examples.reflection)+'</p><p>B · relato: '+x.b.reflection+' · contexto: '+x.b.context+' · próximos passos: '+x.b.next+'</p><p>'+esc(x.b.examples.reflection)+'</p></div>').join(''):'<p>Sem recorrências lexicais nos dois relatos originais.</p>')+'</details>';
+}
 function ecoSelfReviewCompare(a,b){
  if(!a)return null;
  const collect=r=>{const map=new Map();for(const token of ecoSelfReviewWords([r.context,r.reflection,r.next].join(' '))){const x=map.get(token.key)||{word:token.raw,count:0};x.count++;map.set(token.key,x);}return map;};
@@ -5994,7 +6017,7 @@ function ecoSelfReviewMarkup(r){
  const quote=(x,title)=>'<details class="eco-help-topic" open><summary>'+esc(title+' · '+formatDate(x.date))+'</summary><p><strong>Situação:</strong> '+esc(x.context||'Não registrada')+'</p><p style="white-space:pre-wrap"><strong>Reflexão escrita:</strong> '+esc(x.reflection)+'</p><p><strong>Próximos passos registrados:</strong> '+esc(x.next||'Não registrados')+'</p></details>';
  return '<h3>1. Releia seu próprio material</h3>'+quote(r.a,'Registro principal')+(r.b?quote(r.b,'Registro comparado'):'')+
  '<h3>2. Observe sem concluir antecipadamente</h3>'+(r.b?(r.shared.length?'<p>Palavras presentes nos dois registros (correspondência lexical, não evidência de um mecanismo psíquico):</p>'+r.shared.map(x=>'<span class="chip">'+esc(x.word)+' · '+x.a+' / '+x.b+'</span>').join(''):'<p>Nenhuma palavra relevante em comum foi encontrada. Isso não exclui semelhanças de sentido.</p>'):'<p>Repare em palavras, associações e mudanças de assunto que você considera relevantes. A escolha do que explorar é sua.</p>')+
- '<h3>3. Aprofunde a reflexão</h3><p><strong>'+esc(r.topic?.[1]||'Reflexão')+'</strong> · '+esc(r.topic?.[2]||'')+'</p>'+r.prompts.map(x=>'<p>'+esc(x)+'</p>').join('')+(r.b?'<p>O que se repete? O que é diferente? Que exemplo poderia contrariar a hipótese de repetição?</p>':'')+
+ ecoSelfLiteralComparisonMarkup(r.a,r.b)+'<h3>3. Aprofunde a reflexão</h3><p><strong>'+esc(r.topic?.[1]||'Reflexão')+'</strong> · '+esc(r.topic?.[2]||'')+'</p>'+r.prompts.map(x=>'<p>'+esc(x)+'</p>').join('')+(r.b?'<p>O que se repete? O que é diferente? Que exemplo poderia contrariar a hipótese de repetição?</p>':'')+
  '<h3>4. Transforme a reflexão em aprendizado</h3><p>Escreva no campo de questões abertas e próximos passos: uma compreensão provisória, uma dúvida que permaneceu e uma ação pequena que possa observar. Em um novo registro, retome a experiência e descreva o que realmente aconteceu.</p><p class="small muted">Aperfeiçoamento da escuta: se desejar, reflita sobre suas expectativas, reações pessoais, limites e tolerância à incerteza. Não inclua dados de pacientes. Questões de contratransferência e manejo clínico devem ser trabalhadas em análise pessoal ou supervisão.</p>'+btn('Registrar minha síntese','ecoSelfReviewNext','secondary','data-id="'+esc(r.a.id)+'"');
 }
 
@@ -6067,6 +6090,7 @@ function ecoDreamWorkEvidence(row){
  return {fields,candidates};
 }
 function ecoDreamWorkCompare(a,b){
+ if(b?.id===a.id)b=null;
  const one=ecoDreamWorkEvidence(a),two=b?ecoDreamWorkEvidence(b):null;
  const shared=b?ecoSelfReviewCompare({...a,context:'',next:''},{...b,context:'',next:''}).shared.map(x=>({...x,aQuote:ecoDreamWorkEvidenceQuote(a,x.word),bQuote:ecoDreamWorkEvidenceQuote(b,x.word)})):[];
  return {one,two,shared};
@@ -6139,7 +6163,7 @@ window.nativeSemanticProgress=function(raw){
 };
 window.nativeSemanticResult=function(raw){
  let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfdream-'))return ecoDreamWorkPreviousResult(raw);
- const r=ecoDreamWorkRun;if(screen!=='selfAnalysis'||!r?.pending||v.id!==r.id)return;r.pending=false;r.questions=ecoDreamWorkQuestionGate(v.draft,r.sources||[]);r.model=v.model;r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas ancoradas no relato. Continue com o roteiro de reflexão.':'');ecoDreamWorkRenderAi();
+ const r=ecoDreamWorkRun;if(screen!=='selfAnalysis'||!r?.pending||v.id!==r.id)return;r.pending=false;r.questions=ecoSelfGenerationValid(v,(r.sources||[]).length)?ecoDreamWorkQuestionGate(v.draft,r.sources||[]):[];r.model=v.model;r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas ancoradas no relato. Continue com o roteiro de reflexão.':'');ecoDreamWorkRenderAi();
 };
 const ecoDreamWorkPreviousAct=act;
 act=function(name,id,button){
@@ -6218,6 +6242,7 @@ function ecoPersonalMarkup(r){
  const excerpt=(row,word)=>row.reflection.split(/(?<=[.!?…])\s+|\n+/u).find(p=>ecoSelfReviewWords(p).some(t=>t.key===ecoFoldText(word)))||row.reflection;
  let out='<h3>'+esc(axis[0])+' · '+esc(axis[1])+'</h3><p>'+esc(axis[2])+'</p><details class="eco-help-topic" open><summary>Relato original · '+esc(formatDate(a.date))+'</summary><p style="white-space:pre-wrap">'+esc(a.reflection)+'</p><p>'+esc(a.context)+'</p></details>';
  if(b)out+='<details class="eco-help-topic" open><summary>Registro comparado · '+esc(formatDate(b.date))+'</summary><p>'+esc(b.reflection)+'</p></details><h4>Recorrências textuais</h4>'+(evidence.shared.length?evidence.shared.map(x=>'<div class="eco-evidence"><strong>'+esc(x.word)+'</strong><p>A: '+esc(excerpt(a,x.word))+'</p><p>B: '+esc(excerpt(b,x.word))+'</p></div>').join(''):'<p>Não foram localizadas correspondências lexicais relevantes.</p>')+'<p>Compare também diferenças, contextos e exceções. As palavras em comum não demonstram um conflito psíquico.</p>';
+ if(b)out+=ecoSelfLiteralComparisonMarkup(a,b);
  if(w.source!==a.reflection)out+='<div class="alert">O relato mudou desde o último trabalho. Revise a análise e selecione um trecho do relato atual antes de salvar.<details><summary>Relato anterior</summary><p>'+esc(w.source)+'</p></details></div>';
  out+=ecoSelfField('ecoPersonalFocus','Trecho literal que quero explorar (até 1.800 caracteres)',a.reflection.includes(w.focus)?w.focus:a.reflection.slice(0,1800),1800);
  out+='<section class="eco-evidence"><h3>Perguntas personalizadas · Qwen offline</h3><p>Usa somente o trecho selecionado, sem consultar prontuários. As perguntas são sugestões, não interpretações conclusivas.</p><div id="ecoPersonalAi">'+ecoPersonalAiMarkup(r)+'</div></section>';
@@ -6236,7 +6261,7 @@ function ecoPersonalStop(clear=false){const r=ecoPersonalRun;if(r?.pending){try{
 function ecoPersonalOpen(a,b){ecoPersonalStop(true);ecoPersonalRun={a,b,questions:[],pending:false};const el=document.getElementById('ecoPersonalArea');if(el){el.innerHTML=ecoPersonalMarkup(ecoPersonalRun);el.scrollIntoView?.({block:'start'});}}
 const ecoPersonalPriorProgress=window.nativeSemanticProgress,ecoPersonalPriorResult=window.nativeSemanticResult;
 window.nativeSemanticProgress=function(raw){let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfreflect-'))return ecoPersonalPriorProgress(raw);const r=ecoPersonalRun;if(screen!=='selfAnalysis'||!r?.pending||r.id!==v.id)return;r.stage=String(v.stage||'Inferência local');const el=document.getElementById('ecoPersonalStage');if(el)el.textContent=r.stage;};
-window.nativeSemanticResult=function(raw){let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfreflect-'))return ecoPersonalPriorResult(raw);const r=ecoPersonalRun;if(screen!=='selfAnalysis'||!r?.pending||r.id!==v.id)return;r.pending=false;r.questions=ecoDreamWorkQuestionGate(v.draft,r.sources||[]);r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas suficientemente ligadas ao trecho. Use as questões fundamentadas do eixo.':'');ecoPersonalAiRefresh();};
+window.nativeSemanticResult=function(raw){let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfreflect-'))return ecoPersonalPriorResult(raw);const r=ecoPersonalRun;if(screen!=='selfAnalysis'||!r?.pending||r.id!==v.id)return;r.pending=false;r.questions=ecoSelfGenerationValid(v,(r.sources||[]).length)?ecoDreamWorkQuestionGate(v.draft,r.sources||[]):[];r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas suficientemente ligadas ao trecho. Use as questões fundamentadas do eixo.':'');ecoPersonalAiRefresh();};
 const ecoPersonalPriorAct=act;
 act=function(name,id,button){
  if(screen==='selfAnalysis'){
@@ -6371,6 +6396,18 @@ function ecoSelfToolCancel(clear=true){
  if(clear)ecoSelfToolRun=null;
 }
 function ecoSelfToolLabel(x){return formatDate(x.date)+' · '+(ecoSelfTopics.find(t=>t[0]===x.topic)?.[1]||x.topic)+' · '+x.reflection.replace(/\s+/g,' ').slice(0,75);}
+function ecoSelfLongitudinal(rows){
+ const ordered=rows.slice().sort((a,b)=>a.date.localeCompare(b.date)||String(a.id).localeCompare(String(b.id)));
+ return ordered.map(row=>{
+  const w=row.reflectionWork?.source===row.reflection?row.reflectionWork:null;
+  const dream=row.dreamWork?.source===row.reflection?row.dreamWork:null;
+  return {id:row.id,date:row.date,topic:row.topic,reflection:row.reflection,context:row.context||'',next:row.next||'',insight:w?.insight||dream?.insight||'',alternative:w?.alternative||dream?.alternative||'',action:w?.action||dream?.action||'',followup:w?.followup||dream?.followup||'',stale:!!(row.reflectionWork&&!w||row.dreamWork&&!dream)};
+ });
+}
+function ecoSelfLongitudinalMarkup(rows){
+ const timeline=ecoSelfLongitudinal(rows);
+ return '<details class="card"><summary>Continuidade longitudinal · '+timeline.length+' registros</summary><p>Sequência cronológica de relatos e reflexões registradas por você. Não mede melhora, gravidade ou causalidade.</p>'+timeline.map(x=>'<details class="eco-help-topic"><summary>'+esc(formatDate(x.date)+' · '+(ecoSelfTopics.find(t=>t[0]===x.topic)?.[1]||x.topic))+'</summary><p><strong>Relato original:</strong> '+esc(x.reflection)+'</p>'+[['Contexto',x.context],['Próximos passos iniciais',x.next],['Compreensão pessoal',x.insight],['Alternativas',x.alternative],['Ação escolhida',x.action],['Retorno observado',x.followup]].filter(v=>v[1]).map(([k,v])=>'<p><strong>'+esc(k)+':</strong> '+esc(v)+'</p>').join('')+(x.stale?'<p class="alert">Trabalho anterior vinculado a relato alterado; abra o registro para revisar.</p>':'')+'</details>').join('')+'</details>';
+}
 function ecoSelfToolEcos(rows){
  const counts=new Map();for(const row of rows)for(const t of ecoSelfReviewWords(row.reflection)){const v=counts.get(t.key)||{word:t.raw,count:0,entries:new Set()};v.count++;v.entries.add(row.id);counts.set(t.key,v);}
  const top=[...counts.values()].sort((a,b)=>b.count-a.count||a.word.localeCompare(b.word)).slice(0,45);
@@ -6382,7 +6419,7 @@ function ecoSelfToolsPanel(rows){
  const opts=(id,exclude)=>rows.slice().sort((x,y)=>y.date.localeCompare(x.date)).filter(x=>x.id!==exclude).map(x=>'<option value="'+esc(x.id)+'" '+(x.id===id?'selected':'')+'>'+esc(ecoSelfToolLabel(x))+'</option>').join('');
  let out='<section class="card"><h2>Ferramentas de análise pessoal</h2><div class="actions">'+ecoSelfToolKinds.map(([id,label])=>btn(label,'ecoSelfToolTab',id===ecoSelfTool?'':'secondary','data-id="'+id+'"')).join('')+'</div><label class="field">Registro principal<select id="ecoSelfToolA">'+opts(a.id)+'</select></label><label class="field">Segundo registro (opcional; obrigatório no NLI)<select id="ecoSelfToolB"><option value="">Sem comparação</option>'+opts(b?.id,a.id)+'</select></label>'+btn('Aplicar seleção','ecoSelfToolSelect','secondary')+'<details class="eco-help-topic"><summary>Relatos selecionados</summary>'+[a,b].filter(Boolean).map(x=>'<p><strong>'+esc(ecoSelfToolLabel(x))+'</strong></p><p style="white-space:pre-wrap">'+esc(x.reflection)+'</p>').join('')+'</details>';
  if(['ecos','neural'].includes(ecoSelfTool))out+='<div class="actions">'+btn(ecoSelfToolAll?'Usando todo o diário':'Usar todo o diário','ecoSelfToolScope',ecoSelfToolAll?'':'secondary')+btn('Somente selecionados','ecoSelfToolSelected',ecoSelfToolAll?'secondary':'')+'</div><p>'+selected.length+' registros no escopo.</p>';
- if(ecoSelfTool==='ecos')out+=ecoSelfToolEcos(selected);
+ if(ecoSelfTool==='ecos')out+=ecoSelfToolEcos(selected)+ecoSelfLongitudinalMarkup(selected);
  else {
   if(ecoSelfTool==='neural')out+='<label class="field">Pesquisar por sentido (opcional)<input id="ecoSelfToolQuery" maxlength="500" value="'+esc(ecoSelfToolQuery)+'"></label><p>DistilUSE local: encontra similaridades e recorrências candidatas.</p>';
   else{
@@ -6419,13 +6456,20 @@ function ecoSelfArchivePanel(rows){
 }
 function ecoSelfArchiveText(r){
  const v=r.result;
- if(r.kind==='neural'){const line=i=>r.rows[i]?.text||'';return ['Consulta e recorrências semânticas (proximidade matemática, não diagnóstico).',...(v.hits||[]).map(x=>x.score.toFixed(3)+' · '+line(x.i)),...(v.pairs||[]).map(x=>x.score.toFixed(3)+' · '+line(x.i)+'\n'+line(x.j))].join('\n\n');}
- if(r.kind==='nli'){const x=v.comparisons[0];return ['Comparação textual experimental: incompatibilidade / implicação / indeterminação.', 'A: '+r.sources[0],'B: '+r.sources[1],'A → B: '+x.ab.map(n=>(100*n).toFixed(1)+'%').join(' / '),'B → A: '+x.ba.map(n=>(100*n).toFixed(1)+'%').join(' / ')].join('\n\n');}
- return [r.author?'Perspectiva didática: '+r.author:r.kind==='rag'?'RAG pessoal · perguntas de reflexão':'Perguntas de reflexão',...(r.theory||[]).map(t=>t.title+' · '+t.ref+'\n'+t.text),...r.sources,...v.questions].join('\n\n');
+ const provenance=(r.sourceSnapshots||[]).map(x=>'Registro '+x.id+' · '+x.date+' · '+x.topic).join('\n');
+ if(r.kind==='neural'){const line=i=>{const row=r.rows[i];return row?row.source+' · '+row.text:'';};return ['Consulta e recorrências semânticas (proximidade matemática, não diagnóstico).',provenance,...(v.hits||[]).map(x=>x.score.toFixed(3)+' · '+line(x.i)),...(v.pairs||[]).map(x=>x.score.toFixed(3)+' · '+line(x.i)+'\n'+line(x.j))].join('\n\n');}
+ if(r.kind==='nli'){const x=v.comparisons[0];return ['Comparação textual experimental: incompatibilidade / implicação / indeterminação.',provenance, 'A: '+r.sources[0],'B: '+r.sources[1],'A → B: '+x.ab.map(n=>(100*n).toFixed(1)+'%').join(' / '),'B → A: '+x.ba.map(n=>(100*n).toFixed(1)+'%').join(' / ')].join('\n\n');}
+ return [r.author?'Perspectiva didática: '+r.author:r.kind==='rag'?'RAG pessoal · perguntas de reflexão':'Perguntas de reflexão',provenance,...(r.theory||[]).map(t=>t.title+' · '+t.ref+'\n'+ecoTheoryStatus(t)+'\n'+t.text),...r.sources,...v.questions].join('\n\n');
+}
+function ecoSelfSourceSnapshots(rows){
+ return rows.map(x=>({id:x.id,date:x.date,topic:x.topic,reflection:x.reflection}));
+}
+function ecoSelfSourcesCurrent(snapshots,rows){
+ return Array.isArray(snapshots)&&snapshots.length>0&&snapshots.every(s=>rows.some(x=>x.id===s.id&&x.date===s.date&&x.topic===s.topic&&x.reflection===s.reflection));
 }
 function ecoSelfArchiveSave(){
  const r=ecoSelfToolRun,rows=ecoSelfData?.entries||[],e=rows.find(x=>x.id===r?.entryId);
- if(!r?.result||r.pending||!e||e.reflection!==r.entrySnapshot){notify('Resultado ou fonte principal alterada. Execute novamente.','red');return;}
+ if(!r?.result||r.pending||!e||e.reflection!==r.entrySnapshot||!ecoSelfSourcesCurrent(r.sourceSnapshots,rows)){notify('Resultado ou uma das fontes foi alterada ou removida. Execute novamente.','red');return;}
  const text=ecoSelfArchiveText(r);if(!text.trim()||text.length>24000||(e.aiWork||[]).length>=10){notify('Limite de 10 resultados por registro e 24 mil caracteres por resultado. Nenhum texto foi cortado.','red');return;}
  if(!window.confirm('Guardar este resultado experimental no diário privado, separado do seu relato original?'))return;
  const item={id:uid(),createdAt:new Date().toISOString(),kind:r.kind,model:String(r.result.model||'Motor local').slice(0,200),source:r.entrySnapshot,text};
@@ -6434,7 +6478,7 @@ function ecoSelfArchiveSave(){
 function ecoSelfToolStart(){
  if(ecoSelfToolRun?.pending)return;
  ecoSelfToolCapture();const rows=ecoSelfData?.entries||[],{a,b,selected}=ecoSelfToolEntries(rows);if(!a)return;
- const r={id:'selfhub-'+uid(),kind:ecoSelfTool,pending:true,stage:'Carregando motor local',last:Date.now(),sources:[],entryId:a.id,entrySnapshot:a.reflection};let payload={id:r.id};
+ const r={id:'selfhub-'+uid(),kind:ecoSelfTool,pending:true,stage:'Carregando motor local',last:Date.now(),sources:[],entryId:a.id,entrySnapshot:a.reflection,sourceSnapshots:ecoSelfSourceSnapshots(ecoSelfTool==='neural'?selected:ecoSelfTool==='nli'?[a,b].filter(Boolean):[a])};let payload={id:r.id};
  if(r.kind==='neural'){
   r.rows=selected.flatMap(x=>x.reflection.split(/\n+/u).filter(t=>t.trim()).map(t=>({text:t,speaker:'desconhecido',atMs:null,source:ecoSelfToolLabel(x),sessionId:x.id})));
   payload={...payload,query:ecoSelfToolQuery.trim(),scope:'revisado',personal:true,longitudinal:selected.length>1,rows:r.rows};

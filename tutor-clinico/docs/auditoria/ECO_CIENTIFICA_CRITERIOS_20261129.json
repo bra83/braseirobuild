@@ -139,8 +139,8 @@
     {
       "id": "C08",
       "title": "Perspectivas pessoais",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Contratos de retorno generativo aplicados também aos fluxos guiados pessoais; revisão de qualidade real pendente.",
       "closed": false
     },
     {
@@ -160,22 +160,22 @@
     {
       "id": "D03",
       "title": "Avaliação longitudinal",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Linha do tempo pessoal com relato, compreensão escrita, alternativas, ação e retorno observado; sem inferir evolução clínica. Validação científica pendente.",
       "closed": false
     },
     {
       "id": "D04",
       "title": "Comparação de registros",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Comparação literal por campo, evidências textuais e proteção contra arquivamento com fonte alterada.",
       "closed": false
     },
     {
       "id": "D05",
       "title": "Integração pessoal",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Continuidade longitudinal no painel de Ecos, incluindo sonhos e reflexões de todos os eixos; integração com história e genograma ainda pendente.",
       "closed": false
     },
     {
@@ -195,15 +195,15 @@
     {
       "id": "E03",
       "title": "Avaliação perguntas",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Contrato de contagem de fontes também exigido na geração guiada de sonhos; testes reais de pertinência pendentes.",
       "closed": false
     },
     {
       "id": "E04",
       "title": "Recorrências",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Separação das fontes da comparação, proteção contra auto-comparação e continuidade dos sonhos; validação científica pendente.",
       "closed": false
     },
     {
@@ -258,8 +258,8 @@
     {
       "id": "G03",
       "title": "Hipóteses longitudinais",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementação parcial; CI pendente",
+      "evidence": "Resultados pessoais neurais não podem ser arquivados se qualquer fonte original foi alterada; hipóteses clínicas longitudinais ainda pendentes.",
       "closed": false
     },
     {
