@@ -22,6 +22,7 @@ public final class FictionTurnIntent {
     public static Kind classify(String raw) {
         String s=fold(raw);
         if(s.isEmpty())return Kind.CHARACTER_ACTION;
+        if(DndActionCheckPolicy.activePerceptionSearch(raw))return Kind.CHARACTER_ACTION;
         // A dependent question and conditional declaration cannot be split
         // into concurrent actions or silently discarded.
         if(s.startsWith("se ") || (s.contains(" se ") && s.contains("?")))

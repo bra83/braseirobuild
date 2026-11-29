@@ -60,6 +60,7 @@ public final class RuleRetrievalPolicy {
         if(DndActionCheckPolicy.explicitTest(n))
             return skip(true,"teste comum de atributo/perícia coberto pelo núcleo local; Mestre deve definir perícia e CD, aguardar rolagem e não antecipar resultado");
 
+        if(DndActionCheckPolicy.activePerceptionSearch(n))return skip(true,"busca sensorial deliberada: Sabedoria (Percepção), núcleo local; aguarde rolagem antes de concluir ou executar ação posterior");
         String skill=skillProcedureKey(n);
         if(skill.length()>0)return search(true,CACHE_SCENE,skill,"ação concreta introduziu uma questão mecânica de perícia");
 

@@ -25,7 +25,7 @@ public final class MasterTestRequestGuard {
      * to roll a die or commit world state on the player's behalf.
      */
     public static boolean requiresRemoteCorrection(String action,JSONObject envelope){
-        return isExplicitTestDeclaration(action)&&!isPreparedPendingCheck(envelope);
+        return (isExplicitTestDeclaration(action)||DndActionCheckPolicy.activePerceptionSearch(action))&&(!isPreparedPendingCheck(envelope)||DndActionCheckPolicy.missingRequiredResolution(action,envelope,false));
     }
 
     /** A short narration is correct when the output merely asks the player to roll.

@@ -6923,7 +6923,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private String masterConversationResolutionExcerpt(String raw){String clean=raw==null?"":stripMarkdown(raw).replaceAll("\\s+"," ").trim();if(clean.length()<=260)return clean;return clean.substring(0,257)+"…";}
 
-    private String masterQuestionKind(String raw){String q=raw==null?"":Normalizer.normalize(raw,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.US).trim();if(q.length()==0||CampaignContinuityGate.historicalQuestion(raw)||MasterSceneConsultation.isCountQuestion(raw)||SceneWeatherContinuity.isWeatherQuestion(raw))return "information";String[] observational={"o que estou vendo","o que eu vejo","quem esta na cena","onde estou","qual a distancia","o que meu personagem sabe","o que sabemos","posicao e distancias"};for(String t:observational)if(q.contains(t))return "information";String[] possibility={"consigo","posso","seria possivel","da para","tento","tentar","quero","vou ","subir","escalar","saltar","pular","abrir","forcar","arrombar","convencer","investigar","examinar","procurar","buscar","falar","conversar","perguntar","pedir","ler","olhar","seguir","esconder","atacar","nadar","pegar","comprar","vender","usar ","entrar","atravessar","desarmar","conjurar","ajudar"};for(String t:possibility)if(q.contains(t))return "action_possibility";return q.length()>=6?"action_possibility":"information";}
+    private String masterQuestionKind(String raw){String q=raw==null?"":Normalizer.normalize(raw,Normalizer.Form.NFD).replaceAll("\\p{M}+","").toLowerCase(Locale.US).trim();if(q.length()==0||CampaignContinuityGate.historicalQuestion(raw)||MasterSceneConsultation.isCountQuestion(raw)||SceneWeatherContinuity.isWeatherQuestion(raw)||MasterAdjudicationFeedback.isReview(raw))return "information";String[] observational={"o que estou vendo","o que eu vejo","quem esta na cena","onde estou","qual a distancia","o que meu personagem sabe","o que sabemos","posicao e distancias"};for(String t:observational)if(q.contains(t))return "information";String[] possibility={"consigo","posso","seria possivel","da para","tento","tentar","quero","vou ","subir","escalar","saltar","pular","abrir","forcar","arrombar","convencer","investigar","examinar","procurar","buscar","falar","conversar","perguntar","pedir","ler","olhar","seguir","esconder","atacar","nadar","pegar","comprar","vender","usar ","entrar","atravessar","desarmar","conjurar","ajudar"};for(String t:possibility)if(q.contains(t))return "action_possibility";return q.length()>=6?"action_possibility":"information";}
 
     private boolean masterQuestionCanBecomeAction(String raw){return raw!=null&&raw.trim().length()>=4&&!"information".equals(masterQuestionKind(raw));}
 
@@ -8529,7 +8529,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         // A requested player check must result in an actual pending roll,
         // not a narrative victory followed by an arbitration rollback.
         if("Narrador".equals(mode)&&!activeMasterPromotionFromRoll
-                &&MasterTestRequestGuard.requiresRemoteCorrection(originalUserText,parseAiEnvelope(raw))){
+                &&!activeTurnNonAdvancing(originalUserText)&&MasterTestRequestGuard.requiresRemoteCorrection(originalUserText,parseAiEnvelope(raw))){
             if(repairAttempt<2&&key!=null&&key.trim().length()>=20){
                 final String repairSystem =
                     "Você é o árbitro mecânico de D&D 5e. A tarefa é SOMENTE PROPOR UM TESTE, sem gerar cena nova. "
@@ -8537,7 +8537,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     +"Devolva pending_test como OBJETO (NUNCA null), contendo required=true, type='ability', "
                     +"ability apropriada, skill apropriada quando houver, dc NUMÉRICA de 5 a 30, "
                     +"character somente se identificável, e reason explicando a incerteza e a CD. "
-                    +"A narração deve interromper a ação ANTES da rolagem; NÃO declare sucesso, fracasso, "
+                    +"Dirija-se ao herói que declarou a ação pelo nome e em segunda pessoa. Se for busca sensorial, use Sabedoria (Percepção) e não troque pelo melhor bônus da equipe. "
+                     +"A narração deve interromper a ação ANTES da rolagem; NÃO declare sucesso, fracasso, "
                     +"descoberta, revelação ou resultado. Não role dados. "
                     +"Devolva options=[], state_updates=[], scene_state={}, npc_updates=[], "
                     +"journal_updates=[], clock_updates=[], combat={action:'none'}. "
