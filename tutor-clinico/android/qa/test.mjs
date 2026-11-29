@@ -1971,3 +1971,18 @@ test('ECO bibliografia 29/11: verbetes de sonhos sem falsa paginação, material
  assert.equal(js('ecoGroundingChunks().filter(x=>String(x.entry).startsWith("perspective:")).length'),42);
  assert.ok(js('ecoSelfTopics.every(t=>!t[3].includes("SE.012.0000A"))'));
 });
+
+// Integrated bibliography and actual model provenance regression gates.
+test('ECO autoanálise envia relato e referências integrais ao Qwen',()=>{
+ const p=js("ecoSelfTheoryPayload('Relato fictício',ecoPerspectiveTheory('Freud'))");assert.equal(p.sources.length,3);assert.equal(p.sources[0].text,'Relato fictício');assert.ok(p.sources[1].text.includes(p.selected[0].ref));assert.ok(p.sources[2].text.includes(p.selected[1].text));assert.ok(p.sources.reduce((n,s)=>n+s.text.length,0)<=4200);
+ assert.equal(js("ecoSelfTheoryPayload('x',[{author:'Freud',ref:'ref',text:'a'.repeat(1800)}])"),null);
+});
+test('ECO rejeita retorno com contagem de fontes incorreta ou validação clínica alegada',()=>{
+ assert.ok(js("ecoSelfGenerationValid({sourceCount:3,clinicalValidation:false,draft:'pergunta'},3)"));assert.ok(!js("ecoSelfGenerationValid({sourceCount:1,clinicalValidation:false,draft:'pergunta'},3)"));assert.ok(!js("ecoSelfGenerationValid({sourceCount:3,clinicalValidation:true,draft:'pergunta'},3)"));
+});
+test('ECO lote RAG pessoal usa deslocamento global e cache da biblioteca',()=>{
+ const payload=js("ecoSelfRagBatchPayload({query:'q',batch:1,batches:[{start:0,end:1},{start:1,end:2}],theoryPool:[{text:'a'},{text:'b'}]})");assert.equal(payload.rows.length,1);assert.equal(payload.rows[0].text,'b');assert.equal(payload.cacheScope,'library');
+});
+test('ECO conferência primária é por entrada, não pelo livro inteiro ou autoria pessoal',()=>{
+ assert.equal(js('ecoPrimaryReview.length'),13);assert.ok(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"));assert.equal(js("ecoPrimaryReviewFor({title:'Outro conceito',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"),null);assert.equal(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)',personalId:'x'})"),null);
+});

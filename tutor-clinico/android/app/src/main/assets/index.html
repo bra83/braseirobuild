@@ -4288,7 +4288,33 @@ function ecoLibraryChunks(){
   return parts.map((text,part)=>({text:r.title+' — '+r.author+'\n'+text,speaker:'desconhecido',source:'biblioteca didática local',studyOnly:['sonhos','tecnicas','eixos'].includes(r.type),entry:index,part,title:r.title,author:r.author,ref:r.type==='capitulos'?ecoClinicalChapters.find(x=>x[0]===r.id)?.[3]||'':r.type==='glossario'?ecoGlossary.find(x=>x[0]===r.title)?.[2]||'':'Material didático ECO; sem atribuição primária específica',chapter:r.id||''}));
  }),...ecoPersonalSemanticChunks()];
 }
+// Item-specific provenance: locating a book does not verify every entry that cites it.
+const ecoPrimaryReview = [{"title":"Repetição e elaboração","ref":"Recordar, repetir e elaborar (1914)","author":"Sigmund Freud","url":"https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift","section":"Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten"},{"title":"Associação livre","ref":"Sobre o início do tratamento (1913)","author":"Freud","url":"https://www.freudedition.net/werke/zur-einleitung-der-behandlung/druckschrift","section":"Grundregel, parágrafos sobre início da narrativa e regra fundamental"},{"title":"Atenção flutuante","ref":"Recomendações aos médicos que exercem a psicanálise (1912)","author":"Freud","url":"https://dravni.co.il/wp-content/uploads/2014/02/Freud-S.-1912.-Recommendations-to-Physicians-Practising-Psycho-Analysis.pdf","section":"Seção a, atenção gleichschwebende e seleção do material"},{"title":"Repetição","ref":"Recordar, repetir e elaborar (1914)","author":"Freud","url":"https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift","section":"Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten"},{"title":"Elaboração","ref":"Recordar, repetir e elaborar (1914)","author":"Freud","url":"https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift","section":"Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten"},{"title":"Conteúdo manifesto","ref":"A interpretação dos sonhos (1900)","author":"Freud","url":"https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm","section":"Capítulo VI, The Dream-Work, abertura e seções A e B"},{"title":"Conteúdo latente","ref":"A interpretação dos sonhos (1900)","author":"Freud","url":"https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm","section":"Capítulo VI, The Dream-Work, abertura e seções A e B"},{"title":"Condensação","ref":"A interpretação dos sonhos (1900)","author":"Freud","url":"https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm","section":"Capítulo VI, The Dream-Work, abertura e seções A e B"},{"title":"Deslocamento","ref":"A interpretação dos sonhos (1900)","author":"Freud","url":"https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm","section":"Capítulo VI, The Dream-Work, abertura e seções A e B"},{"title":"Resistência","ref":"Recordar, repetir e elaborar (1914)","author":"Freud","url":"https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift","section":"Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten"},{"title":"Associação Livre","ref":"Freud, Sobre o início do tratamento (1913).","author":"Sigmund Freud (Psicanálise Clássica)","url":"https://www.freudedition.net/werke/zur-einleitung-der-behandlung/druckschrift","section":"Grundregel, parágrafos sobre início da narrativa e regra fundamental"},{"title":"Atenção Flutuante","ref":"Freud, Recomendações aos médicos que exercem a psicanálise (1912).","author":"Sigmund Freud (Psicanálise Clássica)","url":"https://dravni.co.il/wp-content/uploads/2014/02/Freud-S.-1912.-Recommendations-to-Physicians-Practising-Psycho-Analysis.pdf","section":"Seção a, atenção gleichschwebende e seleção do material"},{"title":"Elaboração (Durcharbeiten)","ref":"Freud, Recordar, repetir e elaborar (1914).","author":"Sigmund Freud (Psicanálise Clássica)","url":"https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift","section":"Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten"}];
+function ecoPrimaryReviewFor(x){
+ if(!x||x.personalId)return null;
+ const norm=v=>ecoFoldText(String(v||'')).trim();
+ const author=norm(x.author);
+ return ecoPrimaryReview.find(r=>norm(r.title)===norm(x.title)&&r.ref===x.ref&&(/freud/.test(author)&&!/anna/.test(author)))||null;
+}
+function ecoTheoryStatus(x){
+ if(x.personalId)return 'Referência pessoal declarada pelo usuário; não verificada pelo ECO';
+ const p=ecoPrimaryReviewFor(x);
+ return p?'Núcleo conceitual conferido · '+p.section+' · '+p.url:'Síntese editorial; conferência primária pendente';
+}
 function ecoGroundingChunks(){return ecoLibraryChunks().filter(x=>!x.studyOnly);}
+function ecoSelfTheoryPayload(focus,theory){
+ if(typeof focus!=='string'||!focus.trim()||focus.length>1800||!Array.isArray(theory)||!theory.length)return null;
+ const selected=[],sources=[{text:focus}];
+ for(const t of theory){
+  if(!t||typeof t.text!=='string'||!t.text.trim()||!t.ref||!t.author)continue;
+  const text='REFERÊNCIA DIDÁTICA · '+t.author+' · '+t.ref+'\n'+t.text;
+  if(text.length>1800||sources.reduce((n,s)=>n+s.text.length,0)+text.length>4200)continue;
+  if(selected.length===2)break;
+  selected.push(t);sources.push({text});
+ }
+ return selected.length?{selected,sources}:null;
+}
+function ecoSelfGenerationValid(v,count){return v&&v.sourceCount===count&&v.clinicalValidation===false&&typeof v.draft==='string';}
 function ecoLibraryCancel(){if(ecoLibraryRun?.pending)try{window.NativeVault.cancelSemantic?.(ecoLibraryRun.id);}catch(e){}ecoLibraryRun=null;}
 function ecoLibraryStart(){
  if(screen!=='study'||ecoLibraryRun?.pending||ecoReviewRun?.pending||ecoNliRun?.pending||ecoNeuralRun?.pending||ecoIsCapturing()){notify('Finalize a operação anterior.','red');return;}
@@ -4541,7 +4567,7 @@ function ecoAiDraftVerification(r){
  return '<h3>Conferência das referências</h3>'+(r.verificationError?'<p class="alert red">'+esc(r.verificationError)+' · A minuta permanece disponível para revisão manual.</p>':'')+'<p class="small">'+missing+' de '+lines.length+' passagem(ns) sem referência válida. Mesmo com referência, a sustentação exige leitura humana.</p>'+ (r.verification?.length?r.verification.map((x,i)=>{const p=r.verificationPairs[i];return '<div class="eco-evidence"><strong>[S'+p.ref+'] · Relação textual experimental</strong><p>'+esc(p.b)+'</p><p>Implicação: '+(100*x.ab[1]).toFixed(1)+'% · Indeterminada: '+(100*x.ab[2]).toFixed(1)+'% · Possível incompatibilidade: '+(100*x.ab[0]).toFixed(1)+'%</p></div>';}).join(''):'')+btn('Conferir referências com NLI','ecoAiCheckDraft','secondary','data-case="'+esc(r.caseId)+'"');
 }
 
-function ecoAiSource(r,x){const u=r.rows[x.i];return '<p>'+esc(u.text)+'</p><small>'+esc(u.sourceScope==='teoria'?('Teoria · '+u.author+' · '+u.ref):(formatDate(u.sessionDate)+' · '+u.source))+' · cosseno '+Number(x.score).toFixed(3)+(Number.isFinite(x.rank)?' · relevância neural '+x.rank.toFixed(3):'')+'</small>';}
+function ecoAiSource(r,x){const u=r.rows[x.i];return '<p>'+esc(u.text)+'</p><small>'+esc(u.sourceScope==='teoria'?('Teoria · '+u.author+' · '+u.ref+' · '+ecoTheoryStatus(u)):(formatDate(u.sessionDate)+' · '+u.source))+' · cosseno '+Number(x.score).toFixed(3)+(Number.isFinite(x.rank)?' · relevância neural '+x.rank.toFixed(3):'')+'</small>';}
 function ecoAiPanel(c){
  const r=ecoAiCurrent(ecoAiRun)?ecoAiRun:null;
  let out='<section class="card"><h2>Assistente IA local · RAG</h2><p class="alert">Experimental: recuperação, reranking e geração em etapas, sem APIs. A minuta pode conter erros, mesmo quando cita fontes. Não é diagnóstico, prescrição, avaliação de risco ou conclusão clínica. Não é salva automaticamente.</p><div class="actions">'+[['paciente','Paciente'],['manual','Notas manuais'],['teoria','Biblioteca teórica'],['integrado','Caso + teoria']].map(([k,l])=>btn(l,'ecoAiScope',ecoAiScope===k?'':'secondary','data-id="'+k+'"')).join('')+'</div><p class="small muted">Corpus: '+esc(ecoAiScope==='teoria'?'Somente material didático; não inclua dados pessoais na consulta.':ecoAiScope==='manual'?'Notas profissionais, não falas literais.':ecoAiScope==='integrado'?'Relatos, notas e teoria em fontes separadas. Teoria não comprova fatos clínicos.':'Falas atribuídas ao paciente deste caso.')+'</p><div class="field"><label>Questão ou síntese a preparar</label><textarea id="ecoAiQuery" maxlength="500">'+esc(r?.query||ecoAiPrefill||'')+'</textarea></div>'+ecoAiTaskButtons()+(ecoAiScope==='teoria'?'':ecoAiFilterFields(c))+'<p id="ecoAiInventory" class="small" role="status">'+esc(ecoAiScope==='teoria'?'Passagens teóricas disponíveis: '+ecoGroundingChunks().length:ecoAiInventoryText(ecoAiSourceInventory(c,ecoAiFrom,ecoAiTo,ecoAiSession)))+'</p>'+ecoQwenStatusMarkup()+btn('Recuperar e reordenar fontes','ecoAiStart','secondary','data-case="'+esc(c.id)+'"')+(ecoAiScope==='integrado'?btn('Executar análise integrada','ecoAiAutomatic','','data-case="'+esc(c.id)+'"')+'<p class="small muted">Pesquisa clínica e teórica, seleção automática de fontes inteiras, Qwen e conferência NLI. Minuta não arquivada sem revisão humana.</p>':'');
@@ -5505,10 +5531,10 @@ function ecoBibliographicPanel(){
  const rows=ecoPerspectiveCatalogRows(),old=[...new Map(ecoLibraryChunks().filter(x=>!x.personalId).map(x=>[JSON.stringify([x.title,x.author,x.ref]),x])).values()];
  const inventory='<details class="card"><summary>Inventário da biblioteca anterior · '+old.length+' entradas</summary><p class="small">Este inventário não certifica a correção de todas as sínteses. As referências sem localização específica ficam identificadas, inclusive os capítulos com fontes múltiplas.</p>'+old.map(x=>{
   const checked=ecoBibliographicStatus(x.ref);
-  const status=x.ref.startsWith('Síntese didática original')?'Síntese própria, sem atribuição literal':checked.url?(x.ref.includes(';')?'Localização parcial de referência composta':checked.status):'Metadados e páginas a conferir';
+  const p=ecoPrimaryReviewFor(x);const status=p?ecoTheoryStatus(x):x.ref.startsWith('Síntese didática original')?'Síntese própria, sem atribuição literal':checked.url?(x.ref.includes(';')?'Localização parcial de referência composta':checked.status):'Metadados e páginas a conferir';
   return '<div class="eco-evidence"><strong>'+esc(x.title+' · '+x.author)+'</strong><p>'+esc(x.ref||'Referência ausente')+'</p><small>'+esc(status)+'</small>'+(checked.url?'<p class="small" style="overflow-wrap:anywhere">'+esc(checked.url)+'</p>':'')+'</div>';
  }).join('')+'</details>';
- return '<section class="card"><h2>Rastreabilidade bibliográfica · 21 autores</h2><p class="small muted">Sínteses autorais do ECO, não transcrições de livros. As 42 entradas possuem localizadores bibliográficos registrados; 14 localizadores da revisão anterior foram reconferidos em registros específicos; a revisão de 29/11 corrigiu referências adicionais e separou 42 roteiros e técnicas de estudo da fundamentação RAG. Consulte a matriz de auditoria. Metadados não são texto integral. Referência composta pode ter localização parcial. Nenhuma síntese foi certificada página a página. Metadados não significam conferência integral, validação clínica ou licença para reprodução.</p>'+rows.map(x=>{const b=ecoBibliographicStatus(x.ref);return '<details class="card"><summary>'+esc(x.author+' · '+x.title)+'</summary><p>'+esc(x.ref)+'</p><p>'+esc(b.status+(b.source?' · '+b.source:''))+'</p>'+(b.url?'<p class="small" style="overflow-wrap:anywhere">'+esc(b.url)+'</p>':'')+'<p>'+esc(x.text)+'</p></details>';}).join('')+inventory+'</section>';
+ return '<section class="card"><h2>Rastreabilidade bibliográfica · 21 autores</h2><p class="small muted">Sínteses autorais do ECO, não transcrições de livros. As 42 entradas possuem localizadores bibliográficos registrados; 14 localizadores da revisão anterior foram reconferidos em registros específicos; a revisão de 29/11 corrigiu referências adicionais e separou 42 roteiros e técnicas de estudo da fundamentação RAG. Consulte a matriz de auditoria. Metadados não são texto integral. Referência composta pode ter localização parcial. Nenhuma síntese foi certificada página a página. Metadados não significam conferência integral, validação clínica ou licença para reprodução.</p>'+rows.map(x=>{const b=ecoBibliographicStatus(x.ref);return '<details class="card"><summary>'+esc(x.author+' · '+x.title)+'</summary><p>'+esc(x.ref)+'</p><p>'+esc(ecoPrimaryReviewFor(x)?ecoTheoryStatus(x):b.status+(b.source?' · '+b.source:''))+'</p>'+(b.url?'<p class="small" style="overflow-wrap:anywhere">'+esc(b.url)+'</p>':'')+'<p>'+esc(x.text)+'</p></details>';}).join('')+inventory+'</section>';
 }
 const ecoBibliographyPriorStudy=studyScreen;studyScreen=function(){return ecoBibliographyPriorStudy()+ecoBibliographicPanel();};
 let ecoPerspectiveSelected=['Freud','Klein','Winnicott'];
@@ -5548,7 +5574,7 @@ function ecoPerspectivePanel(c){
  else{out+='<p class="small muted">'+esc(result.fallback?'Roteiro didático editorial · geração recusada ou indisponível; não é interpretação do modelo.':(result.structured?'Hipótese, justificativa e pergunta geradas por '+result.model+'; conceito e limites editoriais. · ':'')+(result.verificationStatus||'Minuta neural não validada'))+' · revisão humana obrigatória.</p><div style="white-space:pre-wrap">'+esc(result.draft)+'</div>'+(result.rejection?.length?'<p class="alert">Minuta neural não exibida: '+esc(result.rejection.join(' '))+'</p>':'')+(result.nli?.length?'<p class="small">NLI textual experimental: '+result.nli.map(x=>esc(x.field||'conceito')+' [S'+x.ref+'] possível incompatibilidade '+(100*x.ab[0]).toFixed(1)+'%, implicação '+(100*x.ab[1]).toFixed(1)+'%, indeterminação '+(100*x.ab[2]).toFixed(1)+'%').join(' · ')+'. Não verifica fatos clínicos.</p>':'');
  if(!result.refsValid)out+='<p class="alert">Referências incompletas ou inválidas: não utilize sem conferência.</p>';
  if(!result.formatValid)out+='<p class="alert">A IA não entregou todos os seis campos esperados. Minuta incompleta; revise antes de utilizar.</p>';
- out+='<details><summary>Fundamentação e fontes realmente utilizadas</summary><p>[S1] Fala literal selecionada (acima).</p>'+result.sources.map((x,i)=>'<p><strong>[S'+(i+2)+'] '+esc(x.title)+'</strong><br>'+esc(x.author+' · '+x.ref+(x.personalId?' · Referência pessoal: autoria e edição declaradas pelo usuário':' · '+ecoBibliographicStatus(x.ref).status))+'<br>'+esc(x.text)+(Number.isFinite(x.rerankScore)?'<br><small>Score de relevância do reranker: '+x.rerankScore.toFixed(3)+' (não é confiança clínica)</small>':'')+(x.generationFocus?'<br><small>Recorte enviado ao modelo: '+esc(x.generationFocus)+'</small>':'')+'</p>').join('')+'<p class="small">Sínteses da biblioteca, não citações textuais dos livros. Edição e páginas não verificadas.</p></details>';}
+ out+='<details><summary>Fundamentação e fontes realmente utilizadas</summary><p>[S1] Fala literal selecionada (acima).</p>'+result.sources.map((x,i)=>'<p><strong>[S'+(i+2)+'] '+esc(x.title)+'</strong><br>'+esc(x.author+' · '+x.ref+(x.personalId?' · Referência pessoal: autoria e edição declaradas pelo usuário':' · '+ecoTheoryStatus(x)))+'<br>'+esc(x.text)+(Number.isFinite(x.rerankScore)?'<br><small>Score de relevância do reranker: '+x.rerankScore.toFixed(3)+' (não é confiança clínica)</small>':'')+(x.generationFocus?'<br><small>Recorte enviado ao modelo: '+esc(x.generationFocus)+'</small>':'')+'</p>').join('')+'<p class="small">Sínteses da biblioteca, não citações textuais dos livros. Edição e páginas não verificadas.</p></details>';}
  out+='</article>';}
  if(!r.pending)out+=ecoPerspectiveComparison(r.results)+'<p class="small muted">As leituras são possibilidades teóricas, não interpretações confirmadas, ranking de autores ou recomendação automática de tratamento. Não incorporadas ao prontuário.</p>';}
  return out+'</section>';
@@ -6364,7 +6390,7 @@ function ecoSelfToolResult(r){
   const labels=['Possível incompatibilidade','Implicação textual','Indeterminação'],x=v.comparisons[0];
   out+='<details><summary>Trechos comparados</summary><p>A: '+esc(r.sources[0])+'</p><p>B: '+esc(r.sources[1])+'</p></details>'+[['A → B',x.ab],['B → A',x.ba]].map(([label,scores])=>'<h4>'+label+'</h4>'+scores.map((n,i)=>'<p>'+labels[i]+': '+(n*100).toFixed(1)+'%</p>').join('')).join('');
  }else{
-  if(r.theory)out+='<details class="eco-help-topic"><summary>Fundamentação editorial · '+esc(r.author||'Biblioteca didática')+'</summary>'+r.theory.map(t=>'<p>'+esc(t.title+' · '+t.ref)+'</p><p>'+esc(t.text)+'</p>').join('')+'</details>';
+  if(r.theory)out+='<details class="eco-help-topic"><summary>Fundamentação editorial · '+esc(r.author||'Biblioteca didática')+'</summary>'+r.theory.map(t=>'<p>'+esc(t.title+' · '+t.ref)+'</p><small>'+esc(ecoTheoryStatus(t))+'</small><p>'+esc(t.text)+'</p>').join('')+'</details>';
   out+='<blockquote>'+esc(r.sources[0])+'</blockquote>'+v.questions.map((q,i)=>'<div class="eco-evidence"><strong>Intervenção '+(i+1)+'</strong><p>'+esc(q)+'</p></div>').join('');
  }
  return out;
@@ -6408,14 +6434,20 @@ function ecoSelfToolStart(){
     r.theoryPool=ecoGroundingChunks().filter(x=>!x.personalId&&x.text.length<=1800);
     if(!r.theoryPool.length){notify('Biblioteca didática indisponível.','red');return;}
     r.stage='Buscando teoria com DistilUSE';r.phase='retrieve';r.query=focus.slice(0,500);
-    payload={...payload,query:r.query,scope:'desconhecido',retrievalOnly:true,rows:r.theoryPool.map(x=>({text:x.text,speaker:'desconhecido'}))};
+    r.batches=ecoGroupedBatchPlan(r.theoryPool);r.batch=0;r.merged=[];
+    payload={...payload,...ecoSelfRagBatchPayload(r)};
    }
    if(r.kind==='perspective'){
     r.author=ecoSelfToolAuthor;r.theory=ecoPerspectiveTheory(r.author);
     if(!r.theory.length){notify('Não há fonte editorial localizada para esse autor.','red');return;}
     query=('Foco de reflexão: '+r.theory.map(x=>x.title).join('; ')+'. '+r.theory[0].text).slice(0,500);
    }
-   if(r.kind!=='rag')payload={...payload,mode:'generate',profile:'selfReflect',query:query.slice(0,500),sources:[{text:focus}]};
+   if(r.kind==='perspective'){
+    const pack=ecoSelfTheoryPayload(focus,r.theory);
+    if(!pack){notify('Nenhuma referência teórica integral cabe no contexto.','red');return;}
+    r.theory=pack.selected;r.sentSourceCount=pack.sources.length;
+    payload={...payload,mode:'generate',profile:'selfReflect',query:('Formule perguntas abertas sobre [S1], considerando as referências didáticas de '+r.author+' [S2/S3] quando pertinentes; não diagnostique.').slice(0,500),sources:pack.sources};
+   }else if(r.kind!=='rag'){r.sentSourceCount=1;payload={...payload,mode:'generate',profile:'selfReflect',query:query.slice(0,500),sources:[{text:focus}]};}
   }
  }
  ecoSelfToolRun=r;
@@ -6427,21 +6459,29 @@ function ecoSelfRagSend(r,payload,stage){
  try{const status=window.NativeVault.analyzeSemantic(JSON.stringify({...payload,id:r.id}));if(status!=='OK'){r.pending=false;r.error=String(status||'Motor indisponível.');}}catch(e){r.pending=false;r.error='Motor local indisponível.';}
  render();if(r.pending)ecoSelfToolWatch(r.id);
 }
+function ecoSelfRagBatchPayload(r){
+ const b=r.batches[r.batch];
+ return {query:r.query,scope:'desconhecido',cacheScope:'library',retrievalOnly:true,rows:r.theoryPool.slice(b.start,b.end).map(x=>({text:x.text,speaker:'desconhecido'}))};
+}
 function ecoSelfRagResult(r,v){
  if(r.phase==='retrieve'){
-  if(v.scope!=='desconhecido'||v.count!==r.theoryPool.length||!Array.isArray(v.hits)||v.hits.length>20||new Set(v.hits.map(x=>x.i)).size!==v.hits.length||!v.hits.every(x=>Number.isInteger(x.i)&&x.i>=0&&x.i<r.theoryPool.length&&Number.isFinite(x.score)&&x.score>=-1.001&&x.score<=1.001)){r.error='Recuperação teórica inválida.';return false;}
-  if(!v.hits.length){r.error='Nenhuma passagem acima do limiar semântico. Selecione outro trecho ou use Perspectivas por autor.';return false;}
-  r.candidates=v.hits.map(x=>r.theoryPool[x.i]);r.phase='rerank';
+  const b=r.batches[r.batch],count=b.end-b.start;
+  if(v.scope!=='desconhecido'||v.count!==count||!Array.isArray(v.hits)||v.hits.length>20||new Set(v.hits.map(x=>x.i)).size!==v.hits.length||!v.hits.every(x=>Number.isInteger(x.i)&&x.i>=0&&x.i<count&&Number.isFinite(x.score)&&x.score>=-1.001&&x.score<=1.001)){r.error='Recuperação teórica inválida.';return false;}
+  r.merged.push(...v.hits.map(x=>({...x,i:x.i+b.start})));r.batch++;
+  if(r.batch<r.batches.length){ecoSelfRagSend(r,ecoSelfRagBatchPayload(r),'Buscando teoria · lote '+(r.batch+1)+'/'+r.batches.length);return true;}
+  r.merged.sort((a,b)=>b.score-a.score||a.i-b.i);
+  if(!r.merged.length){r.error='Nenhuma passagem acima do limiar semântico. Selecione outro trecho ou use Perspectivas por autor.';return false;}
+  r.candidates=r.merged.slice(0,20).map(x=>r.theoryPool[x.i]);r.phase='rerank';
   ecoSelfRagSend(r,{mode:'rerank',query:r.query,rows:r.candidates.map(x=>({text:x.text}))},'Reordenando referências com mMARCO');return true;
  }
  if(r.phase==='rerank'){
   if(v.count!==r.candidates.length||!Array.isArray(v.hits)||new Set(v.hits.map(x=>x.i)).size!==v.hits.length||!v.hits.every(x=>Number.isInteger(x.i)&&x.i>=0&&x.i<r.candidates.length&&Number.isFinite(x.score)&&x.score>=0&&x.score<=1)){r.error='Reranking inválido.';return false;}
-  let size=r.sources[0].length;r.theory=[];
-  for(const x of v.hits){const t=r.candidates[x.i];if(r.theory.length<2&&t.text.length<=1800&&size+t.text.length<=4200){r.theory.push(t);size+=t.text.length;}}
-  if(!r.theory.length){r.error='Nenhuma referência cabe no contexto integral.';return false;}
-  r.phase='generate';ecoSelfRagSend(r,{mode:'generate',profile:'selfReflect',query:'Formule perguntas abertas sobre o relato pessoal [S1], usando os focos teóricos [S2] e [S3] quando pertinentes. Não interprete nem diagnostique.',sources:[{text:r.sources[0]},...r.theory.map(x=>({text:x.text}))]},'Qwen · perguntas fundamentadas');return true;
+  const pack=ecoSelfTheoryPayload(r.sources[0],v.hits.map(x=>r.candidates[x.i]));
+  if(!pack){r.error='Nenhuma referência cabe no contexto integral.';return false;}
+  r.theory=pack.selected;r.sentSourceCount=pack.sources.length;
+  r.phase='generate';ecoSelfRagSend(r,{mode:'generate',profile:'selfReflect',query:'Formule perguntas abertas sobre o relato pessoal [S1], usando os focos teóricos [S2] e [S3] quando pertinentes. Não interprete nem diagnostique.',sources:pack.sources},'Qwen · perguntas fundamentadas');return true;
  }
- if(v.sourceCount!==r.theory.length+1||v.clinicalValidation!==false){r.error='Resposta generativa inválida.';return false;}
+ if(!ecoSelfGenerationValid(v,r.sentSourceCount)){r.error='Resposta generativa inválida.';return false;}
  const questions=ecoDreamWorkQuestionGate(v.draft,r.sources);if(!questions.length)r.error='Sem perguntas abertas fundamentadas no relato.';else r.result={model:v.model,questions};return false;
 }
 function ecoSelfToolWatch(id){const r=ecoSelfToolRun;if(!r?.pending||r.id!==id)return;if(screen!=='selfAnalysis'||ecoSelfView!=='tools'){ecoSelfToolCancel();return;}if(Date.now()-r.last>300000){ecoSelfToolCancel(false);r.error='Motor sem progresso por cinco minutos.';render();return;}setTimeout(()=>ecoSelfToolWatch(id),5000);}
@@ -6454,7 +6494,7 @@ window.nativeSemanticResult=function(raw){let v;try{v=JSON.parse(raw);}catch(e){
   if(v.count!==r.rows.length||v.scope!=='revisado'||!Array.isArray(v.hits)||!Array.isArray(v.pairs)||!v.hits.every(x=>idx(x.i)&&score(x.score))||!v.pairs.every(x=>idx(x.i)&&idx(x.j)&&score(x.score)))r.error='Retorno neural inválido.';else r.result=v;
  }else if(r.kind==='nli'){if(!ecoPerspectiveNliValid(v,1))r.error='Retorno NLI inválido.';else r.result=v;}
  else if(r.kind==='rag'){if(ecoSelfRagResult(r,v))return;}
- else{const questions=ecoDreamWorkQuestionGate(v.draft,r.sources);if(!questions.length)r.error='O modelo não retornou perguntas abertas fundamentadas no trecho. Nenhuma intervenção simulada.';else r.result={model:v.model,questions};}
+ else if(!ecoSelfGenerationValid(v,r.sentSourceCount)){r.error='Resposta generativa sem confirmação do conjunto de fontes.';}else{const questions=ecoDreamWorkQuestionGate(v.draft,r.sources);if(!questions.length)r.error='O modelo não retornou perguntas abertas fundamentadas no trecho. Nenhuma intervenção simulada.';else r.result={model:v.model,questions};}
  render();
 };
 window.nativeSemanticUnlocked=function(){ecoSelfToolCancel();ecoSelfView='home';ecoSelfToolA=ecoSelfToolB=ecoSelfToolQuery=ecoSelfToolFocus=ecoSelfToolFocusB='';ecoSelfToolAll=false;return ecoSelfHubUnlock();};
