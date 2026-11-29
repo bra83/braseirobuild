@@ -531,13 +531,20 @@ public final class MasterOrchestrator {
         catch(Exception failure){AppLog.e("MasterOrchestrator","Falha ao confirmar cobertura da descoberta; conhecimento não será avançado.",failure);return false;}
     }
 
+    // Called by MainActivity inside the same SQLite transaction, before the
+    // original scene snapshot changes. Never rebase or bypass the fingerprint.
+    public synchronized void commitWorldBeforeScene(JSONObject envelope)throws Exception{
+        JSONObject tick=envelope==null?null:envelope.optJSONObject("_local_tick");
+        if(tick!=null&&tick.length()>0&&!world.commit(tick))
+            throw new IllegalStateException("O avanço do Mundo Vivo não pôde ser confirmado atomicamente.");
+    }
     public synchronized void afterConsequencesApplied(Plan plan,JSONObject envelope,String narration) throws Exception{
         if(plan==null||plan.committed)return;
         JSONObject validation=envelope==null?null:envelope.optJSONObject("_master_validation");
         if(validation==null||!validation.optBoolean("valid",false))throw new IllegalStateException("As consequências não possuem validação final válida.");
         JSONObject confirmedTick=envelope.optJSONObject("_local_tick");if(confirmedTick==null)confirmedTick=plan.localTick;
         boolean deferred=envelope.optBoolean("_deferred_until_test",false);
-        if(confirmedTick!=null&&confirmedTick.length()>0&&!world.commit(confirmedTick))throw new IllegalStateException("O avanço do Mundo Vivo não pôde ser confirmado atomicamente.");
+        if(confirmedTick!=null&&confirmedTick.length()>0&&!("mystara".equalsIgnoreCase(db.getActiveMapProfile())?false:confirmedTick.optBoolean("committed",false))&&!world.commit(confirmedTick))throw new IllegalStateException("O avanço do Mundo Vivo não pôde ser confirmado atomicamente.");
         if(!deferred&&plan.environmentalPlan!=null&&plan.environmentalPlan.length()>0)environmentalDirector.commitChecked(plan.environmentalPlan,narration);
         npcAgency.applyConfirmed(envelope,confirmedTick==null?new JSONObject():confirmedTick,narration);
         applyWorldEnvelope(envelope);

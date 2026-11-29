@@ -40,14 +40,15 @@ public final class WorldStateEngine {
     private JSONObject previewInternal(String playerAction,double confirmedHours,boolean resourcesAlreadyHandled){return previewInternal(playerAction,confirmedHours,resourcesAlreadyHandled,false);}
     private JSONObject previewInternal(String playerAction,double confirmedHours,boolean resourcesAlreadyHandled,boolean narrativeKernel){/*BR_JSON_WRAP*/try{
         JSONObject report=new JSONObject();try{
-            boolean nonAdvancingInquiry=SandboxActionDuration.isInquiry(playerAction);
+            boolean spoken=narrativeKernel&&FictionTurnIntent.classify(playerAction,db.getSceneState(),"PLAYER_ACTION")==FictionTurnIntent.Kind.CHARACTER_SPEECH;
+            boolean nonAdvancingInquiry=!spoken&&SandboxActionDuration.isInquiry(playerAction);
             // A combat round cannot be transformed into hours of rest or
             // recover resources by submitting a narrative rest command.
             if(!nonAdvancingInquiry&&db.getCombatState().optInt("running",0)==1
                     &&(isLongRest(playerAction)||isShortRest(playerAction)))
                 return report.put("error","Descanso não permitido durante combate ativo.");
             boolean vagueSleep=narrativeKernel&&NarrativeTurnKernel.vagueSleep(playerAction);
-            int requestedHours=nonAdvancingInquiry||vagueSleep?0:inferHours(playerAction);
+            int requestedHours=nonAdvancingInquiry||vagueSleep||spoken?0:inferHours(playerAction);
             JSONObject scene=db.getSceneState();
             int currentDay=Math.max(1,scene.optInt("day_number",1));
             double currentHour=normalizeHour(scene.optDouble("clock_hour",hourFromLabel(scene.optString("time_of_day",""))));
@@ -65,10 +66,11 @@ public final class WorldStateEngine {
             }else if(requestedHours==0&&!travelPreview.optBoolean("travel_detected",false)
                     &&db.getCombatState().optInt("running",0)!=1
                     &&!String.valueOf(db.getActiveMapProfile()).toLowerCase(Locale.ROOT).contains("mystara")){
-                double minutes=explicitMinutes(playerAction);
+                double minutes=spoken?0d:explicitMinutes(playerAction);
                 elapsedHours=minutes>0d?minutes:sandbox.hours;
                 durationSource=minutes>0d?"explicit_minutes":sandbox.source;
-                if(narrativeKernel&&elapsedHours<=0d&&!vagueSleep){
+                if(spoken){elapsedHours=1d/60d;durationSource="local_dialogue";}
+                else if(narrativeKernel&&elapsedHours<=0d&&!vagueSleep&&!nonAdvancingInquiry){
                     elapsedHours=NarrativeTurnKernel.shortActionHours(playerAction);
                     if(elapsedHours>0d)durationSource="local_scene_action";
                 }

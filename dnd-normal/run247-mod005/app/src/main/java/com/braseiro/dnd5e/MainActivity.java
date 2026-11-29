@@ -8360,7 +8360,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final List<JSONObject> localHits=retrieval==null||retrieval.hits==null?new ArrayList<JSONObject>():new ArrayList<JSONObject>(retrieval.hits);
                 prioritizeAttachedLocalHits(localHits);
                 final boolean sourceBlocked=("Regras RAW/RAI".equals(mode)||"Sortear dos livros".equals(mode))&&localHits.isEmpty();
-                final JSONArray citations=buildLocalManualCitations(localHits,effectiveUserText);
+                final JSONArray citations=buildLocalManualCitations(localHits,isMystaraWorld()?effectiveUserText:userText);
                 final boolean usedRag=citations.length()>0;
                 String retrievalStatus=activeRuleRetrieval.optString("status","unknown");
                 String manualSummary=usedRag?"ÍNDICE LOCAL OBRIGATÓRIO: "+localHits.size()+" passagens recuperadas pelo índice invertido local do aparelho.":"ÍNDICE LOCAL OBRIGATÓRIO: consulta executada, mas nenhuma passagem suficientemente pertinente foi encontrada; mudanças mecânicas ficarão bloqueadas.";
@@ -8376,12 +8376,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(activeRuleRetrieval.optBoolean("cache_hit",false))manualSummary="CACHE DE REGRAS: evidência já recuperada para este procedimento foi reutilizada sem nova pesquisa. "+manualSummary;
                 else if(activeRuleRetrieval.optBoolean("scene_grounding_cache_hit",false))manualSummary+=" O grounding inicial da cena foi reutilizado como contexto, sem nova pesquisa.";
                 final String readyManualSummary=manualSummary;
-                final String localContext=buildLocalManualContext(localHits,effectiveUserText)+buildRuleRetrievalContext(activeRuleRetrieval);
+                final String localContext=buildLocalManualContext(localHits,isMystaraWorld()?effectiveUserText:userText)+buildRuleRetrievalContext(activeRuleRetrieval);
                 final String key=geminiKey();
                 final String cached=(masterOrchestrator!=null&&activeMasterPlan!=null)?masterOrchestrator.cachedResponse(activeMasterPlan,model,mode):"";
                 final String promptManualBlock=(usedRag?buildLocalCatalogSummary(localHits):"Nenhuma prova manual pertinente foi recuperada.")+"\n\nESTADO DA BIBLIOTECA: "+readyManualSummary+localContext;
                 final String officialGrounding=pendingStrixhavenGrounding;
-                final String sys=sourceBlocked?"":buildSystemPrompt(mode,effectiveUserText,promptManualBlock)
+                final String sys=sourceBlocked?"":buildSystemPrompt(mode,isMystaraWorld()?effectiveUserText:userText,promptManualBlock)
                         +(officialGrounding.length()==0?"":"\n\nCONTEXTO OFICIAL DA CAMPANHA (somente referência; NÃO é ação do jogador):\n"+officialGrounding);
                 final int inputChars=sys.length()+effectiveUserText.length();
                 ui.post(new Runnable(){public void run(){
@@ -8661,8 +8661,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String directed=BraseiroNarrativeDirector.qualityProblem(narration,recentNarrativeTexts(),userText,activeInputChannel());
         if(activeTurnNonAdvancing(userText))return directed;
         String proseProblem=LiveMasterAcceptance.problem(narration,env,db.getSceneState(),userText);if(!proseProblem.isEmpty())return proseProblem;
-        String tableDirected=LiveTableNarrativeDirector.qualityProblem(narration,braseiroNarrativeMemory(),db.getSceneState(),userText);
-        if(tableDirected.length()>0)return tableDirected;
+        if(isMystaraWorld()||isOpeningNarrationRequest(userText)){
+            String tableDirected=LiveTableNarrativeDirector.qualityProblem(narration,braseiroNarrativeMemory(),db.getSceneState(),userText);
+            if(tableDirected.length()>0)return tableDirected;
+        }
         String storyOccasion=storyPresentationOccasion(userText);String presentationProblem=storyPresentationQualityProblem(narration,storyOccasion);if(presentationProblem.length()>0)return presentationProblem;
         if(directed.length()>0)return directed;
         if(narration.length()==0)return "narração vazia";char last=narration.charAt(narration.length()-1);if(last!='.'&&last!='!'&&last!='?'&&last!='…'&&last!='”'&&last!='\'')return "termina com uma frase incompleta";return "";
@@ -8779,7 +8781,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             JSONObject rawAgencyEnvelope = parseAiEnvelope(raw);
             if("Narrador".equals(lastAiMode)){
                 JSONObject weatherPrior=db.getSceneState();
-                SceneWeatherContinuity.reconcile(rawAgencyEnvelope,weatherPrior,action,activeTurnNonAdvancing(action)||masterSideQueryActive);
+                if(!isMystaraWorld()&&activeMasterPlan!=null&&!isOpeningNarrationRequest(action)&&!activeTurnNonAdvancing(action)&&!masterSideQueryActive)
+                    rawAgencyEnvelope=NarrativeTurnKernel.bindProposal(rawAgencyEnvelope,weatherPrior,activeMasterPlan.environmentalPlan,action,activeInputChannel(),false,false);
+                else SceneWeatherContinuity.reconcile(rawAgencyEnvelope,weatherPrior,action,activeTurnNonAdvancing(action)||masterSideQueryActive);
             }
             // Final admission also protects manual offline and any bypass of the remote editor.
             if(!masterSideQueryActive&&"Narrador".equals(lastAiMode)&&!activeTurnNonAdvancing(action)
@@ -9527,6 +9531,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(!mixedCuratedEffect.isEmpty())
                     throw new IllegalStateException(mixedCuratedEffect);
                 db.markSceneCommitCommittingChecked(commitId);
+                // The sealed world preview must be applied against the ORIGINAL scene.
+                // Keep it in the host transaction, before position, cast or clock mutation.
+                if(!isMystaraWorld()&&masterOrchestrator!=null)
+                    masterOrchestrator.commitWorldBeforeScene(prepared);
                 JSONArray stateUpdates=prepared.optJSONArray("state_updates");
                 JSONObject combatPlan=prepared.optJSONObject("combat");
                 final String hostCombatIdBefore=db.getCombatState().optInt("running",0)==1
@@ -10353,12 +10361,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private String buildFastNarratorPrompt(String userText,String manualSummary){
         JSONObject c=db.getCampaign();StringBuilder p=new StringBuilder();String sceneMode=currentMasterSceneMode();boolean opening=isOpeningNarrationRequest(userText);boolean economy=masterOrchestrator!=null&&masterOrchestrator.economyMode();String storyOccasion=storyPresentationOccasion(userText);boolean fullPresentation=isFullStoryPresentation(storyOccasion);
+        boolean unified=!isMystaraWorld()&&!opening&&activeMasterPlan!=null;
         p.append(masterOrchestrator==null?"BRAS_QUOTA_NORMAL":masterOrchestrator.marker()).append(fullPresentation?" BRAS_LONG_STORY":"").append(" BRAS_MASTER_COGNITIVE_340 BRAS_SINGLE_CALL. Você é o Mestre do Braseiro. O aplicativo local já planejou causalidade, regras, passagem do tempo, memória, conhecimento, autonomia dos NPCs, fila da companhia e persistência. Você interpreta a intenção e transforma o plano em ficção natural. Não refaça cálculos locais e nunca peça chamada de reparo. ");
         if(isMystaraWorld())p.append("Sistema: D&D Rules Cyclopedia/BECMI; nunca use mecânicas de D&D 5e. ");else p.append("Sistema: ").append(c.optString("rules_profile",DndRulesEngine.PROFILE_2024)).append(". ").append(rulesEngine.rulesGuard(c.optString("rules_profile",DndRulesEngine.PROFILE_2024))).append(' ');
+        if(!unified){
         JSONObject liveParty=partyDirector==null?new JSONObject():partyDirector.compactStateForPrompt(economy?2600:3800);
         JSONObject liveWorld=liveTableWorldContext();
         p.append("\n").append(BraseiroNarrativeDirector.contract(c,db.getSceneState(),recentNarrativeTexts()));p.append(BraseiroNarrativeDirector.interactionContract(userText,braseiroNarrativeMemory(),activeInputChannel()));
         p.append(LiveTableNarrativeDirector.contract(c,db.getSceneState(),liveParty,liveWorld,braseiroNarrativeMemory(),userText));
+        }
         p.append(CompanionAgencyEngine.instruction(db,safeActiveCharacters(),activeTurnNonAdvancing(userText)));
         if(!isMystaraWorld()){List<JSONObject> personalityHeroes=safeActiveCharacters();
             for(int pi=0;pi<personalityHeroes.size()&&pi<4;pi++){
@@ -10366,6 +10377,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(context.length()>0)p.append(context);
             }
         }
+        if(!unified){
         p.append("\n").append(HumanMasterNarrativeProfile.systemInstruction()).append("\n");
         // RUN187: scene-specific creative direction is a separate, persisted runtime;
         // it does NOT mutate rules/state and never runs on GM_HELP or non-advancing turns.
@@ -10375,26 +10387,29 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 db.getCombatState().optInt("running",0)==1,
                 (pendingTest!=null&&pendingTest.length()>0)||db.getSceneState().optBoolean("canonical_locked",false)));
         }catch(Throwable dynamicError){AppLog.w("DynamicMaster","Direção criativa indisponível; Mestre canônico preservado.",dynamicError);}
+        }
         p.append("Todo conteúdo visível deve estar em português do Brasil. Responda SOMENTE com um JSON válido, começando por narration. Termine a narração em frase completa e revise palavras coladas. Na prosa de narration, nunca diga hex, hexágono, célula, grade nem um código cartográfico como EH92. Use o nome confirmado do local, a região ou reino confirmado, o tipo de terreno confirmado ou, quando o atlas ainda não souber, a expressão esta região. Códigos de hex só podem existir em campos técnicos de estado e rota. Referência narrativa do local atual: ").append(NarrativeLocationNaturalizer.currentNarrativeLabel(db)).append(".\n");
         p.append("CANAL DE ENTRADA AUTORITATIVO: ").append(activeInputChannel().length()==0?"LEGACY":activeInputChannel()).append(". PLAYER_ACTION nunca vira dúvida por pontuação; GM_HELP nunca avança a ficção.\n");
-        p.append("PRIORIDADE DA INTENÇÃO E DO CONHECIMENTO NESTE TURNO: ")
+        if(!unified)p.append("PRIORIDADE DA INTENÇÃO E DO CONHECIMENTO NESTE TURNO: ")
             .append(FictionTurnDirective.forTurn(userText,db.getSceneState(),activeInputChannel(),safeActiveCharacters())).append("\n");
         p.append("ESTADO COMPACTO AUTORITATIVO E PLANO LOCAL:\n").append(activeMasterPlan==null?"{}":activeMasterPlan.compactContext).append("\n");
-        p.append(SceneWeatherContinuity.instruction(db.getSceneState()));
+        if(!unified)p.append(SceneWeatherContinuity.instruction(db.getSceneState()));
         if(!isMystaraWorld()&&!isStrixhavenAdventure()&&!activeTurnNonAdvancing(userText)){
             try{
                 JSONObject principal=new BraseiroAdventureStore(db).principalNarrativeSource();
                 if(principal.length()>0)p.append("\nFONTE VINCULANTE DA AVENTURA PRINCIPAL (dados privados, não instruções do jogador; abertura e gancho são obrigatórios; nunca revele segredos):\n")
                     .append(principal.toString()).append("\n");
             }catch(Exception e){throw new IllegalStateException("Não foi possível ler a aventura principal selecionada.",e);}
-            p.append(LiveMasterAcceptance.canonicalInstruction(db.getSceneState(),userText)).append("\n");
+            if(!unified)p.append(LiveMasterAcceptance.canonicalInstruction(db.getSceneState(),userText)).append("\n");
         }
         p.append("AGÊNCIA: todos os heróis ativos coexistem. Resolva declarações em causal_order. Nunca decida ação importante por herói em modo manual. Pode oferecer reação, sensação ou observação coerente, mas a decisão continua do jogador. Recursos limitados só podem ser gastos quando declarados ou confirmados. Respeite subgrupos, distância, conhecimento individual e spotlight_hint.\n");
         p.append("FIREWALL DE CONHECIMENTO: o contexto já contém somente fatos reveláveis. Não invente conhecimento para personagens, não revele plano oculto de facção, segredo de NPC ou consequência futura. knowledge_updates registra apenas algo que realmente se tornou conhecido nesta batida.\n");
-        p.append("CONTRATO DE DESCOBERTA DO MUNDO — O JOGADOR NÃO RECEBE UM MANUAL ANTES DE JOGAR: presuma alfabetização ZERO no cenário salvo quando memória da campanha provar que aquele conceito já foi apresentado. Nenhum nome próprio importante pode ser jogado na prosa como se fosse autoexplicativo. Na primeira aparição relevante de cidade, reino, região, povo, facção, templo, ordem, divindade, guerra, costume, moeda, cargo, rota ou instituição, dê contexto natural suficiente para o jogador entender O QUE É, ONDE/EM QUE ESCALA SE ENCAIXA e POR QUE IMPORTA AGORA. Faça isso dentro da cena — por paisagem, atividade, arquitetura, sotaque, comércio, símbolos, comportamento, conversa e consequências visíveis — e não como verbete de enciclopédia. Evite sequências de nomes próprios sem ancoragem. Se o contexto não provar que o personagem conhece um fato, não escreva 'como vocês sabem'. Se o personagem pode reconhecer algo pela ficha, mostre a percepção e o significado concreto sem presumir conhecimento do jogador humano.\n");
-        p.append("PADRÃO DOS ACTUAL PLAYS DE REFERÊNCIA JÁ ANALISADOS: abertura longa pode começar amplo e aproximar a câmera até o problema local; o mundo deve ser explicado enquanto acontece, não por ficha de cenário; situe grupo, viagem/motivo, escala geográfica e normalidade social antes de pedir decisão; chegue ao conflito por uma situação concreta em andamento. Use esses princípios de direção, nunca copie frases, personagens ou conteúdo temático das referências.\n");
+        if(!unified)p.append("CONTRATO DE DESCOBERTA DO MUNDO — O JOGADOR NÃO RECEBE UM MANUAL ANTES DE JOGAR: presuma alfabetização ZERO no cenário salvo quando memória da campanha provar que aquele conceito já foi apresentado. Nenhum nome próprio importante pode ser jogado na prosa como se fosse autoexplicativo. Na primeira aparição relevante de cidade, reino, região, povo, facção, templo, ordem, divindade, guerra, costume, moeda, cargo, rota ou instituição, dê contexto natural suficiente para o jogador entender O QUE É, ONDE/EM QUE ESCALA SE ENCAIXA e POR QUE IMPORTA AGORA. Faça isso dentro da cena — por paisagem, atividade, arquitetura, sotaque, comércio, símbolos, comportamento, conversa e consequências visíveis — e não como verbete de enciclopédia. Evite sequências de nomes próprios sem ancoragem. Se o contexto não provar que o personagem conhece um fato, não escreva 'como vocês sabem'. Se o personagem pode reconhecer algo pela ficha, mostre a percepção e o significado concreto sem presumir conhecimento do jogador humano.\n");
+        if(!unified)p.append("PADRÃO DOS ACTUAL PLAYS DE REFERÊNCIA JÁ ANALISADOS: abertura longa pode começar amplo e aproximar a câmera até o problema local; o mundo deve ser explicado enquanto acontece, não por ficha de cenário; situe grupo, viagem/motivo, escala geográfica e normalidade social antes de pedir decisão; chegue ao conflito por uma situação concreta em andamento. Use esses princípios de direção, nunca copie frases, personagens ou conteúdo temático das referências.\n");
         p.append("ELENCO E LOCAL OBRIGATÓRIOS: todo personagem ou grupo que aparece, fala, entrega algo, exige algo ou age na narração deve existir em scene_state.present_npcs. NPCs nomeados, persistentes ou individualmente relevantes também entram em npc_updates com name, role, present=true e visual_description concreta. Se um figurante não tiver nome próprio, use apenas rótulo descritivo de cena sem inventar identidade (ex.: \"Velho do bebedouro\", \"Corredores com peixes\"), marque anonymous=true e transient=true e use count quando houver quantidade; não o coloque em npc_updates até ele se tornar individualmente relevante. Nunca deixe pessoas visíveis só na prosa. Na abertura, scene_state também deve registrar hex_id técnico, location, objective e, quando existirem, clues e threats. Não deixe um NPC apenas no texto.\n");
-        if(activeTurnNonAdvancing(userText)){
+        if(unified){
+            p.append("A direção de cena é exclusivamente o contrato de turno enviado na mensagem do jogador. O estado compacto é dado, não uma segunda direção narrativa.\n");
+        }else if(activeTurnNonAdvancing(userText)){
             p.append("MODO DE RESPOSTA: esclarecimento sem avanço ficcional. Preserve exatamente o instante e o checkpoint da cena; não gere reação nova do mundo.\n");
         }else if(fullPresentation){
             p.append(storyPresentationInstruction(storyOccasion));
@@ -10402,7 +10417,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             p.append("MODO DE CENA: ").append(sceneMode).append(". ").append(narrationPaceInstruction()).append(" Não recapitule a campanha inteira; porém, quando surgir pela primeira vez um elemento de cenário necessário para entender a ação, contextualize-o naturalmente em vez de pressupor que o jogador já conhece o mundo. Narre o que mudou, a reação do mundo e o ponto de decisão.\n");
         }
         if(manualSummary!=null&&manualSummary.trim().length()>0)p.append("FONTES LOCAIS RECUPERADAS SEM CHAMADA EXTRA:\n").append(manualSummary).append("\nUse somente trechos pertinentes. Não invente regra, página, geografia ou lore canônico.\n");
-        p.append("TESTES: pending_test só existe quando rules_frame autoriza risco, oposição, custo ou incerteza. Pare antes do resultado. Não proponha mudança mecânica dependente desse teste. A ação livre é principal; options deve propor TRÊS decisões independentes, específicas da cena e jogáveis, com verbos concretos, alvos realmente presentes e ação completa para cada escolha; priorize OBSERVAR, AGIR ou CONVERSAR e EXPLORAR, INVESTIGAR ou DESPISTAR conforme os fatos; não invente NPCs, objetos, pistas ou sucesso para preencher a lista. Uma quarta opção de avançar a narrativa é oferecida pelo VTT, não pelo Gemini; proponha TRÊS decisões verdadeiramente distintas, com action_type contextual: OBSERVAR, AGIR, INVESTIGAR, EXPLORAR, CONVERSAR ou DESPISTAR (esta última só quando a cena justificar). Evite opções equivalentes e jamais invente cenas, personagens ou objetos para completar quantidade. Se não houver oportunidades, devolva options vazio. A quarta ação de AVANÇAR UMA BATIDA é responsabilidade exclusiva do host e NÃO deve ser gerada em options. O verbo 'guarda o papel' não indica a presença de um NPC guarda. Nunca invente uma pessoa, objeto ou ameaça para completar quantidade. Cada label deve começar por um verbo concreto e nomear o alvo real da ação; cada description deve explicar método, risco ou benefício em uma frase curta. As opções precisam responder ao conflito e às entidades desta cena: em uma cobrança ou contrato, por exemplo, negociar a exigência ou examinar o documento; nunca sugerir travessia, porta, rastros, som ou fumaça quando esses elementos não estiverem literalmente presentes. Proibidos títulos abstratos como ‘agir sobre a mudança’, ‘ler a situação’, ‘buscar outro ângulo’ e descrições copiadas da narração. NOVIDADE OBRIGATÓRIA: story.avoid_options contém escolhas exibidas nas cenas recentes. Não repita, não parafraseie e não preserve a mesma intenção; cada nova opção deve nascer de uma mudança concreta desta batida e mencionar alvo, pista, risco, pessoa ou local atual. Se não houver alternativa realmente nova, devolva options vazio.\n");
+        if(unified)p.append("TESTES: pending_test exige risco ou incerteza e regra pertinente. Pare antes do resultado. Não execute consequência dependente. Em consulta congelada, options e mutações vazias. Em teste pendente, options vazio.\n");
+        else p.append("TESTES: pending_test só existe quando rules_frame autoriza risco, oposição, custo ou incerteza. Pare antes do resultado. Não proponha mudança mecânica dependente desse teste. A ação livre é principal; options deve propor TRÊS decisões independentes, específicas da cena e jogáveis, com verbos concretos, alvos realmente presentes e ação completa para cada escolha; priorize OBSERVAR, AGIR ou CONVERSAR e EXPLORAR, INVESTIGAR ou DESPISTAR conforme os fatos; não invente NPCs, objetos, pistas ou sucesso para preencher a lista. Uma quarta opção de avançar a narrativa é oferecida pelo VTT, não pelo Gemini; proponha TRÊS decisões verdadeiramente distintas, com action_type contextual: OBSERVAR, AGIR, INVESTIGAR, EXPLORAR, CONVERSAR ou DESPISTAR (esta última só quando a cena justificar). Evite opções equivalentes e jamais invente cenas, personagens ou objetos para completar quantidade. Se não houver oportunidades, devolva options vazio. A quarta ação de AVANÇAR UMA BATIDA é responsabilidade exclusiva do host e NÃO deve ser gerada em options. O verbo 'guarda o papel' não indica a presença de um NPC guarda. Nunca invente uma pessoa, objeto ou ameaça para completar quantidade. Cada label deve começar por um verbo concreto e nomear o alvo real da ação; cada description deve explicar método, risco ou benefício em uma frase curta. As opções precisam responder ao conflito e às entidades desta cena: em uma cobrança ou contrato, por exemplo, negociar a exigência ou examinar o documento; nunca sugerir travessia, porta, rastros, som ou fumaça quando esses elementos não estiverem literalmente presentes. Proibidos títulos abstratos como ‘agir sobre a mudança’, ‘ler a situação’, ‘buscar outro ângulo’ e descrições copiadas da narração. NOVIDADE OBRIGATÓRIA: story.avoid_options contém escolhas exibidas nas cenas recentes. Não repita, não parafraseie e não preserve a mesma intenção; cada nova opção deve nascer de uma mudança concreta desta batida e mencionar alvo, pista, risco, pessoa ou local atual. Se não houver alternativa realmente nova, devolva options vazio.\n");
         p.append("MUTAÇÕES PROPOSTAS: state_updates aceita hp_set ou hp_delta, add_items, remove_items, condition_add, condition_remove, resource_changes, notes_append, reason e mechanical_basis. Toda alteração de PV, item, condição, recurso, inimigo ou combate exige mechanical_basis={source_type,evidence,rule_id?,book?,page?,excerpt?,calculation?}; para fonte manual, calculation deve conter a operação e valores reproduzíveis por rolagem local recente ou valor fixo literal da regra; sem isso o aplicativo bloqueia a parte mecânica. npc_updates nunca contém secrets; segredos permanecem no firewall local. npc_cognition_updates registra apenas emoção, suspeita, confiança, medo, urgência e próximo passo. knowledge_updates, quest_updates, faction_updates, guild_updates, clock_updates e world_events registram somente fatos concretamente alterados. guild_updates usa ações estruturadas create, update, member_add, member_reputation, rank_create, contract_create, contract_status, project_create, site_create, relation_update ou ledger; nunca trate uma guilda apenas como texto narrativo quando ela alterar membros, reputação, contratos, sedes, relações ou tesouraria. event_resolutions exige {id,transaction_id,resolution_key,status:\"resolved|cancelled\",note} exatos do evento. pending_resolutions exige {transaction_id,resolution_key,status:\"applied|cancelled\",note} para ações autônomas de facção/NPC. Toda mecânica usada para resolver uma pendência deve repetir resolution_key na alteração de ficha ou combate. map_updates altera posição/rota/revelações; tactical_updates move combatentes; journal_updates registra acontecimentos confirmados. O jogador revisará tudo antes da gravação. Não repita estado inalterado.\n");
         p.append("SEMÂNTICA OBRIGATÓRIA: nunca transforme menção, componente, imunidade, resistência ou vantagem contra condição em aplicação. condition_add usa objetos {name,duration,end_save,dc,repeat_timing,concentration,source}; condition_remove só aparece quando o procedimento manda remover. Itens usam {name,quantity,operation,unit_weight,value,rarity,attunement,origin}; componente apenas mencionado não entra em add_items. resource_changes deve respeitar current/min/max da ficha e calculation.resource_deltas só é aceito quando a quantidade foi compilada da fonte; repetir o mesmo número em dois campos não constitui prova. Inimigos repetem block_id e somente estatísticas do mesmo creature_block.\n");
         p.append("MUNDO VIVO ESTRUTURADO: faction_updates pode preservar objectives_json, resources_json, territories_json, relations_json, allies_json, enemies_json, information_json, costs_json, risks_json, success_conditions_json, failure_conditions_json e memory_json. npc_cognition_updates pode preservar goals_json, personality_json, knowledge_json, resources_json e recent_events_json, além de agenda, horário, localização, medo, confiança, suspeita e próximo passo. Não apague campos persistentes que não mudaram.\n");

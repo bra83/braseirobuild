@@ -49,6 +49,8 @@ public final class EnvironmentalDirector {
             String actionSignature=signature(safe(playerAction)+"|"+current+"|"+day+"|"+time);
             boolean progression=travelling&&!actionSignature.equals(memory.optString("last_action_signature",""));
             double clockHour=scene.optDouble("clock_hour",hourForTimeLabel(time));
+            final int beforeDay=day;
+            final double beforeHour=clockHour;
             if(hostTick!=null&&hostTick.has("day_after")&&hostTick.has("clock_hour_after")){
                 day=Math.max(day,hostTick.optInt("day_after",day));
                 clockHour=hostTick.optDouble("clock_hour_after",clockHour);
@@ -56,7 +58,8 @@ public final class EnvironmentalDirector {
                 // Merely proposing travel must not advance the climate.
                 progression=progression&&hostTick.optDouble("hours_advanced",0d)>0d;
             }
-            int weatherProgressSteps=weatherProgressSteps(memory,day,clockHour,time,progression);
+            int weatherProgressSteps=hostTick==null?weatherProgressSteps(memory,day,clockHour,time,progression):
+                accumulatedWeatherSteps(memory,beforeDay,beforeHour,day,clockHour,progression);
             boolean weatherProgression=weatherProgressSteps>0;
             boolean outdoors=travelling||!isIndoor(scene,playerAction);
             boolean road=hasRoad(currentHex,nextHex);
@@ -88,6 +91,10 @@ public final class EnvironmentalDirector {
             JSONObject audio=buildAudioPlan(terrain,nextTerrain,time,road,approachPlan,weatherPlan,terrainPlan);
             JSONObject commit=buildCommitState(memory,current,day,time,clockHour,progression,weatherProgression,actionSignature,approachPlan,weatherPlan,freshSigns,encounterPlan,audio);
 
+            if(hostTick!=null){
+                commit.put("weather_clock_day",weatherProgression?day:memory.optInt("weather_clock_day",memory.optInt("last_day",beforeDay)));
+                commit.put("weather_clock_hour",weatherProgression?clockHour:memory.optDouble("weather_clock_hour",memory.optDouble("last_clock_hour",beforeHour)));
+            }
             out.put("source","local_deterministic_v2");
             out.put("requires_gemini",false);
             out.put("autonomous",true);
@@ -842,6 +849,13 @@ public final class EnvironmentalDirector {
     private static boolean isNight(String time){
         String n=fold(time);
         return contains(n,"noite","madrugada","entardecer","crepusculo");
+    }
+    static int accumulatedWeatherSteps(JSONObject memory,int beforeDay,double beforeHour,int day,double hour,boolean travel){
+        int previousDay=memory.optInt("weather_clock_day",memory.optInt("last_day",beforeDay));
+        double previousHour=memory.optDouble("weather_clock_hour",memory.optDouble("last_clock_hour",beforeHour));
+        double elapsed=(day-previousDay)*24d+hour-previousHour;
+        int steps=elapsed>=0.5d?Math.max(1,Math.min(4,(int)Math.floor(elapsed/2d)+1)):0;
+        return travel?Math.max(1,steps):steps;
     }
     private static int weatherProgressSteps(JSONObject memory,int day,double clockHour,String time,boolean travelProgression){
         int previousDay=memory.optInt("last_day",day);

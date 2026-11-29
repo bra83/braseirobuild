@@ -27,6 +27,7 @@ final class NarrativeTurnKernel {
         b.append("AMBIENTE DO HOST: ").append(period).append(", ").append(weather)
          .append(". Após a ação completa: ").append(after).append(", ").append(plannedWeather)
          .append(". Só o motor local define tempo, clima, iluminação, NPCs e eventos. Narre a transição observável autorizada pelo plano; se houver interrupção ou teste pendente, não narre o resultado futuro. Tempo e meteorologia não se inferem da prosa. Não invente chuva, sol ou vento incompatíveis. Não exponha hora numérica sem instrumento ou conhecimento válido.\n");
+        b.append("DESCOBERTA: explique naturalmente nomes e conceitos novos relevantes através da cena, nunca como verbete nem presumindo conhecimento do jogador. ");
         b.append("MUNDO VIVO: use apenas eventos, agendas, consequências, clima, terreno e relações do contexto persistente. NPCs trabalham, interrompem, chegam e saem por causalidade; não aguardam passivamente perguntas. Mostre consequências perceptíveis, nunca segredos. Aventura principal e posição atual têm prioridade; secundárias são oportunidades, não roteiro. Não crie hidrologia ou cidade a partir de palavra incidental. ");
         if(!strixhaven) b.append(LiveMasterAcceptance.canonicalInstruction(scene,raw));
         b.append('\n');
@@ -71,7 +72,8 @@ final class NarrativeTurnKernel {
         if(raw==null)return null;
         JSONObject env=new JSONObject(raw.toString());
         JSONObject scene=env.optJSONObject("scene_state");
-        if(scene==null||frozen)return env;
+        if(frozen)return env;
+        if(scene==null){scene=new JSONObject();env.put("scene_state",scene);}
         boolean pending=pending(env);
         // Clock, date, ambient weather and exterior lighting are not provider mutations.
         for(String key:new String[]{"clock_hour","day_number","time_of_day","weather"})scene.remove(key);
@@ -88,8 +90,8 @@ final class NarrativeTurnKernel {
         }
         boolean speech=FictionTurnIntent.classify(action,prior,channel)==FictionTurnIntent.Kind.CHARACTER_SPEECH;
         if(!opening&&(pending||(!confirmedMap&&(speech||!localMovement(action))))){
-            if(!old.isEmpty())scene.put("location",old);
-            if(!oldHex.isEmpty())scene.put("hex_id",oldHex);
+            if(scene.has("location")&&!old.isEmpty())scene.put("location",old);
+            if(scene.has("hex_id")&&!oldHex.isEmpty())scene.put("hex_id",oldHex);
         }
         if(pending){scene.remove("lighting");scene.remove("weather");}
         // Never let a contradictory cosmetic line change canonical weather.
