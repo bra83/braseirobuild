@@ -36,4 +36,28 @@ public final class DndRollContinuationTest {
       assertEquals(1,db.listDiceHistory().size());
     }finally{db.close();c.deleteDatabase(file);}
  }
+
+ @Test public void directSceneCommitSurvivesReopenAndRejectsDuplicate()throws Exception{
+    android.content.Context c=RuntimeEnvironment.getApplication();
+    String file="direct-scene-"+System.nanoTime()+".db";
+    AppDb db=new AppDb(c,file);
+    try{
+      db.setActiveMapProfile("dnd");
+      String id=DndTurnEngine.directCommitId("fixture-turn-1");
+      assertTrue(DndTurnEngine.commitDirectStory(db,id,"Ouço atrás da porta","Kvothe, você ouve passos.","","[]","", "[\"primeira\"]"));
+      db.close();db=new AppDb(c,file);db.setActiveMapProfile("dnd");
+      assertTrue(db.isSceneCommitCommitted(id));
+      assertFalse(DndTurnEngine.commitDirectStory(db,id,"Ouço atrás da porta","Texto duplicado.","","[]","", "[\"segunda\"]"));
+      assertEquals("Kvothe, você ouve passos.",db.getStoryState().optString("last_narration"));
+      assertEquals("[\"primeira\"]",db.getSceneOptionHistory());
+      assertTrue(DndTurnEngine.commitDirectStory(db,DndTurnEngine.directCommitId("fixture-turn-2"),"Abro a porta","A porta abre.","","[]","",null));
+      assertEquals("A porta abre.",db.getStoryState().optString("last_narration"));
+    }finally{db.close();c.deleteDatabase(file);}
+ }
+ @Test public void providerCannotUnfreezeHostConsultation(){
+    assertTrue(DndTurnEngine.freezesResponse(true,false));
+    assertTrue(DndTurnEngine.freezesResponse(true,true));
+    assertFalse(DndTurnEngine.freezesResponse(false,false));
+    assertTrue(DndTurnEngine.freezesResponse(false,true));
+ }
 }
