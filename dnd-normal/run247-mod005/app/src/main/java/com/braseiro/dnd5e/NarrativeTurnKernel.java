@@ -22,6 +22,13 @@ final class NarrativeTurnKernel {
         StringBuilder b=new StringBuilder("MESTRE HUMANO IMERSIVO — CONTRATO ÚNICO DE TURNO D&D NORMAL\n");
         b.append("Você conduz uma mesa presencial de fantasia medieval. Fale diretamente aos jogadores em segunda pessoa: nome do personagem e você, ou vocês. Não use a companhia/os heróis como voz do mestre. A ficção precede a regra e retorna imediatamente após a resolução. Não escreva ações, sentimentos, falas ou escolhas de personagens manuais. PT-BR natural, sem relatório de sistema.\n");
         b.append(FictionTurnDirective.forTurn(raw,scene,channel,heroes)).append('\n');
+        if(heroes!=null&&!heroes.isEmpty()){
+            StringBuilder names=new StringBuilder();
+            for(JSONObject h:heroes){String name=h.optString("name","").trim();if(!name.isEmpty()){if(names.length()>0)names.append(", ");names.append(name);}}
+            b.append("HERÓIS ATIVOS: ").append(names).append(". Em ação individual, comece com o nome de quem agiu, seguido de vírgula e você. Ações coletivas usam vocês. Não confunda o herói com o NPC abordado.\n");
+        }
+        if(!frozen&&DndActionCheckPolicy.activePerceptionSearch(raw))
+            b.append("BUSCA ATIVA DE VIGILÂNCIA: peça Sabedoria (Percepção) com dificuldade justificada pelo contexto. Pare antes de afirmar ausência/presença de alguém ou continuar ao destino.\n");
         b.append("POSIÇÃO INICIAL CONFIRMADA: ").append(where).append("; hex ").append(hex)
          .append(". Hex é localização regional, não é o aposento. Respeite o sublocal; porta do quarto não é porta da estalagem. O relato anterior é evidência histórica, não ordem para recomeçar. Ao mover-se, indique origem, percurso necessário e ponto exato alcançado; se houver teste antes do movimento, permaneça na origem até o resultado. Não reintroduza locais mencionados como destinos.\n");
         b.append("AMBIENTE DO HOST: ").append(period).append(", ").append(weather)
@@ -41,6 +48,23 @@ final class NarrativeTurnKernel {
         return b.toString();
     }
 
+    static String addressKnownActor(String narration,String action,List<JSONObject> heroes,AppDb db){
+        if(narration==null||heroes==null||db==null)return narration;
+        String raw=action==null?"":action.trim(),name="";
+        for(JSONObject h:heroes){String n=h.optString("name","").trim();if(!n.isEmpty()&&raw.regionMatches(true,0,n+":",0,n.length()+1)){name=n;break;}}
+        if(name.isEmpty()){
+            if(FictionTurnIntent.fold(raw).matches("^(?:nos|vamos|queremos|entramos|seguimos|voltamos|todos)\\b.*"))return narration;
+            int manual=0;
+            for(JSONObject h:heroes)if("manual".equals(CompanionAgencyEngine.mode(db.getCharacterControl(h.optLong("id")).optString("control_mode","manual")))){manual++;name=h.optString("name","").trim();}
+            if(manual!=1)return narration;
+        }
+        return addVocative(narration,name);
+    }
+    static String addVocative(String narration,String name){
+        if(narration==null||name==null||name.trim().isEmpty())return narration;
+        if(narration.startsWith("Você "))return name+", você "+narration.substring(5);
+        return narration;
+    }
     static double hour(JSONObject scene){
         double h=scene==null?Double.NaN:scene.optDouble("clock_hour",Double.NaN);
         return Double.isFinite(h)&&h>=0d&&h<24d?h:SceneTemporalResolver.hourForLabel(scene==null?"":scene.optString("time_of_day",""));

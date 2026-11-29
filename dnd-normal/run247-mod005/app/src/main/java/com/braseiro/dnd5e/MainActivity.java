@@ -957,6 +957,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void navigate(final String n){
+        if(journalRewindInProgress)return;
         if(n==null||content==null)return;long now=System.currentTimeMillis();
         if(n.equals(currentScreen)&&content.getChildCount()>0)return;
         if(navigationInProgress&&now-lastNavigationClickAt<700L)return;
@@ -973,6 +974,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void renderScreen(String n){if("Aventura".equals(n)||"Campanha".equals(n))showCampaign();else if("Heróis".equals(n))showHeroes();else if("Companhia".equals(n))showPartyDirector();else if("Mundo Vivo".equals(n))showLivingWorld();else if("Guildas".equals(n))showGuilds();else if("Dados".equals(n))showDice();else if("Combate".equals(n))showCombat();else if("Mestre IA".equals(n))showNarrator();else if("Missões".equals(n))showQuests(false);else if("Diário".equals(n))showJournal();else if("Manuais".equals(n))showManuals("");else if("Tokens".equals(n))showTokens("","Todos");else if("Mapa".equals(n))showMap();else if("Áudio".equals(n))showAudio();else if("Caldeirão".equals(n))showWilemCookbook();else showSettings();}
 
     /* package */ void returnToActiveSession(){
+        if(journalRewindInProgress)return;
         navigationInProgress=false;
         currentScreen="Mestre IA";
         if(isStrixhavenAdventure()){
@@ -986,6 +988,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     @Override
     public void onBackPressed(){
+        if(journalRewindInProgress)return;
         if(currentScreen!=null&&!"Mestre IA".equals(currentScreen)){
             boolean storyStarted=false;
             try{storyStarted=(lastNarration!=null&&lastNarration.trim().length()>0)||(db!=null&&db.getStoryState().optInt("started",0)>0)||isStrixhavenAdventure();}catch(Exception ignored){}
@@ -6649,6 +6652,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void showNarrator(){
+        if(journalRewindInProgress)return;
         if(isStrixhavenAdventure()){showStrixhavenSession();return;}
         sanitizeReservedNpcAliases();
         if(prefs!=null&&prefs.getBoolean("master_screen_safe_mode",false)){showNarratorRecovery(null);return;}
@@ -8795,6 +8799,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }});return;
                 }
             }
+            if("Narrador".equals(lastAiMode)&&!masterSideQueryActive&&!activeTurnNonAdvancing(action)
+                    &&DndActionCheckPolicy.activePerceptionSearch(action)
+                    &&MasterTestRequestGuard.requiresRemoteCorrection(action,rawAgencyEnvelope)){
+                ui.post(()->{if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";
+                    markInvalidMasterTestProposal("Narrador",action,activeInputChannel(),
+                        "A busca por vigilância exige Sabedoria (Percepção). Nenhum resultado foi confirmado. Tente novamente.");});
+                return;
+            }
             JSONObject env = copyJsonObject(rawAgencyEnvelope);
             if (masterOrchestrator != null) env = masterOrchestrator.validateEnvelope(env, action);
             if(!masterSideQueryActive && "Narrador".equals(lastAiMode)
@@ -8967,6 +8979,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             ChoiceSplit choiceSplit = splitNarrationChoices(GeneratedTextSanitizer.narrative(env.optString("narration", raw)), opts);
             String calculatedNarration = completeNarrationSafely(choiceSplit.narration);
             calculatedNarration = AtlasScenePositionReconciler.repairNarration(calculatedNarration, env);
+            if(!isMystaraWorld()&&!nonAdvancing&&masterEnvelopeValid&&"Narrador".equals(lastAiMode)&&activeMasterPlan!=null)
+                calculatedNarration=NarrativeTurnKernel.addressKnownActor(calculatedNarration,action,safeActiveCharacters(),db);
             if (isStrixhavenAdventure()) {
                 calculatedNarration = StrixhavenOfficialCampaignRuntime.stripMarkers(calculatedNarration);
             }
@@ -12159,29 +12173,31 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
             }).show();
     }
 
+    private volatile boolean journalRewindInProgress=false;
     private void queueJournalCheckpoint(){
-        if(isMystaraWorld()||isStrixhavenAdventure()||safety==null)return;
+        if(journalRewindInProgress||isMystaraWorld()||isStrixhavenAdventure()||safety==null)return;
         final long revision=db.getStoryState().optLong("updated_at",0L);
         if(revision<=0)return;
-        AppExecutors.io().execute(()->{try{safety.captureJournalScene(revision);}
+        AppExecutors.journal().execute(()->{try{if(!journalRewindInProgress)safety.captureJournalScene(revision);}
             catch(Exception e){AppLog.w("JournalCheckpoint","Ponto do Diário não gravado; campanha preservada.",e);}});
     }
 
     private void confirmJournalRewind(final JSONObject entry,final boolean returnPoint){
-        if(aiBusy||provisionalNarrativeTransactionId>0){toast("Conclua ou descarte a ação pendente antes de voltar.");return;}
+        if(journalRewindInProgress||aiBusy||provisionalNarrativeTransactionId>0){toast("Conclua ou descarte a ação pendente antes de voltar.");return;}
         new AlertDialog.Builder(this).setTitle(returnPoint?"Voltar ao ponto anterior?":"Voltar a esta cena?")
             .setMessage("Fichas, inventário, relógio, Diário e consequências voltarão ao ponto salvo. A história atual será guardada separadamente para você poder desfazer o retorno. Cenas sem snapshot íntegro não podem ser restauradas.")
             .setNegativeButton("CANCELAR",null).setPositiveButton("VOLTAR",(d,w)->{
-                aiBusy=true;cancelNarrationAudio();
+                aiBusy=true;journalRewindInProgress=true;cancelNarrationAudio();
                 final android.app.ProgressDialog progress=new android.app.ProgressDialog(this);
                 progress.setMessage("Verificando e preservando a campanha atual…");progress.setCancelable(false);progress.show();
-                AppExecutors.io().execute(()->{
+                AppExecutors.journal().execute(()->{
                     String error="";
                     try{if(returnPoint)safety.restoreJournalReturn();else safety.restoreJournalScene(entry);}
-                    catch(Exception failure){error=safeMessage(failure);}
+                    catch(Throwable failure){AppLog.e("JournalCheckpoint","Falha de retorno; verificar ponto de resgate.",failure);error=safeMessage(failure);}
                     final String problem=error;
                     ui.post(()->{
-                        progress.dismiss();aiBusy=false;
+                        journalRewindInProgress=false;aiBusy=false;progress.dismiss();
+                         if(isFinishing()||isDestroyed())return;
                         if(!problem.isEmpty()){toast(problem);return;}
                         clearFailedGeminiRequest();activeMasterPlan=null;
                         if(masterOrchestrator!=null)masterOrchestrator.setActivePlanForValidation(null);

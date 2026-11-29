@@ -40,9 +40,9 @@ public final class DndActionCheckPolicy {
         String n=fold(action);
         if(n.isEmpty()||resolvedRoll(n)||isQuestion(n))return false;
         if(n.matches("^(?:consulta auxiliar|mestre|qual|como funciona|se|pergunto|eu pergunto|questiono|falo|digo)\\b.*"))return false;
-        boolean attempt=n.matches(".*\\b(?:tento|tentar|procuro|procurar|busco|buscar|escuto|ouco|observo|presto atencao|fico atento|fico em silencio|concentro|concentrar|quero ouvir|quero escutar|quero perceber|quero descobrir|paro para ouvir|paro para escutar)\\b.*");
-        boolean senses=n.matches(".*\\b(?:ouvir|ouco|escutar|escuto|sons|som|barulho|barulhos|ruido|ruidos|passos|observo|observar|perceber|percebo|detectar|notar|ver|vigiar|vigiando|seguindo|espreitando|escondido|escondida|oculto|oculta)\\b.*");
-        boolean uncertainty=n.matches(".*\\b(?:desconfiado|desconfiada|desconfio|desconfianca|suspeito|suspeita|suspeitos|suspeitas|vigiando|vigilancia|seguindo|perseguindo|espreitando|escondido|escondida|oculto|oculta|estranho|estranhos|alguem|alguma coisa)\\b.*");
+        boolean attempt=n.matches(".*\\b(?:tento|tentar|procuro|procurar|busco|buscar|escuto|ouco|observo|presto atencao|fico atento|fico em silencio|concentro|concentrar|quero ouvir|quero escutar|quero perceber|quero descobrir|paro para ouvir|paro para escutar|espreito|espreitar|me esgueiro|esgueirar|espio|espiar|quero ver|quero notar|ver se noto|ver se percebo|verificar|ver se|checar|certificar|ter certeza)\\b.*");
+        boolean senses=n.matches(".*\\b(?:ouvir|ouco|escutar|escuto|sons|som|barulho|barulhos|ruido|ruidos|passos|observo|observar|perceber|percebo|detectar|notar|ver|vigiar|vigiando|seguindo|espreitando|escondido|escondida|oculto|oculta|espreito|espreitar|espio|espiar|bisbilhotando|espionando|presenca|noto)\\b.*");
+        boolean uncertainty=n.matches(".*\\b(?:desconfiado|desconfiada|desconfio|desconfianca|suspeito|suspeita|suspeitos|suspeitas|vigiando|vigilancia|seguindo|perseguindo|espreitando|escondido|escondida|oculto|oculta|estranho|estranhos|alguem|alguma coisa|bisbilhotando|espionando|espionagem|espiao|observando meus passos|me observando|nos observando|a espreita|de tocaia)\\b.*");
         return attempt&&senses&&uncertainty;
     }
 
@@ -105,6 +105,10 @@ public final class DndActionCheckPolicy {
              "kvothe nao consegue","voce nao consegue","sem sucesso na tentativa");
     }
 
+    static boolean perceptionOutcomeClaimed(String narration){
+        String n=fold(narration);
+        return n.matches(".*\\b(?:sem nenhum sinal|sem sinal algum|nao ha sinais|nenhum sinal de|nao percebe|nao nota|nao ouve|nao escuta|nao ve|ninguem esta|ninguem o vigia|ninguem te vigia|ninguem os vigia|nao esta sendo vigiado|nao esta vigiando|corredor esta vazio|corredor esta deserto|constata que|confirma que)\\b.*");
+    }
     public static boolean missingRequiredResolution(String action,JSONObject envelope,boolean rollRecorded){
         if(rollRecorded||resolvedRoll(fold(action)))return false;
         JSONObject pending=envelope==null?null:envelope.optJSONObject("pending_test");
@@ -114,7 +118,8 @@ public final class DndActionCheckPolicy {
         // the player rolls and be persisted as canon.
         if(pending!=null&&pending.optBoolean("required",true)){
             if(activePerceptionSearch(action)&&(!"percepcao".equals(fold(pending.optString("skill")))||!any(fold(pending.optString("ability")),"wis","sab","sabedoria","wisdom")))return true;
-            return unresolvedOutcomeClaimed(envelope.optString("narration",""));
+            String prose=envelope.optString("narration","");
+            return unresolvedOutcomeClaimed(prose)||(activePerceptionSearch(action)&&perceptionOutcomeClaimed(prose));
         }
         if(explicitTest(action)||activePerceptionSearch(action))return true;
         if(!consequentialChallenge(action,null))return false;

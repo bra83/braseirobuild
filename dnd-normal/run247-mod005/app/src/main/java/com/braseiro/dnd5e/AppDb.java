@@ -28,6 +28,7 @@ public class AppDb extends SQLiteOpenHelper {
     private final Context appContext;
     private volatile NpcPersonalityCatalog npcPersonalityCatalog;
     // One complete profile/table backfill per AppDb instance, not per screen query.
+    private volatile SQLiteDatabase campaignReadHandle;
     private volatile boolean worldProfileDataBootstrapped=false;
     private volatile boolean mapWorldStateBootstrapped=false;
 
@@ -6983,17 +6984,25 @@ public class AppDb extends SQLiteOpenHelper {
         try{sql.delete("narrative_discovery_state","world_profile=?",new String[]{profile});ContentValues v=new ContentValues();v.put("campaign_started",0);v.put("last_location_key","");v.put("last_geography_key","");v.put("last_poi_key","");v.put("last_weather_key","");v.put("last_location_imprint","");v.put("updated_at",System.currentTimeMillis());sql.update("narrative_discovery_runtime",v,"world_profile=?",new String[]{profile});if(owner)sql.setTransactionSuccessful();}finally{if(owner)sql.endTransaction();}
     }
 
-    private synchronized void ensureWorldProfileData(String profile){
+    private void ensureWorldProfileData(String profile){
+        if(worldProfileDataBootstrapped)return;
+        synchronized(this){
         if(worldProfileDataBootstrapped)return;
         SQLiteDatabase db=getWritableDatabase();/* onCreate/onUpgrade v61 already own schema creation. Never rerun the expensive legacy NPC/profile backfill on every launch. */String p=normalizeMapProfile(profile);ContentValues c=new ContentValues();c.put("world_profile",p);c.put("name","mystara".equals(p)?"Crônica de Mystara":"Nova Campanha");c.put("rules_profile","mystara".equals(p)?"Rules Cyclopedia (BECMI)":"5.5e revisada (2024/2025)");c.put("tone","mystara".equals(p)?"Aventura clássica":"Fantasia heroica");c.put("feats",0);c.put("multiclass",0);c.put("flanking",0);c.put("notes","");db.insertWithOnConflict("campaign_profiles",null,c,SQLiteDatabase.CONFLICT_IGNORE);ContentValues state=new ContentValues();state.put("world_profile",p);db.insertWithOnConflict("story_state_profiles",null,state,SQLiteDatabase.CONFLICT_IGNORE);db.insertWithOnConflict("combat_state_profiles",null,state,SQLiteDatabase.CONFLICT_IGNORE);db.insertWithOnConflict("scene_state_profiles",null,state,SQLiteDatabase.CONFLICT_IGNORE);
+        campaignReadHandle=db;
         worldProfileDataBootstrapped=true;
+        }
     }
-    private synchronized void ensureMapWorldState(String profile){
+    private void ensureMapWorldState(String profile){
+        if(mapWorldStateBootstrapped)return;
+        synchronized(this){
         if(mapWorldStateBootstrapped)return;
         SQLiteDatabase db=getWritableDatabase();ContentValues v=new ContentValues();
         v.put("world_profile",normalizeMapProfile(profile));
         db.insertWithOnConflict("map_world_state",null,v,SQLiteDatabase.CONFLICT_IGNORE);
+        campaignReadHandle=db;
         mapWorldStateBootstrapped=true;
+        }
     }
     public JSONObject getMapState(){return getMapStateForProfile(activeMapProfile);}
     public JSONObject getMapStateForProfile(String profile){String normalized=normalizeMapProfile(profile);ensureMapWorldState(normalized);return queryOne("SELECT * FROM map_world_state WHERE world_profile=?",new String[]{normalized});}
@@ -9143,14 +9152,21 @@ public List<JSONObject> listWorldEventsForMaster(int limit){return queryList("SE
 
     public String getLastDatabaseError(){return lastDatabaseError;}
 
+    private SQLiteDatabase campaignReadDatabase(){
+        SQLiteDatabase cached=campaignReadHandle;
+        if(cached!=null&&cached.isOpen())return cached;
+        SQLiteDatabase opened=getReadableDatabase();
+        campaignReadHandle=opened;
+        return opened;
+    }
     public JSONObject queryOne(String sql,String[] args){
-        Cursor c=null;try{c=getReadableDatabase().rawQuery(sql,args);if(c.moveToFirst())return rowToJson(c);return new JSONObject();}
+        Cursor c=null;try{c=campaignReadDatabase().rawQuery(sql,args);if(c.moveToFirst())return rowToJson(c);return new JSONObject();}
         catch(Exception e){lastDatabaseError=safeDatabaseError(e);AppLog.e("AppDb","Falha na consulta de leitura: "+sql,e);throw new IllegalStateException("Falha ao ler o banco; nenhum dado foi tratado como vazio. "+lastDatabaseError,e);}
         finally{if(c!=null)c.close();}
     }
     List<JSONObject> queryList(String sql,String[] args){
         ArrayList<JSONObject> out=new ArrayList<JSONObject>();Cursor c=null;
-        try{c=getReadableDatabase().rawQuery(sql,args);while(c.moveToNext())out.add(rowToJson(c));return out;}
+        try{c=campaignReadDatabase().rawQuery(sql,args);while(c.moveToNext())out.add(rowToJson(c));return out;}
         catch(Exception e){lastDatabaseError=safeDatabaseError(e);AppLog.e("AppDb","Falha na consulta de lista: "+sql,e);throw new IllegalStateException("Falha ao listar dados; a operação foi interrompida. "+lastDatabaseError,e);}
         finally{if(c!=null)c.close();}
     }
