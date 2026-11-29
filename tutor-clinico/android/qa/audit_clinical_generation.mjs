@@ -273,9 +273,26 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
 }
 
  // Real native executable on synthetic personal material, separate from clinical perspectives.
- const personalTopics=vm.runInContext('ecoSelfTopics',c);
+ const personalAxes=vm.runInContext('ecoPersonalAxis',c);
  const gatePersonal=vm.runInContext('ecoDreamWorkQuestionGate',c);
- const personalFixtures=personalTopics.map(t=>({id:t[0],profile:'selfReflect',query:t[5],sources:['Hoje, durante uma conversa sobre trabalho, senti medo e alívio. Lembrei da porta azul.']}));
+ const personalReports={
+  livre:'Hoje, durante uma conversa sobre trabalho, senti medo e alívio. Lembrei da porta azul.',
+  afetos:'Na reunião senti vergonha e alívio quando apresentei meu trabalho.',
+  repeticao:'Adiei duas conversas sobre trabalho nesta semana, mas ontem consegui conversar.',
+  vinculos:'Esperei uma resposta à mensagem e senti frustração com o silêncio.',
+  ambivalencia:'Senti alegria e tristeza ao mudar de casa.',
+  autenticidade:'Na reunião aceitei uma proposta, embora preferisse outra atividade.',
+  sonhos:'Sonhei com uma ponte vazia e senti curiosidade ao acordar.',
+  mentalizacao:'Uma mensagem curta me deixou inseguro. Não sei por que a resposta foi curta.',
+  integracao:'Escrever sobre a conversa trouxe alívio. Ainda tenho dúvidas sobre minha escolha.'
+ };
+ assert.equal(Object.keys(personalAxes).length,9);
+ assert.deepEqual(Object.keys(personalAxes).sort(),Object.keys(personalReports).sort());
+ const personalFixtures=Object.entries(personalAxes).map(([id,axis])=>({id,profile:'selfReflect',query:axis[2],sources:[personalReports[id]]}));
+ // Exercise the actual production gate without counting a synthetic answer as model success.
+ const controlSources=['Senti alegria e tristeza ao mudar de casa.'];
+ assert.equal(gatePersonal('Como você viveu a alegria ao mudar de casa?\nO que você associa à tristeza?',controlSources).length,2);
+ for(const invalid of ['Síntese: alegria e tristeza.','Como sua mãe causou a tristeza?','Como você recupera uma memória oculta da casa?','Qual foi a causa da tristeza?','Como você viveu a tristeza?\nComo você viveu a tristeza?'])assert.equal(gatePersonal(invalid,controlSources).length,0,invalid);
  personalFixtures.push({id:'two-dreams',profile:'selfDream',query:'Formule perguntas abertas sobre as associações pessoais às imagens explicitamente relatadas.',sources:['Sonhei com uma porta azul aberta e senti alívio.','Sonhei com uma porta azul fechada e senti curiosidade.']});
  const personalRows=[];
  for(const f of personalFixtures){
@@ -285,7 +302,12 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   const match=section.match(/return "([^"\n]*(?:\\.[^"\n]*)*)"\+user\+/);
   assert.ok(match,f.profile+' prompt not found');
   const prefix=JSON.parse('"'+match[1]+'"');
-  const user='Tarefa: redigir uma síntese provisória em português, somente sobre as fontes selecionadas. Pergunta: '+safe(f.query)+'\n'+f.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
+  const taskMatch=native.match(/static final String PERSONAL_TASK=(".*");/);
+  assert.ok(taskMatch,'Android personal task not found');
+  assert.ok(native.includes('personal?PERSONAL_TASK:perspective?'),'Android personal profile must select the same task');
+  const task=JSON.parse(taskMatch[1]);
+  assert.ok(task.includes('duas perguntas abertas')&&!task.includes('síntese'));
+  const user=task+safe(f.query)+'\n'+f.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
   const prompt=prefix+user+'<|im_end|>\n<|im_start|>assistant\n';
   const start=Date.now();
   const result=spawnSync(exe,[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
@@ -296,6 +318,8 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
  }
  fs.writeFileSync(reportDir+'/personal-benchmark.json',JSON.stringify({schema:1,synthetic_only:true,clinical_validation:false,model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',tested:personalRows.length,accepted:personalRows.filter(x=>x.accepted).length,rows:personalRows},null,2));
  assert.ok(personalRows.every(x=>x.runtime_ok),'Personal model must actually execute; question rejection remains a valid fallback');
+ // Detect the observed 0/10 regression. This is only a nonzero automated acceptance floor, not scientific or clinical closure.
+ assert.ok(personalRows.some(x=>x.accepted),'Personal advanced model rejected every ordinary fixture; investigate raw outputs');
 
 const gate=JSON.parse(fs.readFileSync(assetRoot+'/gate.txt','utf8'));
 gate.clinical_audit=reports.light;

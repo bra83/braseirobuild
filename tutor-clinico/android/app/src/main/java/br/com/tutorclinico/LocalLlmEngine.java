@@ -28,11 +28,14 @@ final class LocalLlmEngine {
  }
  static boolean available(Context c){return EcoModelAssets.available(c,"llm/model.gguf")&&EcoModelAssets.available(c,"llm/gate.txt")&&new File(c.getApplicationInfo().nativeLibraryDir,"libeco_generate.so").canExecute();}
  static String safe(String text){return text.replace("<|","‹|").replace("|>","|›").replace("\u0000","");}
+ static final String PERSONAL_TASK="Tarefa: escreva exatamente duas perguntas abertas, curtas e distintas, em português, sobre o relato [S1]. Se houver outros relatos, considere-os; se houver teoria, use-a apenas como orientação, nunca como fato pessoal. Cada linha deve conter somente uma pergunta terminada em ?. Eixo ou orientação: ";
  static String buildPrompt(JSONObject req)throws Exception{
   String question=req.getString("query").trim();JSONArray sources=req.getJSONArray("sources");
   if(question.isEmpty()||question.length()>500||sources.length()<1||sources.length()>5)throw new IOException("Consulta inválida");
-  boolean perspective="perspective".equals(req.optString("profile"));
-  StringBuilder user=new StringBuilder(perspective?"Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: ":"Tarefa: redigir uma síntese provisória em português, somente sobre as fontes selecionadas. Pergunta: ").append(safe(question)).append("\n");
+  String profile=req.optString("profile");
+  boolean perspective="perspective".equals(profile);
+  boolean personal="selfReflect".equals(profile)||"selfDream".equals(profile);
+  StringBuilder user=new StringBuilder(personal?PERSONAL_TASK:perspective?"Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: ":"Tarefa: redigir uma síntese provisória em português, somente sobre as fontes selecionadas. Pergunta: ").append(safe(question)).append("\n");
   int total=0;for(int i=0;i<sources.length();i++){JSONObject s=sources.getJSONObject(i);String t=s.getString("text").trim();if(t.isEmpty()||t.length()>1800)throw new IOException("Fonte inválida");total+=t.length();String focus=s.optString("focus","").trim();if(perspective&&i>0&&!focus.isEmpty()){if(!t.contains(focus))throw new IOException("Recorte não consta da fonte");t=focus;}user.append("[S").append(i+1).append("] ").append(safe(t)).append("\n");}
   if(total>4200)throw new IOException("Contexto acima do limite");
   if("selfReflect".equals(req.optString("profile"))){
