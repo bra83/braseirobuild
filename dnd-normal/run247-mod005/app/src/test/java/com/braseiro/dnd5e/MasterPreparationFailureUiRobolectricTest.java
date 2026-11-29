@@ -61,4 +61,39 @@ public class MasterPreparationFailureUiRobolectricTest {
             assertEquals("Nothing narrated or journalled",beforeStory,db.getStoryState().toString());
         }finally{db.close();a.deleteDatabase(name);a.finish();}
     }
+
+    @Test public void archivedPendingActionUnlocksNormalMasterWithoutChangingSave() throws Exception {
+        MainActivity a=Robolectric.buildActivity(MainActivity.class).get();
+        String name="master-unlock-"+System.nanoTime()+".db";
+        AppDb db=new AppDb(a,name);
+        try{
+            db.setActiveMapProfile("dnd");
+            String beforeScene=db.getSceneState().toString(),beforeStory=db.getStoryState().toString();
+            SharedPreferences pref=a.getSharedPreferences(name,0);
+            String key="run188_gemini_failed_";
+            String original="Vamos tomar um café da manhã reforçado e dormir.";
+            pref.edit().putBoolean(key+"pending",true).putBoolean(key+"context_failure",true)
+                .putString(key+"action",original).putString(key+"mode","Narrador")
+                .putString(key+"channel","PLAYER_ACTION").putString(key+"scene","saved-scene")
+                .putString(key+"error","Ação salva antes da execução").commit();
+            set(a,"prefs",pref);set(a,"db",db);set(a,"aiBusy",false);
+            Method release=MainActivity.class.getDeclaredMethod("releasePendingMasterActionForReview");
+            release.setAccessible(true);
+            assertTrue((Boolean)release.invoke(a));
+            assertFalse(pref.getBoolean(key+"pending",false));
+            assertEquals(original,pref.getString(key+"archived_action",""));
+            assertEquals(original,get(a,"pendingRestoredNarratorDraft"));
+            assertEquals("PLAYER_ACTION",new org.json.JSONObject(pref.getString(key+"archived_request","{}")).getString("channel"));
+            assertEquals(beforeScene,db.getSceneState().toString());
+            assertEquals(beforeStory,db.getStoryState().toString());
+            assertFalse((Boolean)release.invoke(a));
+        }finally{db.close();a.deleteDatabase(name);a.finish();}
+    }
+    @Test public void preflightAndPromptCannotQueueBehindGeneralIoOrEachOther(){
+        assertNotSame(AppExecutors.io(),AppExecutors.masterPreflight());
+        assertNotSame(AppExecutors.io(),AppExecutors.masterPrompt());
+        assertNotSame(AppExecutors.masterPreflight(),AppExecutors.masterPrompt());
+        assertNotSame(AppExecutors.masterPreparation(),AppExecutors.masterPreflight());
+        assertNotSame(AppExecutors.masterPreparation(),AppExecutors.masterPrompt());
+    }
 }

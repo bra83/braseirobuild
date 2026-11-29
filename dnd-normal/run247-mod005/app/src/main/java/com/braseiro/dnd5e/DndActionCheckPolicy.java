@@ -24,6 +24,7 @@ public final class DndActionCheckPolicy {
             result.put("declares_test",explicit)
                 .put("uncertain_skill_challenge",challenge)
                 .put("requires_adjudication",explicit||challenge)
+                .put("active_sensory_search",activePerceptionSearch(action))
                 .put("suggested_skill",skill)
                 .put("suggested_skill_is_authoritative",false)
                 .put("dc_preselected",false)
@@ -34,10 +35,22 @@ public final class DndActionCheckPolicy {
         return result;
     }
 
+    /** Deliberate sensory search for a possible hidden presence. */
+    public static boolean activePerceptionSearch(String action){
+        String n=fold(action);
+        if(n.isEmpty()||resolvedRoll(n)||isQuestion(n))return false;
+        if(n.matches("^(?:consulta auxiliar|mestre|qual|como funciona|se|pergunto|eu pergunto|questiono|falo|digo)\\b.*"))return false;
+        boolean attempt=n.matches(".*\\b(?:tento|tentar|procuro|procurar|busco|buscar|escuto|ouco|observo|presto atencao|fico atento|fico em silencio|concentro|concentrar|quero ouvir|quero escutar|quero perceber|quero descobrir|paro para ouvir|paro para escutar)\\b.*");
+        boolean senses=n.matches(".*\\b(?:ouvir|ouco|escutar|escuto|sons|som|barulho|barulhos|ruido|ruidos|passos|observo|observar|perceber|percebo|detectar|notar|ver|vigiar|vigiando|seguindo|espreitando|escondido|escondida|oculto|oculta)\\b.*");
+        boolean uncertainty=n.matches(".*\\b(?:desconfiado|desconfiada|desconfio|desconfianca|suspeito|suspeita|suspeitos|suspeitas|vigiando|vigilancia|seguindo|perseguindo|espreitando|escondido|escondida|oculto|oculta|estranho|estranhos|alguem|alguma coisa)\\b.*");
+        return attempt&&senses&&uncertainty;
+    }
+
     /** An uncertainty signal, not an unconditional instruction to roll. */
     public static boolean consequentialChallenge(String action,JSONObject scene){
         String n=fold(action);
         if(n.isEmpty()||resolvedRoll(n)||isQuestion(n))return false;
+        if(activePerceptionSearch(action))return true;
         if(any(n,"tento decifrar","tento interpretar a charada","resolver a charada",
             "decifrar a charada","decifro a charada","descobrir a resposta da charada",
             "revelar o significado da inscricao","interpretar runas desconhecidas",
@@ -99,15 +112,18 @@ public final class DndActionCheckPolicy {
         // result. Check the narration even when the model supplied a
         // structurally valid pending_test; otherwise success can leak before
         // the player rolls and be persisted as canon.
-        if(pending!=null&&pending.optBoolean("required",true))
+        if(pending!=null&&pending.optBoolean("required",true)){
+            if(activePerceptionSearch(action)&&(!"percepcao".equals(fold(pending.optString("skill")))||!any(fold(pending.optString("ability")),"wis","sab","sabedoria","wisdom")))return true;
             return unresolvedOutcomeClaimed(envelope.optString("narration",""));
-        if(explicitTest(action))return true;
+        }
+        if(explicitTest(action)||activePerceptionSearch(action))return true;
         if(!consequentialChallenge(action,null))return false;
         return unresolvedOutcomeClaimed(envelope==null?"":envelope.optString("narration",""));
     }
 
     public static String suggestedSkill(String action){
         String n=fold(action);
+        if(activePerceptionSearch(action))return "Percepção";
         if(any(n,"charada","cifra","codigo","inscricao","mecanismo","investig","pista"))return "Investigação";
         if(any(n,"escond","furtiv","desperceb","infiltr"))return "Furtividade";
         if(any(n,"disfar","ment","engan","despist","blef"))return "Enganação";

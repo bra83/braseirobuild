@@ -13,7 +13,6 @@ import org.robolectric.annotation.Config;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import static org.junit.Assert.*;
 
@@ -29,7 +28,7 @@ public final class FictionTurnAudioTraceRobolectricTest {
     }
     @After public void teardown()throws Exception{
         FictionTurnTrace.setEnabled(app,prefs,false);
-        AppExecutors.serial().submit(()->{}).get(10,TimeUnit.SECONDS);
+        FictionTurnTrace.ioFence().get(10,TimeUnit.SECONDS);
         prefs.edit().clear().commit();
     }
     @Test public void observedReplyIsTheOnlyTextSelectedForAudio(){
@@ -43,7 +42,7 @@ public final class FictionTurnAudioTraceRobolectricTest {
     @Test public void diagnosticsDefaultOffNeverCreatesFile()throws Exception{
         File f=FictionTurnTrace.destination(app);if(f.exists())assertTrue(f.delete());
         FictionTurnTrace.append(app,prefs,"request",new JSONObject().put("request_id",31));
-        AppExecutors.serial().submit(()->{}).get(10,TimeUnit.SECONDS);
+        FictionTurnTrace.ioFence().get(10,TimeUnit.SECONDS);
         assertFalse(f.exists());
     }
     @Test public void userOptInAndOptOutRedactApiKeyAndDelete()throws Exception{
@@ -54,7 +53,7 @@ public final class FictionTurnAudioTraceRobolectricTest {
             .put("request_id",42)
             .put("raw_response","Uma parede tem uma inscrição. "+secret)
             .put("access_token","Bearer mySuperSecretTokenFromSomewhere"));
-        AppExecutors.serial().submit(()->{}).get(10,TimeUnit.SECONDS);
+        FictionTurnTrace.ioFence().get(10,TimeUnit.SECONDS);
         File f=FictionTurnTrace.destination(app);
         assertTrue(f.exists());
         String data=new String(Files.readAllBytes(f.toPath()),StandardCharsets.UTF_8);

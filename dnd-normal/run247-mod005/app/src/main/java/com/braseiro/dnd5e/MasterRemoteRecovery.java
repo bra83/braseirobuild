@@ -1,0 +1,77 @@
+package com.braseiro.dnd5e;
+import java.util.List;
+import java.util.ArrayList;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** Remote-only failover. Only complete envelopes leave the transport. */
+final class MasterRemoteRecovery {
+    enum Route { DIRECT, STREAM }
+    interface Attempt { String request(String model, Route route, int timeoutMs) throws Exception; }
+    static final class Failure extends Exception {
+        final int status;
+        Failure(int status,String message){super(message);this.status=status;}
+    }
+    static final class Result {
+        final String model,text;
+        Result(String model,String text){this.model=model;this.text=text;}
+    }
+    static Result run(List<String> models,Attempt attempt) throws Exception {
+        ArrayList<String> errors=new ArrayList<>();
+        for(int i=0;i<models.size()&&i<2;i++){
+            String model=models.get(i);
+            try {
+                String text=attempt.request(model,Route.DIRECT,55000);
+                if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new Failure(0,"envelope JSON incompleto");
+                return new Result(model,text);
+            }catch(Exception e){
+                errors.add(model+"/direto: "+describe(e));
+                int status=status(e);
+                if(status==401||status==403)throw new Failure(status,String.join(" | ",errors));
+                if(i==0&&status==0){
+                    try{
+                        String text=attempt.request(model,Route.STREAM,35000);
+                        if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new Failure(0,"envelope SSE incompleto");
+                        return new Result(model,text);
+                    }catch(Exception alternate){
+                        errors.add(model+"/SSE: "+describe(alternate));
+                        int altStatus=status(alternate);
+                        if(altStatus==401||altStatus==403)throw new Failure(altStatus,String.join(" | ",errors));
+                    }
+                }
+            }
+        }
+        throw new Failure(0,"Nenhuma rota remota concluiu a resposta: "+String.join(" | ",errors));
+    }
+    private static int status(Exception e){return e instanceof Failure?((Failure)e).status:0;}
+    private static String describe(Exception e){
+        String message=e.getMessage();
+        if(message==null)message=e.getClass().getSimpleName();
+        message=FictionTurnTrace.redact(message).replaceAll("\\s+"," ");
+        return message.length()>220?message.substring(0,220):message;
+    }
+    static String visibleText(JSONObject response)throws Exception {
+        JSONObject error=response.optJSONObject("error");
+        if(error!=null)throw new Failure(error.optInt("code",0),error.optString("message","erro remoto"));
+        JSONArray candidates=response.optJSONArray("candidates");
+        if(candidates==null||candidates.length()==0){
+            JSONObject feedback=response.optJSONObject("promptFeedback");
+            if(feedback!=null&&!feedback.optString("blockReason","").isEmpty())
+                throw new Failure(400,"Solicitação bloqueada: "+feedback.optString("blockReason"));
+            return "";
+        }
+        JSONObject candidate=candidates.optJSONObject(0);
+        if(candidate==null)return "";
+        String finish=candidate.optString("finishReason","");
+        if(!finish.isEmpty()&&!"STOP".equals(finish)&&!"FINISH_REASON_UNSPECIFIED".equals(finish))
+            throw new Failure("MAX_TOKENS".equals(finish)?0:400,"Gemini encerrou: "+finish);
+        JSONObject content=candidate.optJSONObject("content");
+        JSONArray parts=content==null?null:content.optJSONArray("parts");
+        StringBuilder text=new StringBuilder();
+        if(parts!=null)for(int i=0;i<parts.length();i++){
+            JSONObject part=parts.optJSONObject(i);
+            if(part!=null&&!part.optBoolean("thought",false))text.append(part.optString("text",""));
+        }
+        return text.toString();
+    }
+}

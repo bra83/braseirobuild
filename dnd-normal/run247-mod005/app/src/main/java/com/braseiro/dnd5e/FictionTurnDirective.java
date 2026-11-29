@@ -9,7 +9,10 @@ import org.json.JSONObject;
 public final class FictionTurnDirective {
     private FictionTurnDirective(){}
     public static String forTurn(String playerText,JSONObject scene,String channel){
-        JSONObject c=FictionTurnIntent.contract(playerText,scene,channel);
+        return forTurn(playerText,scene,channel,null);
+    }
+    static String forTurn(String playerText,JSONObject scene,String channel,java.util.List<JSONObject> heroes){
+        JSONObject c=FictionTurnIntent.contract(playerText,scene,channel,heroes);
         FictionTurnIntent.Kind kind=FictionTurnIntent.Kind.valueOf(
             c.optString("kind",FictionTurnIntent.Kind.CHARACTER_ACTION.name()));
         String rule="HIERARQUIA VINCULANTE: fatos canônicos e motor de regras > canal e intenção > "+
@@ -47,7 +50,7 @@ public final class FictionTurnDirective {
         case CHARACTER_SPEECH:
             return rule+"DIÁLOGO: o NPC que está PRESENTE e é o interlocutor "+
                 "responde em discurso direto, conforme seus objetivos, memórias "+
-                "e o que realmente sabe. Na primeira aparição situe brevemente "+
+                "e o que realmente sabe; companheiros presentes também são interlocutores. Se o jogador questiona uma fala anterior, releia a fala aceita e reconheça a discrepância quando houver. Não atribua ao jogador uma afirmação que veio do próprio interlocutor, nem invente embriaguez ou culpa para justificar uma contradição. Se houver mais de um interlocutor plausível, peça esclarecimento sem inventar. Na primeira aparição situe brevemente "+
                 "rosto/postura/atividade; nos retornos não reapresente tudo. "+
                 "Não ponha uma segunda fala na boca do protagonista. Sem resposta "+
                 "verificável, descreva silêncio, dúvida ou recusa plausível.";
