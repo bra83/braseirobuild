@@ -128,9 +128,12 @@ final class NarrativeTurnKernel {
             scene.remove("lighting");scene.remove("weather");
             // A check interrupts movement. Preserve non-position map metadata;
             // a provider cannot change the current hex before the roll.
-            if(moves!=null)for(int i=0;i<moves.length();i++){
+            if(moves!=null)for(int i=moves.length()-1;i>=0;i--){
                 JSONObject move=moves.optJSONObject(i);
-                if(move!=null)move.remove("current_hex_id");
+                if(move!=null){
+                    move.remove("current_hex_id");
+                    if(move.length()==0)moves.remove(i);
+                }
             }
             if(!oldHex.isEmpty()&&scene.has("hex_id"))scene.put("hex_id",oldHex);
             JSONObject check=env.optJSONObject("pending_test");
