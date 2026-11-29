@@ -1206,85 +1206,301 @@
     "module": "sonhos",
     "author": "ECO",
     "title": "Animais e Forças Instintuais",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Casas, Andares e Cômodos",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Parentes e Figuras Familiares",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Morte e Renascimento",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Viagem, Caminhos e Cruzamentos",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Queda e Desamparo",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Perseguição e Fuga",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Espelhos e Reflexos",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Dentes e Vulnerabilidade Corporal",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Números e Quantidades",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Cores e Iluminação",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "sonhos",
     "author": "ECO",
     "title": "Natureza, Água e Elementos",
-    "ref": "Freud 1900; Jung vol. 8, leituras gerais",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "ref": "Freud, A interpretação dos sonhos (1900), cap. II; Jung, General Aspects of Dream Psychology, CW 8 (localizador); Hill, Working with Dreams in Psychotherapy (1996), caps. 5–7 e apêndice (sumário)",
+    "status": "roteiro editorial revisado; estudo apenas; excluído da fundamentação RAG",
+    "locators": [
+      "https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm",
+      "https://www.jstor.org/stable/j.ctt5hhr1w.7",
+      "https://www.guilford.com/books/Working-with-Dreams-in-Psychotherapy/Clara-Hill/9781572300927/contents"
+    ],
+    "method_review": {
+      "date": "2026-11-29",
+      "reviewer": "ChatGPT — revisão documental, não independente",
+      "primary": "Freud cap. II: confronto do método geral, não significado do símbolo",
+      "catalogue": "Jung e Hill: localização de capítulos, não conferência integral",
+      "assessment": "O roteiro solicita descrição e associação pessoal, sem significado universal atribuído ao autor ou conclusão clínica."
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de associações, não passagem teórica específica",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
@@ -1305,6 +1521,12 @@
       "assessment": "O objetivo editorial de convidar à fala espontânea corresponde à regra fundamental.",
       "scope": "Conferência do núcleo conceitual; não certifica tradução portuguesa, perguntas editoriais ou eficácia clínica.",
       "rag_change": false
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
     }
   },
   {
@@ -1326,6 +1548,12 @@
       "assessment": "O objetivo editorial de não privilegiar elementos que confirmem expectativas é coerente com a seção a.",
       "scope": "Conferência do núcleo conceitual; não certifica tradução portuguesa, perguntas editoriais ou eficácia clínica.",
       "rag_change": false
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
     }
   },
   {
@@ -1334,14 +1562,26 @@
     "title": "Clarificação e Confronto",
     "ref": "Técnica psicodinâmica posterior, não exclusiva de Freud; Clarkin, Yeomans e Kernberg (2006).",
     "status": "reescrito; excluído da fundamentação RAG",
-    "attribution_review": "Reclassificação da técnica neste catálogo; não reivindica origem exclusiva na TFP."
+    "attribution_review": "Reclassificação da técnica neste catálogo; não reivindica origem exclusiva na TFP.",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Sigmund Freud (Psicanálise Clássica)",
     "title": "Interpretação (Deutung)",
     "ref": "Discussão histórica da interpretação; não é descoberta certa de sentido oculto.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
@@ -1362,6 +1602,12 @@
       "assessment": "O objetivo de retomar dificuldades ao longo do processo é coerente com o final do ensaio.",
       "scope": "Conferência do núcleo conceitual; não certifica tradução portuguesa, perguntas editoriais ou eficácia clínica.",
       "rag_change": false
+    },
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
     }
   },
   {
@@ -1369,175 +1615,325 @@
     "author": "Jacques Lacan (Retorno a Freud)",
     "title": "Pontuação e Escansão",
     "ref": "Lacan, Função e campo da fala e da linguagem (1953).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Jacques Lacan (Retorno a Freud)",
     "title": "Corte da Sessão (Sessões Variáveis)",
     "ref": "Lacan, Função e campo da fala e da linguagem (1953); não é instrução para interromper atendimento.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Jacques Lacan (Retorno a Freud)",
     "title": "Retificação Subjetiva",
     "ref": "Lacan, A direção do tratamento (1958); síntese didática.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Jacques Lacan (Retorno a Freud)",
     "title": "Localização do Significante-Mestre (S1)",
     "ref": "Conceito lacaniano de significante-mestre; referência específica a conferir.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Carl G. Jung (Psicologia Analítica)",
     "title": "Imaginação Ativa",
     "ref": "Jung, The Transcendent Function, Obras completas vol. 8; não é exercício automatizado.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Carl G. Jung (Psicologia Analítica)",
     "title": "Amplificação Simbólica",
     "ref": "Jung, General Aspects of Dream Psychology, Obras completas vol. 8.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Carl G. Jung (Psicologia Analítica)",
     "title": "Integração da Sombra",
     "ref": "Jung, Aion (1951).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Donald W. Winnicott (Relações Objetais)",
     "title": "Sustentação (Holding)",
     "ref": "Winnicott, The Theory of the Parent-Infant Relationship (1960).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Donald W. Winnicott (Relações Objetais)",
     "title": "Espaço Transicional e Brincar",
     "ref": "Winnicott, Playing and Reality (1971).",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Donald W. Winnicott (Relações Objetais)",
     "title": "Uso do Objeto e Sobrevivência do Terapeuta",
     "ref": "Winnicott, Playing and Reality (1971), capítulo sobre uso do objeto.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Melanie Klein & Wilfred Bion",
     "title": "Interpretação no Aqui-e-Agora da Transferência (Klein)",
     "ref": "Klein, The Origins of Transference (1952); não presumir projeções.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Melanie Klein & Wilfred Bion",
     "title": "Função Alfa e Continência (Bion)",
     "ref": "Bion, Learning from Experience (1962); modelo teórico.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "técnica",
     "author": "Melanie Klein & Wilfred Bion",
     "title": "Capacidade Negativa (Bion)",
     "ref": "Bion, Attention and Interpretation (1970); conceito de capacidade negativa de origem em Keats.",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro técnico introdutório sem passagem primária individual conferida",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "1. Repetição e Compulsão",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "2. Ambivalência Afetiva",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "3. Divergências e Deslocamentos",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "4. Lacunas e Silêncios",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "5. Associação Livre e Deriva",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "6. Família de Origem e Transgeracional",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "7. Transferência e Suposição de Saber",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "8. Defesas e Resistência ao Saber",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "9. Discurso e Significantes-Mestre",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "10. Sonhos, Fantasias e Imaginário",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "11. Desejos e Demandas",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "eixo",
     "author": "ECO",
     "title": "12. Angústias e Afetos Corporais",
     "ref": "roteiro editorial",
-    "status": "reescrito; excluído da fundamentação RAG"
+    "status": "reescrito; excluído da fundamentação RAG",
+    "rag_disposition": {
+      "eligible": false,
+      "reason": "roteiro editorial de investigação, não afirmação científica sustentada",
+      "study_access": true,
+      "review_requirement": "Revisão primária por entrada antes de qualquer mudança de elegibilidade."
+    }
   },
   {
     "module": "autoanálise",

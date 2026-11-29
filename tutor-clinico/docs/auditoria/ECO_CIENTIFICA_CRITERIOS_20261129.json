@@ -72,8 +72,8 @@
     {
       "id": "A07",
       "title": "Referências de genograma",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementado; CI pendente",
+      "evidence": "Referência McGoldrick/Gerson/Petry 2008, 3ª ed., capítulos Creating Genograms e The Genogram Interview localizados no NLM 101297310; painel comum para genograma clínico e pessoal explicita adaptação e limites. Texto integral não consultado.",
       "closed": false,
       "expected": "Método de genograma identificado como documentação relacional, com referência específica e limites.",
       "closure_evidence": "Revisão de metodologia bibliográfica e tela de registro de relações, sem inferir diagnóstico.",
@@ -149,8 +149,8 @@
     {
       "id": "C02",
       "title": "42 entradas fora do RAG",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementado; CI pendente",
+      "evidence": "42 entradas de estudo com destinação explícita no inventário e UI; exclusão preservada sem perda de conteúdo. Atribuições específicas pendentes continuam marcadas; não reincluir no RAG sem conferência.",
       "closed": false,
       "expected": "Roteiros editoriais acessíveis para estudo; só fundamentam RAG quando revisados e elegíveis; exclusão explícita não é perda.",
       "closure_evidence": "Inventário 215/173, busca de estudo e filtro RAG; justificar destinação de cada uma das 42 entradas, revisar se houver atribuição teórica.",
@@ -281,8 +281,8 @@
     {
       "id": "E01",
       "title": "Referências genéricas",
-      "status": "pendente",
-      "evidence": "",
+      "status": "implementado; CI pendente",
+      "evidence": "12 roteiros revisados: método geral confrontado com Freud cap. II (texto York); capítulos Jung CW8 e Hill 1996 localizados; sem significado universal; estudo apenas. Teste de todos os 12 e exclusão RAG.",
       "closed": false,
       "expected": "Roteiros oníricos têm referência específica ao método e não atribuem significado universal ao símbolo.",
       "closure_evidence": "Revisão dos 12 roteiros com localização e classificação editorial; teste de isolamento RAG.",
