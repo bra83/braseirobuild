@@ -103,4 +103,31 @@ final class DndTurnEngine {
             &&expected.optString("action","").equals(actual.optString("action",""))
             &&PERCEPTION_PROCEDURE.equals(actual.optString("procedure_id",""));
     }
+
+    /** Same durable journal used by confirmed structured scenes, for prose-only
+     * story state and choice history. No auxiliary effects run inside this API. */
+    static String directCommitId(String turnId){
+        if(turnId==null||turnId.trim().isEmpty())return "";
+        return "direct-"+IntegrityHash.sha256(turnId);
+    }
+    static boolean commitDirectStory(AppDb db,String id,String action,String narration,
+            String visual,String options,String pending,String history)throws Exception{
+        if(id==null||id.isEmpty())throw new IllegalArgumentException("Turno sem identidade persistida.");
+        final boolean[] written={false};
+        db.runInTransactionChecked(()->{
+            if(db.isSceneCommitCommitted(id))return;
+            db.prepareSceneCommit(id,0,IntegrityHash.sha256(new JSONArray()
+                .put(visual).put(options).put(pending).put(history).toString()),
+                IntegrityHash.sha256(action==null?"":action),IntegrityHash.sha256(narration));
+            db.markSceneCommitCommittingChecked(id);
+            db.saveStoryState(!narration.isEmpty(),narration,visual,options,pending,action);
+            if(history!=null)db.saveSceneOptionHistory(history);
+            db.markSceneCommitCommittedChecked(id);
+            written[0]=true;
+        });
+        return written[0];
+    }
+    static boolean freezesResponse(boolean hostFrozen,boolean proposedFrozen){
+        return hostFrozen||proposedFrozen;
+    }
 }
