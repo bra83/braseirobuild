@@ -15,11 +15,20 @@ public final class StateTransactionManager {
             String commitId=envelope.optString("_scene_commit_id","").trim();
             if(commitId.length()==0){commitId=UUID.randomUUID().toString();envelope.put("_scene_commit_id",commitId);}
             String envelopeHash=CanonicalJson.sha256(envelope),actionHash=IntegrityHash.sha256(action==null?"":action),narrationHash=IntegrityHash.sha256(narration==null?"":narration);
-            JSONObject existing=db.getSceneCommit(commitId);long existingTx=existing.optLong("transaction_id",0);
-            if(existingTx>0){db.validateSceneCommitBindingChecked(commitId,existingTx,envelopeHash,actionHash,narrationHash,true);return existingTx;}
-            JSONObject payload=new JSONObject(envelope.toString());payload.put("narration",narration==null?"":narration);payload.put("action",action==null?"":action);
-            long tx=db.addPendingTransaction("Consequências da cena",summary(payload),payload.toString());if(tx<=0)throw new IllegalStateException("A transação pendente não recebeu identidade persistente.");
-            db.prepareSceneCommit(commitId,tx,envelopeHash,actionHash,narrationHash);return tx;
+            final String stableId=commitId;
+            final long[] staged={-1};
+            db.runInTransactionChecked(()->{
+                JSONObject existing=db.getSceneCommit(stableId);long existingTx=existing.optLong("transaction_id",0);
+                if(existingTx>0){
+                    db.validateSceneCommitBindingChecked(stableId,existingTx,envelopeHash,actionHash,narrationHash,true);
+                    staged[0]=existingTx;return;
+                }
+                JSONObject payload=new JSONObject(envelope.toString());payload.put("narration",narration==null?"":narration);payload.put("action",action==null?"":action);
+                long tx=db.addPendingTransaction("Consequências da cena",summary(payload),payload.toString());if(tx<=0)throw new IllegalStateException("A transação pendente não recebeu identidade persistente.");
+                db.prepareSceneCommit(stableId,tx,envelopeHash,actionHash,narrationHash);
+                staged[0]=tx;
+            });
+            return staged[0];
         }catch(Exception e){AppLog.e("StateTransaction","Falha ao preparar transação de estado.",e);return -1;}
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
 
