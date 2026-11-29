@@ -116,18 +116,18 @@ final class NarrativeTurnKernel {
             if(m!=null&&!m.optString("current_hex_id","").isEmpty()&&!oldHex.equalsIgnoreCase(m.optString("current_hex_id","")))confirmedMap=true;
         }
         boolean speech=FictionTurnIntent.classify(action,prior,channel)==FictionTurnIntent.Kind.CHARACTER_SPEECH;
-        if(!opening&&(pending||(!confirmedMap&&(speech||!localMovement(action))))){
-            if(scene.has("location")&&!old.isEmpty())scene.put("location",old);
-            if(scene.has("hex_id")&&!oldHex.isEmpty())scene.put("hex_id",oldHex);
+        if(!opening&&(pending||speech||(!confirmedMap&&!localMovement(action)))){
+            if(scene.has("location")){if(old.isEmpty())scene.remove("location");else scene.put("location",old);}
+            if(scene.has("hex_id")){if(oldHex.isEmpty())scene.remove("hex_id");else scene.put("hex_id",oldHex);}
         }
         if(!opening&&!pending&&!speech&&!confirmedMap&&scene.has("location")&&localMovement(action)){
             String safeLocation=DndPhysicalPosition.acceptedLocalLocation(DndPhysicalPosition.read(prior),scene.optString("location",""),action);
             if(safeLocation!=null)scene.put("location",safeLocation);
         }
-        if(pending){
-            scene.remove("lighting");scene.remove("weather");
-            // A check interrupts movement. Preserve non-position map metadata;
-            // a provider cannot change the current hex before the roll.
+        if(pending){scene.remove("lighting");scene.remove("weather");}
+        if(!opening&&(pending||speech)){
+            // A check interrupts movement, and dialogue is not travel.
+            // Preserve non-position map metadata, never change the current hex.
             if(moves!=null)for(int i=moves.length()-1;i>=0;i--){
                 JSONObject move=moves.optJSONObject(i);
                 if(move!=null){
