@@ -17,7 +17,7 @@ import java.util.Date
 import java.util.Locale
 
 private const val BACKUP_FORMAT = "braseiro-tales-backup"
-private const val BACKUP_VERSION = 1
+private const val BACKUP_VERSION = 2
 
 data class CampaignBackupPayload(val game: GameState, val gmPrivate: GmPrivateState)
 
@@ -29,7 +29,7 @@ object CampaignBackupCodec {
     return JSONObject()
       .put("format", BACKUP_FORMAT)
       .put("version", BACKUP_VERSION)
-      .put("profile", "tales_kid")
+      .put("profile", game.rulesProfile.wireName)
       .put("created_at", System.currentTimeMillis())
       .put("public_state", publicSnapshot)
       .put("gm_private_state", privateSnapshot)
@@ -41,7 +41,7 @@ object CampaignBackupCodec {
     val root = JSONObject(text)
     require(root.optString("format") == BACKUP_FORMAT) { "Backup não pertence ao BRASEIRO Tales." }
     require(root.optInt("version") in 1..BACKUP_VERSION) { "Versão de backup não suportada." }
-    require(root.optString("profile") == "tales_kid") { "Backup não é do perfil Tales/Kids." }
+    require(root.optString("profile") in setOf("tales_kid","flood_teen")) { "Perfil de backup desconhecido." }
     val publicSnapshot = root.getString("public_state")
     val privateSnapshot = root.getString("gm_private_state")
     val expected = root.optString("sha256")
@@ -49,6 +49,7 @@ object CampaignBackupCodec {
       require(expected == sha256("$publicSnapshot\n--GM--\n$privateSnapshot")) { "Checksum do backup inválido." }
     }
     val game = requireNotNull(GameSnapshotCodec.decode(publicSnapshot)) { "Estado público do backup é inválido." }
+    if(root.optInt("version")>=2) require(root.optString("profile")==game.rulesProfile.wireName) { "Perfil do backup divergente." }
     val gm = requireNotNull(GmPrivateSnapshotCodec.decode(privateSnapshot)) { "Estado privado do Mestre é inválido." }
     return CampaignBackupPayload(game, gm)
   }

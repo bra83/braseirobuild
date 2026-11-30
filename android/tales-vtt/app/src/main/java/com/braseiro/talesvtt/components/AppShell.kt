@@ -37,6 +37,7 @@ fun AppShell(
 ) {
   val guidedContext = LocalGuideContext.current
   val narration = LocalNarrationController.current
+  val openChat=LocalOpenMasterChat.current
   val guide = GuidedMode.resolve(currentDestination, screenTitle, guidedContext)
   val (guideEnabled, setGuideEnabled) = rememberGuidedModePreference()
   var showGuidedHelp by remember { mutableStateOf(false) }
@@ -84,6 +85,8 @@ fun AppShell(
         narrationActive = narration?.isNarrating == true,
         onNarrationStop = { narration?.stop() }
       )
+
+      if(openChat!=null) androidx.compose.material3.TextButton(onClick=openChat,modifier=Modifier.fillMaxWidth()) { androidx.compose.material3.Text("CHAT COM O MESTRE • DÚVIDAS") }
 
       // 2. Optional Context Strip
       if (!contextItems.isNullOrEmpty()) {

@@ -345,7 +345,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     rememberCurrentKid()
     val roster = runCatching { JSONObject(prefs.getString(KEY_KID_ROSTER, "{}") ?: "{}") }.getOrDefault(JSONObject())
-    val stored = roster.optString(current.rulesProfile.name + "|" + member.name)
+    val stored = current.characterSheets[member.name] ?: roster.optString(current.rulesProfile.name + "|" + member.name)
     val selected = stored.takeIf { it.isNotBlank() }?.let { runCatching { KidJsonCodec.decodeForProfile(it, current.rulesProfile) }.getOrNull() }
       ?: (if (current.rulesProfile == RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()).copy(
         name = member.name, archetype = member.archetype, portraitAssetKey = member.portraitAssetKey,
@@ -602,6 +602,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       rulesProfile = targetProfile,
       kid = refreshedKid,
       group = _state.value.group,
+      characterSheets = _state.value.characterSheets,
       scene = SceneState(
         title = pkg.title,
         chapter = if (targetProfile == RulesProfile.FLOOD_TEENS) "MISTÉRIO IMPORTADO • FLOOD" else "MISTÉRIO IMPORTADO • TALES",
@@ -876,6 +877,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       rulesProfile = profile,
       kid = refreshedKid,
       group = _state.value.group.copy(members = refreshedMembers),
+      characterSheets = _state.value.characterSheets,
       scene = SceneState(
         title = activeSeed.title,
         chapter = if(profile==RulesProfile.FLOOD_TEENS) "NOVO MISTÉRIO • FLOOD" else "NOVA AVENTURA",
@@ -952,6 +954,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       runCatching { portableBackup.read(uri) }
         .onSuccess { payload ->
+          prefs.edit().remove(KEY_KID_ROSTER).apply()
           _state.value = payload.game
           gmPrivateState = payload.gmPrivate
           _adventureStarted.value = true
@@ -1127,6 +1130,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val text = prefs.getString(KEY_MANUAL_SAVE, null) ?: prefs.getString(KEY_MANUAL_SAVE_V1, null) ?: return false
     val restored = GameSnapshotCodec.decode(text) ?: return false
     val restoredPrivate = prefs.getString(KEY_GM_MANUAL_SAVE, null)?.let(GmPrivateSnapshotCodec::decode) ?: GmPrivateState()
+    prefs.edit().remove(KEY_KID_ROSTER).apply()
     _state.value = restored
     gmPrivateState = restoredPrivate
     val restoredAdventureStarted = prefs.getBoolean(KEY_MANUAL_SAVE_ADVENTURE, true)
@@ -1144,9 +1148,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         conditions = snapshot.kid.conditions, broken = snapshot.kid.broken
       ) else member
     }
-    if (updatedMembers != snapshot.group.members) {
-      _state.value = snapshot.copy(group = snapshot.group.copy(members = updatedMembers))
-    }
+    val legacy=runCatching { JSONObject(prefs.getString(KEY_KID_ROSTER,"{}") ?: "{}") }.getOrDefault(JSONObject())
+    val sheets=updatedMembers.mapNotNull { member ->
+      val stored=if(member.name.equals(snapshot.kid.name,true)) KidJsonCodec.encode(snapshot.rulesProfile,snapshot.kid)
+      else snapshot.characterSheets[member.name] ?: legacy.optString(snapshot.rulesProfile.name+"|"+member.name).takeIf { it.isNotBlank() }
+      stored?.let { member.name to it }
+    }.toMap()
+    _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets)
     rememberCurrentKid()
     prefs.edit()
       .putString(KEY_AUTOSAVE, GameSnapshotCodec.encode(_state.value))

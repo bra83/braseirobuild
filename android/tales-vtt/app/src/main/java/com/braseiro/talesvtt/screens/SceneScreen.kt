@@ -57,8 +57,6 @@ fun SceneScreen(
   val tts = narrationTts
   val control=com.braseiro.talesvtt.game.HumanMasterTurn.control(gameState)
   val locked=motorStatus.busy || motorStatus.questionBusy || gameState.activeTest!=null
-  var chatOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
-  var question by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
   var journalOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
   val contextItems = listOf(
     ContextItemData(
@@ -113,27 +111,7 @@ fun SceneScreen(
     Spacer(modifier = Modifier.height(Dimens.spacing12))
     Text("Personagem ativo: ${gameState.kid.name} • ${control.label}",style=AppTheme.typography.bodySmall)
     com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,gameState.npcPortraits,onNpcPortrait)
-    androidx.compose.material3.OutlinedButton(onClick={chatOpen=true},modifier=Modifier.fillMaxWidth()){Text("CHAT COM O MESTRE • DÚVIDAS")}
     androidx.compose.material3.OutlinedButton(onClick={journalOpen=true},modifier=Modifier.fillMaxWidth()){Text("DIÁRIO DA SESSÃO")}
-    if(chatOpen) androidx.compose.material3.AlertDialog(
-      onDismissRequest={chatOpen=false},
-      title={Text("Chat com o Mestre")},
-      text={
-        Column(modifier=Modifier.fillMaxWidth()) {
-          Text("Perguntas não avançam a cena.",style=AppTheme.typography.bodySmall)
-          val scroll=androidx.compose.foundation.rememberScrollState()
-          androidx.compose.runtime.LaunchedEffect(gameState.masterChat.size,motorStatus.questionPreview) { scroll.scrollTo(scroll.maxValue) }
-          Column(modifier=Modifier.height(250.dp).verticalScroll(scroll)) {
-            gameState.masterChat.forEach { entry -> Text("Você: ${entry.question}"); Text("Mestre: ${entry.answer}"); Spacer(Modifier.height(8.dp)) }
-            if(motorStatus.questionBusy) Text(motorStatus.questionPreview.ifBlank{"Mestre pensando…"})
-            if(motorStatus.questionError.isNotBlank()) Text(motorStatus.questionError)
-          }
-          androidx.compose.material3.OutlinedTextField(value=question,onValueChange={question=it},label={Text("Sua dúvida")},modifier=Modifier.fillMaxWidth(),maxLines=4)
-        }
-      },
-      confirmButton={androidx.compose.material3.TextButton(enabled=question.isNotBlank() && !motorStatus.busy && !motorStatus.questionBusy,onClick={onQuestion(question);question=""}){Text("Enviar")}},
-      dismissButton={androidx.compose.material3.TextButton(onClick={chatOpen=false}){Text("Fechar")}}
-    )
     if(journalOpen) androidx.compose.material3.AlertDialog(
       onDismissRequest={journalOpen=false},title={Text("Diário da sessão")},
       text={Column(Modifier.height(380.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
@@ -156,8 +134,8 @@ fun SceneScreen(
     if(control!=com.braseiro.talesvtt.game.CharacterControl.MANUAL) androidx.compose.material3.OutlinedButton(onClick=onCompanionTurn,enabled=!locked,modifier=Modifier.fillMaxWidth()){
       Text(if(control==com.braseiro.talesvtt.game.CharacterControl.CURATED) "O QUE O PERSONAGEM PROPÕE?" else "TURNO DO MESTRE")
     }
-    if(motorStatus.questionBusy && !chatOpen) Text(motorStatus.questionPreview.ifBlank{"Mestre pensando…"})
-    if(motorStatus.questionError.isNotBlank() && !chatOpen) Text(motorStatus.questionError)
+    if(motorStatus.questionBusy) Text(motorStatus.questionPreview.ifBlank{"Mestre pensando…"})
+    if(motorStatus.questionError.isNotBlank()) Text(motorStatus.questionError)
     Spacer(modifier = Modifier.height(Dimens.spacing16))
 
     SectionHeader(

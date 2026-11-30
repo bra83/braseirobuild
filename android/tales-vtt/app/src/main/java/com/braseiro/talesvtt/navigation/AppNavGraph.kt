@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -60,6 +61,8 @@ fun AppNavGraph(
   val adventureStarted by gameViewModel.adventureStarted.collectAsStateWithLifecycle()
   // Shared TTS lifetime survives switching routes inside NavHost.
   val narrationTts = rememberNarrationTtsController()
+  var masterChatOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+  if(masterChatOpen) com.braseiro.talesvtt.components.MasterChatDialog(gameState,motorStatus,gameViewModel::submitMasterQuestion,{masterChatOpen=false})
 
   val onNavigate: (AppDestination) -> Unit = { requested ->
     // Read the live StateFlow value here instead of the last composed snapshot. During
@@ -93,7 +96,8 @@ fun AppNavGraph(
 
   CompositionLocalProvider(
     LocalGuideContext provides GuideContext(gameState, motorStatus, adventureStarted, motorConfig.apiKeyConfigured),
-    LocalNarrationController provides narrationTts
+    LocalNarrationController provides narrationTts,
+    com.braseiro.talesvtt.components.LocalOpenMasterChat provides (if(adventureStarted) ({masterChatOpen=true}) else null)
   ) {
   NavHost(
     navController = navController,
