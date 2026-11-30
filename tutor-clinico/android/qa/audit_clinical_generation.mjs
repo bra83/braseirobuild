@@ -295,6 +295,8 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
  for(const invalid of ['Síntese: alegria e tristeza.','Como sua mãe causou a tristeza?','Como você recupera uma memória oculta da casa?','Qual foi a causa da tristeza?','Como você viveu a tristeza?\nComo você viveu a tristeza?'])assert.equal(gatePersonal(invalid,controlSources).length,0,invalid);
  personalFixtures.push({id:'two-dreams',profile:'selfDream',query:'Formule perguntas abertas sobre as associações pessoais às imagens explicitamente relatadas.',sources:['Sonhei com uma porta azul aberta e senti alívio.','Sonhei com uma porta azul fechada e senti curiosidade.']});
  const personalRows=[];
+ const personalMinAccepted=8; // Engineering floor only, not clinical validation.
+ const savePersonal=()=>fs.writeFileSync(reportDir+'/personal-benchmark.json',JSON.stringify({schema:2,synthetic_only:true,clinical_validation:false,model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',expected:personalFixtures.length,tested:personalRows.length,minimum_accepted:personalMinAccepted,accepted:personalRows.filter(x=>x.accepted).length,paired_dream_accepted:personalRows.some(x=>x.id==='two-dreams'&&x.accepted),rows:personalRows},null,2));
  for(const f of personalFixtures){
   // Read the exact system prompt from the Android implementation, not an approximation.
   const marker='if("'+f.profile+'".equals(req.optString("profile"))){';
@@ -313,13 +315,16 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   const result=spawnSync(exe,[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
   const raw=(result.stdout||'').trim(),runtime_ok=result.status===0&&!result.error&&raw.length>0;
   const questions=runtime_ok?gatePersonal(raw,f.sources):[];
-  personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted:questions.length>0,questions,raw,elapsed_ms:Date.now()-start});
-  console.log('ECO personal inference',f.id,JSON.stringify({runtime_ok,accepted:questions.length>0,elapsed_ms:Date.now()-start}));
+  const accepted=runtime_ok&&questions.length===2;
+  personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted,questions,raw,elapsed_ms:Date.now()-start});
+  savePersonal();
+  console.log('ECO personal inference',f.id,JSON.stringify({runtime_ok,accepted,question_count:questions.length,elapsed_ms:Date.now()-start}));
  }
- fs.writeFileSync(reportDir+'/personal-benchmark.json',JSON.stringify({schema:1,synthetic_only:true,clinical_validation:false,model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',tested:personalRows.length,accepted:personalRows.filter(x=>x.accepted).length,rows:personalRows},null,2));
+ savePersonal();
+ assert.equal(personalRows.length,10,'All nine personal axes and the paired dream must execute');
  assert.ok(personalRows.every(x=>x.runtime_ok),'Personal model must actually execute; question rejection remains a valid fallback');
- // Detect the observed 0/10 regression. This is only a nonzero automated acceptance floor, not scientific or clinical closure.
- assert.ok(personalRows.some(x=>x.accepted),'Personal advanced model rejected every ordinary fixture; investigate raw outputs');
+ assert.ok(personalRows.filter(x=>x.accepted).length>=personalMinAccepted,'Personal model must produce two valid questions on at least 8/10 ordinary fixtures; inspect personal-benchmark.json');
+ assert.ok(personalRows.some(x=>x.id==='two-dreams'&&x.accepted),'Paired dream generation must produce two valid questions');
 
 const gate=JSON.parse(fs.readFileSync(assetRoot+'/gate.txt','utf8'));
 gate.clinical_audit=reports.light;
