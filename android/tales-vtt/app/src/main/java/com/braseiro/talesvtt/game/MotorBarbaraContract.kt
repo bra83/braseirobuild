@@ -279,8 +279,7 @@ object MotorBarbaraFirewall {
           else {
             val safeChoices = action.choices
               .filter { it.title.isNotBlank() && it.description.isNotBlank() }
-              .take(3)
-              .ifEmpty { SceneChoiceDefaults.standard() }
+              .let { HumanMasterTurn.choices(it,state.kid.name) }
             if (reduce(GameEvent.GmNarration(action.text, safeChoices), "narration")) raiseRoute(MotorRouteHint.SCENE)
           }
         }

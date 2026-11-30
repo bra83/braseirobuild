@@ -109,7 +109,13 @@ fun AppNavGraph(
         motorStatus = motorStatus,
         onDeclareAction = gameViewModel::submitPlayerIntent,
         onRetryOpening = gameViewModel::retryOpeningNarration,
-        narrationTts = narrationTts
+        narrationTts = narrationTts,
+        onQuestion=gameViewModel::submitMasterQuestion,
+        onDraft=gameViewModel::updateActionDraft,
+        onCompanionTurn=gameViewModel::requestCompanionTurn,
+        onApprove=gameViewModel::acceptCompanionProposal,
+        onReject=gameViewModel::rejectCompanionProposal,
+        onWorldBeat=gameViewModel::advanceWorld
       )
     }
     composable(AppDestination.KID.route) {
@@ -120,7 +126,9 @@ fun AppNavGraph(
         onImportKid = gameViewModel::importKid,
         onChangePortrait = gameViewModel::setKidPortrait,
         onRecordFloodScar = gameViewModel::recordFloodScar,
-        onSelectKid = gameViewModel::selectGroupKid
+        onSelectKid = gameViewModel::selectGroupKid,
+        onSetControl=gameViewModel::setCharacterControl,
+        controlLocked=motorStatus.busy || motorStatus.questionBusy || gameState.activeTest!=null
       )
     }
     composable(AppDestination.GROUP.route) {

@@ -59,6 +59,8 @@ fun KidScreen(
   onChangePortrait: (Uri) -> Unit,
   onRecordFloodScar: (String) -> Unit,
   onSelectKid: (String) -> Unit,
+  onSetControl: (com.braseiro.talesvtt.game.CharacterControl) -> Unit = {},
+  controlLocked: Boolean = false,
   modifier: Modifier = Modifier
 ) {
   val exportKid = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(onExportKid) }
@@ -106,6 +108,19 @@ fun KidScreen(
       "Selecione um membro para abrir sua ficha individual. A ficha ativa é usada nas rolagens; cada membro mantém seus próprios atributos e recursos.",
       style = AppTheme.typography.bodySmall.copy(color = AppTheme.colors.textSecondary)
     )
+    Spacer(modifier = Modifier.height(Dimens.spacing12))
+    SectionHeader(title = "QUEM CONTROLA ESTE PERSONAGEM?", color = AppTheme.colors.accentCyan)
+    val control=com.braseiro.talesvtt.game.HumanMasterTurn.control(gameState)
+    com.braseiro.talesvtt.game.CharacterControl.entries.forEach { mode ->
+      androidx.compose.material3.OutlinedButton(onClick={onSetControl(mode)},enabled=!controlLocked,modifier=Modifier.fillMaxWidth()) {
+        Text((if(control==mode) "✓ " else "")+mode.label)
+      }
+    }
+    Text(when(control) {
+      com.braseiro.talesvtt.game.CharacterControl.MANUAL -> "Você declara as ações."
+      com.braseiro.talesvtt.game.CharacterControl.MASTER -> "O Mestre decide as ações; os testes usam as regras locais."
+      com.braseiro.talesvtt.game.CharacterControl.CURATED -> "O Mestre propõe; você aprova ou recusa antes da ação."
+    },style=AppTheme.typography.bodySmall)
     Spacer(modifier = Modifier.height(Dimens.spacing12))
     SectionHeader(title = "VISÃO GERAL", color = AppTheme.colors.accentCyan)
     Spacer(modifier = Modifier.height(Dimens.spacing8))

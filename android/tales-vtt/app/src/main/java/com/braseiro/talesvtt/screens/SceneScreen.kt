@@ -6,6 +6,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import android.content.Intent
@@ -39,11 +43,22 @@ fun SceneScreen(
   onDeclareAction: (String) -> Unit,
   onRetryOpening: () -> Unit = {},
   narrationTts: NarrationTtsController,
+  onQuestion: (String) -> Unit = {},
+  onDraft: (String) -> Unit = {},
+  onCompanionTurn: () -> Unit = {},
+  onApprove: (com.braseiro.talesvtt.game.CompanionProposal) -> Unit = {},
+  onReject: (com.braseiro.talesvtt.game.CompanionProposal) -> Unit = {},
+  onWorldBeat: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val scene = gameState.scene
   val context = LocalContext.current
   val tts = narrationTts
+  val control=com.braseiro.talesvtt.game.HumanMasterTurn.control(gameState)
+  val locked=motorStatus.busy || motorStatus.questionBusy || gameState.activeTest!=null
+  var chatOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+  var question by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf("") }
+  var journalOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
   val contextItems = listOf(
     ContextItemData(
       id = "loc",
@@ -95,7 +110,35 @@ fun SceneScreen(
     )
 
     Spacer(modifier = Modifier.height(Dimens.spacing12))
-
+    Text("Personagem ativo: ${gameState.kid.name} • ${control.label}",style=AppTheme.typography.bodySmall)
+    if(scene.presentNpcs.isNotEmpty()) Text("NPCs presentes: "+scene.presentNpcs.joinToString(" • "){it.name},style=AppTheme.typography.bodySmall)
+    androidx.compose.material3.OutlinedButton(onClick={chatOpen=true},modifier=Modifier.fillMaxWidth()){Text("CHAT COM O MESTRE • DÚVIDAS")}
+    androidx.compose.material3.OutlinedButton(onClick={journalOpen=true},modifier=Modifier.fillMaxWidth()){Text("DIÁRIO DA SESSÃO")}
+    if(chatOpen) androidx.compose.material3.AlertDialog(
+      onDismissRequest={chatOpen=false},
+      title={Text("Chat com o Mestre")},
+      text={
+        Column(modifier=Modifier.fillMaxWidth()) {
+          Text("Perguntas não avançam a cena.",style=AppTheme.typography.bodySmall)
+          val scroll=androidx.compose.foundation.rememberScrollState()
+          androidx.compose.runtime.LaunchedEffect(gameState.masterChat.size,motorStatus.questionPreview) { scroll.scrollTo(scroll.maxValue) }
+          Column(modifier=Modifier.height(250.dp).verticalScroll(scroll)) {
+            gameState.masterChat.forEach { entry -> Text("Você: ${entry.question}"); Text("Mestre: ${entry.answer}"); Spacer(Modifier.height(8.dp)) }
+            if(motorStatus.questionBusy) Text(motorStatus.questionPreview.ifBlank{"Mestre pensando…"})
+            if(motorStatus.questionError.isNotBlank()) Text(motorStatus.questionError)
+          }
+          androidx.compose.material3.OutlinedTextField(value=question,onValueChange={question=it},label={Text("Sua dúvida")},modifier=Modifier.fillMaxWidth(),maxLines=4)
+        }
+      },
+      confirmButton={androidx.compose.material3.TextButton(enabled=question.isNotBlank() && !motorStatus.busy && !motorStatus.questionBusy,onClick={onQuestion(question);question=""}){Text("Enviar")}},
+      dismissButton={androidx.compose.material3.TextButton(onClick={chatOpen=false}){Text("Fechar")}}
+    )
+    if(journalOpen) androidx.compose.material3.AlertDialog(
+      onDismissRequest={journalOpen=false},title={Text("Diário da sessão")},
+      text={Column(Modifier.height(380.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
+        gameState.narrativeJournal.asReversed().forEach { beat -> Text("${beat.actor} • ${beat.location}"); Text(beat.action); Text(beat.prose); Spacer(Modifier.height(12.dp)) }
+      }},confirmButton={androidx.compose.material3.TextButton(onClick={journalOpen=false}){Text("Fechar")}}
+    )
     NarrativePanel(
       title = "Narrativa do Mestre",
       paragraphs = if (motorStatus.busy && motorStatus.streamingNarrative.isNotBlank()) motorStatus.streamingNarrative.split("\n\n") else scene.narrative,
@@ -103,6 +146,17 @@ fun SceneScreen(
       maxScrollHeight = 380
     )
 
+    if(scene.observation.isNotBlank()) Text(scene.observation,style=AppTheme.typography.body)
+    gameState.companionProposals.forEach { proposal ->
+      Text("${proposal.actor} propõe: ${proposal.action}")
+      androidx.compose.material3.OutlinedButton(onClick={onApprove(proposal)},enabled=!locked){Text("Aprovar")}
+      androidx.compose.material3.OutlinedButton(onClick={onReject(proposal)},enabled=!locked){Text("Recusar")}
+    }
+    if(control!=com.braseiro.talesvtt.game.CharacterControl.MANUAL) androidx.compose.material3.OutlinedButton(onClick=onCompanionTurn,enabled=!locked,modifier=Modifier.fillMaxWidth()){
+      Text(if(control==com.braseiro.talesvtt.game.CharacterControl.CURATED) "O QUE O PERSONAGEM PROPÕE?" else "TURNO DO MESTRE")
+    }
+    if(motorStatus.questionBusy && !chatOpen) Text(motorStatus.questionPreview.ifBlank{"Mestre pensando…"})
+    if(motorStatus.questionError.isNotBlank() && !chatOpen) Text(motorStatus.questionError)
     Spacer(modifier = Modifier.height(Dimens.spacing16))
 
     SectionHeader(
@@ -113,7 +167,7 @@ fun SceneScreen(
     Spacer(modifier = Modifier.height(Dimens.spacing6))
 
     Column {
-      scene.choices.take(3).ifEmpty { SceneChoiceDefaults.standard() }.forEachIndexed { index, choice ->
+      (if(control==com.braseiro.talesvtt.game.CharacterControl.MANUAL) com.braseiro.talesvtt.game.HumanMasterTurn.choices(scene.choices,gameState.kid.name) else emptyList()).forEachIndexed { index, choice ->
         ChoiceCard(
           number = index + 1,
           title = choice.title,
@@ -128,7 +182,7 @@ fun SceneScreen(
             1 -> AppTheme.colors.accentOlive
             else -> AppTheme.colors.accentAmber
           },
-          onClick = { if (!motorStatus.busy) onDeclareAction("${choice.title}: ${choice.description}") }
+          onClick = { if (!locked) onDeclareAction("${choice.title}: ${choice.description}") }
         )
         Spacer(modifier = Modifier.height(Dimens.spacing8))
       }
@@ -140,7 +194,10 @@ fun SceneScreen(
       modifier = Modifier.fillMaxWidth()
     ) { Text(if (motorStatus.busy) "Mestre Gemini escrevendo..." else "Gerar / repetir abertura com Gemini") }
 
-    FreeActionPrompt(onSubmit = { text -> if (!motorStatus.busy) onDeclareAction(text) })
+    androidx.compose.material3.OutlinedButton(onClick=onWorldBeat,enabled=!locked,modifier=Modifier.fillMaxWidth()){Text("DEIXAR O MUNDO AGIR")}
+    if(control==com.braseiro.talesvtt.game.CharacterControl.MANUAL) FreeActionPrompt(
+      onSubmit={text -> if(!locked) onDeclareAction(text)},externalText=gameState.actionDraft,onExternalChange=onDraft,enabled=!locked
+    )
     Spacer(modifier = Modifier.height(Dimens.spacing6))
     Text(
       text = motorStatus.lastMessage,

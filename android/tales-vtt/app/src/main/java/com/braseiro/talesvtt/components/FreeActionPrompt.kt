@@ -39,9 +39,14 @@ import com.braseiro.talesvtt.ui.theme.Dimens
 @Composable
 fun FreeActionPrompt(
   modifier: Modifier = Modifier,
-  onSubmit: (String) -> Unit = {}
+  onSubmit: (String) -> Unit = {},
+  externalText: String? = null,
+  onExternalChange: (String) -> Unit = {},
+  enabled: Boolean = true
 ) {
-  var actionText by remember { mutableStateOf("") }
+  var localText by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+  val actionText=externalText ?: localText
+  fun changeText(value:String) { if(externalText==null) localText=value else onExternalChange(value) }
   val purpleColor = AppTheme.colors.accentPurple
   val shape = RoundedCornerShape(Dimens.radiusMedium)
 
@@ -98,7 +103,8 @@ fun FreeActionPrompt(
         }
         BasicTextField(
           value = actionText,
-          onValueChange = { actionText = it },
+          onValueChange = { changeText(it) },
+          enabled = enabled,
           textStyle = AppTheme.typography.body.copy(
             color = AppTheme.colors.textPrimary,
             fontSize = 12.sp
@@ -123,9 +129,9 @@ fun FreeActionPrompt(
             interactionSource = remember { MutableInteractionSource() },
             indication = ripple(bounded = true),
             onClick = {
-              if (actionText.isNotBlank()) {
+              if (enabled && actionText.isNotBlank()) {
                 onSubmit(actionText)
-                actionText = ""
+                if(externalText==null) changeText("")
               }
             }
           )
