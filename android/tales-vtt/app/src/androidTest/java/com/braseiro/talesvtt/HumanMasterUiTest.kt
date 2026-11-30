@@ -33,9 +33,9 @@ class HumanMasterUiTest {
    val cast=mutableStateOf(listOf(SceneNpc("eva","Eva")))
    val portraits=mapOf("eva" to "")
    compose.setContent { TalesVttTheme { Column { SceneNpcTokens(cast.value,portraits){_,_->} } } }
-   compose.onNodeWithTag("npc_token_eva").assertExists()
+   compose.onNodeWithTag("npc_token_eva", useUnmergedTree = true).assertIsDisplayed()
    compose.runOnIdle { cast.value=emptyList() }
-   compose.onNodeWithTag("npc_token_eva").assertDoesNotExist()
+   compose.onNodeWithTag("npc_token_eva", useUnmergedTree = true).assertDoesNotExist()
    assertTrue(portraits.containsKey("eva"))
  }
 }
