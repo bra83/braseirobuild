@@ -137,10 +137,24 @@
       "expandedRows": 500,
       "file": "manifestations-star-wars-eote.expanded500.json",
       "sha256": "dc8f7a6009b223175cee4a547f207a5757e5b3d56253a112a116f09be8381b24"
+    },
+    {
+      "id": "manifestations-tales-kids",
+      "baseRows": 100,
+      "expandedRows": 500,
+      "file": "manifestations-tales-kids.expanded500.json",
+      "sha256": "56fa1f95336cc1e5967fd662d7464754e223b898db535197c8ae3c3afa0922dd"
+    },
+    {
+      "id": "manifestations-flood-teens",
+      "baseRows": 100,
+      "expandedRows": 500,
+      "file": "manifestations-flood-teens.expanded500.json",
+      "sha256": "9f6c8982e136752ab79b62ee3252b5cb2162f30373905be8c862377383f82a32"
     }
   ],
-  "baseRows": 1400,
-  "expandedRows": 7000,
+  "baseRows": 1600,
+  "expandedRows": 8000,
   "factor": 5,
   "packs": [
     {
@@ -292,7 +306,7 @@
         "response": "responses"
       },
       "bundleFile": "packs/tales-kids.json",
-      "bundleSha256": "040d81e1e80fc31f29db748ff2a93b5ad380b67a7ac7aa7ae90af96492d5a566"
+      "bundleSha256": "dbeeb63b2c8a44d11dd5f9ac0873e49b6361c8de42ddf165c1f282b8104c40b4"
     },
     {
       "id": "flood-teens",
@@ -308,7 +322,7 @@
         "response": "responses"
       },
       "bundleFile": "packs/flood-teens.json",
-      "bundleSha256": "5db983a1be062b9243cfe84b298f5025e60ee284ebbc3350c9a86a84357b22b1"
+      "bundleSha256": "0d3a16de52c715eefa871d4a05e4b7b1767d4db860c65e17e76ec829c725ab3a"
     }
   ]
 }

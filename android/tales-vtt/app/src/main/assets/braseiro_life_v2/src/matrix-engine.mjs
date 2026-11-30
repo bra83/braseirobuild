@@ -8,7 +8,7 @@ const aliases={'dnd5e-2024':'dnd5e','oua':'o-um-anel','tor2e':'o-um-anel','pf2e'
 const profiles={
  'gurps-investigacao':['gurps','investigacao'], 'gurps-csi':['gurps','csi'], 'gurps-serial-killer':['gurps','serial-killer'],
  'o-um-anel':['o-um-anel','default'],'dnd5e':['dnd5e','default'],'forbidden-lands':['forbidden-lands','default'],'pf2e-kingmaker':['pf2e-kingmaker','default'],
- 'star-wars-aor':['star-wars','aor'],'star-wars-eote':['star-wars','eote']
+ 'star-wars-aor':['star-wars','aor'],'star-wars-eote':['star-wars','eote'], 'tales-kids':['tales-from-the-loop','kids'], 'flood-teens':['things-from-the-flood','teens']
 };
 export function selectMatrixProfile(packId,system){
  const profile=profiles[packId];assert(profile&&(aliases[system]??system)===profile[0],'perfil pertence a outro sistema');
