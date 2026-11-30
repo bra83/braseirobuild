@@ -471,7 +471,7 @@ try{
  await page.locator('[data-act="ecoSelfToolStart"]').click();
  const selfQ=await page.evaluate(()=>window.ecoTestRequests.at(-1));
  assert.equal(selfQ.profile,'selfReflect');assert.deepEqual(selfQ.sources,[{text:'REGISTRO PESSOAL FICTÍCIO'}]);
- await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,sourceCount:x.sources.length,clinicalValidation:false,draft:'Como você compreende esse registro pessoal?',model:'fixture'}));});
+ await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,sourceCount:x.sources.length,clinicalValidation:false,draft:'Como você compreende esse registro pessoal?\nO que você associa ao registro pessoal?',model:'fixture'}));});
  assert.match(await page.locator('#app').textContent(),/Como você compreende esse registro pessoal/);
  assert.ok(await page.evaluate(()=>!JSON.stringify(state).includes('REGISTRO PESSOAL FICTÍCIO')));
  page.once('dialog',d=>d.accept());
@@ -488,7 +488,7 @@ try{
  await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,count:x.rows.length,hits:[{i:0,score:.9}],skipped:[]}));});
  const ragGen=await page.evaluate(()=>window.ecoTestRequests.at(-1));
  assert.equal(ragGen.profile,'selfReflect');assert.equal(ragGen.sources.length,2);assert.equal(ragGen.sources[0].text,'REGISTRO PESSOAL FICTÍCIO');
- await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,sourceCount:x.sources.length,clinicalValidation:false,draft:'Como você compreende esse registro pessoal?',model:'fixture'}));});
+ await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,sourceCount:x.sources.length,clinicalValidation:false,draft:'Como você compreende esse registro pessoal?\nO que você associa ao registro pessoal?',model:'fixture'}));});
  assert.match(await page.locator('#app').textContent(),/Fundamentação editorial · Biblioteca didática/);
  await page.locator('[data-act="ecoSelfHubView"][data-id="home"]').click();
 
