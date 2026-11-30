@@ -11067,7 +11067,29 @@ private void speakGemini(String text){
 
     private static String joinVoiceChunks(List<String> chunks){StringBuilder out=new StringBuilder();if(chunks!=null)for(String chunk:chunks){String clean=NpcVoiceDirector.text(chunk);if(clean==null||clean.trim().length()==0)continue;if(out.length()>0)out.append(' ');out.append(clean.trim());}return out.toString();}
 
-    private void generateSceneImage(){String prompt=buildGeminiImagePrompt(lastNarration);if(prompt.length()==0){toast("Ainda não há uma cena visual para gerar.");return;}String key=geminiKey();if(key.trim().length()<20){showFriendlyAiError("Chave Gemini não configurada.",true,prompt);return;}setStatus("Tentando geração interna de imagem...");gemini.generateImage(key,prefs.getString("image_model","gemini-3.1-flash-image"),prompt,new GeminiService.FileCallback(){public void onSuccess(final File file,String mime){ui.post(new Runnable(){public void run(){sharedImageUri=Uri.fromFile(file);prefs.edit().putString(PREF_SCENE_IMAGE_URI,sharedImageUri.toString()).putString(PREF_SCENE_IMAGE_FINGERPRINT,currentSceneVisualFingerprint()).remove(PREF_PENDING_IMAGE_FINGERPRINT).apply();displaySceneImage(sharedImageUri);setStatus("Imagem gerada e salva na cena.");}});}public void onError(final String error){ui.post(new Runnable(){public void run(){setStatus("Geração interna indisponível.");showFriendlyAiError(error,true,prompt);}});}});}
+    private void generateSceneImage(){
+        final String prompt=buildGeminiImagePrompt(lastNarration);
+        if(prompt.isEmpty()){toast("Ainda não há uma cena visual para gerar.");return;}
+        final String fingerprint=currentSceneVisualFingerprint();
+        if(!ImageRequestDestination.beginScene(prefs,fingerprint)){toast("Não foi possível salvar o destino da imagem da cena.");return;}
+        final String request=ImageRequestDestination.snapshot(prefs);
+        String key=geminiKey();
+        if(key.trim().length()<20){showFriendlyAiError("Chave Gemini não configurada.",true,prompt);return;}
+        setStatus("Tentando geração interna de imagem...");
+        gemini.generateImage(key,prefs.getString("image_model","gemini-3.1-flash-image"),prompt,new GeminiService.FileCallback(){
+            public void onSuccess(final File file,String mime){ui.post(()->{
+                if(!ImageRequestDestination.matches(prefs,request)||!fingerprint.equals(currentSceneVisualFingerprint())){
+                    ImageRequestDestination.clearSceneIfCurrent(prefs,request);
+                    setStatus("Imagem gerada para uma solicitação anterior; cena atual preservada.");return;
+                }
+                applyReceivedSceneImage(Uri.fromFile(file));
+            });}
+            public void onError(final String error){ui.post(()->{
+                if(!ImageRequestDestination.matches(prefs,request)||!fingerprint.equals(currentSceneVisualFingerprint()))return;
+                setStatus("Geração interna indisponível.");showFriendlyAiError(error,true,prompt);
+            });}
+        });
+    }
 
     private String buildGeminiImagePrompt(String scene){
         String visual=lastVisualPrompt==null?"":lastVisualPrompt.trim();
@@ -11114,7 +11136,7 @@ private void speakGemini(String text){
         private void editVisualPromptAndOpenGemini(){editVisualPrompt(true);}
     private void editVisualPrompt(final boolean openGemini){final String prompt=buildGeminiImagePrompt(lastNarration);if(prompt.length()==0){toast("Ainda não há uma cena para transformar em imagem.");return;}final EditText edit=input("Prompt visual",prompt,true);edit.setMinLines(10);new AlertDialog.Builder(this).setTitle("Prompt visual limpo").setView(edit).setNegativeButton("Cancelar",null).setPositiveButton(openGemini?"ABRIR GEMINI":"COPIAR",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String finalPrompt=edit.getText().toString().trim();if(openGemini)sharePromptToGemini(finalPrompt);else{ClipboardManager cm=(ClipboardManager)getSystemService(CLIPBOARD_SERVICE);cm.setPrimaryClip(ClipData.newPlainText("Prompt visual",finalPrompt));toast("Prompt visual copiado.");}}}).show();}
 
-    private void sharePromptToGemini(String prompt){prefs.edit().putString(PREF_PENDING_IMAGE_FINGERPRINT,currentSceneVisualFingerprint()).apply();Intent x=new Intent(Intent.ACTION_SEND);x.setType("text/plain");x.putExtra(Intent.EXTRA_TEXT,prompt);x.setPackage("com.google.android.apps.bard");try{startActivity(x);setStatus("Gemini aberto. Depois compartilhe a imagem de volta ao Braseiro D&D.");}catch(ActivityNotFoundException e){Intent fallback=new Intent(Intent.ACTION_SEND);fallback.setType("text/plain");fallback.putExtra(Intent.EXTRA_TEXT,prompt);startActivity(Intent.createChooser(fallback,"Escolha o Gemini"));setStatus("Escolha o Gemini e compartilhe a imagem de volta depois.");}}
+    private void sharePromptToGemini(String prompt){if(!ImageRequestDestination.beginScene(prefs,currentSceneVisualFingerprint())){toast("Não foi possível salvar o destino da imagem da cena.");return;}Intent x=new Intent(Intent.ACTION_SEND);x.setType("text/plain");x.putExtra(Intent.EXTRA_TEXT,prompt);x.setPackage("com.google.android.apps.bard");try{startActivity(x);setStatus("Gemini aberto. Depois compartilhe a imagem de volta ao Braseiro D&D.");}catch(ActivityNotFoundException e){Intent fallback=new Intent(Intent.ACTION_SEND);fallback.setType("text/plain");fallback.putExtra(Intent.EXTRA_TEXT,prompt);startActivity(Intent.createChooser(fallback,"Escolha o Gemini"));setStatus("Escolha o Gemini e compartilhe a imagem de volta depois.");}}
 
     private void showFriendlyAiError(final String error,boolean image,final String visualPrompt){String lower=error==null?"":error.toLowerCase(Locale.US);String title=image?"Imagem indisponível":"IA indisponível";String message;if(lower.contains("429")||lower.contains("quota")||lower.contains("rate-limit")||lower.contains("limit: 0"))message=image?"A cota de geração interna de imagens está esgotada ou indisponível para este modelo. O prompt visual já está pronto para ser enviado ao aplicativo Gemini.":"A cota do modelo de texto foi atingida. Aguarde o prazo indicado ou escolha outro modelo em Config.";else if(lower.contains("404")||lower.contains("not found")||lower.contains("no longer available"))message="Nenhum dos modelos disponíveis para esta chave conseguiu responder. Abra Detalhes para conferir as tentativas.";else if(lower.contains("503")||lower.contains("high demand")||lower.contains("unavailable"))message="Os modelos tentados estavam temporariamente sobrecarregados. O fallback já tentou alternativas; aguarde um instante e toque novamente.";else if(lower.contains("chave")||lower.contains("api key")||lower.contains("401")||lower.contains("403"))message="A chave Gemini ou a permissão do projeto está incorreta. Confira a chave em Config.";else message=image?"Não foi possível gerar a imagem internamente. Você pode usar o fluxo pelo aplicativo Gemini.":"O fallback não encontrou um modelo que respondesse. Abra Detalhes para ver cada tentativa.";AlertDialog.Builder b=new AlertDialog.Builder(this).setTitle(title).setMessage(message).setNegativeButton("Fechar",null).setNeutralButton("DETALHES",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){final EditText details=input("Detalhes técnicos",error==null?"Sem detalhes.":error,true);details.setMinLines(8);new AlertDialog.Builder(MainActivity.this).setTitle("Detalhes técnicos").setView(details).setPositiveButton("Fechar",null).show();}});if(image&&visualPrompt!=null&&visualPrompt.length()>0)b.setPositiveButton("ABRIR GEMINI",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){sharePromptToGemini(visualPrompt);}});b.show();}
 
@@ -14172,15 +14194,8 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
     }
 
     private void setPendingPortraitTarget(String type,long id,String stable,String name){
-        if(prefs==null)return;SharedPreferences.Editor e=prefs.edit()
-            .putString("pending_image_target_type",type==null?"":type)
-            .putLong("pending_image_target_id",id)
-            .putString("pending_image_target_stable_id",stable==null?"":stable)
-            .putString("pending_image_target_name",name==null?"":name)
-            .putString("pending_image_target_world",activeWorldProfile());
-        if("NPC".equals(type))e.putLong("pending_npc_portrait_id",id).putString("pending_npc_portrait_stable_id",stable==null?"":stable).putString("pending_npc_portrait_name",name==null?"":name);
-        else e.remove("pending_npc_portrait_id").remove("pending_npc_portrait_stable_id").remove("pending_npc_portrait_name");
-        e.commit();
+        if(!ImageRequestDestination.beginPortrait(prefs,type,id,stable,name,activeWorldProfile()))
+            throw new IllegalStateException("Não foi possível salvar o destino do retrato.");
     }
     private String circularTokenPortraitRules(){
         return "ESTILO OBRIGATÓRIO: fotografia cinematográfica fotorrealista de fantasia medieval live-action, textura natural de pele e cabelo, iluminação real, nunca pintura, desenho, ilustração, anime ou render estilizado. FORMATO OBRIGATÓRIO: retrato quadrado 1:1 para TOKEN CIRCULAR de VTT; enquadramento EXCLUSIVAMENTE dos ombros para cima; rosto centralizado; cabeça inteira visível; cabelo, orelhas, chifres, capuz ou elmo totalmente dentro do quadro; margem de segurança generosa em todos os lados; olhos próximos ao centro; todos os traços importantes dentro dos 70% centrais para sobreviver ao recorte redondo. Fundo simples, discreto e de baixo contraste. Sem texto, nome, moldura, ficha, corpo inteiro, pose aberta ou cenário dominante. Não cortar topo da cabeça, queixo ou ombros. Equipamentos/armas só podem aparecer parcialmente se couberem naturalmente no enquadramento sem empurrar o rosto para fora do centro.";
@@ -14203,7 +14218,7 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
             String gender=sheet.optString("gender",sheet.optString("sex","")).trim();
             String age=sheet.optString("age",sheet.optString("age_range","")).trim();
             String equipment=hero.optString("equipment",sheet.optString("inventory",sheet.optString("equipment",""))).trim();
-            setPendingPortraitTarget("HERO",id,String.valueOf(id),name);
+            setPendingPortraitTarget("HERO",id,String.valueOf(id),hero.optString("name",name));
             StringBuilder p=new StringBuilder();p.append("Crie o retrato CANÔNICO deste herói de D&D para uso como token no Braseiro VTT. Preserve a mesma identidade em futuras imagens. ").append(circularTokenPortraitRules()).append("\n\n");
             p.append("HERÓI: ").append(name).append(".\n");if(species.length()>0)p.append("Espécie/raça: ").append(species).append(".\n");if(cls.length()>0)p.append("Classe: ").append(cls).append(".\n");if(subclass.length()>0)p.append("Subclasse: ").append(subclass).append(".\n");if(hero.optInt("level",0)>0)p.append("Nível: ").append(hero.optInt("level")).append(".\n");if(background.length()>0)p.append("Antecedente: ").append(background).append(".\n");if(gender.length()>0)p.append("Sexo/gênero definido na ficha: ").append(gender).append(".\n");if(age.length()>0)p.append("Idade/faixa: ").append(age).append(".\n");if(visual.length()>0)p.append("Aparência canônica: ").append(visual).append(".\n");if(equipment.length()>0)p.append("Equipamento visual relevante: ").append(equipment).append(".\n");
             p.append("Priorize rosto, espécie, classe, aparência, cabelo/barba, olhos, pele/pelagem/escamas, roupas/armadura, marcas e expressão já definidas. Não invente mudança de raça, classe ou aparência que contradiga a ficha.");
@@ -14352,12 +14367,8 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
         b.show();
     }
 
-    private boolean hasPendingPortraitTarget(){
-        if(prefs==null)return false;String type=prefs.getString("pending_image_target_type","");long id=prefs.getLong("pending_image_target_id",0);
-        if(id>0&&("HERO".equals(type)||"NPC".equals(type)||"COMBATANT".equals(type)||"MONSTER".equals(type)))return true;
-        return prefs.getLong("pending_npc_portrait_id",0)>0;
-    }
-    private void clearPendingPortraitTarget(){if(prefs!=null)prefs.edit().remove("pending_image_target_world").remove("pending_portrait_saved_uri").remove("pending_image_target_type").remove("pending_image_target_id").remove("pending_image_target_stable_id").remove("pending_image_target_name").remove("pending_npc_portrait_id").remove("pending_npc_portrait_stable_id").remove("pending_npc_portrait_name").apply();}
+    private boolean hasPendingPortraitTarget(){return ImageRequestDestination.isPortrait(prefs);}
+    private void clearPendingPortraitTarget(){if(prefs!=null)ImageRequestDestination.clearPortraitIfCurrent(prefs,ImageRequestDestination.snapshot(prefs));}
     private Uri storeHeroAvatar(Uri source,long characterId){try{return ImageStorageManager.importImage(this,source,"character_avatars","hero_"+characterId,80);}catch(Exception e){AppLog.e("ImageImport","Falha ao armazenar avatar do herói "+characterId,e);return null;}}
     private Uri storeCombatantAvatar(Uri source,long combatantId){try{return ImageStorageManager.importImage(this,source,"combatant_avatars","combatant_"+combatantId,80);}catch(Exception e){AppLog.e("ImageImport","Falha ao armazenar avatar do combatente "+combatantId,e);return null;}}
     private void importReceivedPortraitAsync(final Uri source){
@@ -14366,16 +14377,22 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
         final String targetType=type;final long id=genericId;final String expectedStable=prefs.getString("pending_image_target_stable_id",prefs.getString("pending_npc_portrait_stable_id",""));final String name=prefs.getString("pending_image_target_name",prefs.getString("pending_npc_portrait_name","personagem"));
         if(id<=0||(!"HERO".equals(targetType)&&!"NPC".equals(targetType)&&!"COMBATANT".equals(targetType)&&!"MONSTER".equals(targetType))){clearPendingPortraitTarget();return;}
         final String targetWorld=prefs.getString("pending_image_target_world",activeWorldProfile());
+        final String imageRequest=ImageRequestDestination.snapshot(prefs);
         setStatus("Salvando retrato persistente de "+name+"…");
         AppExecutors.io().execute(new Runnable(){public void run(){String failure="";Uri stored=null;long boundNpcId=0;try{
+            if(!ImageRequestDestination.matches(prefs,imageRequest))throw new Exception("O destino do retrato mudou; nenhum token foi alterado.");
             if(!targetWorld.equals(activeWorldProfile()))throw new Exception("Retorne ao mundo do personagem antes de importar o retrato.");
             if("HERO".equals(targetType)){
-                JSONObject hero=db.getCharacter(id);if(hero.length()==0)throw new Exception("A ficha do herói não existe mais.");
+                JSONObject hero=db.getCharacter(id);
+                if(hero.length()==0||(!name.isEmpty()&&!normalizeForNameMatch(name).equals(normalizeForNameMatch(hero.optString("name")))))
+                    throw new Exception("O pedido de retrato está desatualizado; selecione novamente o herói. Nenhuma ficha foi alterada.");
                 stored=storeHeroAvatar(source,id);if(stored==null)throw new Exception("A imagem do herói não pôde ser armazenada.");
+                if(!ImageRequestDestination.matches(prefs,imageRequest)||!targetWorld.equals(activeWorldProfile()))throw new Exception("O destino do retrato mudou.");
                 db.setCharacterToken(id,stored.toString());
                 db.setCombatantVisualIdentity(id,"character",id,stored.toString());
             }else if("COMBATANT".equals(targetType)||"MONSTER".equals(targetType)){
                 stored=storeCombatantAvatar(source,id);if(stored==null)throw new Exception("A imagem do combatente não pôde ser armazenada.");
+                if(!ImageRequestDestination.matches(prefs,imageRequest)||!targetWorld.equals(activeWorldProfile()))throw new Exception("O destino do retrato mudou.");
                 db.setCombatantVisualIdentity(id,"combatant",id,stored.toString());
                 try{ContentValues cv=new ContentValues();cv.put("token_uri",stored.toString());db.getWritableDatabase().update("tactical_tokens",cv,"combatant_id=? AND world_profile=?",new String[]{String.valueOf(id),db.getActiveMapProfile()});}catch(Exception ignored){}
             }else{
@@ -14383,15 +14400,15 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
                 boundNpcId=npc.optLong("id");
                 stored=storeNpcAvatar(source,boundNpcId);
                 if(stored==null)throw new Exception("A imagem do NPC não pôde ser armazenada.");
-                if(!targetWorld.equals(activeWorldProfile()))throw new Exception("O mundo mudou durante a importação.");
+                if(!ImageRequestDestination.matches(prefs,imageRequest)||!targetWorld.equals(activeWorldProfile()))throw new Exception("O destino mudou durante a importação.");
                 NpcPortraitBinding.bindVerified(db,boundNpcId,stored.toString());
                 db.setCombatantVisualIdentity(boundNpcId,"npc",boundNpcId,stored.toString());
             }
         }catch(Exception e){failure=String.valueOf(e.getMessage());AppLog.e("PortraitImport","Falha ao vincular "+name,e);}final String error=failure;final long savedNpcId=boundNpcId;final Uri savedPortrait=stored;ui.post(new Runnable(){public void run(){
-            if(error.length()>0){toast("Retrato: "+error);setStatus("Retrato não importado: "+error);return;}
+            if(error.length()>0){ImageRequestDestination.clearPortraitIfCurrent(prefs,imageRequest);toast("Retrato: "+error);setStatus("Retrato não importado: "+error);return;}
             if(savedNpcId>0&&savedPortrait!=null){try{currentSceneCastPreview=NpcPortraitBinding.refreshCast(currentSceneCastPreview,db.getNpcMemory(savedNpcId),db.getSceneState());prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).commit();}catch(Exception e){AppLog.w("PortraitImport","Retrato salvo; cache visual será lido do banco.",e);}}
             try{db.addAuditEvent("retrato","Retrato persistente vinculado",name,"{}",new JSONObject().put("target_type",targetType).put("target_id",id).put("receipt","portrait:"+targetType+":"+id+":"+expectedStable).toString(),true);}catch(Exception audit){AppLog.w("PortraitImport","Retrato salvo, mas o recibo de auditoria não pôde ser gravado.",audit);}
-            clearPendingPortraitTarget();screenCache.remove("Mestre IA");screenCache.remove("Combate");
+            ImageRequestDestination.clearPortraitIfCurrent(prefs,imageRequest);screenCache.remove("Mestre IA");screenCache.remove("Combate");
             if(tacticalBoardView!=null)tacticalBoardView.refresh();
             toast("Retrato de "+name+" salvo e aplicado ao token!");
             setStatus("Retrato persistente de "+name+" atualizado.");
@@ -14677,12 +14694,14 @@ if(request==REQ_TOKEN&&(result!=RESULT_OK||data==null||data.getData()==null)){cl
             String error=intent.getStringExtra(PendingImageImportStore.EXTRA_ERROR);
             consumeIncomingIntent(intent);
             if(error!=null&&error.trim().length()>0){setStatus("A imagem recebida não foi importada.");toast(error);return;}
-            Uri stored=PendingImageImportStore.claim(this,token);
-            if(stored!=null){if(hasPendingPortraitTarget()){importReceivedPortraitAsync(stored);return;}applyReceivedSceneImage(stored);return;}
+            PendingImageImportStore.Claimed stored=PendingImageImportStore.claimWithDestination(this,token);
+            if(stored!=null)dispatchClaimedImage(stored);
+            else setStatus("A imagem compartilhada já foi consumida ou não está disponível.");
+            return;
         }
         // Recupera uma cópia que tenha sido concluída antes de o processo ou a
         // Activity anterior serem encerrados.
-        if(!Intent.ACTION_SEND.equals(action)){Uri recovered=PendingImageImportStore.claim(this,"");if(recovered!=null){if(hasPendingPortraitTarget()){importReceivedPortraitAsync(recovered);return;}applyReceivedSceneImage(recovered);return;}}
+        if(!Intent.ACTION_SEND.equals(action)){PendingImageImportStore.Claimed recovered=PendingImageImportStore.claimWithDestination(this,"");if(recovered!=null){dispatchClaimedImage(recovered);return;}}
         if(intent==null)return;
         String type=intent.getType();if(!Intent.ACTION_SEND.equals(action)||type==null||!type.startsWith("image/"))return;
         final Uri source=incomingImageUri(intent);consumeIncomingIntent(intent);if(source==null)return;
@@ -14691,11 +14710,23 @@ if(request==REQ_TOKEN&&(result!=RESULT_OK||data==null||data.getData()==null)){cl
         SceneImageImportPolicy.Result admission=SceneImageImportPolicy.validate(action,type,true,prefs.getString(PREF_PENDING_IMAGE_FINGERPRINT,""),currentSceneVisualFingerprint());
         if(!admission.accepted){setStatus("A imagem recebida não foi importada.");toast(admission.message);return;}
         // Compatibilidade com remetentes que contornam a Activity dedicada.
-        setStatus("Validando e salvando a imagem recebida…");AppExecutors.io().execute(new Runnable(){public void run(){try{final Uri stored=ImageStorageManager.importImage(MainActivity.this,source,"scene_images","shared_scene",12);ui.post(new Runnable(){public void run(){applyReceivedSceneImage(stored);}});}catch(final Exception e){AppLog.e("ImageImport","Imagem compartilhada rejeitada.",e);ui.post(new Runnable(){public void run(){setStatus("A imagem recebida não foi importada.");toast(e.getMessage()==null?"Imagem inválida.":e.getMessage());}});}}});
+        final String receivedRequest=ImageRequestDestination.snapshot(prefs);
+        setStatus("Validando e salvando a imagem recebida…");AppExecutors.io().execute(new Runnable(){public void run(){try{final Uri stored=ImageStorageManager.importImage(MainActivity.this,source,"scene_images","shared_scene",12);ui.post(new Runnable(){public void run(){dispatchClaimedImage(new PendingImageImportStore.Claimed(stored,receivedRequest));}});}catch(final Exception e){AppLog.e("ImageImport","Imagem compartilhada rejeitada.",e);ui.post(new Runnable(){public void run(){setStatus("A imagem recebida não foi importada.");toast(e.getMessage()==null?"Imagem inválida.":e.getMessage());}});}}});
+    }
+    private void dispatchClaimedImage(PendingImageImportStore.Claimed image){
+        if(image==null)return;
+        // Old queue entries did not carry a destination; never bind them to a portrait.
+        if((image.destination.isEmpty()&&hasPendingPortraitTarget())
+            ||(!image.destination.isEmpty()&&!ImageRequestDestination.matches(prefs,image.destination))){
+            setStatus("Imagem recebida de uma solicitação anterior; nenhum token ou cena foi alterado.");
+            toast("Compartilhe novamente a imagem do pedido atual.");return;
+        }
+        if(hasPendingPortraitTarget())importReceivedPortraitAsync(image.uri);
+        else applyReceivedSceneImage(image.uri);
     }
     private Uri incomingImageUri(Intent intent){if(intent==null)return null;Uri source=null;if(Build.VERSION.SDK_INT>=33)source=intent.getParcelableExtra(Intent.EXTRA_STREAM,Uri.class);else source=(Uri)intent.getParcelableExtra(Intent.EXTRA_STREAM);if(source==null&&intent.getClipData()!=null&&intent.getClipData().getItemCount()>0)source=intent.getClipData().getItemAt(0).getUri();return source;}
     private void consumeIncomingIntent(Intent intent){if(intent!=null){intent.setAction(null);intent.removeExtra(Intent.EXTRA_STREAM);intent.removeExtra(PendingImageImportStore.EXTRA_TOKEN);intent.removeExtra(PendingImageImportStore.EXTRA_ERROR);intent.setClipData(null);}setIntent(new Intent(this,MainActivity.class));}
-    private void applyReceivedSceneImage(Uri stored){if(stored==null||!ImageStorageManager.isReadable(this,stored)){setStatus("A cópia recebida não está mais disponível.");return;}String current=currentSceneVisualFingerprint(),pending=prefs.getString(PREF_PENDING_IMAGE_FINGERPRINT,"");if(pending.length()>0&&!pending.equals(current)){setStatus("A imagem recebida pertence a uma cena anterior e não foi vinculada.");toast("A cena mudou depois que o Gemini foi aberto. Gere ou compartilhe novamente a imagem atual.");prefs.edit().remove(PREF_PENDING_IMAGE_FINGERPRINT).apply();return;}sharedImageUri=stored;prefs.edit().putString(PREF_SCENE_IMAGE_URI,stored.toString()).putString(PREF_SCENE_IMAGE_FINGERPRINT,current).putInt("scene_image_aspect_w",16).putInt("scene_image_aspect_h",9).remove("scene_image_fill").remove(PREF_PENDING_IMAGE_FINGERPRINT).apply();try{db.addAuditEvent("imagem","Imagem de cena vinculada","Importação validada; proporção 16:9; fingerprint="+current,"{}",new JSONObject().put("uri",stored.toString()).put("fingerprint",current).put("receipt","scene-image:"+current).toString(),true);}catch(Exception audit){AppLog.w("SceneImage","Imagem salva, mas o recibo de auditoria não pôde ser gravado.",audit);}if(isStrixhavenAdventure()){screenCache.remove("Mestre IA");showStrixhavenSession();}else{navigate("Mestre IA");}displaySceneImage(stored);setStatus("Imagem recebida, validada, salva e vinculada à cena atual.");toast("Imagem adicionada à cena atual.");}
+    private void applyReceivedSceneImage(Uri stored){if(stored==null||!ImageStorageManager.isReadable(this,stored)){setStatus("A cópia recebida não está mais disponível.");return;}String current=currentSceneVisualFingerprint(),pending=prefs.getString(PREF_PENDING_IMAGE_FINGERPRINT,"");if(pending.length()>0&&!pending.equals(current)){setStatus("A imagem recebida pertence a uma cena anterior e não foi vinculada.");toast("A cena mudou depois que o Gemini foi aberto. Gere ou compartilhe novamente a imagem atual.");ImageRequestDestination.clearSceneIfCurrent(prefs,ImageRequestDestination.snapshot(prefs));return;}String acceptedRequest=ImageRequestDestination.snapshot(prefs);sharedImageUri=stored;prefs.edit().putString(PREF_SCENE_IMAGE_URI,stored.toString()).putString(PREF_SCENE_IMAGE_FINGERPRINT,current).putInt("scene_image_aspect_w",16).putInt("scene_image_aspect_h",9).remove("scene_image_fill").apply();ImageRequestDestination.clearSceneIfCurrent(prefs,acceptedRequest);try{db.addAuditEvent("imagem","Imagem de cena vinculada","Importação validada; proporção 16:9; fingerprint="+current,"{}",new JSONObject().put("uri",stored.toString()).put("fingerprint",current).put("receipt","scene-image:"+current).toString(),true);}catch(Exception audit){AppLog.w("SceneImage","Imagem salva, mas o recibo de auditoria não pôde ser gravado.",audit);}if(isStrixhavenAdventure()){screenCache.remove("Mestre IA");showStrixhavenSession();}else{navigate("Mestre IA");}displaySceneImage(stored);setStatus("Imagem recebida, validada, salva e vinculada à cena atual.");toast("Imagem adicionada à cena atual.");}
     private void addSceneImageCard(LinearLayout parent){
         final LinearLayout imageCard=card();
         LinearLayout header=new LinearLayout(this);header.setOrientation(LinearLayout.HORIZONTAL);header.setGravity(Gravity.CENTER_VERTICAL);

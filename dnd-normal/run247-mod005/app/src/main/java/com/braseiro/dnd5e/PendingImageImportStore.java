@@ -25,7 +25,10 @@ public final class PendingImageImportStore {
 
     private PendingImageImportStore() {}
 
-    public static synchronized String enqueue(Context context, Uri durableUri) throws Exception {/*BR_JSON_WRAP*/try{
+    public static synchronized String enqueue(Context context, Uri durableUri) throws Exception {
+        return enqueue(context,durableUri,ImageRequestDestination.snapshot(context.getSharedPreferences("settings",Context.MODE_PRIVATE)));
+    }
+    public static synchronized String enqueue(Context context, Uri durableUri,String destination) throws Exception {/*BR_JSON_WRAP*/try{
         if (context == null || durableUri == null || !"file".equalsIgnoreCase(durableUri.getScheme())) {
             throw new Exception("A cópia durável da imagem não foi criada.");
         }
@@ -33,6 +36,7 @@ public final class PendingImageImportStore {
         JSONObject item = new JSONObject()
                 .put("token", UUID.randomUUID().toString())
                 .put("uri", durableUri.toString())
+                .put("destination",destination==null?"":destination)
                 .put("created_at", System.currentTimeMillis());
         JSONArray next = new JSONArray();
         next.put(item);
@@ -45,10 +49,18 @@ public final class PendingImageImportStore {
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
 
     /** Retira exatamente um item. Itens ilegíveis são descartados durante a busca. */
-    public static synchronized Uri claim(Context context, String requestedToken) {/*BR_JSON_WRAP*/try{
+    static final class Claimed {
+        final Uri uri;final String destination;
+        Claimed(Uri uri,String destination){this.uri=uri;this.destination=destination;}
+    }
+    public static synchronized Uri claim(Context context,String requestedToken){
+        Claimed claimed=claimWithDestination(context,requestedToken);
+        return claimed==null?null:claimed.uri;
+    }
+    static synchronized Claimed claimWithDestination(Context context, String requestedToken) {/*BR_JSON_WRAP*/try{
         JSONArray queue = read(context);
         JSONArray remaining = new JSONArray();
-        Uri claimed = null;
+        Claimed claimed = null;
         String token = requestedToken == null ? "" : requestedToken.trim();
         long cutoff = System.currentTimeMillis() - 3L * 24L * 60L * 60L * 1000L;
         for (int i = 0; i < queue.length(); i++) {
@@ -58,7 +70,7 @@ public final class PendingImageImportStore {
             boolean readable = ImageStorageManager.isReadable(context, candidate);
             boolean selected = claimed == null && readable
                     && (token.length() == 0 || token.equals(item.optString("token", "")));
-            if (selected) claimed = candidate;
+            if (selected) claimed = new Claimed(candidate,item.optString("destination",""));
             else if (readable) remaining.put(item);
         }
         preferences(context).edit().putString(KEY_QUEUE, remaining.toString()).commit();

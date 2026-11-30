@@ -48,6 +48,7 @@ public final class ShareReceiverActivity extends Activity {
             launchMain("", "O aplicativo de origem não forneceu a imagem.");
             return;
         }
+        final String destination=ImageRequestDestination.snapshot(getSharedPreferences("settings",MODE_PRIVATE));
         importRunning = true;
         AppExecutors.io().execute(new Runnable() {
             @Override public void run() {
@@ -58,14 +59,14 @@ public final class ShareReceiverActivity extends Activity {
                     Uri durable = ImageStorageManager.importImage(
                             ShareReceiverActivity.this, targetSource,
                             "scene_images", "shared_scene", 12);
-                    token = PendingImageImportStore.enqueue(ShareReceiverActivity.this, durable);
+                    token = PendingImageImportStore.enqueue(ShareReceiverActivity.this, durable,destination);
                 } catch (Exception failure) {
                     if (clipSource != null && !clipSource.equals(targetSource)) {
                         try {
                             Uri durable = ImageStorageManager.importImage(
                                     ShareReceiverActivity.this, clipSource,
                                     "scene_images", "shared_scene", 12);
-                            token = PendingImageImportStore.enqueue(ShareReceiverActivity.this, durable);
+                            token = PendingImageImportStore.enqueue(ShareReceiverActivity.this, durable,destination);
                             failure = null;
                         } catch (Exception secondaryFailure) {
                             failure = secondaryFailure;
