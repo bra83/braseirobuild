@@ -77,7 +77,7 @@ public final class SceneStateEngine {
             JSONArray npcs = envelope == null ? null : envelope.optJSONArray("npc_updates");
             if("mystara".equalsIgnoreCase(db.getActiveMapProfile()))mergeNpcUpdatesIntoPresence(merged,npcs);
             else {
-                JSONArray accepted=ScenePresencePolicy.reconcile(current,envelope);
+                JSONArray accepted=ScenePresencePolicy.reconcile(current,envelope,merged);
                 merged.put("present_npcs",accepted).put("present_npcs_json",accepted.toString());
                 // A world-memory update does not automatically place the NPC in this scene.
                 if(npcs!=null)for(int i=0;i<npcs.length();i++){

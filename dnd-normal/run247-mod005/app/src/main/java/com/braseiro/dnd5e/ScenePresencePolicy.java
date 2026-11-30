@@ -57,7 +57,27 @@ final class ScenePresencePolicy {
         JSONObject proposed=envelope==null?null:envelope.optJSONObject("scene_state");
         JSONArray supplied=proposed==null?null:array(proposed.opt("present_npcs"));
         if(supplied==null&&proposed!=null)supplied=array(proposed.opt("present_npcs_json"));
-        JSONArray base=supplied!=null?supplied:roster(current);
+        return reconcile(current,envelope,proposed,supplied);
+    }
+    /** The committed position, not a rejected movement proposal, controls carry-over. */
+    static JSONArray reconcile(JSONObject current,JSONObject envelope,JSONObject acceptedPosition){
+        JSONObject proposed=envelope==null?null:envelope.optJSONObject("scene_state");
+        JSONArray supplied=proposed==null?null:array(proposed.opt("present_npcs"));
+        if(supplied==null&&proposed!=null)supplied=array(proposed.opt("present_npcs_json"));
+        return reconcile(current,envelope,acceptedPosition,supplied);
+    }
+    private static boolean changedPosition(JSONObject before,JSONObject after){
+        if(before==null||after==null)return false;
+        for(String field:new String[]{"hex_id","location"}){
+            String old=key(before.optString(field,"")),next=key(after.optString(field,""));
+            if(!old.isEmpty()&&!next.isEmpty()&&!old.equals(next))return true;
+        }
+        return false;
+    }
+    private static JSONArray reconcile(JSONObject current,JSONObject envelope,JSONObject acceptedPosition,JSONArray supplied){
+        // A new physical location must never inherit the previous room's cast.
+        // Only an explicit roster or an explicit present=true update can introduce an NPC there.
+        JSONArray base=supplied!=null?supplied:(changedPosition(current,acceptedPosition)?new JSONArray():roster(current));
         LinkedHashMap<String,JSONObject> result=new LinkedHashMap<>();
         for(int i=0;i<base.length();i++)put(result,base.opt(i));
         JSONArray updates=envelope==null?null:envelope.optJSONArray("npc_updates");
