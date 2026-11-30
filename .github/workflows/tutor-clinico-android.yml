@@ -156,6 +156,7 @@ jobs:
             tutor-clinico/android/build/eco-neural-audit/theory-retrieval.json
             tutor-clinico/android/build/eco-neural-audit/theory-reranking.json
             tutor-clinico/android/build/eco-neural-audit/nli-context.json
+            tutor-clinico/android/build/eco-neural-audit/nli-additional.json
           if-no-files-found: ignore
           retention-days: 30
       - name: Validar inferência TAGARELA em português
@@ -193,6 +194,7 @@ jobs:
             tutor-clinico/android/build/eco-neural-audit/author-benchmark.json
             tutor-clinico/android/build/eco-neural-audit/independent-review-rubric.json
             tutor-clinico/android/build/eco-neural-audit/personal-benchmark.json
+            tutor-clinico/android/build/eco-neural-audit/nli-challenger.json
           if-no-files-found: ignore
           retention-days: 30
       - name: Publicar pacote offline de IA avançada

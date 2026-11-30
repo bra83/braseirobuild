@@ -53,9 +53,11 @@ for(long[] r:x){System.out.println(Arrays.toString(r));}
     print("NLI smoke test",correct,counts,flush=True)
     # Smoke gate only; not clinical validation. Fail if a class is never correctly recognized.
     assert all(n>=1 for n in correct) and sum(correct)>=8,"NLI candidate did not pass experimental smoke gate"
-    challenges=[(x['category'],x['premise'],x['hypothesis'],x['expected']) for x in json.loads(pathlib.Path('qa/corpus/nli_context_ptbr.json').read_text(encoding='utf-8'))['cases']]
+    challenges=json.loads(pathlib.Path('qa/corpus/nli_context_ptbr.json').read_text(encoding='utf-8'))['cases']
+    extra=json.loads(pathlib.Path('qa/corpus/nli_additional_ptbr.json').read_text(encoding='utf-8'))['cases']
     challenge_rows=[]
-    for category,a,b,label in challenges:
+    for case in challenges+extra:
+        category,a,b,label=case['category'],case['premise'],case['hypothesis'],case['expected']
         t=tok.encode(a,b)
         raw=subprocess.check_output(["java","-cp",d,"br.com.tutorclinico.NliParity",str(root/"vocab.txt"),a,b],text=True)
         ids,mask,types=map(json.loads,raw.splitlines())
@@ -63,8 +65,21 @@ for(long[] r:x){System.out.println(Arrays.toString(r));}
         inputs={"input_ids":ids,"attention_mask":mask,"token_type_ids":types}
         logits=s.run(None,{i.name:np.array([inputs[i.name]],dtype=np.int64) for i in s.get_inputs()})[0]
         assert logits.shape==(1,3) and np.isfinite(logits).all()
-        challenge_rows.append({"category":category,"premise":a,"hypothesis":b,"expected":label,"predicted":int(logits.argmax()),"logits":logits[0].tolist()})
+        reverse=tok.encode(b,a)
+        reverse_raw=subprocess.check_output(["java","-cp",d,"br.com.tutorclinico.NliParity",str(root/"vocab.txt"),b,a],text=True)
+        ri,rm,rt=map(json.loads,reverse_raw.splitlines())
+        assert ri==reverse.ids and rm==reverse.attention_mask and rt==reverse.type_ids,"reverse tokenizer mismatch"
+        reverse_inputs={"input_ids":ri,"attention_mask":rm,"token_type_ids":rt}
+        reverse_logits=s.run(None,{i.name:np.array([reverse_inputs[i.name]],dtype=np.int64) for i in s.get_inputs()})[0]
+        assert reverse_logits.shape==(1,3) and np.isfinite(reverse_logits).all()
+        def softmax(x):
+            e=np.exp(x-x.max())
+            return (e/e.sum()).tolist()
+        challenge_rows.append({"id":case["id"],"category":category,"premise":a,"hypothesis":b,"expected":label,"predicted":int(logits.argmax()),"logits":logits[0].tolist(),"ab":softmax(logits[0]),"ba":softmax(reverse_logits[0])})
+    additional_rows=challenge_rows[len(challenges):]
+    challenge_rows=challenge_rows[:len(challenges)]
     from theory_benchmark import save
+    save("nli-additional.json",{"development_only":True,"clinical_validation":False,"correct":sum(x["expected"]==x["predicted"] for x in additional_rows),"total":len(additional_rows),"cases":additional_rows})
     print("ECO NLI context",sum(x["expected"]==x["predicted"] for x in challenge_rows),"/",len(challenge_rows),flush=True)
     for x in challenge_rows:
         if x["expected"]!=x["predicted"]: print("ECO NLI context error",x["category"],"expected",x["expected"],"predicted",x["predicted"],flush=True)

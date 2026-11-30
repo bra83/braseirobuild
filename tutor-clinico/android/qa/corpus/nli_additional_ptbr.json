@@ -1,0 +1,91 @@
+{
+  "schema": 1,
+  "development_only": true,
+  "clinical_validation": false,
+  "cases": [
+    {
+      "id": "X01",
+      "category": "time",
+      "premise": "Antigamente eu evitava festas.",
+      "hypothesis": "Eu evito festas.",
+      "expected": 2
+    },
+    {
+      "id": "X02",
+      "category": "speaker",
+      "premise": "Minha esposa comentou que estava preocupada.",
+      "hypothesis": "Eu estava preocupado.",
+      "expected": 2
+    },
+    {
+      "id": "X03",
+      "category": "hypothetical",
+      "premise": "Caso aconteça uma demissão, vou viajar.",
+      "hypothesis": "Fui demitido.",
+      "expected": 2
+    },
+    {
+      "id": "X04",
+      "category": "uncertainty",
+      "premise": "Não tenho certeza de que aceitei.",
+      "hypothesis": "Aceitei.",
+      "expected": 2
+    },
+    {
+      "id": "X05",
+      "category": "scope",
+      "premise": "Não confirmei que estava triste.",
+      "hypothesis": "Eu não estava triste.",
+      "expected": 2
+    },
+    {
+      "id": "X06",
+      "category": "alternatives",
+      "premise": "Talvez tenha sido alegria ou alívio.",
+      "hypothesis": "Foi alívio.",
+      "expected": 2
+    },
+    {
+      "id": "X07",
+      "category": "negation",
+      "premise": "Eu gosto de ler.",
+      "hypothesis": "Eu não gosto de ler.",
+      "expected": 0
+    },
+    {
+      "id": "X08",
+      "category": "negation",
+      "premise": "A porta está aberta.",
+      "hypothesis": "A porta não está aberta.",
+      "expected": 0
+    },
+    {
+      "id": "X09",
+      "category": "paraphrase",
+      "premise": "O livro está na mesa.",
+      "hypothesis": "O livro está sobre a mesa.",
+      "expected": 1
+    },
+    {
+      "id": "X10",
+      "category": "paraphrase",
+      "premise": "Comprei três livros.",
+      "hypothesis": "Comprei livros.",
+      "expected": 1
+    },
+    {
+      "id": "X11",
+      "category": "unrelated",
+      "premise": "Gosto de ler.",
+      "hypothesis": "Tenho uma bicicleta.",
+      "expected": 2
+    },
+    {
+      "id": "X12",
+      "category": "unrelated",
+      "premise": "O cachorro está dormindo.",
+      "hypothesis": "A janela está aberta.",
+      "expected": 2
+    }
+  ]
+}

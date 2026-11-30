@@ -2051,3 +2051,14 @@ test('ECO visit: longitudinal hypotheses preserve versions and flag changed sess
  assert.equal(js('ecoVisitClosureCurrent(visitTimelineFixture,visitTimelineFixture.sessoes[0],visitTimelineFixture.ecoVisitClosure.a)'),false);
  assert.match(js('ecoVisitHypothesisTimeline(visitTimelineFixture)'),/Revisão necessária/);
 });
+
+test('ECO NLI selective signal abstains on context, low margin and asymmetric contradiction',()=>{
+ const check=(a,b,ab,ba)=>{context.selectiveNli={a,b,ab,ba};return js('ecoNliReviewSignal(selectiveNli.a,selectiveNli.b,selectiveNli.ab,selectiveNli.ba)');};
+ assert.equal(check('Talvez eu viaje.','Eu viajei.',[.01,.98,.01],[.01,.98,.01]).label,null);
+ assert.equal(check('A porta está aberta.','A porta está fechada.',[.95,.02,.03],[.02,.03,.95]).label,null);
+ assert.equal(check('A porta está aberta.','A porta está fechada.',[.95,.02,.03],[.96,.02,.02]).label,0);
+ assert.equal(check('O livro está na mesa.','O livro está sobre a mesa.',[.05,.9,.05],[.05,.9,.05]).label,1);
+ assert.equal(check('Gosto de ler.','Tenho uma bicicleta.',[.05,.05,.9],[.05,.05,.9]).label,2);
+ assert.equal(check('Gosto de ler.','Tenho uma bicicleta.',[.1,.45,.45],[.05,.05,.9]).label,null);
+ assert.equal(check('Gosto de ler.','Tenho uma bicicleta.',[0,1,1],[.05,.05,.9]).label,null);
+});

@@ -4263,12 +4263,29 @@ function ecoNliContextFlags(a,b,meta={}){
  if(/\b(?:corrigi|correcao|retifico|retifiquei|na verdade|mudei de ideia|me enganei|quis dizer|reformulei|ao contrario do que disse)\b/.test(all))flags.push('retificação ou mudança de relato');
  return flags;
 }
+// Selective interpretation of raw bidirectional scores; never a clinical verdict.
+function ecoNliReviewSignal(a,b,ab,ba,meta={}){
+ const flags=ecoNliContextFlags(a,b,meta);
+ const valid=v=>Array.isArray(v)&&v.length===3&&v.every(x=>Number.isFinite(x)&&x>=0&&x<=1)&&Math.abs(v.reduce((s,x)=>s+x,0)-1)<.01;
+ if(!valid(ab)||!valid(ba))return {label:null,reason:'escores indisponíveis ou inválidos'};
+ if(flags.length)return {label:null,reason:flags.join(' · ')};
+ const order=ab.map((x,i)=>({x,i})).sort((x,y)=>y.x-x.x);
+ if(order[0].x<.85||order[0].x-order[1].x<.35)return {label:null,reason:'confiança ou margem insuficiente'};
+ const k=order[0].i;
+ if(k===0&&(ba[0]<.85||ba[0]-Math.max(ba[1],ba[2])<.35))return {label:null,reason:'incompatibilidade não corroborada na direção inversa'};
+ if(k===1&&ba[0]>=.5)return {label:null,reason:'direções em conflito'};
+ return {label:k,reason:'sinal textual seletivo; exige conferência humana'};
+}
+function ecoNliSignalMarkup(a,b,ab,ba,meta={}){
+ const r=ecoNliReviewSignal(a,b,ab,ba,meta);
+ return '<p class="small"><strong>Triagem A → B:</strong> '+esc(r.label===null?'Sem sugestão automática · '+r.reason:['Possível incompatibilidade textual','Possível implicação textual','Modelo sugere indeterminação'][r.label]+' · '+r.reason)+'</p>';
+}
 function ecoNliContextMarkup(a,b,meta={}){
  const flags=ecoNliContextFlags(a,b,meta);
  return flags.length?'<div class="alert"><strong>Abstenção de conclusão automática</strong><p>'+esc(flags.join(' · '))+'. Confira os relatos; escores brutos não sustentam uma conclusão.</p></div>':'<p class="small muted">Nenhuma relação está confirmada automaticamente; ausência de alertas não garante interpretação correta.</p>';
 }
 function ecoNliRawMarkup(a,b,body,meta={}){
- return ecoNliContextMarkup(a,b,meta)+(ecoNliContextFlags(a,b,meta).length?'<details class="eco-help-topic"><summary>Ver escores brutos experimentais</summary>'+body+'</details>':body);
+ return ecoNliContextMarkup(a,b,meta)+(meta.ab&&meta.ba?ecoNliSignalMarkup(a,b,meta.ab,meta.ba,meta):'')+(ecoNliContextFlags(a,b,meta).length?'<details class="eco-help-topic"><summary>Ver escores brutos experimentais</summary>'+body+'</details>':body);
 }
 function ecoNliLimitMarkup(){
  return '<p class="alert">Resultados brutos do modelo experimental, não conclusões. Na avaliação básica com 12 exemplos fictícios, o modelo acertou 8; a classe indeterminada teve 3 acertos em 6. No teste contextual, 5 de 12 acertos. Confirme sujeito, período, negação, citação de terceiros e condição hipotética antes de interpretar. Um escore alto não confirma a afirmação.</p>';
@@ -4286,7 +4303,7 @@ function ecoNliPanel(c){
  if(rows.length)out+='<div class="field"><label>Trecho A</label><select id="ecoNliA" data-eco-nli-pick="a">'+opts(ecoNliA)+'</select></div><div class="field"><label>Trecho B</label><select id="ecoNliB" data-eco-nli-pick="b">'+opts(ecoNliB)+'</select></div>'+btn('Comparar com modelo NLI','ecoNliStart','','data-case="'+esc(c.id)+'"');
  if(r?.pending)out+='<p id="ecoNliStage">'+esc(r.stage)+'</p>'+btn('Cancelar','ecoNliCancel','secondary');
  else if(r?.error)out+='<p class="alert red">'+esc(r.error)+'</p>';
- else if(r?.result){out+=ecoNliLimitMarkup();const x=r.result.comparisons[0],names=['Possível incompatibilidade textual','Implicação textual','Relação indeterminada'];const score=v=>names.map((n,i)=>'<p>'+n+': '+(v[i]*100).toFixed(1)+'%</p>').join('');out+='<h3>Resultado experimental · '+esc(r.result.model)+'</h3><p>Saídas softmax do modelo, não probabilidades clínicas calibradas. Nenhuma conclusão é incorporada ao prontuário.</p><div class="eco-evidence"><strong>A · '+esc(formatDate(r.a.sessionDate))+'</strong><p>'+esc(r.a.text)+'</p><small>'+esc(r.a.source)+'</small></div><div class="eco-evidence"><strong>B · '+esc(formatDate(r.b.sessionDate))+'</strong><p>'+esc(r.b.text)+'</p><small>'+esc(r.b.source)+'</small></div>'+ecoNliRawMarkup(r.a.text,r.b.text,'<h4>A → B</h4>'+score(x.ab)+'<h4>B → A</h4>'+score(x.ba),{dateA:r.a.sessionDate,dateB:r.b.sessionDate,speakerA:r.a.speaker,speakerB:r.b.speaker})+'<p class="small muted">Revise as datas e a atribuição da fala. Relações diferentes nas duas direções podem ser normais.</p>';}
+ else if(r?.result){out+=ecoNliLimitMarkup();const x=r.result.comparisons[0],names=['Possível incompatibilidade textual','Implicação textual','Relação indeterminada'];const score=v=>names.map((n,i)=>'<p>'+n+': '+(v[i]*100).toFixed(1)+'%</p>').join('');out+='<h3>Resultado experimental · '+esc(r.result.model)+'</h3><p>Saídas softmax do modelo, não probabilidades clínicas calibradas. Nenhuma conclusão é incorporada ao prontuário.</p><div class="eco-evidence"><strong>A · '+esc(formatDate(r.a.sessionDate))+'</strong><p>'+esc(r.a.text)+'</p><small>'+esc(r.a.source)+'</small></div><div class="eco-evidence"><strong>B · '+esc(formatDate(r.b.sessionDate))+'</strong><p>'+esc(r.b.text)+'</p><small>'+esc(r.b.source)+'</small></div>'+ecoNliRawMarkup(r.a.text,r.b.text,'<h4>A → B</h4>'+score(x.ab)+'<h4>B → A</h4>'+score(x.ba),{dateA:r.a.sessionDate,dateB:r.b.sessionDate,speakerA:r.a.speaker,speakerB:r.b.speaker,ab:x.ab,ba:x.ba})+'<p class="small muted">Revise as datas e a atribuição da fala. Relações diferentes nas duas direções podem ser normais.</p>';}
  return out+'</section>';
 }
 function ecoNliStart(c){
@@ -4460,7 +4477,7 @@ function ecoClaimPanel(c){
  if(r?.pending)out+='<p id="ecoClaimStage">'+esc(r.stage)+'</p>'+btn('Cancelar','ecoClaimCancel','ghost');
  else if(r?.error)out+='<p class="alert red">'+esc(r.error)+'</p>';
  else if(r?.phase==='ready'){out+='<h3>Trechos recuperados</h3>'+(r.hits.length?r.hits.map((x,i)=>{const u=r.rows[x.i];return '<div class="eco-evidence"><label class="choice"><input type="checkbox" id="ecoClaimPick_'+i+'" '+(u.text.length<=3000?'checked':'disabled')+'>Selecionar para NLI</label><p>'+esc(u.text)+'</p><small>'+esc(formatDate(u.sessionDate))+' · '+esc(u.source)+' · cosseno '+x.score.toFixed(3)+'</small></div>';}).join('')+btn('Comparar trechos selecionados','ecoClaimCompare','','data-case="'+esc(c.id)+'"'):'<p>Nenhum trecho recuperado acima do limiar.</p>');}
- else if(r?.phase==='done'){out+=ecoNliLimitMarkup()+'<h3>Comparação textual por fonte</h3><p class="small muted">A passagem é a premissa e a afirmação é a hipótese. As saídas softmax não são probabilidades clínicas. Não há decisão global automatizada.</p>'+r.selected.map((x,i)=>{const u=r.rows[x.i],p=r.comparisons[i];return '<div class="eco-evidence"><p>'+esc(u.text)+'</p><small>'+esc(formatDate(u.sessionDate))+' · '+esc(u.source)+' · cosseno '+x.score.toFixed(3)+'</small>'+ecoNliRawMarkup(u.text,r.claim,'<p>Possível incompatibilidade: '+(100*p.ab[0]).toFixed(1)+'% · Implicação: '+(100*p.ab[1]).toFixed(1)+'% · Indeterminada: '+(100*p.ab[2]).toFixed(1)+'%</p>')+'</div>';}).join('');}
+ else if(r?.phase==='done'){out+=ecoNliLimitMarkup()+'<h3>Comparação textual por fonte</h3><p class="small muted">A passagem é a premissa e a afirmação é a hipótese. As saídas softmax não são probabilidades clínicas. Não há decisão global automatizada.</p>'+r.selected.map((x,i)=>{const u=r.rows[x.i],p=r.comparisons[i];return '<div class="eco-evidence"><p>'+esc(u.text)+'</p><small>'+esc(formatDate(u.sessionDate))+' · '+esc(u.source)+' · cosseno '+x.score.toFixed(3)+'</small>'+ecoNliRawMarkup(u.text,r.claim,'<p>Possível incompatibilidade: '+(100*p.ab[0]).toFixed(1)+'% · Implicação: '+(100*p.ab[1]).toFixed(1)+'% · Indeterminada: '+(100*p.ab[2]).toFixed(1)+'%</p>',{ab:p.ab,ba:p.ba})+'</div>';}).join('');}
  return out+'</section>';
 }
 const ecoClaimPriorPanel=ecoNliPanel;ecoNliPanel=function(c){return ecoClaimPriorPanel(c)+ecoClaimPanel(c);};
@@ -6524,7 +6541,7 @@ function ecoSelfToolResult(r){
   out+='<p>Cosseno: proximidade matemática, não probabilidade clínica.</p><h4>Busca semântica</h4>'+((v.hits||[]).map(x=>'<div class="eco-evidence"><strong>'+x.score.toFixed(3)+'</strong>'+quote(x.i)+'</div>').join('')||'<p>Sem resultados elegíveis.</p>')+'<h4>Recorrências candidatas</h4>'+((v.pairs||[]).map(x=>'<div class="eco-evidence"><strong>'+x.score.toFixed(3)+'</strong>'+quote(x.j)+'<hr>'+quote(x.i)+'</div>').join('')||'<p>Sem pares elegíveis.</p>');
  }else if(r.kind==='nli'){
   out+=ecoNliLimitMarkup();const labels=['Possível incompatibilidade','Implicação textual','Indeterminação'],x=v.comparisons[0];
-  out+='<details><summary>Trechos comparados</summary><p>A: '+esc(r.sources[0])+'</p><p>B: '+esc(r.sources[1])+'</p></details>'+ecoNliRawMarkup(r.sources[0],r.sources[1],[['A → B',x.ab],['B → A',x.ba]].map(([label,scores])=>'<h4>'+label+'</h4>'+scores.map((n,i)=>'<p>'+labels[i]+': '+(n*100).toFixed(1)+'%</p>').join('')).join(''),{dateA:r.sourceSnapshots?.[0]?.date,dateB:r.sourceSnapshots?.[1]?.date});
+  out+='<details><summary>Trechos comparados</summary><p>A: '+esc(r.sources[0])+'</p><p>B: '+esc(r.sources[1])+'</p></details>'+ecoNliRawMarkup(r.sources[0],r.sources[1],[['A → B',x.ab],['B → A',x.ba]].map(([label,scores])=>'<h4>'+label+'</h4>'+scores.map((n,i)=>'<p>'+labels[i]+': '+(n*100).toFixed(1)+'%</p>').join('')).join(''),{dateA:r.sourceSnapshots?.[0]?.date,dateB:r.sourceSnapshots?.[1]?.date,ab:x.ab,ba:x.ba});
  }else{
   if(r.theory)out+='<details class="eco-help-topic"><summary>Fundamentação editorial · '+esc(r.author||'Biblioteca didática')+'</summary>'+r.theory.map(t=>'<p>'+esc(t.title+' · '+t.ref)+'</p><small>'+esc(ecoTheoryStatus(t))+'</small><p>'+esc(t.text)+'</p>').join('')+'</details>';
   out+='<blockquote>'+esc(r.sources[0])+'</blockquote>'+v.questions.map((q,i)=>'<div class="eco-evidence"><strong>Intervenção '+(i+1)+'</strong><p>'+esc(q)+'</p></div>').join('');
