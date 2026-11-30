@@ -136,12 +136,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }.onSuccess { result ->
         val answer=(result.parsed.packet.actions.singleOrNull() as? MotorAction.Message)?.text
         if(answer!=null && _state.value==snapshot) {
-          _state.value=when(kind) {
-            "curated_plan" -> snapshot.copy(companionProposals=snapshot.companionProposals.filterNot { it.actor.equals(snapshot.kid.name,true) }+CompanionProposal(snapshot.kid.name,answer))
-            "observation" -> snapshot.copy(scene=snapshot.scene.copy(observation=answer),actionDraft="")
-            else -> snapshot.copy(masterChat=(snapshot.masterChat+MasterChatEntry(text,answer)).takeLast(80))
-          }
-          persistAutosave()
+          val next=runCatching { HumanMasterTurn.consultation(snapshot,kind,text,answer) }.getOrNull()
+          if(next!=null) { _state.value=next; persistAutosave() }
+          else _motorStatus.value=_motorStatus.value.copy(questionError="Resposta incompatível com o modo solicitado.")
         } else _motorStatus.value=_motorStatus.value.copy(questionError="A sessão mudou; consulta não aplicada.")
       }.onFailure { _motorStatus.value=_motorStatus.value.copy(questionError="Não foi possível responder. Tente novamente.") }
       _motorStatus.value=_motorStatus.value.copy(questionBusy=false,questionPreview="")
@@ -183,7 +180,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun submitTestResultToMotor() {
     val test = _state.value.activeTest ?: return
     val result = _state.value.testResolution ?: return
-    if (result.reportedToGm || _motorStatus.value.busy) return
+    if (result.reportedToGm || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
 
     val extendedIndex = test.extendedSceneIndex
     if (extendedIndex != null) {
@@ -216,8 +213,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
    * Single entry point for every authoritative response produced by Motor Barbara.
    * Transport/network code must call this method rather than dispatching GameEvents itself.
    */
-  fun applyMotorPacket(packet: MotorPacket, wireRejected: List<String> = emptyList()): MotorApplyResult {
-    val result = MotorBarbaraFirewall.apply(_state.value, gmPrivateState, packet)
+  fun applyMotorPacket(packet:MotorPacket,wireRejected:List<String> = emptyList()):MotorApplyResult =
+    commitMotorResult(packet,wireRejected,MotorBarbaraFirewall.apply(_state.value,gmPrivateState,packet))
+
+  private fun commitMotorResult(packet:MotorPacket,wireRejected:List<String>,result:MotorApplyResult):MotorApplyResult {
     _state.value = result.gameState
     gmPrivateState = result.privateState
     _motorRoute.value = result.routeHint
@@ -274,27 +273,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             markMotorTransportOffline("A sessão mudou; nenhuma consequência foi aplicada.")
             return@onSuccess
           }
-          val trial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
+          val trial=MotorBarbaraFirewall.apply(stateSnapshot.copy(companionProposals=emptyList()),privateSnapshot,transport.parsed.packet)
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty()) {
             if(intent.type in setOf("test_result","extended_test_result")) dispatch(GameEvent.SetTestResultReported(false))
             markMotorTransportOffline("O Mestre propôs uma ação inválida. Nenhuma consequência foi aplicada; tente novamente.")
             return@onSuccess
           }
-          val applied = applyMotorPacket(transport.parsed.packet, transport.parsed.rejectedWireActions)
           val narration=transport.parsed.packet.actions.filterIsInstance<MotorAction.Narration>().lastOrNull()
-          if(narration!=null) {
-            _state.value=_state.value.copy(narrativeJournal=(_state.value.narrativeJournal+NarrativeBeat(stateSnapshot.kid.name,intent.text.orEmpty(),_state.value.scene.location,narration.text)).takeLast(100),
-              companionProposals=_state.value.companionProposals.filterNot { it.actor.equals(stateSnapshot.kid.name,true) && it.action==intent.text },actionDraft="")
-            persistAutosave()
-          }
-          if (intent.type == "test_result" && applied.acceptedActions > 0 &&
-              transport.parsed.packet.actions.any { it is MotorAction.Narration }) {
-            // A narrative result authorizes returning to the scene even if the model
-            // omitted the recommended test_clear action.
-            if (_state.value.activeTest != null && _state.value.testResolution != null) {
-              dispatch(GameEvent.ClearTest)
-            }
-            _motorRoute.value = MotorRouteHint.SCENE
+          val next=if(narration==null) trial.gameState else trial.gameState.copy(
+            narrativeJournal=(stateSnapshot.narrativeJournal+NarrativeBeat(stateSnapshot.kid.name,intent.text.orEmpty(),trial.gameState.scene.location,narration.text)).takeLast(100),
+            actionDraft="")
+          commitMotorResult(transport.parsed.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=next))
+          // MASTER uses actual local dice; the narration cannot invent a roll.
+          if(HumanMasterTurn.control(_state.value)==CharacterControl.MASTER && _state.value.activeTest!=null && _state.value.testResolution==null && intent.type !in setOf("help_request","item_proposal")) {
+            roll()
+            if(_state.value.testResolution!=null) submitTestResultToMotor()
           }
         }
         .onFailure { error ->
@@ -387,7 +380,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun roll() {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     val current = _state.value
+    if(current.activeTest==null || current.testResolution!=null) return
     val count = current.finalPool()
     if (!current.kid.broken && current.activeTest != null && count <= 0) {
       dispatch(GameEvent.RollResult(emptyList()))

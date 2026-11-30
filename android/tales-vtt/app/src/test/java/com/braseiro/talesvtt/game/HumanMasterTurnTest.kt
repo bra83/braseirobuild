@@ -59,4 +59,21 @@ class HumanMasterTurnTest {
     assertNull(out.gameState.activeTest)
     assertEquals("Examinar o portão",out.gameState.companionProposals.single().action)
   }
+  @Test fun gmChatCannotChangeFictionOrPendingTest() {
+    val s=GameState()
+    val before=s.copy(activeTest=s.kid.testForSkill("Ouvir","Investigação",1))
+    val after=HumanMasterTurn.consultation(before,"gm_question","Posso fazer isso?","Você pode tentar após resolver o teste.")
+    assertEquals(before,after.copy(masterChat=before.masterChat))
+  }
+  @Test fun explicitHiddenSearchRequiresCanonicalTrouble() {
+    assertEquals("Investigação",HumanMasterTurn.mandatoryTrouble(MotorIntent("free_action","Tento ouvir alguém escondido.")))
+    assertNull(HumanMasterTurn.mandatoryTrouble(MotorIntent("free_action","Abro a mochila.")))
+    val s=GameState()
+    val p=MotorPacket(actions=listOf(MotorAction.Narration("Você se aproxima."),MotorAction.PresentNpcs(emptyList()),MotorAction.TestRequest("Investigação",1,"Ouvir")))
+    val checked=HumanMasterTurn.prepare(s,GmPrivateState(),MotorIntent("free_action","Tento ouvir alguém escondido."),p)
+    val result=MotorBarbaraFirewall.apply(s,GmPrivateState(),checked)
+    assertNotNull(result.gameState.activeTest)
+    assertNull(result.gameState.testResolution)
+    assertEquals(s.scene.location,result.gameState.scene.location)
+  }
 }

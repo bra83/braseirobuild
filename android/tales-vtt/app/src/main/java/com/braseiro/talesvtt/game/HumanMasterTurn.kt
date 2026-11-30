@@ -40,16 +40,41 @@ object HumanMasterTurn {
     if (!opening && fold(text).startsWith("voce ") && !mentions(text.substringBefore('\n').take(160),name)) return "$name, "+text.replaceFirstChar { it.lowercase() }
     return text
   }
+  fun mandatoryTrouble(intent:MotorIntent):String? {
+    if(intent.type!="free_action") return null
+    val text=fold(intent.text.orEmpty())
+    val search=Regex("\\b(?:procuro|procurar|vasculho|vasculhar|investigo|investigar|tento ouvir|tento perceber|tento descobrir|examino|examinar)\\b").containsMatchIn(text)
+    val hidden=Regex("\\b(?:escondid[oa]s?|ocult[oa]s?|vigiando|vigia|seguindo|espionando|presenca|pista secreta)\\b").containsMatchIn(text)
+    return if(search && hidden) "Investigação" else null
+  }
+  fun consultation(s:GameState,kind:String,question:String,answer:String):GameState {
+    require(answer.isNotBlank())
+    return when(kind) {
+      "curated_plan" -> {
+        require(control(s)==CharacterControl.CURATED && !selfTalk(answer,s.kid.name))
+        s.copy(companionProposals=s.companionProposals.filterNot { it.actor.equals(s.kid.name,true) }+CompanionProposal(s.kid.name,answer))
+      }
+      "observation" -> s.copy(scene=s.scene.copy(observation=answer),actionDraft="")
+      "gm_question" -> s.copy(masterChat=(s.masterChat+MasterChatEntry(question,answer)).takeLast(80))
+      else -> error("Canal não reconhecido.")
+    }
+  }
   fun prepare(s: GameState, gm: GmPrivateState, intent: MotorIntent, packet: MotorPacket): MotorPacket {
     val a=packet.actions
     val opening=intent.type=="adventure_start"
     val tests=a.filterIsInstance<MotorAction.TestRequest>()
     require(tests.size<=1 && (!opening || tests.isEmpty())) { "O Mestre respondeu de forma incompleta." }
+    val required=mandatoryTrouble(intent)
+    if(required!=null) require(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true) { "O Mestre respondeu de forma incompleta." }
+    if(s.activeTest!=null && s.testResolution==null) require(a.none { it is MotorAction.TestClear }) { "O Mestre respondeu de forma incompleta." }
+    if(a.any { it is MotorAction.Narration } && intent.type in setOf("free_action","adventure_start","travel_request","test_result","extended_test_result","master_turn","world_beat")) require(a.any { it is MotorAction.PresentNpcs }) { "O Mestre respondeu de forma incompleta." }
     val changed=a.filterIsInstance<MotorAction.WorldPatch>().any { it.location!=null && !it.location.equals(s.scene.location,true) }
     require(!changed || (movement(intent) && tests.isEmpty() && !opening)) { "O Mestre respondeu de forma incompleta." }
     require(a.none { it is MotorAction.ExtendedSceneResult }) { "O Mestre respondeu de forma incompleta." }
     if(opening || (tests.isNotEmpty() && intent.type !in setOf("test_result","extended_test_result"))) require(a.none { it is MotorAction.ApplyCondition || it is MotorAction.BreakKid || it is MotorAction.GiveItem || it is MotorAction.RemoveItem || it is MotorAction.ObjectiveComplete || it is MotorAction.RevealClue }) { "O Mestre respondeu de forma incompleta." }
-    val known=gm.npcs+a.filterIsInstance<MotorAction.SecretNpcUpsert>().associate { it.npc.id to it.npc }
+    val updates=a.filterIsInstance<MotorAction.SecretNpcUpsert>()
+    require(updates.all { u -> gm.npcs[u.npc.id]?.name?.let { it.equals(u.npc.name,true) }!=false }) { "O Mestre respondeu de forma incompleta." }
+    val known=gm.npcs+updates.associate { it.npc.id to it.npc }
     val cast=a.filterIsInstance<MotorAction.PresentNpcs>()
     require(cast.size<=1) { "O Mestre respondeu de forma incompleta." }
     val ids=cast.firstOrNull()?.ids ?: if(changed) emptyList() else s.scene.presentNpcs.map { it.id }
@@ -65,6 +90,7 @@ object HumanMasterTurn {
       if(x is MotorAction.Narration) x.copy(text=prose(x.text,s.kid.name,opening),choices=choices(x.choices,s.kid.name,absent)) else x
     }.toMutableList()
     if(cast.isNotEmpty() || changed) out.add(MotorAction.PresentNpcs(ids.distinct()))
+    if(intent.type=="test_result" && s.testResolution!=null && tests.isEmpty() && out.none { it is MotorAction.TestClear }) out.add(MotorAction.TestClear)
     return packet.copy(actions=out)
   }
   const val PROFILE = """MESTRE HUMANO IMERSIVO TALES/FLOOD. Conduza uma mesa presencial. Fale COM o ator ativo pelo nome e você, ou vocês em ação coletiva. Português brasileiro natural. Ação, tentativa, impedimento ou consequência autorizada, reação e nova decisão. Não recomece a cena. Não invente fala, sentimento, pensamento, decisão, recurso ou ação de personagem MANUAL. MASTER pode agir e falar conforme ficha e presença; CURATED propõe via @companion_proposal e aguarda aprovação. Não confunda ator e interlocutor. NPCs presentes falam Nome: — Fala; em cenas sociais relevantes 2–5 falas curtas naturais, sem diálogo inventado em cena solitária. Preserve personalidade e conhecimento acessível. Macro/meso/micro só em aberturas, chegadas e mudanças reais; gesto simples ou diálogo pode ser breve. Preserve posição, clima, relógio, elenco e fatos confirmados; sem teletransporte. Abertura fiel à introdução e ao gancho enviados, sem teste inicial antes da primeira ação. Tales: infância anos 80; Flood: adolescência anos 90; não misture regras. Trouble relevante e incerto exige @test_request antes de narrar resultado; perícia canônica, 1–3 sucessos justificados, d6 do motor local. Após rolagem retome exatamente a interrupção. Ações triviais não exigem teste. Condicional desconhecida não executa. Até três escolhas distintas fundamentadas na cena, sem inventar alvos nem sugerir conversar consigo mesmo. Mundo vivo reage causalmente sem decidir pelo jogador. Em cada turno narrativo use @present_npcs com lista COMPLETA de IDs fisicamente presentes; sem IDs significa ninguém. Registre NPC novo perceptível via @secret_npc_upsert com identidade e localização física confirmadas. Menção ou lembrança não é presença; membros do grupo não são NPCs. Sem metalinguagem nem segredos na prosa."""
