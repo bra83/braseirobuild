@@ -6180,6 +6180,10 @@ function ecoDreamWorkQuestionGate(raw,sources){
  if(lines.some(x=>[...ecoFoldText(x).matchAll(people)].some(m=>!new RegExp('\\b'+m[0]+'\\b').test(sourceText))||/\b(?:recuperar (?:a|uma) memoria|lembranca esquecida|memoria oculta|o que realmente aconteceu na infancia|quem fez isso com voce)\b/.test(ecoFoldText(x))))return [];
  return lines.length>=1&&lines.length<=3&&lines.every(x=>x.length>=12&&x.length<=280&&/^(?:o que|como|qual|quais|que|em que|de que|quando|onde)\b/iu.test(x)&&x.endsWith('?')&&(x.match(/\?/g)||[]).length===1&&!bad.test(x)&&!/[<>]/.test(x)&&ecoSelfReviewWords(x).some(t=>words.has(t.key)))?lines:[];
 }
+function ecoPersonalQuestionPairGate(raw,sources){
+ const questions=ecoDreamWorkQuestionGate(raw,sources);
+ return questions.length===2?questions:[];
+}
 const ecoDreamWorkPreviousProgress=window.nativeSemanticProgress,ecoDreamWorkPreviousResult=window.nativeSemanticResult;
 window.nativeSemanticProgress=function(raw){
  let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfdream-'))return ecoDreamWorkPreviousProgress(raw);
@@ -6187,7 +6191,7 @@ window.nativeSemanticProgress=function(raw){
 };
 window.nativeSemanticResult=function(raw){
  let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfdream-'))return ecoDreamWorkPreviousResult(raw);
- const r=ecoDreamWorkRun;if(screen!=='selfAnalysis'||!r?.pending||v.id!==r.id)return;r.pending=false;r.questions=ecoSelfGenerationValid(v,(r.sources||[]).length)?ecoDreamWorkQuestionGate(v.draft,r.sources||[]):[];r.model=v.model;r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas ancoradas no relato. Continue com o roteiro de reflexão.':'');ecoDreamWorkRenderAi();
+ const r=ecoDreamWorkRun;if(screen!=='selfAnalysis'||!r?.pending||v.id!==r.id)return;r.pending=false;r.questions=ecoSelfGenerationValid(v,(r.sources||[]).length)?ecoPersonalQuestionPairGate(v.draft,r.sources||[]):[];r.model=v.model;r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas ancoradas no relato. Continue com o roteiro de reflexão.':'');ecoDreamWorkRenderAi();
 };
 const ecoDreamWorkPreviousAct=act;
 act=function(name,id,button){
@@ -6291,7 +6295,7 @@ function ecoPersonalStop(clear=false){const r=ecoPersonalRun;if(r?.pending){try{
 function ecoPersonalOpen(a,b){ecoPersonalStop(true);ecoPersonalRun={a,b,questions:[],pending:false};const el=document.getElementById('ecoPersonalArea');if(el){el.innerHTML=ecoPersonalMarkup(ecoPersonalRun);el.scrollIntoView?.({block:'start'});}}
 const ecoPersonalPriorProgress=window.nativeSemanticProgress,ecoPersonalPriorResult=window.nativeSemanticResult;
 window.nativeSemanticProgress=function(raw){let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfreflect-'))return ecoPersonalPriorProgress(raw);const r=ecoPersonalRun;if(screen!=='selfAnalysis'||!r?.pending||r.id!==v.id)return;r.stage=String(v.stage||'Inferência local');const el=document.getElementById('ecoPersonalStage');if(el)el.textContent=r.stage;};
-window.nativeSemanticResult=function(raw){let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfreflect-'))return ecoPersonalPriorResult(raw);const r=ecoPersonalRun;if(screen!=='selfAnalysis'||!r?.pending||r.id!==v.id)return;r.pending=false;r.questions=ecoSelfGenerationValid(v,(r.sources||[]).length)?ecoDreamWorkQuestionGate(v.draft,r.sources||[]):[];r.model=v.model;r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas suficientemente ligadas ao trecho. Use as questões fundamentadas do eixo.':'');ecoPersonalAiRefresh();};
+window.nativeSemanticResult=function(raw){let v;try{v=JSON.parse(raw);}catch(e){return;}if(!String(v.id||'').startsWith('selfreflect-'))return ecoPersonalPriorResult(raw);const r=ecoPersonalRun;if(screen!=='selfAnalysis'||!r?.pending||r.id!==v.id)return;r.pending=false;r.questions=ecoSelfGenerationValid(v,(r.sources||[]).length)?ecoPersonalQuestionPairGate(v.draft,r.sources||[]):[];r.model=v.model;r.error=v.error||(!r.questions.length?'O modelo não produziu perguntas abertas suficientemente ligadas ao trecho. Use as questões fundamentadas do eixo.':'');ecoPersonalAiRefresh();};
 const ecoPersonalPriorAct=act;
 act=function(name,id,button){
  if(screen==='selfAnalysis'){
@@ -6577,7 +6581,7 @@ function ecoSelfRagResult(r,v){
   r.phase='generate';ecoSelfRagSend(r,{mode:'generate',profile:'selfReflect',query:'Formule perguntas abertas sobre o relato pessoal [S1], usando os focos teóricos [S2] e [S3] quando pertinentes. Não interprete nem diagnostique.',sources:pack.sources},'Qwen · perguntas fundamentadas');return true;
  }
  if(!ecoSelfGenerationValid(v,r.sentSourceCount)){r.error='Resposta generativa inválida.';return false;}
- const questions=ecoDreamWorkQuestionGate(v.draft,r.sources);if(!questions.length)r.error='Sem perguntas abertas fundamentadas no relato.';else r.result={model:v.model,questions};return false;
+ const questions=ecoPersonalQuestionPairGate(v.draft,r.sources);if(!questions.length)r.error='Sem perguntas abertas fundamentadas no relato.';else r.result={model:v.model,questions};return false;
 }
 function ecoSelfToolWatch(id){const r=ecoSelfToolRun;if(!r?.pending||r.id!==id)return;if(screen!=='selfAnalysis'||ecoSelfView!=='tools'){ecoSelfToolCancel();return;}if(Date.now()-r.last>300000){ecoSelfToolCancel(false);r.error='Motor sem progresso por cinco minutos.';render();return;}setTimeout(()=>ecoSelfToolWatch(id),5000);}
 const ecoSelfHubProgress=window.nativeSemanticProgress,ecoSelfHubResult=window.nativeSemanticResult,ecoSelfHubUnlock=window.nativeSemanticUnlocked;
@@ -6589,7 +6593,7 @@ window.nativeSemanticResult=function(raw){let v;try{v=JSON.parse(raw);}catch(e){
   if(v.count!==r.rows.length||v.scope!=='revisado'||!Array.isArray(v.hits)||!Array.isArray(v.pairs)||!v.hits.every(x=>idx(x.i)&&score(x.score))||!v.pairs.every(x=>idx(x.i)&&idx(x.j)&&score(x.score)))r.error='Retorno neural inválido.';else r.result=v;
  }else if(r.kind==='nli'){if(!ecoPerspectiveNliValid(v,1))r.error='Retorno NLI inválido.';else r.result=v;}
  else if(r.kind==='rag'){if(ecoSelfRagResult(r,v))return;}
- else if(!ecoSelfGenerationValid(v,r.sentSourceCount)){r.error='Resposta generativa sem confirmação do conjunto de fontes.';}else{const questions=ecoDreamWorkQuestionGate(v.draft,r.sources);if(!questions.length)r.error='O modelo não retornou perguntas abertas fundamentadas no trecho. Nenhuma intervenção simulada.';else r.result={model:v.model,questions};}
+ else if(!ecoSelfGenerationValid(v,r.sentSourceCount)){r.error='Resposta generativa sem confirmação do conjunto de fontes.';}else{const questions=ecoPersonalQuestionPairGate(v.draft,r.sources);if(!questions.length)r.error='O modelo não retornou perguntas abertas fundamentadas no trecho. Nenhuma intervenção simulada.';else r.result={model:v.model,questions};}
  render();
 };
 window.nativeSemanticUnlocked=function(){ecoSelfToolCancel();ecoSelfView='home';ecoSelfToolA=ecoSelfToolB=ecoSelfToolQuery=ecoSelfToolFocus=ecoSelfToolFocusB='';ecoSelfToolAll=false;return ecoSelfHubUnlock();};
