@@ -739,12 +739,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     adventureRepo.saveTimeline(updatedTimeline)
 
     // 3. Sample a life event via lifeEngine
-    val outcome = lifeEngine.sampleLifeEvent(
-      profile = currentProfileStr,
-      turnCount = _state.value.routeHistory.size,
-      currentLocation = _state.value.scene.location
-    )
-    _dataStatus.value = "Mistério encerrado. Legado e linha do tempo do mundo persistidos. Desdobramento de vida: ${outcome.manifestation.description}"
+    val outcome = runCatching {
+      lifeEngine.sampleLifeEvent(
+        profile = currentProfileStr,
+        turnCount = _state.value.routeHistory.size,
+        currentLocation = _state.value.scene.location
+      )
+    }.getOrNull()
+    _dataStatus.value = "Mistério encerrado. Legado e linha do tempo do mundo persistidos." +
+      if (outcome?.passedCoherenceFilter == true) " Desdobramento proposto: ${outcome.manifestation.description}"
+      else if (outcome == null) " Matriz de vida indisponível; nenhum acontecimento foi inventado."
+      else ""
     persistAutosave()
   }
 

@@ -36,37 +36,41 @@ class PersistentLifeEngine(
   private val cachedFloodManifestations = mutableListOf<MatrixManifestation>()
   private var loaded = false
 
+  @Synchronized
   fun loadMatricesIfNeeded() {
     if (loaded) return
-    try {
-      val am = context.assets
-      // Load Tales Kids pack
-      val talesStream = am.open("braseiro_life_v2/data/matrices/packs/tales-kids.json")
-      val talesJson = JSONObject(talesStream.bufferedReader().use { it.readText() })
-      val talesArr = talesJson.optJSONArray("entries")
-      if (talesArr != null) {
-        for (i in 0 until talesArr.length()) {
-          val item = talesArr.optJSONObject(i) ?: continue
-          cachedTalesManifestations.add(parseManifestation(item, "TALES_KIDS"))
-        }
+    val root = "braseiro_life_v2/data/matrices/"
+    val am = context.assets
+    val catalog = JSONObject(am.open(root + "catalog.json").bufferedReader().use { it.readText() })
+    val packs = catalog.getJSONArray("packs")
+    fun readProfile(packId: String, profile: String): List<MatrixManifestation> {
+      val descriptor = (0 until packs.length()).map { packs.getJSONObject(it) }.single { it.getString("id") == packId }
+      val bytes = am.open(root + "packs/" + packId + ".json").use { it.readBytes() }
+      val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
+      require(hash == descriptor.getString("bundleSha256")) { "Hash inválido: $packId" }
+      val bundle = JSONObject(bytes.toString(Charsets.UTF_8))
+      require(bundle.getJSONObject("pack").getString("id") == packId)
+      val entries = bundle.getJSONArray("entries")
+      val tables = bundle.getJSONObject("tables")
+      for (axis in listOf("cause", "domain", "manifestation", "timing", "response")) require(tables.getJSONArray(axis).length() == 500)
+      require(entries.length() == 100)
+      val manifestations = (0 until entries.length()).map { index ->
+        val entry = entries.getJSONObject(index)
+        require(entry.getString("targetProfile") == profile)
+        val row = tables.getJSONArray("manifestation").getJSONObject(index * 5)
+        require(row.getString("text").startsWith(entry.getString("description")))
+        parseManifestation(entry, profile)
       }
-
-      // Load Flood Teens pack
-      val floodStream = am.open("braseiro_life_v2/data/matrices/packs/flood-teens.json")
-      val floodJson = JSONObject(floodStream.bufferedReader().use { it.readText() })
-      val floodArr = floodJson.optJSONArray("entries")
-      if (floodArr != null) {
-        for (i in 0 until floodArr.length()) {
-          val item = floodArr.optJSONObject(i) ?: continue
-          cachedFloodManifestations.add(parseManifestation(item, "FLOOD_TEENS"))
-        }
-      }
-      loaded = true
-    } catch (e: Exception) {
-      // Fallback in-memory generators if assets cannot be read
-      generateFallbackMatrices()
-      loaded = true
+      require(manifestations.map { it.id }.distinct().size == 100)
+      require(manifestations.map { it.description }.distinct().size == 100)
+      return manifestations
     }
+    // Do not mutate either cache until both complete packages have been validated.
+    val tales = readProfile("tales-kids", "TALES_KIDS")
+    val flood = readProfile("flood-teens", "FLOOD_TEENS")
+    cachedTalesManifestations.addAll(tales)
+    cachedFloodManifestations.addAll(flood)
+    loaded = true
   }
 
   private fun parseManifestation(obj: JSONObject, defaultProfile: String): MatrixManifestation {
@@ -82,35 +86,6 @@ class PersistentLifeEngine(
     )
   }
 
-  private fun generateFallbackMatrices() {
-    for (i in 1..100) {
-      cachedTalesManifestations.add(
-        MatrixManifestation(
-          id = "tales-fb-$i",
-          index = i,
-          theme = "rotina_80s",
-          title = "Acontecimento Cotidiano #$i",
-          description = "Ruídos estáticos no rádio e bicicletas abandonadas perto do bosque do Loop.",
-          domain = "tecnologia",
-          responseType = "curiosidade",
-          targetProfile = "TALES_KIDS"
-        )
-      )
-      cachedFloodManifestations.add(
-        MatrixManifestation(
-          id = "flood-fb-$i",
-          index = i,
-          theme = "atrito_90s",
-          title = "Conflito Juvenil #$i",
-          description = "Água podre e máquinas enferrujadas geram tensão na periferia.",
-          domain = "ambiente",
-          responseType = "vergonha",
-          targetProfile = "FLOOD_TEENS"
-        )
-      )
-    }
-  }
-
   /**
    * Evaluates a causal candidate manifestation using separate independent d100 rolls
    * and runs the Coherence Filter to protect player agency and thematic plausibility.
@@ -121,10 +96,11 @@ class PersistentLifeEngine(
     currentLocation: String,
     isOffScene: Boolean = false
   ): MatrixOutcome {
+    require(profile == "TALES_KIDS" || profile == "FLOOD_TEENS") { "Perfil de vida inválido." }
     loadMatricesIfNeeded()
 
     // Independent d100 rolls
-    val turnSeed = (seed xor (turnCount.toLong() * 31337L) xor System.currentTimeMillis())
+    val turnSeed = seed xor (turnCount.toLong() * 31337L) xor currentLocation.hashCode().toLong()
     val turnRng = Random(turnSeed)
 
     val causeRoll = turnRng.nextInt(1, 101)

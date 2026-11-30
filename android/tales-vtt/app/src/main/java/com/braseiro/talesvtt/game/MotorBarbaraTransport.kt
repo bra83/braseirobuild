@@ -47,7 +47,8 @@ data class MotorTransportResult(
 class MotorBarbaraTransport(private val context: Context) {
   private val client = OkHttpClient.Builder()
     .connectTimeout(30, TimeUnit.SECONDS)
-    .readTimeout(60, TimeUnit.SECONDS)
+    .readTimeout(90, TimeUnit.SECONDS)
+    .callTimeout(180, TimeUnit.SECONDS)
     .build()
 
   private val prefs = context.getSharedPreferences("braseiro_motor_cfg_v1", Context.MODE_PRIVATE)
@@ -56,7 +57,7 @@ class MotorBarbaraTransport(private val context: Context) {
 
   init {
     // v1.3.2 migration: narration voice defaults to Gemini, never silently to Android.
-    // Also move the old experimental text-model default to the stable generateContent model.
+    // Voice migration from older installations; the current text default is set below.
     if (!prefs.getBoolean("runtime_defaults_v132", false)) {
       val currentModel = prefs.getString("model", "").orEmpty()
       prefs.edit()
@@ -108,6 +109,7 @@ class MotorBarbaraTransport(private val context: Context) {
       require(key.isNotBlank()) { "Chave Gemini não configurada para o Motor Barbara." }
       val model = prefs.getString("model", DEFAULT_MODEL).orEmpty().ifBlank { DEFAULT_MODEL }
 
+      val requestedAt = android.os.SystemClock.elapsedRealtime()
       val requestJson = JSONObject()
         .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT))))
         .put("contents", JSONArray().put(
@@ -125,6 +127,7 @@ class MotorBarbaraTransport(private val context: Context) {
       val request = Request.Builder()
         .url("https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse")
         .header("Content-Type", "application/json; charset=utf-8")
+        .header("Accept", "text/event-stream")
         .header("x-goog-api-key", key)
         .post(requestJson.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
         .build()
@@ -146,7 +149,8 @@ class MotorBarbaraTransport(private val context: Context) {
           var finishReason = ""
           var lastPreviewAt = 0L
           var lastPreview = ""
-          val requestedAt = android.os.SystemClock.elapsedRealtime()
+          val headersAt = android.os.SystemClock.elapsedRealtime()
+          var servedModel = ""
           var firstTextAt = 0L
           while (true) {
             val line = source.readUtf8Line() ?: break
@@ -155,6 +159,11 @@ class MotorBarbaraTransport(private val context: Context) {
             if (data.isEmpty() || data == "[DONE]") continue
             val root = JSONObject(data)
             if (root.has("error")) error("Falha durante a transmissão do Mestre.")
+            val modelVersion = root.optString("modelVersion")
+            if (modelVersion.isNotBlank()) servedModel = modelVersion
+            if (model == "gemini-3.8-flash" && servedModel.isNotBlank()) {
+              require(servedModel.startsWith("gemini-3.8-flash")) { "O Gemini respondeu com modelo diferente do solicitado." }
+            }
             val candidate = root.optJSONArray("candidates")?.optJSONObject(0) ?: continue
             val reason = candidate.optString("finishReason")
             if (reason.isNotBlank()) finishReason = reason
@@ -176,7 +185,7 @@ class MotorBarbaraTransport(private val context: Context) {
           val finalText = text.toString().trim()
           val parsed = MotorBarbaraTextProtocol.parse(finalText, RulesProfiles.motorProfile(gameState.rulesProfile))
           onPreview(MotorBarbaraTextProtocol.preview(finalText))
-          android.util.Log.d("MotorBarbara", "model=$model firstTextMs=${if (firstTextAt == 0L) -1L else firstTextAt - requestedAt} streamMs=${android.os.SystemClock.elapsedRealtime() - requestedAt}")
+          android.util.Log.d("MotorBarbara", "requestedModel=$model servedModel=$servedModel headersMs=${headersAt - requestedAt} firstTextMs=${if (firstTextAt == 0L) -1L else firstTextAt - requestedAt} streamMs=${android.os.SystemClock.elapsedRealtime() - requestedAt}")
           val needsNarration = intent.type in setOf("adventure_start", "free_action", "travel_request", "test_result", "extended_test_result")
           if (needsNarration && parsed.packet.actions.none { it is MotorAction.Narration }) {
             error("O Mestre respondeu de forma incompleta.")
@@ -420,9 +429,9 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("reference_instruction", "Contexto opcional somente para ambientação, nomes, lore e conteúdo narrativo. NUNCA use estes trechos para decidir ou alterar regras, pools, bônus, condições, XP, recuperação, Itens ou Problema Estendido. A autoridade mecânica é mechanical_contract + engine local; se houver conflito, ignore o contexto de referência.")
       .put("allowed_scene_assets", JSONArray(MotorBarbaraFirewall.allowedSceneAssets.toList()))
       .put("task", if (intent.type == "adventure_start") {
-        "Inicie uma aventura NOVA a partir do seed do player_intent. A abertura deve ter 350–600 palavras reais, divididas em parágrafos, e fazer o jogador sentir que está fisicamente no lugar: descreva geografia imediata, caminhos, distâncias, clima, temperatura, luz, sons próximos e distantes, cheiros, texturas, movimento de pessoas e Vida Cotidiana antes de aproximar o estranho. Mantenha continuidade causal: nenhuma pressão cotidiana pode contradizer o fato de o personagem já estar na cena. Não use frases meta sobre 'o Mistério começar'. Não revele a solução. Termine com exatamente 3 escolhas concretas. Use o protocolo textual de diretivas do sistema."
+        "Inicie uma aventura NOVA a partir do seed do player_intent. A abertura deve ter 700–1100 palavras reais, divididas em parágrafos, e fazer o jogador sentir que está fisicamente no lugar: descreva geografia imediata, caminhos, distâncias, clima, temperatura, luz, sons próximos e distantes, cheiros, texturas, movimento de pessoas e Vida Cotidiana antes de aproximar o estranho. Mantenha continuidade causal: nenhuma pressão cotidiana pode contradizer o fato de o personagem já estar na cena. Não use frases meta sobre 'o Mistério começar'. Não revele a solução. Termine com exatamente 3 escolhas concretas. Use o protocolo textual de diretivas do sistema."
       } else {
-        "Continue a partida como Mestre de RPG. Toda mudança de local, chegada, saída, transição de cena ou descoberta importante deve receber 250–450 palavras sensoriais antes das decisões; ações dentro do mesmo local devem receber 100–250 palavras quando não exigirem uma transição. Descreva o que o personagem consegue ver, ouvir, cheirar, sentir no corpo e alcançar fisicamente, mantendo posições, pessoas, clima, horário e consequências coerentes. Nunca resuma uma nova cena em duas frases e nunca use texto meta como 'o Mistério começou'. Termine a narration com 2 ou 3 escolhas concretas, sem impedir ação livre. Use o protocolo textual de diretivas do sistema. Use test_request somente quando houver Trouble real. Se player_intent.type=help_request, aprove apenas uma ajuda ficcionalmente plausível com help_approve e um membro real do grupo; caso contrário, narre a recusa sem bônus. Se player_intent.type=item_proposal, identifique o Item exato já presente em player_visible_state.kid. Para o Item Icônico use iconic_item_approve (+2 fixo). Para um Mystery Item existente use mystery_item_approve com o nome e exatamente o bônus armazenado (+1..+3). Objeto comum nunca recebe bônus automático. Se player_intent.type=extended_test_result, trate o valor recebido como o resultado definitivo da cena daquele Kid, inclua test_clear e continue o Problema Estendido sem criar rolagem final. extended_scene_result só pode reproduzir um resultado verificado fornecido por outro cliente/jogador; nunca invente sucessos para outro Kid. Nunca altere recursos do personagem diretamente e nunca revele gm_private sem uma action explícita de reveal."
+        "Continue a partida como Mestre de RPG. Toda mudança de local, chegada, saída, transição de cena ou descoberta importante deve receber 450–800 palavras sensoriais antes das decisões; ações dentro do mesmo local devem receber 180–450 palavras quando não exigirem uma transição. Descreva o que o personagem consegue ver, ouvir, cheirar, sentir no corpo e alcançar fisicamente, mantendo posições, pessoas, clima, horário e consequências coerentes. Nunca resuma uma nova cena em duas frases e nunca use texto meta como 'o Mistério começou'. Termine a narration com 2 ou 3 escolhas concretas, sem impedir ação livre. Use o protocolo textual de diretivas do sistema. Use test_request somente quando houver Trouble real. Se player_intent.type=help_request, aprove apenas uma ajuda ficcionalmente plausível com help_approve e um membro real do grupo; caso contrário, narre a recusa sem bônus. Se player_intent.type=item_proposal, identifique o Item exato já presente em player_visible_state.kid. Para o Item Icônico use iconic_item_approve (+2 fixo). Para um Mystery Item existente use mystery_item_approve com o nome e exatamente o bônus armazenado (+1..+3). Objeto comum nunca recebe bônus automático. Se player_intent.type=extended_test_result, trate o valor recebido como o resultado definitivo da cena daquele Kid, inclua test_clear e continue o Problema Estendido sem criar rolagem final. extended_scene_result só pode reproduzir um resultado verificado fornecido por outro cliente/jogador; nunca invente sucessos para outro Kid. Nunca altere recursos do personagem diretamente e nunca revele gm_private sem uma action explícita de reveal."
       })
       .toString(2)
   }
