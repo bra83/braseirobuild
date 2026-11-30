@@ -2025,3 +2025,29 @@ test('ECO NLI datas diferentes exigem revisão',()=>{assert.match(js("ecoNliRawM
 
 test('ECO contexto pessoal consultável permanece separado da fonte enviada à IA',()=>{context.personalProfile={anamnese:{history:'HISTORIA FICTICIA'},people:[{name:'PESSOA FICTICIA',role:'amizade',notes:'nota privada'}]};const out=js('ecoPersonalContextMarkup(personalProfile)');assert.match(out,/HISTORIA FICTICIA/);assert.match(out,/PESSOA FICTICIA/);assert.match(out,/Não é incluído automaticamente na IA/);assert.ok(js("ecoSelfTopics.every(t=>t[2]&&t[3].startsWith('https://')&&t[4]&&t[5]&&ecoPersonalAxis[t[0]])"));});
 test('ECO perguntas pessoais não introduzem pessoas ou memórias não relatadas',()=>{assert.equal(js("ecoDreamWorkQuestionGate('Que relação a porta tem com sua mãe?',['Vi uma porta azul.']).length"),0);assert.equal(js("ecoDreamWorkQuestionGate('Como a porta ajuda a recuperar uma memória?',['Vi uma porta azul.']).length"),0);assert.equal(js("ecoDreamWorkQuestionGate('Que associação a porta lhe traz?',['Vi uma porta azul.']).length"),1);});
+
+test('ECO NLI: additional contextual variants and plain controls',()=>{
+ const cases=[
+  ['Antigamente eu evitava festas.','Eu evito festas.','período'],
+  ['Minha esposa comentou que estava preocupada.','Eu estava preocupado.','sujeito'],
+  ['Caso aconteça uma demissão, vou viajar.','Fui demitido.','hipótese'],
+  ['Não tenho certeza de que aceitei.','Aceitei.','hipótese'],
+  ['Eu quis dizer quinta-feira.','Foi sexta-feira.','retificação'],
+  ['Talvez tenha sido alegria ou alívio.','Foi alívio.','hipótese'],
+  ['Meu chefe estava nervoso.','Eu estava nervoso.','sujeito'],
+  ['Na infância eu não gostava de ler.','Gosto de ler.','período'],
+  ['Não confirmei que estava triste.','Eu não estava triste.','hipótese'],
+  ['A porta está fechada.','A porta está aberta.',''],
+  ['Eu gosto de ler.','Eu não gosto de ler.',''],
+  ['O livro está na mesa.','O livro está sobre a mesa.','']
+ ];
+ for(const [a,b,expected] of cases){context.nliVariant={a,b};const flags=js('ecoNliContextFlags(nliVariant.a,nliVariant.b)');if(expected)assert.ok(flags.some(f=>f.includes(expected)),a);else assert.equal(flags.length,0,a);}
+});
+test('ECO visit: longitudinal hypotheses preserve versions and flag changed session revisions',()=>{
+ context.visitTimelineFixture={id:'timeline-c',sessoes:[{id:'a',data:'2026-11-20',hora:'09:00',revisoes:[]},{id:'b',data:'2026-11-21',hora:'09:00',revisoes:[]}],ecoVisitClosure:{a:{status:'revisado',sourceIds:[],hypotheses:[{text:'Hipótese inicial',for:'Fala A',against:'Exceção A'}],history:[{updatedAt:'2026-11-20',hypotheses:[{text:'Formulação anterior',for:'Fala anterior',against:'Exceção anterior'}]}]},b:{status:'revisado',sourceIds:[],hypotheses:[{text:'Hipótese revista',for:'Fala B',against:'Exceção B'}]}}};
+ js('visitTimelineFixture.ecoVisitClosure.a.revisionKey=ecoVisitRevisionKey(visitTimelineFixture.sessoes[0])');
+ const out=js('ecoVisitHypothesisTimeline(visitTimelineFixture)');assert.match(out,/Hipótese inicial/);assert.match(out,/Hipótese revista/);assert.match(out,/Formulação anterior/);assert.match(out,/Exceção B/);
+ js("visitTimelineFixture.sessoes[0].revisoes.push({registradoEm:'2026-11-22'})");
+ assert.equal(js('ecoVisitClosureCurrent(visitTimelineFixture,visitTimelineFixture.sessoes[0],visitTimelineFixture.ecoVisitClosure.a)'),false);
+ assert.match(js('ecoVisitHypothesisTimeline(visitTimelineFixture)'),/Revisão necessária/);
+});
