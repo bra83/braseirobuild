@@ -106,9 +106,57 @@ jobs:
           set -euo pipefail
           ./gradlew :app:assembleDebug --no-daemon --console=plain
           test -s app/build/outputs/apk/debug/app-debug.apk
-          grep -q '^VERSION_CODE=203900655$' version.properties
-          grep -q '^DB_SCHEMA=61$' version.properties
-          grep -q '^BACKUP_FORMAT=21$' version.properties
+          # Keep the release metadata authoritative and check the actual APK.
+          VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties)"
+          VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties)"
+          [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
+          test "$VERSION_CODE" -ge 203900657
+          test -n "$VERSION_NAME"
+          grep -q '^DB_SCHEMA=61
+      - name: Upload regression and package evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_EVIDENCE
+          path: |
+            dnd-normal/run247-mod005/app/build/test-results/testDebugUnitTest/TEST-*.xml
+            /tmp/dnd-apk-badging.txt
+            /tmp/dnd-apk-signature.txt
+            /tmp/dnd-apk-sha256.txt
+          retention-days: 14
+          if-no-files-found: warn
+      - name: Upload Android QA build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_INTERNAL_QA
+          path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+ version.properties
+          grep -q '^BACKUP_FORMAT=21
+      - name: Upload Android QA build
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_INTERNAL_QA
+          path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
+ version.properties
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          "$TOOLS/aapt" dump badging "$APK" > /tmp/dnd-apk-badging.txt
+          grep -F "package: name='com.braseiro.dnd5e' versionCode='$VERSION_CODE' versionName='${VERSION_NAME}-debug'" /tmp/dnd-apk-badging.txt
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/dnd-apk-signature.txt
+          sha256sum "$APK" | tee /tmp/dnd-apk-sha256.txt
+          {
+            echo "### D&D candidate"
+            echo "Commit: $GITHUB_SHA"
+            head -n 1 /tmp/dnd-apk-badging.txt
+            cat /tmp/dnd-apk-sha256.txt
+            grep -F 'certificate SHA-256 digest:' /tmp/dnd-apk-signature.txt
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload Android QA build
         if: success()
         uses: actions/upload-artifact@v4
