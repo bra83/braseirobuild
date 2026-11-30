@@ -27,9 +27,23 @@
     "title": "Conflito e defesa",
     "ref": "Inibições, sintomas e ansiedade (1926)",
     "locators": [
-      "https://pep-web.org/browse/document/SE.020.0075A"
+      "https://pep-web.org/browse/document/SE.020.0075A",
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "primary_review": {
+      "title": "Conflito e defesa",
+      "ref": "Inibições, sintomas e ansiedade (1926)",
+      "author": "Sigmund Freud",
+      "date": "2026-11-30",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/",
+      "section": "Capítulo I, pp. 233–237, distinção entre inibição e sintoma e relação entre ansiedade e restrição de função",
+      "assessment": "A ansiedade pode participar de restrições funcionais; o texto diferencia mecanismos e não justifica atribuir uma causa única ao relato.",
+      "scope": "Conferência do núcleo conceitual de passagem original; não certifica tradução, pergunta editorial ou eficácia.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "edition": "S. Fischer, 1926, texto alemão disponibilizado pelo Projekt Gutenberg-DE",
+      "rag_change": false
+    }
   },
   {
     "module": "perspectivas",
@@ -87,9 +101,21 @@
     "title": "Transferência e relações objetais",
     "ref": "The Origins of Transference (1952)",
     "locators": [
-      "https://pubmed.ncbi.nlm.nih.gov/12999365/"
+      "https://pubmed.ncbi.nlm.nih.gov/12999365/",
+      "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "title": "Transferência e relações objetais",
+      "ref": "The Origins of Transference (1952)",
+      "author": "Melanie Klein",
+      "date": "2026-11-30",
+      "url": "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
+      "section": "Lista institucional de técnica kleiniana, entrada de 1952",
+      "assessment": "A fonte institucional associa transferência a relações objetais infantis e à situação total. A síntese do ECO é orientação de escuta, não citação literal.",
+      "scope": "Corroboração parcial; não é conferência integral da obra citada.",
+      "kind": "secondary"
+    }
   },
   {
     "module": "perspectivas",
@@ -125,9 +151,21 @@
     "title": "Continência e função alfa",
     "ref": "Learning from Experience (1962)",
     "locators": [
-      "https://content.www.wellcomecollection.org/works/nmgmp2se"
+      "https://content.www.wellcomecollection.org/works/nmgmp2se",
+      "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "title": "Continência e função alfa",
+      "ref": "Learning from Experience (1962)",
+      "author": "Wilfred Bion",
+      "date": "2026-11-30",
+      "url": "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
+      "section": "Entrada Learning from Experience (1962)",
+      "assessment": "A fonte confirma a teoria continente/contido; não confirma especificamente toda a função alfa. A conferência do segundo conceito fica aberta.",
+      "scope": "Corroboração parcial; não é conferência integral da obra citada.",
+      "kind": "secondary"
+    }
   },
   {
     "module": "perspectivas",
@@ -255,9 +293,21 @@
     "title": "Terceiridade e reparação",
     "ref": "Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464",
     "locators": [
-      "https://pubmed.ncbi.nlm.nih.gov/14750464/"
+      "https://pubmed.ncbi.nlm.nih.gov/14750464/",
+      "https://onlinelibrary.wiley.com/doi/abs/10.1002/j.2167-4086.2004.tb00151.x"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "title": "Terceiridade e reparação",
+      "ref": "Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464",
+      "author": "Jessica Benjamin",
+      "date": "2026-11-30",
+      "url": "https://onlinelibrary.wiley.com/doi/abs/10.1002/j.2167-4086.2004.tb00151.x",
+      "section": "Resumo autoral, DOI 10.1002/j.2167-4086.2004.tb00151.x",
+      "assessment": "O resumo relaciona impasses intersubjetivos, reconhecimento e terceiridade. Não fundamenta equivalência de responsabilidade em violência.",
+      "scope": "Corroboração parcial; não é conferência integral da obra citada.",
+      "kind": "abstract"
+    }
   },
   {
     "module": "perspectivas",
@@ -315,9 +365,21 @@
     "title": "Confiança epistêmica",
     "ref": "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093",
     "locators": [
-      "https://pubmed.ncbi.nlm.nih.gov/32023093/"
+      "https://pubmed.ncbi.nlm.nih.gov/32023093/",
+      "https://pubmed.ncbi.nlm.nih.gov/31362289/"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "title": "Confiança epistêmica",
+      "ref": "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093",
+      "author": "Peter Fonagy",
+      "date": "2026-11-30",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/31362289/",
+      "section": "Resumo de obra complementar de Fonagy, Luyten, Allison e Campbell (2019), DOI 10.1159/000501526",
+      "assessment": "Obra complementar discute reconhecimento intersubjetivo e aprendizagem social; corrobora o tema, mas não certifica a referência de 2020.",
+      "scope": "Corroboração parcial; não é conferência integral da obra citada.",
+      "kind": "secondary"
+    }
   },
   {
     "module": "perspectivas",
@@ -345,9 +407,21 @@
     "title": "Mentalização e contexto",
     "ref": "The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093",
     "locators": [
-      "https://pubmed.ncbi.nlm.nih.gov/32023093/"
+      "https://pubmed.ncbi.nlm.nih.gov/32023093/",
+      "https://www.annualreviews.org/content/journals/10.1146/annurev-clinpsy-071919-015355"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "title": "Mentalização e contexto",
+      "ref": "The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093",
+      "author": "Patrick Luyten",
+      "date": "2026-11-30",
+      "url": "https://www.annualreviews.org/content/journals/10.1146/annurev-clinpsy-071919-015355",
+      "section": "Resumo autoral, volume 16, pp. 297–325",
+      "assessment": "O resumo caracteriza a mentalização por dimensões e desequilíbrios; não estabelece mensuração individual a partir de fala isolada.",
+      "scope": "Corroboração parcial; não é conferência integral da obra citada.",
+      "kind": "abstract"
+    }
   },
   {
     "module": "perspectivas",
@@ -405,9 +479,21 @@
     "title": "Processos psicodinâmicos",
     "ref": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
     "locators": [
-      "https://pubmed.ncbi.nlm.nih.gov/20141265/"
+      "https://pubmed.ncbi.nlm.nih.gov/20141265/",
+      "https://www.cappchicago.org/about-psychodynamic"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "title": "Processos psicodinâmicos",
+      "ref": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+      "author": "Jonathan Shedler",
+      "date": "2026-11-30",
+      "url": "https://www.cappchicago.org/about-psychodynamic",
+      "section": "Descrição institucional que reproduz a seção de características técnicas de Shedler (2010), itens 1–7",
+      "assessment": "A descrição abrange afetos, evitação, recorrências e relações. Resultados de grupo não verificam hipóteses individuais.",
+      "scope": "Corroboração parcial; não é conferência integral da obra citada.",
+      "kind": "secondary"
+    }
   },
   {
     "module": "perspectivas",
@@ -415,9 +501,21 @@
     "title": "Escuta da experiência emocional",
     "ref": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
     "locators": [
-      "https://pubmed.ncbi.nlm.nih.gov/20141265/"
+      "https://pubmed.ncbi.nlm.nih.gov/20141265/",
+      "https://www.cappchicago.org/about-psychodynamic"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "supporting_review": {
+      "title": "Escuta da experiência emocional",
+      "ref": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+      "author": "Jonathan Shedler",
+      "date": "2026-11-30",
+      "url": "https://www.cappchicago.org/about-psychodynamic",
+      "section": "Descrição institucional da seção de características técnicas, itens 1 e 5–6",
+      "assessment": "A descrição dá suporte ao foco em emoções e relações, sem estabelecer que uma interpretação individual seja correta.",
+      "scope": "Corroboração parcial; não é conferência integral da obra citada.",
+      "kind": "secondary"
+    }
   },
   {
     "module": "perspectivas",
