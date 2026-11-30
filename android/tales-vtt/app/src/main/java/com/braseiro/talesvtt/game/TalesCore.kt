@@ -274,7 +274,8 @@ data class GameState(
   val masterChat: List<MasterChatEntry> = emptyList(),
   val companionProposals: List<CompanionProposal> = emptyList(),
   val narrativeJournal: List<NarrativeBeat> = emptyList(),
-  val actionDraft: String = ""
+  val actionDraft: String = "",
+  val npcPortraits: Map<String,String> = emptyMap()
 ) {
   fun finalPool(): Int {
     val test = activeTest ?: return 0

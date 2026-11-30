@@ -49,6 +49,7 @@ fun SceneScreen(
   onApprove: (com.braseiro.talesvtt.game.CompanionProposal) -> Unit = {},
   onReject: (com.braseiro.talesvtt.game.CompanionProposal) -> Unit = {},
   onWorldBeat: () -> Unit = {},
+  onNpcPortrait: (String,android.net.Uri) -> Unit = {_,_->},
   modifier: Modifier = Modifier
 ) {
   val scene = gameState.scene
@@ -111,7 +112,7 @@ fun SceneScreen(
 
     Spacer(modifier = Modifier.height(Dimens.spacing12))
     Text("Personagem ativo: ${gameState.kid.name} • ${control.label}",style=AppTheme.typography.bodySmall)
-    if(scene.presentNpcs.isNotEmpty()) Text("NPCs presentes: "+scene.presentNpcs.joinToString(" • "){it.name},style=AppTheme.typography.bodySmall)
+    com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,gameState.npcPortraits,onNpcPortrait)
     androidx.compose.material3.OutlinedButton(onClick={chatOpen=true},modifier=Modifier.fillMaxWidth()){Text("CHAT COM O MESTRE • DÚVIDAS")}
     androidx.compose.material3.OutlinedButton(onClick={journalOpen=true},modifier=Modifier.fillMaxWidth()){Text("DIÁRIO DA SESSÃO")}
     if(chatOpen) androidx.compose.material3.AlertDialog(

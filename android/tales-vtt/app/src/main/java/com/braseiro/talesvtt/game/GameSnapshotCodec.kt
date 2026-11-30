@@ -84,6 +84,7 @@ object GameSnapshotCodec {
     line("master.proposals", state.companionProposals.joinToString("|") { enc(it.actor)+"~"+enc(it.action) })
     line("master.journal", state.narrativeJournal.joinToString("|") { listOf(it.actor,it.action,it.location,it.prose).joinToString("~",transform=::enc) })
     line("master.draft", enc(state.actionDraft))
+    line("master.npcPortraits",state.npcPortraits.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
     line("scene.choices", scene.choices.joinToString("|") { "${enc(it.title)}~${enc(it.description)}" })
 
     val group = state.group
@@ -405,7 +406,8 @@ object GameSnapshotCodec {
       masterChat = records("master.chat",2).map { MasterChatEntry(it[0],it[1]) },
       companionProposals = records("master.proposals",2).map { CompanionProposal(it[0],it[1]) },
       narrativeJournal = records("master.journal",4).map { NarrativeBeat(it[0],it[1],it[2],it[3]) },
-      actionDraft = decoded("master.draft")
+      actionDraft = decoded("master.draft"),
+      npcPortraits = records("master.npcPortraits",2).associate { it[0] to it[1] }
     )
   }.getOrNull()
 }

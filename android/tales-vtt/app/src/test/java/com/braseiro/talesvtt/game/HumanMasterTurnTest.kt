@@ -76,4 +76,12 @@ class HumanMasterTurnTest {
     assertNull(result.gameState.testResolution)
     assertEquals(s.scene.location,result.gameState.scene.location)
   }
+  @Test fun portraitLedgerSurvivesNpcDepartureAndBackup() {
+    val s=GameState().let { it.copy(scene=it.scene.copy(presentNpcs=listOf(SceneNpc("n1","Eva"))),npcPortraits=mapOf("n1" to "portrait")) }
+    val departed=TalesReducer.reduce(s,GameEvent.GmWorldPatch(location="Biblioteca"))
+    assertTrue(departed.scene.presentNpcs.isEmpty())
+    assertEquals(s.npcPortraits,departed.npcPortraits)
+    val restored=com.braseiro.talesvtt.data.CampaignBackupCodec.decode(com.braseiro.talesvtt.data.CampaignBackupCodec.encode(departed,GmPrivateState()))
+    assertEquals(s.npcPortraits,restored.game.npcPortraits)
+  }
 }

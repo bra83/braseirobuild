@@ -975,6 +975,33 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun automaticBackupConfigured(): Boolean = portableBackup.automaticDirectory() != null
 
+  fun setNpcPortrait(npcId:String,uri:Uri) {
+    val identity=gmPrivateState.npcs[npcId] ?: return
+    val campaign=currentAdventureInstanceId
+    viewModelScope.launch {
+      runCatching {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+          val resolver=getApplication<Application>().contentResolver
+          val bounds=BitmapFactory.Options().apply { inJustDecodeBounds=true }
+          resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,bounds) }
+          require(bounds.outWidth>0 && bounds.outHeight>0)
+          val ratio=(maxOf(bounds.outWidth,bounds.outHeight)/512).coerceAtLeast(1)
+          val opts=BitmapFactory.Options().apply { inSampleSize=Integer.highestOneBit(ratio) }
+          val bitmap=resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it,null,opts) } ?: error("Imagem inválida.")
+          val scale=minOf(1f,512f/maxOf(bitmap.width,bitmap.height))
+          val scaled=if(scale<1f) Bitmap.createScaledBitmap(bitmap,(bitmap.width*scale).toInt().coerceAtLeast(1),(bitmap.height*scale).toInt().coerceAtLeast(1),true) else bitmap
+          val bytes=ByteArrayOutputStream().use { out -> require(scaled.compress(Bitmap.CompressFormat.JPEG,84,out)); out.toByteArray() }
+          require(bytes.size<=300000)
+          Base64.encodeToString(bytes,Base64.NO_WRAP)
+        }
+      }.onSuccess { encoded ->
+        if(campaign!=currentAdventureInstanceId || gmPrivateState.npcs[npcId]?.name!=identity.name) return@onSuccess
+        _state.value=_state.value.copy(npcPortraits=_state.value.npcPortraits+(npcId to encoded))
+        persistAutosave()
+      }.onFailure { _dataStatus.value="Retrato do NPC não importado: ${it.message}" }
+    }
+  }
+
   fun setKidPortrait(uri: Uri) {
     val portraitActor=_state.value.kid.id
     viewModelScope.launch {
