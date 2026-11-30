@@ -36,7 +36,8 @@ data class MotorRuntimeStatus(
   val busy: Boolean = false,
   val lastAcceptedActions: Int = 0,
   val lastRejectedActions: Int = 0,
-  val lastMessage: String = "Firewall de eventos pronto; transporte do Mestre ainda não conectado."
+  val lastMessage: String = "Firewall de eventos pronto; transporte do Mestre ainda não conectado.",
+  val streamingNarrative: String = ""
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
@@ -174,7 +175,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun markMotorTransportOffline(message: String = "Transporte do Mestre indisponível.") {
-    _motorStatus.value = _motorStatus.value.copy(transportConnected = false, busy = false, lastMessage = message)
+    _motorStatus.value = _motorStatus.value.copy(transportConnected = false, busy = false, lastMessage = message, streamingNarrative = "")
   }
 
   private fun requestMotor(intent: MotorIntent, retryIncomplete: Boolean = true) {
@@ -183,11 +184,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       markMotorTransportOffline("Motor Barbara pronto, mas a chave Gemini não está configurada nesta build.")
       return
     }
-    _motorStatus.value = _motorStatus.value.copy(transportConnected = true, busy = true, lastMessage = "Mestre pensando…")
+    _motorStatus.value = _motorStatus.value.copy(transportConnected = true, busy = true, lastMessage = "Mestre pensando…", streamingNarrative = "")
     val stateSnapshot = _state.value
     val privateSnapshot = gmPrivateState
     viewModelScope.launch {
-      motorTransport.request(intent, stateSnapshot, privateSnapshot)
+      motorTransport.request(intent, stateSnapshot, privateSnapshot) { preview ->
+        _motorStatus.value = _motorStatus.value.copy(streamingNarrative = preview, lastMessage = "Mestre narrando…")
+      }
         .onSuccess { transport ->
           val applied = applyMotorPacket(transport.parsed.packet, transport.parsed.rejectedWireActions)
           if (intent.type == "test_result" && applied.acceptedActions > 0 &&
@@ -206,7 +209,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           }
           val rawMessage = error.message.orEmpty()
           if (retryIncomplete && rawMessage.contains("respondeu de forma incompleta", ignoreCase = true)) {
-            _motorStatus.value = _motorStatus.value.copy(busy = false, lastMessage = "O Mestre está reorganizando a resposta…")
+            _motorStatus.value = _motorStatus.value.copy(busy = false, lastMessage = "O Mestre está reorganizando a resposta…", streamingNarrative = "")
             requestMotor(intent, retryIncomplete = false)
           } else {
             val safeMessage = if (rawMessage.contains('{') || rawMessage.length > 220 || rawMessage.contains("character ", ignoreCase = true)) {

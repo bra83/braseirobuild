@@ -98,7 +98,7 @@ fun SceneScreen(
 
     NarrativePanel(
       title = "Narrativa do Mestre",
-      paragraphs = scene.narrative,
+      paragraphs = if (motorStatus.busy && motorStatus.streamingNarrative.isNotBlank()) motorStatus.streamingNarrative.split("\n\n") else scene.narrative,
       enableInternalScroll = true,
       maxScrollHeight = 380
     )
