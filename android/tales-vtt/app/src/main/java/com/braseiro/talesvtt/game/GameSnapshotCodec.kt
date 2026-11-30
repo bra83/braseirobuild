@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets
  * GM-private memory is deliberately stored by GameViewModel in a separate private snapshot.
  */
 object GameSnapshotCodec {
-  private const val VERSION = 15
+  private const val VERSION = 16
 
   private fun enc(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8.name())
   private fun dec(value: String): String = URLDecoder.decode(value, StandardCharsets.UTF_8.name())
@@ -78,6 +78,12 @@ object GameSnapshotCodec {
     line("scene.visual", enc(scene.visualAssetKey))
     line("scene.importedImageUri", scene.importedImageUri?.let(::enc) ?: "")
     line("scene.narrative", scene.narrative.joinToString("|") { enc(it) })
+    line("scene.npcs", scene.presentNpcs.joinToString("|") { enc(it.id)+"~"+enc(it.name) })
+    line("scene.observation", enc(scene.observation))
+    line("master.chat", state.masterChat.joinToString("|") { enc(it.question)+"~"+enc(it.answer) })
+    line("master.proposals", state.companionProposals.joinToString("|") { enc(it.actor)+"~"+enc(it.action) })
+    line("master.journal", state.narrativeJournal.joinToString("|") { listOf(it.actor,it.action,it.location,it.prose).joinToString("~",transform=::enc) })
+    line("master.draft", enc(state.actionDraft))
     line("scene.choices", scene.choices.joinToString("|") { "${enc(it.title)}~${enc(it.description)}" })
 
     val group = state.group
@@ -87,7 +93,7 @@ object GameSnapshotCodec {
         enc(it.archetype),
         enc(it.portraitAssetKey),
         it.conditions.joinToString(",") { condition -> condition.name },
-        it.broken.toString()
+        it.broken.toString(), it.control.name
       ).joinToString("~")
     })
     line("group.relationships", group.relationships.joinToString("|") { listOf(enc(it.left), enc(it.relation), enc(it.right)).joinToString("~") })
@@ -241,10 +247,13 @@ object GameSnapshotCodec {
       daylight = decoded("scene.daylight").ifBlank { defaultScene.daylight },
       visualAssetKey = decoded("scene.visual").ifBlank { defaultScene.visualAssetKey },
       importedImageUri = if (version >= 7) decoded("scene.importedImageUri").ifBlank { null } else null,
+      presentNpcs = map["scene.npcs"].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw -> val a=raw.split('~',limit=2); if(a.size==2) SceneNpc(dec(a[0]),dec(a[1])) else null },
+      observation = decoded("scene.observation"),
       narrative = if (map.containsKey("scene.narrative")) narrative else defaultScene.narrative,
       choices = if (map.containsKey("scene.choices")) choices else defaultScene.choices
     ) else defaultScene
 
+    fun records(key:String,count:Int)=map[key].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw -> raw.split('~',limit=count).takeIf { it.size==count }?.map(::dec) }
     val defaultGroup = GroupState()
     val group = if (version >= 3) {
       val members = map["group.members"].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw ->
@@ -256,7 +265,7 @@ object GameSnapshotCodec {
             }.toSet()
           } else emptySet()
           val memberBroken = if (version >= 4 && parts.size >= 5) parts[4].toBooleanStrictOrNull() ?: false else false
-          GroupMemberState(dec(parts[0]), dec(parts[1]), dec(parts[2]), memberConditions, memberBroken)
+          GroupMemberState(dec(parts[0]), dec(parts[1]), dec(parts[2]), memberConditions, memberBroken, runCatching { CharacterControl.valueOf(parts.getOrElse(5){"MANUAL"}) }.getOrDefault(CharacterControl.MANUAL))
         } else null
       }.ifEmpty { defaultGroup.members }
       val relationships = map["group.relationships"].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw ->
@@ -392,7 +401,11 @@ object GameSnapshotCodec {
       grantedSuccesses = if (version >= 12) decodeIntMap("bonus.grantedSuccesses") else emptyMap(),
       waivedTroubles = if (version >= 12) map["bonus.waivedTroubles"].orEmpty().split('|').filter{it.isNotBlank()}.map(::dec).toSet() else emptySet(),
       contactItemBonusBank = if (version >= 13) int("bonus.contactItem").coerceIn(0,3) else 0,
-      lastError = null
+      lastError = null,
+      masterChat = records("master.chat",2).map { MasterChatEntry(it[0],it[1]) },
+      companionProposals = records("master.proposals",2).map { CompanionProposal(it[0],it[1]) },
+      narrativeJournal = records("master.journal",4).map { NarrativeBeat(it[0],it[1],it[2],it[3]) },
+      actionDraft = decoded("master.draft")
     )
   }.getOrNull()
 }

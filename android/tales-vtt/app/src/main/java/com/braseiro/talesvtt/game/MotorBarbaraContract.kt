@@ -105,6 +105,8 @@ sealed interface MotorAction {
   data class ObjectiveComplete(val objectiveId: String) : MotorAction
   data class EncounterTriggered(val encounterId: String) : MotorAction
   data class Message(val text: String) : MotorAction
+  data class PresentNpcs(val ids: List<String>) : MotorAction
+  data class CompanionSuggestion(val actor:String,val action:String) : MotorAction
 }
 
 data class MotorPacket(
@@ -540,6 +542,16 @@ object MotorBarbaraFirewall {
           else accepted++
         }
 
+        is MotorAction.PresentNpcs -> {
+          val cast=action.ids.distinct().mapNotNull { id -> gm.npcs[id]?.let { SceneNpc(it.id,it.name) } }
+          if(cast.size!=action.ids.distinct().size || cast.any { npc -> state.group.members.any { it.name.equals(npc.name,true) } }) rejected+="Elenco físico inválido."
+          else { state=state.copy(scene=state.scene.copy(presentNpcs=cast)); accepted++ }
+        }
+        is MotorAction.CompanionSuggestion -> {
+          val member=state.group.members.firstOrNull { it.name.equals(action.actor,true) && it.control==CharacterControl.CURATED }
+          if(member==null || action.action.isBlank() || HumanMasterTurn.selfTalk(action.action,action.actor)) rejected+="Proposta inválida."
+          else { state=state.copy(companionProposals=(state.companionProposals.filterNot { it.actor.equals(member.name,true) }+CompanionProposal(member.name,action.action)).takeLast(4)); accepted++ }
+        }
         is MotorAction.Message -> {
           // Diagnostic/status text is not authoritative game state.
           if (action.text.isBlank()) rejected += "ação[$index] message: texto vazio." else accepted++

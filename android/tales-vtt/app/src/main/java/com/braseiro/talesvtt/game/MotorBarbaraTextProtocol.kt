@@ -79,6 +79,8 @@ object MotorBarbaraTextProtocol {
       "@mystery_end" -> MotorAction.MysteryEnd
       "@objective_complete" -> MotorAction.ObjectiveComplete(required(0))
       "@encounter_trigger" -> MotorAction.EncounterTriggered(required(0))
+      "@present_npcs" -> MotorAction.PresentNpcs(f.filter { it.isNotBlank() && it != "-" })
+      "@companion_proposal" -> MotorAction.CompanionSuggestion(required(0),required(1))
       "@message" -> MotorAction.Message(required(0))
       else -> null
     }

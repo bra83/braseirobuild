@@ -111,7 +111,8 @@ data class GroupMemberState(
   val archetype: String,
   val portraitAssetKey: String,
   val conditions: Set<Condition> = emptySet(),
-  val broken: Boolean = false
+  val broken: Boolean = false,
+  val control: CharacterControl = CharacterControl.MANUAL
 )
 
 data class GroupRelationshipState(
@@ -152,6 +153,8 @@ data class SceneState(
   val daylight: String = "Crepúsculo",
   val visualAssetKey: String = "scene_loop_gate",
   val importedImageUri: String? = null,
+  val presentNpcs: List<SceneNpc> = emptyList(),
+  val observation: String = "",
   val narrative: List<String> = listOf(
     "A tarde cinzenta cai sobre Björkäsen. A chuva bate na cerca do portão de serviço da Loop Industries, e as luzes alaranjadas das torres refletem nas poças do asfalto.",
     "Do outro lado, um caminhão de manutenção permanece parado. Ninguém por perto. Só o vento, a chuva e um zumbido baixo que parece vir debaixo da terra."
@@ -267,7 +270,11 @@ data class GameState(
   val grantedSuccesses: Map<String, Int> = emptyMap(),
   val waivedTroubles: Set<String> = emptySet(),
   val contactItemBonusBank: Int = 0,
-  val lastError: String? = null
+  val lastError: String? = null,
+  val masterChat: List<MasterChatEntry> = emptyList(),
+  val companionProposals: List<CompanionProposal> = emptyList(),
+  val narrativeJournal: List<NarrativeBeat> = emptyList(),
+  val actionDraft: String = ""
 ) {
   fun finalPool(): Int {
     val test = activeTest ?: return 0
@@ -377,6 +384,7 @@ object TalesReducer {
         if (event.text.isBlank()) fail("Narração do Mestre vazia.")
         else ok(state.copy(scene = state.scene.copy(
           narrative = listOf(event.text.trim()),
+          observation = "",
           choices = event.choices.take(3)
         )))
       }
@@ -404,7 +412,8 @@ object TalesReducer {
             time = event.time?.takeIf { it.isNotBlank() } ?: state.scene.time,
             daylight = event.daylight?.takeIf { it.isNotBlank() } ?: state.scene.daylight,
             visualAssetKey = nextVisual,
-            importedImageUri = if (changedScene) null else state.scene.importedImageUri
+            importedImageUri = if (changedScene) null else state.scene.importedImageUri,
+            presentNpcs = if (locationChanged) emptyList() else state.scene.presentNpcs
           ),
           routeHistory = nextRouteHistory
         ))
