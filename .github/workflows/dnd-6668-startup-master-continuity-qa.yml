@@ -41,8 +41,10 @@ jobs:
           chmod +x gradlew
           run_regression() {
           ./gradlew :app:testDebugUnitTest \
+            --tests com.braseiro.dnd5e.GeminiTextModelPriorityTest \
             --tests com.braseiro.dnd5e.DndStartupContinuityPerformanceRobolectricTest \
             --tests com.braseiro.dnd5e.AtlasBundledImportRobolectricTest \
+            --tests com.braseiro.dnd5e.DndContinuousCampaignPlayRobolectricTest \
             --tests com.braseiro.dnd5e.DndRollContinuationTest \
             --tests com.braseiro.dnd5e.DndTurnEngineTest \
             --tests com.braseiro.dnd5e.JournalAndSearchRegressionTest \

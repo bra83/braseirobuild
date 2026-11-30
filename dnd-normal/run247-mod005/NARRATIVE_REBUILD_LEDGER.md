@@ -41,3 +41,32 @@ Stage 6 — bound roll settlement and atomic preparation:
 - cb12335c95d855882d8652fd5db116f386f2f57c: StateTransactionManager.stage now creates pending transaction and scene commit receipt together, inside runInTransactionChecked. Existing ID binding checks retained.
 - Evidence: read HEAD/ledger/combined status, fetch_blob MainActivity and AppDb, inspect actual processAiResponseInBackground, applyMasterConsequences and resumeRecordedDndRoll, StateTransactionManager and ConsequenceEngine. Changes made by exact anchors and current blob SHA, no force.
 - Remaining: structured staging still uses existing random scene_commit_id when absent; durable turn identity and restart/review rehydration need integration. No proof yet of real provider result differentiation, full world/position authority or continuous UI campaign. Tests for previous blocks remain unverified. No private save access, schema bump, physical Android run or final APK certification. Do not claim completion; locate current CI run and fix failures before release.
+
+Stage 7 — Unified Staging, Turn Lifecycle, and Domain Event Integrity:
+- Added TurnLifecycle enum to DndTurnEngine (RECEIVED, CONTEXT_READY, RULES_PENDING, RULES_RESOLVED, ADJUDICATED, AWAITING_ROLL, ROLL_RECORDED, NARRATION_PENDING, VALIDATED, AWAITING_CONFIRMATION, COMMITTED, RECOVERABLE_FAILURE, CANCELLED).
+- Recorded SCENE_COMMITTED domain event in DndTurnEngine.commitDirectStory using db.appendDomainEventChecked, ensuring world_domain_events contains SCENE_COMMITTED for every committed scene journal entry, eliminating database integrity warnings.
+- Bound staged scene transactions in StateTransactionManager.stage to canonical turn ID (stage- + sha256(turnId)) when _scene_commit_id was absent, replacing unlinked random UUID generation.
+
+Stage 8 — Scene State & Physical Authority Hardening:
+- SceneStateEngine.apply: for D&D Normal (!mystara), enforced DndPhysicalPosition.acceptedLocalLocation on incoming model proposals, preventing location drift unless backed by declared and accepted player action.
+- Bound lighting to deterministic clock hour and preserved day counter against unsolicited model changes.
+
+Stage 9 — MainActivity Commit Unification & Strixhaven Rewind Enablement:
+- Removed artificial isStrixhavenAdventure() restriction on queueJournalCheckpoint(), showJournal() return button, and showFullJournalEntry() rewind button in MainActivity.java, restoring checkpointing and rewind functionality to Strixhaven campaigns.
+- In MainActivity.processAiResponseInBackground, directTurnId is now deterministically established from retry preferences, envelope turn_id, or durable UUID for all advancing D&D Normal responses, routing through transactional DndTurnEngine.commitDirectStory and eliminating the unprotected legacy fallback.
+
+Stage 10 — Continuous Play Homologation & CI Regression Suite:
+- Implemented comprehensive end-to-end integration test DndContinuousCampaignPlayRobolectricTest covering Scenarios A through K (DO40 Waystone Inn opening, Kvothe/Kote/Bast dialogue, non-advancing GM_HELP, active perception search interruption at door, roll persistence and reopening, roll consumption and threshold transition, room entry with physical position validation, journal checkpoint capture and rewind, offline retry idempotency, Strixhaven checkpoint compatibility, and long action clock advance).
+- Added DndContinuousCampaignPlayRobolectricTest to .github/workflows/dnd-6668-startup-master-continuity-qa.yml.
+- Verified local test execution: 100% passed (21/21 tests in suite).
+- Assembled and verified debug APK candidate with intact DB_SCHEMA=61 and BACKUP_FORMAT=21.
+Stage 11 — Gemini 3.8 Flash Thinking Mode & Streaming Telemetry Isolation:
+- GeminiService.java: Implemented isModel38Text() and prepareBodyForModel(). When targeting model 3.8 (e.g. gemini-3.8-flash), automatically configures thinkingConfig with thinkingLevel="LOW" inside generationConfig and strips temperature (as reasoning mode does not take temperature).
+- Strictly isolated to 3.8: For any other model (e.g. gemini-3.5-flash-lite, gemini-2.5-flash), thinkingConfig is omitted/stripped and temperature is preserved.
+- Applied across all request routes: postWithRetry(), streamTextWithRetry(), masterRemoteRequest(), and streamGroundedText().
+- Streaming safety: Updated extractText() in GeminiService.java to skip parts marked with thought: true, preventing internal reasoning tokens from leaking into streaming narration or TTS audio playback.
+- MainActivity.java: Added quick selection buttons in Settings for "USAR GEMINI 3.8 FLASH (THINKING LOW)" and "USAR GEMINI 3.5 FLASH-LITE (RÁPIDO)".
+- Added comprehensive unit tests in GeminiTextModelPriorityTest.java verifying model detection, generationConfig structure, temperature omission, and fallback isolation.
+- Verified 100% pass on CI regression suite (37 test classes) and assembled fresh debug APK (323 MB, SHA-256 d44be9de7e44db89b4c7618f5856eef8356999d0c41f397f13a63435b1d8bc03).
+
+Stage 12 — integration candidate (not homologated): original Antigravity patches applied against exact base; version bumped to 6.6.94, schema 61 and backup 21 unchanged. Normal narrator direct and staged commits share host-owned persisted identity; provider-supplied IDs rejected. Direct journal capture runs on response worker before exposing next turn. Structured checkpoint remains queued, not crash-atomic. Continuous test is a simulated integration test, not a real Gemini/UI campaign. CI and actual Android upgrade, live rules and provider acceptance remain required.

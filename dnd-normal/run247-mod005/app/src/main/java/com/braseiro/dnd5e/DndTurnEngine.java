@@ -13,6 +13,21 @@ import java.util.UUID;
  */
 final class DndTurnEngine {
     enum Route { OPENING, ACTION, DIALOGUE, OBSERVATION, GM_HELP, ROLL, SEARCH }
+    enum TurnLifecycle {
+        RECEIVED,
+        CONTEXT_READY,
+        RULES_PENDING,
+        RULES_RESOLVED,
+        ADJUDICATED,
+        AWAITING_ROLL,
+        ROLL_RECORDED,
+        NARRATION_PENDING,
+        VALIDATED,
+        AWAITING_CONFIRMATION,
+        COMMITTED,
+        RECOVERABLE_FAILURE,
+        CANCELLED
+    }
     static final String PERCEPTION_RULE="local-engine:dnd5e:ability";
     static final String PERCEPTION_PROCEDURE=PERCEPTION_RULE+":procedure:local";
     private DndTurnEngine(){}
@@ -128,6 +143,11 @@ final class DndTurnEngine {
             db.saveStoryState(!narration.isEmpty(),narration,visual,options,pending,action);
             if(history!=null)db.saveSceneOptionHistory(history);
             if(effects!=null)effects.run();
+            JSONObject summary=new JSONObject()
+                .put("direct_story",true)
+                .put("action",action==null?"":action)
+                .put("narration_len",narration==null?0:narration.length());
+            db.appendDomainEventChecked(id+":9999:SCENE_COMMITTED",id,"SCENE_COMMITTED","scene_commit",id,summary,"dnd_turn_engine");
             db.markSceneCommitCommittedChecked(id);
             written[0]=true;
         });

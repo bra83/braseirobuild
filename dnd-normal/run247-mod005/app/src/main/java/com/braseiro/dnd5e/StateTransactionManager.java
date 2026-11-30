@@ -13,7 +13,11 @@ public final class StateTransactionManager {
         try{
             if(envelope==null)throw new IllegalArgumentException("Envelope ausente.");
             String commitId=envelope.optString("_scene_commit_id","").trim();
-            if(commitId.length()==0){commitId=UUID.randomUUID().toString();envelope.put("_scene_commit_id",commitId);}
+            if(commitId.length()==0){
+                String turnId=envelope.optString("turn_id",envelope.optString("_turn_id","")).trim();
+                commitId=turnId.length()>0?"stage-"+IntegrityHash.sha256(turnId):UUID.randomUUID().toString();
+                envelope.put("_scene_commit_id",commitId);
+            }
             String envelopeHash=CanonicalJson.sha256(envelope),actionHash=IntegrityHash.sha256(action==null?"":action),narrationHash=IntegrityHash.sha256(narration==null?"":narration);
             final String stableId=commitId;
             final long[] staged={-1};

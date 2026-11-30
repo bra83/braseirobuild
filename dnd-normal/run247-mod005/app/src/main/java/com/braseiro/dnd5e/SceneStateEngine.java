@@ -24,9 +24,22 @@ public final class SceneStateEngine {
         try {
             JSONObject merged = new JSONObject(current.toString());
             if (incoming != null) {
-                copyNonEmpty(incoming, merged,
-                        "location", "hex_id", "weather", "lighting",
-                        "danger", "objective", "present_npcs", "threats", "clues", "pending_consequences");
+                if (!"mystara".equalsIgnoreCase(db.getActiveMapProfile())) {
+                    String proposedLoc = incoming.optString("location", "").trim();
+                    if (!proposedLoc.isEmpty()) {
+                        String action = envelope == null ? "" : envelope.optString("_accepted_player_action", "");
+                        DndPhysicalPosition.Position beforePos = DndPhysicalPosition.read(current);
+                        String finalLoc = DndPhysicalPosition.acceptedLocalLocation(beforePos, proposedLoc, action);
+                        if (finalLoc != null && !finalLoc.isEmpty()) merged.put("location", finalLoc);
+                    }
+                    copyNonEmpty(incoming, merged,
+                            "hex_id", "weather", "lighting",
+                            "danger", "objective", "present_npcs", "threats", "clues", "pending_consequences");
+                } else {
+                    copyNonEmpty(incoming, merged,
+                            "location", "hex_id", "weather", "lighting",
+                            "danger", "objective", "present_npcs", "threats", "clues", "pending_consequences");
+                }
                 // The model can propose prose, never set the day counter.
                 // Even increasing it to a later day would bypass world-tick consequences.
                 merged.put("day_number", Math.max(1,current.optInt("day_number",1)));

@@ -209,6 +209,7 @@ public class GeminiService {
     private static final java.util.concurrent.ScheduledExecutorService MASTER_HTTP_DEADLINES=
         java.util.concurrent.Executors.newScheduledThreadPool(2,r->{Thread t=new Thread(r,"braseiro-master-http-deadline");t.setDaemon(true);return t;});
     private String masterRemoteRequest(String model,String key,JSONObject body,MasterRemoteRecovery.Route route,int timeout)throws Exception{
+        JSONObject payloadBody=prepareBodyForModel(model,body);
         boolean stream=route==MasterRemoteRecovery.Route.STREAM;
         String endpoint=stream?"https://generativelanguage.googleapis.com/v1beta/models/"+normalizeModel(model)+":streamGenerateContent?alt=sse":modelEndpoint(model);
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
@@ -217,7 +218,7 @@ public class GeminiService {
         c.setRequestProperty("Accept",stream?"text/event-stream":"application/json");
         c.setRequestProperty("x-goog-api-key",key.trim());
         c.setConnectTimeout(10000);c.setReadTimeout(timeout);
-        byte[] payload=body.toString().getBytes("UTF-8");
+        byte[] payload=payloadBody.toString().getBytes("UTF-8");
         c.setFixedLengthStreamingMode(payload.length);
         java.util.concurrent.atomic.AtomicBoolean expired=new java.util.concurrent.atomic.AtomicBoolean();
         java.util.concurrent.ScheduledFuture<?> deadline=MASTER_HTTP_DEADLINES.schedule(()->{
@@ -429,9 +430,10 @@ public class GeminiService {
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
 
     private String streamGroundedText(String model,String key,JSONObject body,GroundedStreamingTextCallback cb,JSONArray citations)throws Exception{/*BR_JSON_WRAP*/try{
+        JSONObject payloadBody=prepareBodyForModel(model,body);
         String endpoint="https://generativelanguage.googleapis.com/v1beta/models/"+normalizeModel(model)+":streamGenerateContent?alt=sse";HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json; charset=UTF-8");c.setRequestProperty("Accept","text/event-stream");c.setRequestProperty("x-goog-api-key",key.trim());c.setConnectTimeout(15000);c.setReadTimeout(60000);
         try{
-            try(OutputStream out=c.getOutputStream()){out.write(body.toString().getBytes("UTF-8"));out.flush();}
+            try(OutputStream out=c.getOutputStream()){out.write(payloadBody.toString().getBytes("UTF-8"));out.flush();}
             int status=c.getResponseCode();if(status<200||status>=300){String error=read(c.getErrorStream());JSONObject parsed;try{parsed=new JSONObject(error);}catch(Exception ignored){parsed=new JSONObject().put("raw",error);}if(status==401||status==403)throw new AuthException(apiError(parsed,error));throw new HttpStatusException(status,"Gemini HTTP "+status+": "+apiError(parsed,error));}
             StringBuilder event=new StringBuilder(),full=new StringBuilder();
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){String line;while((line=reader.readLine())!=null){if(line.length()==0){if(event.length()>0){appendGroundedEvent(event.toString(),full,cb,citations);event.setLength(0);}continue;}if(line.startsWith("data:")){String data=line.substring(5).trim();if("[DONE]".equals(data))break;if(event.length()>0)event.append('\n');event.append(data);}}}
@@ -725,6 +727,7 @@ public class GeminiService {
 
     /** Retries transient streaming failures only while no visible text has been emitted. */
     private String streamTextWithRetry(String model,String key,JSONObject body,final StreamingTextCallback cb,int retries)throws Exception{
+        JSONObject payloadBody=prepareBodyForModel(model,body);
         int attempts=0;
         while(true){
             final int[] emitted={0};
@@ -733,7 +736,7 @@ public class GeminiService {
                 public void onSuccess(String text){}
                 public void onError(String error){}
             };
-            try{return streamText(model,key,body,tracking);}catch(Exception e){
+            try{return streamText(model,key,payloadBody,tracking);}catch(Exception e){
                 if(emitted[0]>0)throw e;
                 if(!isTransientTextFailure(e)||attempts>=retries)throw e;
                 attempts++;sleepRetry(700L+(attempts*900L),null);
@@ -782,10 +785,11 @@ public class GeminiService {
     }
 
     private JSONObject postWithRetry(String model,String key,JSONObject body,int retries,SpeechRequest request)throws Exception{
+        JSONObject payloadBody=prepareBodyForModel(model,body);
         int attempts=0;
         while(true){
             if(request!=null)request.requireActive();
-            try{return post(modelEndpoint(model),key,body,request);}catch(HttpStatusException e){
+            try{return post(modelEndpoint(model),key,payloadBody,request);}catch(HttpStatusException e){
                 if(e.status==401||e.status==403)throw new AuthException(e.getMessage());
                 boolean recoverable=e.status==429||e.status==500||e.status==502||e.status==503||e.status==504;
                 if(recoverable&&attempts<retries){attempts++;sleepRetry(650L+900L*attempts,request);continue;}
@@ -795,6 +799,38 @@ public class GeminiService {
             }catch(java.io.IOException e){
                 if(request!=null)request.requireActive();if(attempts<retries){attempts++;sleepRetry(650L+900L*attempts,request);continue;}throw e;
             }
+        }
+    }
+
+    public static boolean isModel38Text(String model){
+        if(model==null)return false;
+        String m=model.toLowerCase(Locale.ROOT).trim();
+        if(m.startsWith("models/"))m=m.substring(7);
+        if(!m.contains("3.8"))return false;
+        if(m.contains("tts")||m.contains("audio")||m.contains("image"))return false;
+        return true;
+    }
+
+    public static JSONObject prepareBodyForModel(String candidate,JSONObject originalBody){
+        if(originalBody==null)return null;
+        try{
+            JSONObject body=new JSONObject(originalBody.toString());
+            JSONObject genConfig=body.optJSONObject("generationConfig");
+            if(isModel38Text(candidate)){
+                if(genConfig==null){
+                    genConfig=new JSONObject();
+                    body.put("generationConfig",genConfig);
+                }
+                JSONObject thinkingConfig=new JSONObject();
+                thinkingConfig.put("thinkingLevel","LOW");
+                genConfig.put("thinkingConfig",thinkingConfig);
+                genConfig.remove("temperature");
+            }else if(genConfig!=null){
+                genConfig.remove("thinkingConfig");
+            }
+            return body;
+        }catch(Exception e){
+            return originalBody;
         }
     }
 
@@ -842,7 +878,7 @@ public class GeminiService {
      * "afloresta" quando o servidor dividia a resposta entre as duas palavras.
      * O resultado completo é aparado apenas ao encerrar a resposta.
      */
-    private String extractText(JSONObject response){StringBuilder b=new StringBuilder();JSONArray c=response.optJSONArray("candidates");if(c==null)return "";for(int i=0;i<c.length();i++){JSONObject content=c.optJSONObject(i)==null?null:c.optJSONObject(i).optJSONObject("content");JSONArray parts=content==null?null:content.optJSONArray("parts");if(parts==null)continue;for(int j=0;j<parts.length();j++){String t=parts.optJSONObject(j)==null?"":parts.optJSONObject(j).optString("text");if(t.length()>0){if(b.length()>0)b.append("\n");b.append(t);}}}return b.toString();}
+    private String extractText(JSONObject response){StringBuilder b=new StringBuilder();JSONArray c=response.optJSONArray("candidates");if(c==null)return "";for(int i=0;i<c.length();i++){JSONObject content=c.optJSONObject(i)==null?null:c.optJSONObject(i).optJSONObject("content");JSONArray parts=content==null?null:content.optJSONArray("parts");if(parts==null)continue;for(int j=0;j<parts.length();j++){JSONObject p=parts.optJSONObject(j);if(p==null||p.optBoolean("thought",false))continue;String t=p.optString("text");if(t.length()>0){if(b.length()>0)b.append("\n");b.append(t);}}}return b.toString();}
 
     private AudioData extractAudio(JSONObject response){JSONArray c=response.optJSONArray("candidates");if(c==null)return null;for(int i=0;i<c.length();i++){JSONObject content=c.optJSONObject(i)==null?null:c.optJSONObject(i).optJSONObject("content");JSONArray parts=content==null?null:content.optJSONArray("parts");if(parts==null)continue;for(int j=0;j<parts.length();j++){JSONObject p=parts.optJSONObject(j);if(p==null)continue;JSONObject in=p.optJSONObject("inlineData");if(in==null)in=p.optJSONObject("inline_data");if(in!=null&&in.optString("data").length()>0){String mime=in.optString("mimeType",in.optString("mime_type","audio/L16;rate=24000"));int rate=24000;int pos=mime.indexOf("rate=");if(pos>=0){String r=mime.substring(pos+5).replaceAll("[^0-9].*$","");try{rate=Integer.parseInt(r);}catch(Exception ignored){AppLog.ignored("GeminiService","Falha tolerada; a execução continuou.",ignored);}}return new AudioData(Base64.decode(in.optString("data"),Base64.DEFAULT),rate);}}}return null;}
 
