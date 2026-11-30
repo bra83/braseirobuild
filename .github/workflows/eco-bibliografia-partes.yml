@@ -1,0 +1,27 @@
+name: ECO Bibliografia em partes
+on:
+  push:
+    branches: [bibliografia/eco-fontes-20261130]
+    paths: ['.github/workflows/eco-bibliografia-partes.yml', 'tutor-clinico/docs/bibliografia-coleta/batch-sources.json']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      max-parallel: 9
+      matrix:
+        group: ["Freud-01","Freud-02","Freud-03","Freud-04","Freud-05","Freud-06","Freud-07","Freud-08","Textos-fundamentais"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/docs/bibliografia-coleta
+      - run: python3 tutor-clinico/docs/bibliografia-coleta/batch-collect.py "${{ matrix.group }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECO-${{ matrix.group }}-transfer
+          path: eco-transfer.cms
+          if-no-files-found: error
+          retention-days: 1
