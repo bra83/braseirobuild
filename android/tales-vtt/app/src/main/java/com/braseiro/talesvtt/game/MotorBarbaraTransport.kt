@@ -109,17 +109,18 @@ class MotorBarbaraTransport(private val context: Context) {
       require(key.isNotBlank()) { "Chave Gemini não configurada para o Motor Barbara." }
       val model = prefs.getString("model", DEFAULT_MODEL).orEmpty().ifBlank { DEFAULT_MODEL }
 
+      val readOnly = intent.type in setOf("gm_question","observation","curated_plan")
       val requestedAt = android.os.SystemClock.elapsedRealtime()
       val requestJson = JSONObject()
-        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", SYSTEM_PROMPT))))
+        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) "Responda somente em português brasileiro, texto natural, sem JSON, diretivas, mutações ou segredos. Não execute ações." else SYSTEM_PROMPT + "\n" + HumanMasterTurn.PROFILE))))
         .put("contents", JSONArray().put(
           JSONObject()
             .put("role", "user")
-            .put("parts", JSONArray().put(JSONObject().put("text", buildUserPrompt(intent, gameState, privateState))))
+            .put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) buildReadOnlyPrompt(intent,gameState) else buildUserPrompt(intent, gameState, privateState))))
         ))
         .put("generationConfig", JSONObject()
           .put("temperature", 0.65)
-          .put("maxOutputTokens", 8192)
+          .put("maxOutputTokens", if(readOnly) 1024 else 8192)
           .put("responseMimeType", "text/plain")
           .apply { if (model.startsWith("gemini-3")) put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW").put("includeThoughts", false)) }
         )
@@ -183,10 +184,16 @@ class MotorBarbaraTransport(private val context: Context) {
           }
           require(finishReason == "STOP") { "O Mestre respondeu de forma incompleta." }
           val finalText = text.toString().trim()
-          val parsed = MotorBarbaraTextProtocol.parse(finalText, RulesProfiles.motorProfile(gameState.rulesProfile))
+          val parsed = if(readOnly) {
+            require(finalText.isNotBlank() && !finalText.contains(MotorBarbaraTextProtocol.MARKER) && !finalText.startsWith("{")) { "Consulta incompleta." }
+            MotorParseResult(MotorPacket(RulesProfiles.motorProfile(gameState.rulesProfile),listOf(MotorAction.Message(finalText))),emptyList())
+          } else {
+            val r=MotorBarbaraTextProtocol.parse(finalText,RulesProfiles.motorProfile(gameState.rulesProfile))
+            r.copy(packet=HumanMasterTurn.prepare(gameState,privateState,intent,r.packet))
+          }
           onPreview(MotorBarbaraTextProtocol.preview(finalText))
           android.util.Log.d("MotorBarbara", "requestedModel=$model servedModel=$servedModel headersMs=${headersAt - requestedAt} firstTextMs=${if (firstTextAt == 0L) -1L else firstTextAt - requestedAt} streamMs=${android.os.SystemClock.elapsedRealtime() - requestedAt}")
-          val needsNarration = intent.type in setOf("adventure_start", "free_action", "travel_request", "test_result", "extended_test_result")
+          val needsNarration = intent.type in setOf("adventure_start", "free_action", "travel_request", "test_result", "extended_test_result", "master_turn", "world_beat")
           if (needsNarration && parsed.packet.actions.none { it is MotorAction.Narration }) {
             error("O Mestre respondeu de forma incompleta.")
           }
@@ -309,6 +316,27 @@ class MotorBarbaraTransport(private val context: Context) {
     }.getOrDefault("")
   }
 
+  private fun buildReadOnlyPrompt(intent: MotorIntent,state: GameState): String = buildString {
+    val question=intent.text.orEmpty()
+    append("Consulta não executável. Responda apenas ao conhecimento público; não crie fatos nem avance ficção. Se não souber, diga. ")
+    if(intent.type=="curated_plan") append("Proponha UMA ação concreta para ${state.kid.name}, em primeira pessoa, sem executá-la e sem inventar alvos. ")
+    if(intent.type=="observation") append("Responda à percepção ou dúvida no instante atual; não resolva busca incerta sem teste. ")
+    append("\nPerfil: ").append(state.rulesProfile.wireName).append("\nAtor: ").append(state.kid.name)
+    append("\nLocal: ").append(state.scene.location).append("\nClima: ").append(state.scene.weather).append("\nHora: ").append(state.scene.time)
+    append("\nNPCs presentes: ").append(state.scene.presentNpcs.joinToString { it.name })
+    append("\nÚltima cena pública: ").append(state.scene.narrative.joinToString("\n"))
+    append("\nFicha pública: ").append(state.kid.skills).append(" ").append(state.kid.attributes).append(" ").append(state.kid.conditions)
+    append("\nTeste pendente: ").append(state.activeTest)
+    append("\nRegras locais: ").append(RulesProfiles.mechanicalContract(state.rulesProfile))
+    append("\nTrechos de regras recuperados (cite página apenas se fornecida): ")
+    // Only retrieve mechanical questions; the separate channel never receives GM-private state.
+    if(question.contains("regra",true) || question.contains("teste",true) || question.contains("dados",true)) {
+      append(manualLibrary.search(question,4).joinToString("\n") { "${it.title}, p. ${it.page}: ${it.snippet}" })
+    }
+    append("\nHistórico de dúvidas: ").append(state.masterChat.takeLast(6).joinToString("\n") { it.question+" → "+it.answer })
+    append("\nPergunta: ").append(question)
+  }
+
   private fun buildUserPrompt(intent: MotorIntent, state: GameState, gm: GmPrivateState): String {
     val intentJson = JSONObject().put("type", intent.type)
     intent.text?.let { intentJson.put("text", it) }
@@ -328,6 +356,8 @@ class MotorBarbaraTransport(private val context: Context) {
         .put("time", state.scene.time)
         .put("daylight", state.scene.daylight)
         .put("narrative", JSONArray(state.scene.narrative))
+        .put("present_npcs", JSONArray(state.scene.presentNpcs.map { JSONObject().put("id",it.id).put("name",it.name) }))
+        .put("history", JSONArray(state.narrativeJournal.takeLast(5).map { JSONObject().put("actor",it.actor).put("action",it.action).put("location",it.location).put("prose",it.prose.take(2200)) }))
       )
       .put("kid", JSONObject()
         .put("name", state.kid.name)
@@ -349,6 +379,9 @@ class MotorBarbaraTransport(private val context: Context) {
       )
       .put("group", JSONObject()
         .put("members", JSONArray(state.group.members.map { it.name }))
+        .put("control_modes", JSONObject(state.group.members.associate { it.name to it.control.name }))
+        .put("active_actor",state.kid.name)
+        .put("active_control",HumanMasterTurn.control(state).name)
         .put("hideout", state.group.hideoutName)
       )
       .put("revealed", JSONObject()
@@ -428,10 +461,14 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("reference_context", ragContext)
       .put("reference_instruction", "Contexto opcional somente para ambientação, nomes, lore e conteúdo narrativo. NUNCA use estes trechos para decidir ou alterar regras, pools, bônus, condições, XP, recuperação, Itens ou Problema Estendido. A autoridade mecânica é mechanical_contract + engine local; se houver conflito, ignore o contexto de referência.")
       .put("allowed_scene_assets", JSONArray(MotorBarbaraFirewall.allowedSceneAssets.toList()))
-      .put("task", if (intent.type == "adventure_start") {
-        "Inicie uma aventura NOVA a partir do seed do player_intent. A abertura deve ter 700–1100 palavras reais, divididas em parágrafos, e fazer o jogador sentir que está fisicamente no lugar: descreva geografia imediata, caminhos, distâncias, clima, temperatura, luz, sons próximos e distantes, cheiros, texturas, movimento de pessoas e Vida Cotidiana antes de aproximar o estranho. Mantenha continuidade causal: nenhuma pressão cotidiana pode contradizer o fato de o personagem já estar na cena. Não use frases meta sobre 'o Mistério começar'. Não revele a solução. Termine com exatamente 3 escolhas concretas. Use o protocolo textual de diretivas do sistema."
-      } else {
-        "Continue a partida como Mestre de RPG. Toda mudança de local, chegada, saída, transição de cena ou descoberta importante deve receber 450–800 palavras sensoriais antes das decisões; ações dentro do mesmo local devem receber 180–450 palavras quando não exigirem uma transição. Descreva o que o personagem consegue ver, ouvir, cheirar, sentir no corpo e alcançar fisicamente, mantendo posições, pessoas, clima, horário e consequências coerentes. Nunca resuma uma nova cena em duas frases e nunca use texto meta como 'o Mistério começou'. Termine a narration com 2 ou 3 escolhas concretas, sem impedir ação livre. Use o protocolo textual de diretivas do sistema. Use test_request somente quando houver Trouble real. Se player_intent.type=help_request, aprove apenas uma ajuda ficcionalmente plausível com help_approve e um membro real do grupo; caso contrário, narre a recusa sem bônus. Se player_intent.type=item_proposal, identifique o Item exato já presente em player_visible_state.kid. Para o Item Icônico use iconic_item_approve (+2 fixo). Para um Mystery Item existente use mystery_item_approve com o nome e exatamente o bônus armazenado (+1..+3). Objeto comum nunca recebe bônus automático. Se player_intent.type=extended_test_result, trate o valor recebido como o resultado definitivo da cena daquele Kid, inclua test_clear e continue o Problema Estendido sem criar rolagem final. extended_scene_result só pode reproduzir um resultado verificado fornecido por outro cliente/jogador; nunca invente sucessos para outro Kid. Nunca altere recursos do personagem diretamente e nunca revele gm_private sem uma action explícita de reveal."
+      .put("task", when(intent.type) {
+        "adventure_start" -> "Abertura fiel à introdução e gancho recebidos; situe macro, meso e micro. Sem nova premissa ou teste inicial. Dê a primeira decisão."
+        "world_beat" -> "Mostre reação causal nova do mundo, sem deslocar ou decidir pelos personagens manuais. Preserve o local."
+        "master_turn" -> "Conduza ação do personagem ativo em modo MASTER; se houver Trouble solicite o teste local antes do resultado."
+        "test_result","extended_test_result" -> "Continue exatamente da interrupção com a rolagem fornecida. Não invente sucessos; inclua @test_clear quando cabível."
+        "help_request" -> "Aprove somente ajuda plausível de membro real diferente do ator."
+        "item_proposal" -> "Aprove somente item existente com bônus oficial registrado."
+        else -> "Continue do ponto exato. Responda à ação ou diálogo declarado, sem reiniciar a cena. Use somente diretivas válidas."
       })
       .toString(2)
   }
@@ -468,9 +505,9 @@ REGRAS INEGOCIÁVEIS:
 - extended_scene_result só pode registrar resultado verificado de outro Kid/cliente; nunca fabrique sucessos.
 - Não encerre Problema Estendido enquanto o compromisso estiver aguardando decisão do jogador.
 - Clima e horário fazem parte do mundo ficcional: varie entre céu limpo, nublado, garoa, chuva, neblina, vento, neve e outros estados plausíveis. Nunca trate chuva como default.
-- Quando player_intent.type=adventure_start, crie uma aventura realmente nova a partir do seed recebido. Não recicle "Ecos no Lago", o portão de serviço, NPCs ou revelações da aventura demo, salvo coincidência inevitável do seed.
+- Quando player_intent.type=adventure_start, respeite integralmente a premissa, gancho e local enviados. Não substitua o mistério importado.
 - O estilo de narração deve ser de Mestre de RPG: textos ricos o suficiente para situar geografia, ambiente, pessoas e Vida Cotidiana. Não reduza cenas importantes a duas frases.
-- ABERTURA e MUDANÇA DE CENA são obrigatoriamente longas e sensoriais. O jogador deve conseguir imaginar onde está, o que há à esquerda/direita/frente, quem está por perto e o que os sentidos captam antes de decidir.
+- Abertura e mudança real merecem desenvolvimento sensorial proporcional. Diálogo e gesto simples podem ser breves.
 - Preserve coerência causal. Se o personagem já está fora de casa, um castigo ou proibição só pode aparecer como risco de ser descoberto, prazo para voltar ou consequência futura; nunca diga que sair é impossível.
 - Nunca escreva frases meta como 'o Mistério começou', 'nada além do que o Kid percebeu foi revelado' ou explicações sobre o funcionamento do jogo dentro da narração.
 - Cada diretiva ocupa exatamente uma linha. Use | como separador de campos, nunca dentro de valores; use - para campos opcionais vazios. Não escreva chaves JSON.
@@ -504,6 +541,8 @@ DIRETIVAS SUPORTADAS (escreva valores, não os nomes dos campos):
 @encounter_trigger|encounterId
 @session_end
 @mystery_end
+@present_npcs|id|id (lista completa, sem campos quando vazia)
+@companion_proposal|nome exato|ação proposta sem executar
 @message|text
 @end
 

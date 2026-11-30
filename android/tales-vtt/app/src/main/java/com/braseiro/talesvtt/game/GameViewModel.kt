@@ -37,7 +37,10 @@ data class MotorRuntimeStatus(
   val lastAcceptedActions: Int = 0,
   val lastRejectedActions: Int = 0,
   val lastMessage: String = "Firewall de eventos pronto; transporte do Mestre ainda não conectado.",
-  val streamingNarrative: String = ""
+  val streamingNarrative: String = "",
+  val questionBusy: Boolean = false,
+  val questionPreview: String = "",
+  val questionError: String = ""
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
@@ -93,11 +96,86 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun declareAction(text: String) = dispatch(GameEvent.PlayerActionDeclared(text))
 
   fun submitPlayerIntent(text: String) {
+    if(text.isBlank() || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    val s=_state.value
+    if(HumanMasterTurn.readOnly(text)) { requestReadOnly("observation",text); return }
+    if(s.activeTest!=null) { _dataStatus.value="Resolva o teste pendente antes de outra ação."; return }
+    if(HumanMasterTurn.control(s)!=CharacterControl.MANUAL) { _dataStatus.value="Use o turno do Mestre ou aprove uma proposta."; return }
+    if(HumanMasterTurn.selfTalk(text,s.kid.name)) { _dataStatus.value="Escolha um interlocutor diferente do ator."; return }
+    executePlayerIntent(text)
+  }
+
+  private fun executePlayerIntent(text:String) {
     dispatch(GameEvent.PlayerActionDeclared(text))
-    if (_state.value.lastError == null) requestMotor(MotorIntent(type = "free_action", text = text))
+    if(_state.value.lastError==null) requestMotor(MotorIntent("free_action",text))
+  }
+
+  fun updateActionDraft(text:String) {
+    _state.value=_state.value.copy(actionDraft=text.take(8000))
+    prefs.edit().putString(KEY_AUTOSAVE,GameSnapshotCodec.encode(_state.value)).apply()
+  }
+
+  fun setCharacterControl(mode:CharacterControl) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
+    val s=_state.value
+    _state.value=s.copy(group=s.group.copy(members=s.group.members.map { if(it.name.equals(s.kid.name,true)) it.copy(control=mode) else it }),
+      companionProposals=s.companionProposals.filterNot { it.actor.equals(s.kid.name,true) })
+    persistAutosave()
+  }
+
+  fun submitMasterQuestion(text:String)=requestReadOnly("gm_question",text)
+
+  private fun requestReadOnly(kind:String,text:String) {
+    if(text.isBlank() || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if(!motorTransport.hasApiKey()) { _motorStatus.value=_motorStatus.value.copy(questionError="Configure a chave Gemini."); return }
+    val snapshot=_state.value
+    _motorStatus.value=_motorStatus.value.copy(questionBusy=true,questionPreview="",questionError="")
+    viewModelScope.launch {
+      motorTransport.request(MotorIntent(kind,text),snapshot,GmPrivateState()) { preview ->
+        _motorStatus.value=_motorStatus.value.copy(questionPreview=preview)
+      }.onSuccess { result ->
+        val answer=(result.parsed.packet.actions.singleOrNull() as? MotorAction.Message)?.text
+        if(answer!=null && _state.value==snapshot) {
+          _state.value=when(kind) {
+            "curated_plan" -> snapshot.copy(companionProposals=snapshot.companionProposals.filterNot { it.actor.equals(snapshot.kid.name,true) }+CompanionProposal(snapshot.kid.name,answer))
+            "observation" -> snapshot.copy(scene=snapshot.scene.copy(observation=answer),actionDraft="")
+            else -> snapshot.copy(masterChat=(snapshot.masterChat+MasterChatEntry(text,answer)).takeLast(80))
+          }
+          persistAutosave()
+        } else _motorStatus.value=_motorStatus.value.copy(questionError="A sessão mudou; consulta não aplicada.")
+      }.onFailure { _motorStatus.value=_motorStatus.value.copy(questionError="Não foi possível responder. Tente novamente.") }
+      _motorStatus.value=_motorStatus.value.copy(questionBusy=false,questionPreview="")
+    }
+  }
+
+  fun requestCompanionTurn() {
+    val s=_state.value
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || s.activeTest!=null) return
+    when(HumanMasterTurn.control(s)) {
+      CharacterControl.MANUAL -> return
+      CharacterControl.CURATED -> requestReadOnly("curated_plan","Proponha uma ação para ${s.kid.name}.")
+      CharacterControl.MASTER -> requestMotor(MotorIntent("master_turn","É a vez de ${s.kid.name}, sob controle do Mestre."))
+    }
+  }
+
+  fun acceptCompanionProposal(proposal:CompanionProposal) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || proposal !in _state.value.companionProposals) return
+    selectGroupKid(proposal.actor)
+    if(!_state.value.kid.name.equals(proposal.actor,true) || HumanMasterTurn.control(_state.value)!=CharacterControl.CURATED) return
+    executePlayerIntent(proposal.action)
+  }
+  fun rejectCompanionProposal(proposal:CompanionProposal) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    _state.value=_state.value.copy(companionProposals=_state.value.companionProposals-proposal)
+    persistAutosave()
+  }
+  fun advanceWorld() {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
+    requestMotor(MotorIntent("world_beat","Uma reação causal nova do mundo sem decidir pelos personagens."))
   }
 
   fun submitTravelIntent(text: String) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || HumanMasterTurn.control(_state.value)!=CharacterControl.MANUAL) return
     dispatch(GameEvent.PlayerActionDeclared(text))
     if (_state.value.lastError == null) requestMotor(MotorIntent(type = "travel_request", text = text))
   }
@@ -179,7 +257,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   private fun requestMotor(intent: MotorIntent, retryIncomplete: Boolean = true) {
-    if (_motorStatus.value.busy) return
+    if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     if (!motorTransport.hasApiKey()) {
       markMotorTransportOffline("Motor Barbara pronto, mas a chave Gemini não está configurada nesta build.")
       return
@@ -192,7 +270,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _motorStatus.value = _motorStatus.value.copy(streamingNarrative = preview, lastMessage = "Mestre narrando…")
       }
         .onSuccess { transport ->
+          if(_state.value!=stateSnapshot || gmPrivateState!=privateSnapshot) {
+            markMotorTransportOffline("A sessão mudou; nenhuma consequência foi aplicada.")
+            return@onSuccess
+          }
+          val trial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
+          if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty()) {
+            if(intent.type in setOf("test_result","extended_test_result")) dispatch(GameEvent.SetTestResultReported(false))
+            markMotorTransportOffline("O Mestre propôs uma ação inválida. Nenhuma consequência foi aplicada; tente novamente.")
+            return@onSuccess
+          }
           val applied = applyMotorPacket(transport.parsed.packet, transport.parsed.rejectedWireActions)
+          val narration=transport.parsed.packet.actions.filterIsInstance<MotorAction.Narration>().lastOrNull()
+          if(narration!=null) {
+            _state.value=_state.value.copy(narrativeJournal=(_state.value.narrativeJournal+NarrativeBeat(stateSnapshot.kid.name,intent.text.orEmpty(),_state.value.scene.location,narration.text)).takeLast(100),
+              companionProposals=_state.value.companionProposals.filterNot { it.actor.equals(stateSnapshot.kid.name,true) && it.action==intent.text },actionDraft="")
+            persistAutosave()
+          }
           if (intent.type == "test_result" && applied.acceptedActions > 0 &&
               transport.parsed.packet.actions.any { it is MotorAction.Narration }) {
             // A narrative result authorizes returning to the scene even if the model
@@ -252,8 +346,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val current = _state.value
     val member = current.group.members.firstOrNull { it.name.equals(memberName, ignoreCase = true) } ?: return
     if (member.name.equals(current.kid.name, ignoreCase = true)) return
-    if (current.activeTest != null) {
-      _dataStatus.value = "Finalize o teste atual antes de trocar o Kid ativo."
+    if(current.activeTest!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy) {
+      _dataStatus.value="Finalize o turno ou teste antes de trocar o personagem ativo."
       return
     }
     rememberCurrentKid()
@@ -595,9 +689,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun retryOpeningNarration() {
     if (_motorStatus.value.busy) return
-    requestMotor(MotorIntent(type = "adventure_start", text =
-      "Gere AGORA a abertura longa do mistério '${_state.value.scene.title}' situado em '${_state.value.scene.location}'. " +
-      "Descreva 5 sentidos, NPCs presentes, o clima e termine com três opções sem revelar segredos."))
+    if(_state.value.narrativeJournal.isNotEmpty() || _state.value.activeTest!=null) { _dataStatus.value="A abertura já foi aceita. Continue a cena."; return }
+    val pkg=currentAdventureInstanceId?.let(adventureRepo::loadInstance)?.let { adventureRepo.getPackage(it.packageId) }
+    val opening=pkg?.let { "Premissa pública: ${it.story.playerIntroduction.ifBlank { it.story.premise }}. Gancho: ${it.start.hook}." } ?: _state.value.scene.narrative.joinToString("\n")
+    requestMotor(MotorIntent("adventure_start","Abertura fiel a '${_state.value.scene.title}', em '${_state.value.scene.location}'. $opening"))
   }
 
   suspend fun generateAdventureWithAi(
@@ -886,6 +981,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun automaticBackupConfigured(): Boolean = portableBackup.automaticDirectory() != null
 
   fun setKidPortrait(uri: Uri) {
+    val portraitActor=_state.value.kid.id
     viewModelScope.launch {
       runCatching {
         val resolver = getApplication<Application>().contentResolver
@@ -905,6 +1001,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         require(bytes.size <= 1_000_000) { "Imagem do retrato ficou grande demais." }
         Base64.encodeToString(bytes, Base64.NO_WRAP)
       }.onSuccess { encoded ->
+        if(_state.value.kid.id!=portraitActor) { _dataStatus.value="Ficha alterada; retrato não aplicado."; return@onSuccess }
         _state.value = _state.value.copy(kid = _state.value.kid.copy(portraitImageBase64 = encoded))
         persistAutosave()
         _dataStatus.value = "Retrato do Kid atualizado."
