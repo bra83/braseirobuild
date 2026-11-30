@@ -1,5 +1,6 @@
 package com.braseiro.dnd5e;
 import org.json.JSONObject;
+import org.json.JSONArray;
 import java.util.Collections;
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -59,6 +60,24 @@ public final class DndTurnEngineTest {
    assertEquals(java.util.Arrays.asList("Simmon observa."),voice.drain("Kvothe, Kote fala. Auri escuta! Simmon observa.",true));
    assertTrue(voice.drain("Kvothe, Kote fala. Auri escuta! Simmon observa.",true).isEmpty());
    assertTrue(voice.drain("Outra cena.",true).isEmpty());assertFalse(voice.valid());
+ }
+ @Test public void scenePresenceIsNotWorldMemoryOrMention()throws Exception{
+   JSONObject old=new JSONObject().put("present_npcs",new JSONArray().put("Kote").put("Bast").put("Abenthy").put("Corredor"));
+   JSONObject env=new JSONObject().put("scene_state",new JSONObject().put("present_npcs",new JSONArray().put("Kote").put("Bast").put("Corredor")))
+       .put("npc_updates",new JSONArray().put(new JSONObject().put("name","Abenthy").put("summary","Mencionado em conversa")));
+   JSONArray present=ScenePresencePolicy.reconcile(old,env);
+   assertEquals(2,present.length());assertFalse(present.toString().contains("Abenthy"));assertFalse(present.toString().contains("Corredor"));
+   assertEquals(0,ScenePresencePolicy.reconcile(old,new JSONObject().put("scene_state",new JSONObject().put("present_npcs",new JSONArray()))).length());
+   JSONArray returned=ScenePresencePolicy.reconcile(old,new JSONObject().put("npc_updates",new JSONArray()
+       .put(new JSONObject().put("name","Abenthy").put("present",false))
+       .put(new JSONObject().put("name","Novo viajante").put("present",true))));
+   assertEquals(3,returned.length());assertFalse(returned.toString().contains("Abenthy"));
+ }
+ @Test public void reportedWaystoneSaveRepairsOnlyStalePresence()throws Exception{
+   JSONObject scene=new JSONObject().put("hex_id","DO40").put("location","Pousada Marco do Percurso")
+       .put("present_npcs",new JSONArray().put("Kote").put("Bast").put("Abenthy").put("Corredor"));
+   assertEquals(2,ScenePresencePolicy.repairReportedWaystoneCast(scene,"Auri, você para antes do corredor.").length());
+   assertEquals(3,ScenePresencePolicy.repairReportedWaystoneCast(scene,"Abenthy entra no salão.").length());
  }
  @Test public void stableRetryIdentity(){
    String id=DndTurnEngine.turnId("",false);

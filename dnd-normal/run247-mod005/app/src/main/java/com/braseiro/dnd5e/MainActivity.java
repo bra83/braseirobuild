@@ -7311,6 +7311,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private JSONArray buildSceneCastPreview(JSONObject envelope){
+        if(!isMystaraWorld())return ScenePresencePolicy.reconcile(db.getSceneState(),envelope);
         JSONArray out=new JSONArray();HashSet<String> seen=new HashSet<String>();if(envelope==null)return out;
         try{
             JSONObject scene=envelope.optJSONObject("scene_state");if(scene!=null){appendPreviewNpcs(out,seen,scene.opt("present_npcs"));appendPreviewNpcs(out,seen,scene.opt("present_npcs_json"));}
@@ -7339,7 +7340,30 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void synchronizeVisualSceneCast(){synchronizeVisualSceneCastWith(currentSceneCastPreview);}
     private void synchronizeVisualSceneCastWith(JSONArray castPreview){
-        if(castPreview==null||castPreview.length()==0)return;
+        if(castPreview==null)return;
+        if(!isMystaraWorld()){
+            try{
+                JSONObject scene=db.getSceneState();
+                JSONArray accepted=ScenePresencePolicy.clean(castPreview);
+                accepted=SceneNpcRoleAliases.reconcileCast(accepted,scene);
+                scene.put("present_npcs",accepted).put("present_npcs_json",accepted.toString());
+                db.saveSceneStateChecked(scene);
+                for(int i=0;i<accepted.length();i++){
+                    JSONObject npc=accepted.optJSONObject(i);
+                    if(npc==null||npc.optBoolean("anonymous",false)||npc.optBoolean("transient",false))continue;
+                    JSONObject memory=db.findNpcMemoryByName(npc.optString("name"));
+                    JSONObject update=new JSONObject(memory.toString());
+                    update.put("name",npc.optString("name"));
+                    for(String field:new String[]{"token_uri","role","summary","visual_description"})
+                        if(npc.has(field)&&!npc.optString(field).trim().isEmpty())update.put(field,npc.optString(field));
+                    update.put("active",1);
+                    update.put("last_seen",scene.optString("location")).put("hex_id",scene.optString("hex_id"));
+                    db.upsertNpcMemoryChecked(update);
+                }
+            }catch(Exception error){throw new IllegalStateException("Falha ao confirmar elenco estruturado",error);}
+            return;
+        }
+        if(castPreview.length()==0)return;
         try{
             JSONObject scene=db.getSceneState();JSONArray merged=new JSONArray();HashSet<String> seen=new HashSet<String>();appendPersistentSceneNpcs(merged,seen,scene.opt("present_npcs"));appendPersistentSceneNpcs(merged,seen,scene.opt("present_npcs_json"));
             for(int i=0;i<castPreview.length();i++){JSONObject npc=castPreview.optJSONObject(i);if(npc!=null)appendPreviewNpc(merged,seen,npc);}
@@ -7418,7 +7442,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             for(JSONObject hero:partyDirector.activeHeroRoster())addSceneCastEntry(out,seen,hero.optString("name","Aventureiro"),"AVENTUREIRO",hero.optString("token_uri",""),heroSpeciesLabel(hero),1,false,false);
             JSONObject scene=db.getSceneState();String raw=scene.optString("present_npcs_json","[]");
             try{JSONArray npcs=new JSONArray(raw);for(int i=0;i<npcs.length();i++){Object value=npcs.opt(i);if(value instanceof JSONObject){JSONObject npc=(JSONObject)value;String name=GeneratedTextSanitizer.scalar(npc.toString(),"name");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}else{String name=GeneratedTextSanitizer.scalar(String.valueOf(value),"name");JSONObject memory=db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",memory.optString("token_uri",""),memory.optString("summary",""),1,false,false);}}}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
-            if(currentSceneCastPreview!=null)for(int i=0;i<currentSceneCastPreview.length();i++){JSONObject npc=currentSceneCastPreview.optJSONObject(i);if(npc==null)continue;String name=npc.optString("name","NPC");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}
+            if(isMystaraWorld()&&currentSceneCastPreview!=null)for(int i=0;i<currentSceneCastPreview.length();i++){JSONObject npc=currentSceneCastPreview.optJSONObject(i);if(npc==null)continue;String name=npc.optString("name","NPC");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}
             if(db.getCombatState().optInt("running",0)==1)
                 for(JSONObject combatant:db.listCombatants())
                     if(combatant.optInt("is_player",0)!=1)
@@ -7432,7 +7456,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String heroSpeciesLabel(JSONObject hero){String species=hero==null?"":hero.optString("species","").trim();if(species.length()==0&&hero!=null)try{JSONObject sheet=new JSONObject(hero.optString("sheet_json","{}"));species=sheet.optString("species",sheet.optString("race","")).trim();}catch(Exception ignored){AppLog.ignored("SceneCast","Espécie ausente na ficha compacta.",ignored);}return species.length()==0?"AVENTUREIRO":GeneratedTextSanitizer.humanText(species);}
 
     private void addSceneCastEntry(JSONArray out,Set<String> seen,String name,String kind,String tokenUri,String hint,int count,boolean group,boolean transientNpc){
-        String clean=name==null?"":name.trim();if(clean.length()==0||"null".equalsIgnoreCase(clean)||isReservedSceneIdentity(clean))return;String key=normalizeForNameMatch(clean);if(!seen.add(key))return;
+        String clean=name==null?"":name.trim();if(clean.length()==0||"null".equalsIgnoreCase(clean)||isReservedSceneIdentity(clean)||(!isMystaraWorld()&&"NPC".equals(kind)&&ScenePresencePolicy.placeLabel(clean)))return;String key=normalizeForNameMatch(clean);if(!seen.add(key))return;
         try{if(!transientNpc&&(tokenUri==null||tokenUri.trim().length()==0)){JSONObject token=db.findLocalTokenForScene(clean);tokenUri=token.optString("local_uri","");}JSONObject entry=new JSONObject().put("name",clean).put("kind",kind).put("token_uri",tokenUri==null?"":tokenUri).put("hint",hint==null?"":hint);if(count>1)entry.put("count",count);if(group)entry.put("group",true);if(transientNpc)entry.put("transient",true);out.put(entry);}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
     }
 
@@ -9145,8 +9169,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 newOptions = previousOptions;
             } else {
                 newCast = buildSceneCastPreview(env);
-                mergeNarratedKnownNpcs(newCast, calculatedNarration);
-                mergeExplicitlyNamedNpcHints(newCast, calculatedNarration);
+                if(isMystaraWorld()){
+                    mergeNarratedKnownNpcs(newCast, calculatedNarration);
+                    mergeExplicitlyNamedNpcHints(newCast, calculatedNarration);
+                }
                 newCast = SceneNpcRoleAliases.reconcileCast(newCast,db.getSceneState());
                 newVisualPrompt = SceneVisualPromptGuard.choose(env.optString("visual_prompt", ""), previousVisual, calculatedNarration);
                 if (newVisualPrompt.length() == 0) newVisualPrompt = sanitizeVisualSource(calculatedNarration);
@@ -9853,7 +9879,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(masterOrchestrator!=null)masterOrchestrator.markConsequencesCommitted(activeMasterPlan);
         if(provisionalNarrativeTransactionId==transactionId&&transactionId>0){
             try{
-                synchronizeVisualSceneCastWith(currentSceneCastPreview);
+                if(isMystaraWorld())synchronizeVisualSceneCastWith(currentSceneCastPreview);
+                else currentSceneCastPreview=ScenePresencePolicy.roster(db.getSceneState());
                 prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).apply();
                 rememberNarrativeText(lastNarration);
                 saveBraseiroNarrativeMemory(BraseiroNarrativeDirector.recordAdvancingMemory(
@@ -10630,6 +10657,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         p.append("FIREWALL DE CONHECIMENTO: o contexto já contém somente fatos reveláveis. Não invente conhecimento para personagens, não revele plano oculto de facção, segredo de NPC ou consequência futura. knowledge_updates registra apenas algo que realmente se tornou conhecido nesta batida.\n");
         if(!unified)p.append("CONTRATO DE DESCOBERTA DO MUNDO — O JOGADOR NÃO RECEBE UM MANUAL ANTES DE JOGAR: presuma alfabetização ZERO no cenário salvo quando memória da campanha provar que aquele conceito já foi apresentado. Nenhum nome próprio importante pode ser jogado na prosa como se fosse autoexplicativo. Na primeira aparição relevante de cidade, reino, região, povo, facção, templo, ordem, divindade, guerra, costume, moeda, cargo, rota ou instituição, dê contexto natural suficiente para o jogador entender O QUE É, ONDE/EM QUE ESCALA SE ENCAIXA e POR QUE IMPORTA AGORA. Faça isso dentro da cena — por paisagem, atividade, arquitetura, sotaque, comércio, símbolos, comportamento, conversa e consequências visíveis — e não como verbete de enciclopédia. Evite sequências de nomes próprios sem ancoragem. Se o contexto não provar que o personagem conhece um fato, não escreva 'como vocês sabem'. Se o personagem pode reconhecer algo pela ficha, mostre a percepção e o significado concreto sem presumir conhecimento do jogador humano.\n");
         if(!unified)p.append("PADRÃO DOS ACTUAL PLAYS DE REFERÊNCIA JÁ ANALISADOS: abertura longa pode começar amplo e aproximar a câmera até o problema local; o mundo deve ser explicado enquanto acontece, não por ficha de cenário; situe grupo, viagem/motivo, escala geográfica e normalidade social antes de pedir decisão; chegue ao conflito por uma situação concreta em andamento. Use esses princípios de direção, nunca copie frases, personagens ou conteúdo temático das referências.\n");
+        if(!isMystaraWorld())p.append("PRESENÇA FÍSICA: scene_state.present_npcs é a lista COMPLETA dos NPCs fisicamente presentes agora; [] significa ninguém. Não inclua lembranças, nomes em diálogo, pessoas ausentes, lugares, objetos, cômodos ou palavras como corredor. npc_updates para memória não implica presença: marque present=true somente para NPC fisicamente presente; present=false para ausente. Preserve presentes que ainda estão no local mesmo sem fala nesta batida; retire quem saiu. Não confunda estalajadeiro com outro NPC se Kote é o estalajadeiro.\\n");
         p.append("ELENCO E LOCAL OBRIGATÓRIOS: todo personagem ou grupo que aparece, fala, entrega algo, exige algo ou age na narração deve existir em scene_state.present_npcs. NPCs nomeados, persistentes ou individualmente relevantes também entram em npc_updates com name, role, present=true e visual_description concreta. Se um figurante não tiver nome próprio, use apenas rótulo descritivo de cena sem inventar identidade (ex.: \"Velho do bebedouro\", \"Corredores com peixes\"), marque anonymous=true e transient=true e use count quando houver quantidade; não o coloque em npc_updates até ele se tornar individualmente relevante. Nunca deixe pessoas visíveis só na prosa. Na abertura, scene_state também deve registrar hex_id técnico, location, objective e, quando existirem, clues e threats. Não deixe um NPC apenas no texto.\n");
         if(unified){
             p.append("A direção de cena é exclusivamente o contrato de turno enviado na mensagem do jogador. O estado compacto é dado, não uma segunda direção narrativa.\n");
@@ -11111,6 +11139,12 @@ private void speakGemini(String text){
                 normalizeProjectedSceneArray(projected,proposed,"clues","clues_json");
                 normalizeProjectedSceneArray(projected,proposed,"pending_consequences","pending_consequences_json");
             }
+            if(!isMystaraWorld()){
+                JSONArray present=cast==null?ScenePresencePolicy.reconcile(db.getSceneState(),envelope):ScenePresencePolicy.clean(cast);
+                projected.put("present_npcs",present).put("present_npcs_json",present.toString());
+                projected.put("active_quests",activeQuestsForSuggestions(envelope));
+                return projected;
+            }
             JSONArray present=new JSONArray();HashSet<String> names=new HashSet<String>();
             String raw=projected.optString("present_npcs_json","[]");
             try{JSONArray old=new JSONArray(raw);for(int i=0;i<old.length();i++){Object value=old.opt(i);String name=GeneratedTextSanitizer.scalar(String.valueOf(value),"name").trim();if(name.length()>0&&names.add(name.toLowerCase(Locale.ROOT))){if(value instanceof JSONObject){JSONObject npc=new JSONObject(value.toString());npc.put("name",name);present.put(npc);}else present.put(new JSONObject().put("name",name));}}}
@@ -11196,7 +11230,25 @@ private void speakGemini(String text){
         loadStoryState();
     }
 
-    private void loadStoryState(){JSONObject st=db.getStoryState();String stored=st.optString("last_narration","");JSONArray storedOptions;try{storedOptions=new JSONArray(st.optString("options_json","[]"));}catch(Exception e){storedOptions=new JSONArray();}try{currentSceneCastPreview=new JSONArray(prefs.getString("last_scene_cast_preview","[]"));}catch(Exception e){currentSceneCastPreview=new JSONArray();}ChoiceSplit repaired=splitNarrationChoices(PortugueseNarrationSanitizer.sanitize(sanitizeNarrationPayload(stored)),storedOptions);lastNarration=canonicalize2024Narration(AtlasScenePositionReconciler.repairPersistedNarration(NarrativeLocationNaturalizer.naturalize(repaired.narration,db),db));if(hasInternalNarrationLeak(stored)||hasInternalNarrationLeak(lastNarration)){AppLog.w("MainActivity","Narração antiga continha metainstruções; reparando prosa sem avançar tempo.");lastNarration=GeneratedTextSanitizer.narrative(lastNarration);if(hasInternalNarrationLeak(lastNarration))lastNarration="A cena anterior permanece registrada no diário. A história prossegue do ponto atual sem avançar o tempo.";}try{AtlasScenePositionReconciler.reconcilePersistedScene(db,"carregamento da história");}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada ao reconciliar posição no carregamento da história.",ignored);}currentOptions=repaired.options;lastVisualPrompt=st.optString("visual_prompt","");lastPrompt=st.optString("last_action","");lastAiMode=prefs.getString("last_ai_response_mode","Narrador");try{String p=st.optString("pending_test_json","");pendingTest=p.length()>0?new JSONObject(p):new JSONObject();}catch(Exception e){pendingTest=new JSONObject();}try{lastAudioPlan=new JSONObject(prefs.getString("last_audio_plan","{}"));}catch(Exception e){lastAudioPlan=new JSONObject();}try{lastMasterSupport=new JSONObject(prefs.getString("last_master_support_json","{}"));}catch(Exception e){lastMasterSupport=new JSONObject();}if(lastNarration.length()>0){mergeNarratedKnownNpcs(currentSceneCastPreview,lastNarration);mergeExplicitlyNamedNpcHints(currentSceneCastPreview,lastNarration);synchronizeVisualSceneCast();prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).apply();}if(lastNarration.length()>0&&pendingTest.length()==0&&"Narrador".equals(lastAiMode)){JSONArray history=SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory());JSONObject projected=projectSceneForSuggestions(new JSONObject(),currentSceneCastPreview);// Preserve choices on restore. Revalidate evidence and tickets, never
+    private void loadStoryState(){JSONObject st=db.getStoryState();String stored=st.optString("last_narration","");JSONArray storedOptions;try{storedOptions=new JSONArray(st.optString("options_json","[]"));}catch(Exception e){storedOptions=new JSONArray();}try{currentSceneCastPreview=new JSONArray(prefs.getString("last_scene_cast_preview","[]"));}catch(Exception e){currentSceneCastPreview=new JSONArray();}ChoiceSplit repaired=splitNarrationChoices(PortugueseNarrationSanitizer.sanitize(sanitizeNarrationPayload(stored)),storedOptions);lastNarration=canonicalize2024Narration(AtlasScenePositionReconciler.repairPersistedNarration(NarrativeLocationNaturalizer.naturalize(repaired.narration,db),db));if(hasInternalNarrationLeak(stored)||hasInternalNarrationLeak(lastNarration)){AppLog.w("MainActivity","Narração antiga continha metainstruções; reparando prosa sem avançar tempo.");lastNarration=GeneratedTextSanitizer.narrative(lastNarration);if(hasInternalNarrationLeak(lastNarration))lastNarration="A cena anterior permanece registrada no diário. A história prossegue do ponto atual sem avançar o tempo.";}try{AtlasScenePositionReconciler.reconcilePersistedScene(db,"carregamento da história");}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada ao reconciliar posição no carregamento da história.",ignored);}currentOptions=repaired.options;lastVisualPrompt=st.optString("visual_prompt","");lastPrompt=st.optString("last_action","");lastAiMode=prefs.getString("last_ai_response_mode","Narrador");try{String p=st.optString("pending_test_json","");pendingTest=p.length()>0?new JSONObject(p):new JSONObject();}catch(Exception e){pendingTest=new JSONObject();}try{lastAudioPlan=new JSONObject(prefs.getString("last_audio_plan","{}"));}catch(Exception e){lastAudioPlan=new JSONObject();}try{lastMasterSupport=new JSONObject(prefs.getString("last_master_support_json","{}"));}catch(Exception e){lastMasterSupport=new JSONObject();}if(lastNarration.length()>0){
+            if(isMystaraWorld()){mergeNarratedKnownNpcs(currentSceneCastPreview,lastNarration);mergeExplicitlyNamedNpcHints(currentSceneCastPreview,lastNarration);synchronizeVisualSceneCast();}
+            else{
+                JSONObject scene=db.getSceneState();
+                currentSceneCastPreview=ScenePresencePolicy.roster(scene);
+                if(!prefs.getBoolean("scene_presence_waystone_repair_6696",false)){
+                    String h=ScenePresencePolicy.key(scene.optString("hex_id","")).replace(" ","");
+                    if(h.equals("do40")||h.equals("d040")){
+                        currentSceneCastPreview=ScenePresencePolicy.repairReportedWaystoneCast(scene,lastNarration);
+                        try{
+                            scene.put("present_npcs",currentSceneCastPreview).put("present_npcs_json",currentSceneCastPreview.toString());
+                            db.saveSceneStateChecked(scene);
+                            prefs.edit().putBoolean("scene_presence_waystone_repair_6696",true).commit();
+                        }catch(Exception error){AppLog.w("SceneCast","Reparo de presença será tentado ao reabrir a cena.",error);}
+                    }
+                }
+            }
+            prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).apply();
+        }if(lastNarration.length()>0&&pendingTest.length()==0&&"Narrador".equals(lastAiMode)){JSONArray history=SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory());JSONObject projected=projectSceneForSuggestions(new JSONObject(),currentSceneCastPreview);// Preserve choices on restore. Revalidate evidence and tickets, never
 // invent new ones merely because fewer than four cards were saved.
 currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
 }if((!lastNarration.equals(stored)||!currentOptions.toString().equals(st.optString("options_json","[]")))&&stored.trim().length()>0)db.saveStoryState(st.optInt("started",0)>0,lastNarration,lastVisualPrompt,currentOptions.toString(),st.optString("pending_test_json",""),lastPrompt);}

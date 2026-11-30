@@ -75,7 +75,27 @@ public final class SceneStateEngine {
   merged.put("lighting",SceneTemporalResolver.resolveLighting(
           SceneTemporalResolver.labelForHour(hour),"",merged.optString("lighting","")));
             JSONArray npcs = envelope == null ? null : envelope.optJSONArray("npc_updates");
-            mergeNpcUpdatesIntoPresence(merged,npcs);
+            if("mystara".equalsIgnoreCase(db.getActiveMapProfile()))mergeNpcUpdatesIntoPresence(merged,npcs);
+            else {
+                JSONArray accepted=ScenePresencePolicy.reconcile(current,envelope);
+                merged.put("present_npcs",accepted).put("present_npcs_json",accepted.toString());
+                // A world-memory update does not automatically place the NPC in this scene.
+                if(npcs!=null)for(int i=0;i<npcs.length();i++){
+                    JSONObject npc=npcs.optJSONObject(i);if(npc==null)continue;
+                    String name=ScenePresencePolicy.name(npc);
+                    if(name.isEmpty()||ScenePresencePolicy.placeLabel(name))continue;
+                    JSONObject linked=new JSONObject(npc.toString());
+                    if(npc.optBoolean("present",false)&&!ScenePresencePolicy.absent(npc)){
+                        if(!linked.has("last_seen"))linked.put("last_seen",merged.optString("location"));
+                        if(!linked.has("hex_id"))linked.put("hex_id",merged.optString("hex_id"));
+                    }
+                    if(!linked.has("active")){
+                        JSONObject memory=db.findNpcMemoryByName(name);
+                        linked.put("active",memory.optInt("active",1));
+                    }
+                    db.upsertNpcMemoryChecked(linked);
+                }
+            }
             db.saveSceneStateChecked(merged);
             synchronizePresentNpcs(merged);
             db.addAuditEvent("cena", "Estado de cena atualizado",
