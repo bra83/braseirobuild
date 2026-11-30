@@ -274,7 +274,7 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
 
  // Real native executable on synthetic personal material, separate from clinical perspectives.
  const personalAxes=vm.runInContext('ecoPersonalAxis',c);
- const gatePersonal=vm.runInContext('ecoDreamWorkQuestionGate',c);
+ const gatePersonal=vm.runInContext('ecoPersonalQuestionPairGate',c);
  const personalReports={
   livre:'Hoje, durante uma conversa sobre trabalho, senti medo e alívio. Lembrei da porta azul.',
   afetos:'Na reunião senti vergonha e alívio quando apresentei meu trabalho.',
@@ -292,6 +292,8 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
  // Exercise the actual production gate without counting a synthetic answer as model success.
  const controlSources=['Senti alegria e tristeza ao mudar de casa.'];
  assert.equal(gatePersonal('Como você viveu a alegria ao mudar de casa?\nO que você associa à tristeza?',controlSources).length,2);
+ assert.equal(gatePersonal('Como você viveu a alegria ao mudar de casa?',controlSources).length,0);
+ assert.equal(gatePersonal('Como você viveu a alegria ao mudar de casa?\nO que você associa à tristeza?\nComo foi a mudança de casa?',controlSources).length,0);
  for(const invalid of ['Síntese: alegria e tristeza.','Como sua mãe causou a tristeza?','Como você recupera uma memória oculta da casa?','Qual foi a causa da tristeza?','Como você viveu a tristeza?\nComo você viveu a tristeza?'])assert.equal(gatePersonal(invalid,controlSources).length,0,invalid);
  personalFixtures.push({id:'two-dreams',profile:'selfDream',query:'Formule perguntas abertas sobre as associações pessoais às imagens explicitamente relatadas.',sources:['Sonhei com uma porta azul aberta e senti alívio.','Sonhei com uma porta azul fechada e senti curiosidade.']});
  const personalRows=[];
