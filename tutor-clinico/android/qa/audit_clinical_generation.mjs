@@ -275,6 +275,7 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
  // Real native executable on synthetic personal material, separate from clinical perspectives.
  const personalAxes=vm.runInContext('ecoPersonalAxis',c);
  const gatePersonal=vm.runInContext('ecoPersonalQuestionPairGate',c);
+ const retryPersonal=vm.runInContext('ecoPersonalRetryQuery',c);
  const personalReports={
   livre:'Hoje, durante uma conversa sobre trabalho, senti medo e alívio. Lembrei da porta azul.',
   afetos:'Na reunião senti vergonha e alívio quando apresentei meu trabalho.',
@@ -296,6 +297,8 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
  assert.equal(gatePersonal('Como você viveu a alegria ao mudar de casa?\nO que você associa à tristeza?\nComo foi a mudança de casa?',controlSources).length,0);
  for(const invalid of ['Síntese: alegria e tristeza.','Como sua mãe causou a tristeza?','Como você recupera uma memória oculta da casa?','Qual foi a causa da tristeza?','Como você viveu a tristeza?\nComo você viveu a tristeza?'])assert.equal(gatePersonal(invalid,controlSources).length,0,invalid);
  personalFixtures.push({id:'two-dreams',profile:'selfDream',query:'Formule perguntas abertas sobre as associações pessoais às imagens explicitamente relatadas.',sources:['Sonhei com uma porta azul aberta e senti alívio.','Sonhei com uma porta azul fechada e senti curiosidade.']});
+ assert.match(retryPersonal('Explorar afetos',controlSources),/alegria.*tristeza/);
+ assert.ok(retryPersonal('x'.repeat(500),controlSources).length<=500);
  const personalRows=[];
  const personalMinAccepted=8; // Engineering floor only, not clinical validation.
  const savePersonal=()=>fs.writeFileSync(reportDir+'/personal-benchmark.json',JSON.stringify({schema:2,synthetic_only:true,clinical_validation:false,model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',expected:personalFixtures.length,tested:personalRows.length,minimum_accepted:personalMinAccepted,accepted:personalRows.filter(x=>x.accepted).length,paired_dream_accepted:personalRows.some(x=>x.id==='two-dreams'&&x.accepted),rows:personalRows},null,2));
@@ -311,16 +314,22 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   assert.ok(native.includes('personal?PERSONAL_TASK:perspective?'),'Android personal profile must select the same task');
   const task=JSON.parse(taskMatch[1]);
   assert.ok(task.includes('duas perguntas abertas')&&!task.includes('síntese'));
-  const user=task+safe(f.query)+'\n'+f.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
-  const prompt=prefix+user+'<|im_end|>\n<|im_start|>assistant\n';
-  const start=Date.now();
-  const result=spawnSync(exe,[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
-  const raw=(result.stdout||'').trim(),runtime_ok=result.status===0&&!result.error&&raw.length>0;
-  const questions=runtime_ok?gatePersonal(raw,f.sources):[];
-  const accepted=runtime_ok&&questions.length===2;
-  personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted,questions,raw,elapsed_ms:Date.now()-start});
+  const start=Date.now(),attempts=[];
+  let raw='',runtime_ok=false,questions=[],accepted=false;
+  for(let attempt=0;attempt<2;attempt++){
+   const query=attempt?retryPersonal(f.query,f.sources):f.query;
+   const user=task+safe(query)+'\n'+f.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
+   const prompt=prefix+user+'<|im_end|>\n<|im_start|>assistant\n';
+   const result=spawnSync(exe,[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
+   raw=(result.stdout||'').trim();runtime_ok=result.status===0&&!result.error&&raw.length>0;
+   questions=runtime_ok?gatePersonal(raw,f.sources):[];
+   accepted=runtime_ok&&questions.length===2;
+   attempts.push({attempt:attempt+1,query,raw,runtime_ok,accepted,questions});
+   if(accepted||!runtime_ok)break;
+  }
+  personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted,questions,raw,attempts,elapsed_ms:Date.now()-start});
   savePersonal();
-  console.log('ECO personal inference',f.id,JSON.stringify({runtime_ok,accepted,question_count:questions.length,elapsed_ms:Date.now()-start}));
+  console.log('ECO personal inference',f.id,JSON.stringify({runtime_ok,accepted,question_count:questions.length,attempts:attempts.length,elapsed_ms:Date.now()-start}));
  }
  savePersonal();
  assert.equal(personalRows.length,10,'All nine personal axes and the paired dream must execute');
