@@ -33,6 +33,28 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+      - name: Prepare Robolectric Android 35 runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=15-robolectric-12650502-i7
+          ARTIFACT=android-all-instrumented
+          REL="org/robolectric/$ARTIFACT/$VERSION"
+          DEST="$HOME/.m2/repository/$REL"
+          mkdir -p "$DEST"
+          for ext in pom jar; do
+            FILE="$ARTIFACT-$VERSION.$ext"
+            URL="https://repo.maven.apache.org/maven2/$REL/$FILE"
+            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 300 "$URL.sha512" -o "$DEST/$FILE.sha512.tmp"
+            HASH="$(awk '{print $1}' "$DEST/$FILE.sha512.tmp")"
+            [[ "$HASH" =~ ^[0-9a-fA-F]{128}$ ]]
+            if ! printf '%s  %s\n' "$HASH" "$DEST/$FILE" | sha512sum -c --status; then
+              curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 300 "$URL" -o "$DEST/$FILE.tmp"
+              printf '%s  %s\n' "$HASH" "$DEST/$FILE.tmp" | sha512sum -c -
+              mv "$DEST/$FILE.tmp" "$DEST/$FILE"
+            fi
+            mv "$DEST/$FILE.sha512.tmp" "$DEST/$FILE.sha512"
+          done
       - name: Verify startup, imported sidequest, permanent memory and blocked-Master recovery
         working-directory: dnd-normal/run247-mod005
         shell: bash
@@ -82,7 +104,7 @@ jobs:
           }
           for attempt in 1 2 3; do
             if run_regression 2>&1 | tee /tmp/dnd-regression.log; then break; fi
-            if ! grep -Eq 'Received status code (429|502|503|504) from server' /tmp/dnd-regression.log || [ "$attempt" = 3 ]; then exit 1; fi
+            if ! grep -Eq 'Received status code (429|502|503|504) from server|Failed to fetch maven artifact|MavenArtifactFetcher.java' /tmp/dnd-regression.log || [ "$attempt" = 3 ]; then exit 1; fi
             sleep $((attempt * 30))
           done
       - name: Show failed regression details
