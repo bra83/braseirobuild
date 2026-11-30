@@ -39,7 +39,13 @@ class FloodMotorAndFrictionV1316Test {
   @Test fun systemPromptIsProfileNeutralAndMechanicalContractOwnsRules(){
     val s=src("game/MotorBarbaraTransport.kt")
     assertTrue(s.contains("active_profile e mechanical_contract"))
-    assertTrue(s.contains("source: anchor|hideout|comfort|friction"))
+    assertTrue(s.contains("@recovery|true ou false|anchor ou hideout ou comfort ou friction|condition"))
+    val packet = MotorBarbaraTextProtocol.parse(
+      "---DIRETIVAS---\n@recovery|true|friction|-\n@end",
+      MotorProfile.FLOOD_TEENS
+    ).packet
+    assertEquals(MotorProfile.FLOOD_TEENS, packet.profile)
+    assertEquals(MotorAction.Recovery(true, RecoveryKind.FRICTION, null), packet.actions.single())
     assertTrue(s.contains("Nunca misture perfis"))
     assertFalse(s.contains("Mestre autônomo do VTT BRASEIRO para Tales from the Loop no perfil Tales/Kids"))
     assertFalse(s.contains("Problema Estendido Tales: Normal=2x Kids"))
