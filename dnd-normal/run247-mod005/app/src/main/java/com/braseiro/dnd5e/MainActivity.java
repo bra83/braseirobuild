@@ -7459,12 +7459,38 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         JSONObject visible=new JSONObject().put("name",name);for(String field:new String[]{"token_uri","role","summary","visual_description"}){String value=GeneratedTextSanitizer.scalar(npc.optString(field),field);if(value.length()>0)visible.put(field,value);}if(npc.optBoolean("anonymous",false))visible.put("anonymous",true);if(npc.optBoolean("transient",false))visible.put("transient",true);if(npc.optBoolean("group",false))visible.put("group",true);if(npc.has("count"))visible.put("count",Math.max(1,npc.optInt("count",1)));out.put(visible);
     }
 
+    private void persistScenePhysicalCast(String action,String narration)throws Exception{
+        if(isMystaraWorld()||partyDirector==null)return;
+        JSONObject scene=db.getSceneState(),party=db.getPartyState();
+        JSONArray heroes=ScenePhysicalCast.heroes(partyDirector.activeHeroRoster());
+        JSONObject record=ScenePhysicalCast.resolve(scene,ScenePhysicalCast.saved(party),heroes,action,narration);
+        JSONObject settings=new JSONObject(party.optString("session_preferences_json","{}"));
+        settings.put(ScenePhysicalCast.KEY,record);
+        party.put("session_preferences_json",settings.toString());
+        db.savePartyStateChecked(party);
+        // This replaces only scene membership. Persistent NPC identity and portrait storage are untouched.
+        JSONArray npcs=record.getJSONArray("npcs");
+        if(!npcs.toString().equals(ScenePresencePolicy.roster(scene).toString())){
+            scene.put("present_npcs",npcs).put("present_npcs_json",npcs.toString());
+            db.saveSceneStateChecked(scene);
+        }
+    }
+
     private JSONArray collectSceneCast(){
         JSONArray out=new JSONArray();HashSet<String> seen=new HashSet<String>();
         try{
-            for(JSONObject hero:partyDirector.activeHeroRoster())addSceneCastEntry(out,seen,hero.optString("name","Aventureiro"),"AVENTUREIRO",hero.optString("token_uri",""),heroSpeciesLabel(hero),1,false,false);
+            java.util.List<JSONObject> roster=partyDirector.activeHeroRoster();
             JSONObject scene=db.getSceneState();String raw=scene.optString("present_npcs_json","[]");
-            try{JSONArray npcs=isMystaraWorld()?new JSONArray(raw):ScenePresencePolicy.roster(scene);for(int i=0;i<npcs.length();i++){Object value=npcs.opt(i);if(value instanceof JSONObject){JSONObject npc=(JSONObject)value;String name=GeneratedTextSanitizer.scalar(npc.toString(),"name");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}else{String name=GeneratedTextSanitizer.scalar(String.valueOf(value),"name");JSONObject memory=db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",memory.optString("token_uri",""),memory.optString("summary",""),1,false,false);}}}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
+            JSONArray heroNames=ScenePhysicalCast.heroes(roster);
+            JSONObject story=db.getStoryState();
+            JSONObject physical=isMystaraWorld()?new JSONObject():ScenePhysicalCast.forDisplay(scene,
+                ScenePhysicalCast.saved(db.getPartyState()),heroNames,story.optString("last_action"),story.optString("last_narration"));
+            JSONArray presentHeroes=physical.optJSONArray("heroes");
+            for(JSONObject hero:roster){
+                if(!isMystaraWorld()&&!SceneSessionContinuity.containsName(presentHeroes,hero.optString("name")))continue;
+                addSceneCastEntry(out,seen,hero.optString("name","Aventureiro"),"AVENTUREIRO",hero.optString("token_uri",""),heroSpeciesLabel(hero),1,false,false);
+            }
+            try{JSONArray npcs=isMystaraWorld()?new JSONArray(raw):ScenePhysicalCast.filterNpcs(ScenePresencePolicy.roster(scene),heroNames,physical.optBoolean("focused"),story.optString("last_narration"),physical,scene);for(int i=0;i<npcs.length();i++){Object value=npcs.opt(i);if(value instanceof JSONObject){JSONObject npc=(JSONObject)value;String name=GeneratedTextSanitizer.scalar(npc.toString(),"name");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}else{String name=GeneratedTextSanitizer.scalar(String.valueOf(value),"name");JSONObject memory=db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",memory.optString("token_uri",""),memory.optString("summary",""),1,false,false);}}}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
             if(isMystaraWorld()&&currentSceneCastPreview!=null)for(int i=0;i<currentSceneCastPreview.length();i++){JSONObject npc=currentSceneCastPreview.optJSONObject(i);if(npc==null)continue;String name=npc.optString("name","NPC");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}
             if(db.getCombatState().optInt("running",0)==1)
                 for(JSONObject combatant:db.listCombatants())
@@ -9438,6 +9464,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                                 }
                             }
                             synchronizeVisualSceneCastWith(acceptedCast);
+                            if(!isMystaraWorld())persistScenePhysicalCast(action,acceptedText);
                             if(isStrixhavenAdventure()&&!StoryMomentumAction.isRequest(action))
                                 processStrixhavenOfficialProgress(acceptedEnv,acceptedText);
                             if(narrativeResponse){
@@ -9866,6 +9893,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         lastNarration,lastVisualPrompt,currentOptions==null?"[]":currentOptions.toString(),
                         pendingTest==null||pendingTest.length()==0?"":pendingTest.toString(),
                         prepared.optString("_accepted_player_action",lastPrompt));
+                    if(!isMystaraWorld())persistScenePhysicalCast(prepared.optString("_accepted_player_action",lastPrompt),lastNarration);
                     db.saveSceneOptionHistory(SceneOptionDiversifier.appendHistory(
                         SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory()),
                         currentOptions).toString());

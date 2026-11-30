@@ -25,7 +25,7 @@ final class NarrativeTurnKernel {
         if(heroes!=null&&!heroes.isEmpty()){
             StringBuilder names=new StringBuilder();
             for(JSONObject h:heroes){String name=h.optString("name","").trim();if(!name.isEmpty()){if(names.length()>0)names.append(", ");names.append(name);}}
-            b.append("HERÓIS ATIVOS: ").append(names).append(". Em ação individual, comece com o nome de quem agiu, seguido de vírgula e você. Ações coletivas usam vocês. Não confunda o herói com o NPC abordado.\n");
+            b.append("MEMBROS ATIVOS DA COMPANHIA (não implica presença física): ").append(names).append(". Em ação individual, comece com o nome de quem agiu, seguido de vírgula e você. Ações coletivas usam vocês. Não confunda o herói com o NPC abordado. Quando apenas um herói sai para uma atividade individual, mantenha os demais no local anterior salvo acompanhamento fisicamente narrado e autorizado. Mencionar hábitos, lembranças ou nomes de companheiros não os coloca na cena. Ao reencontro, descreva quem realmente está presente. Não inclua heróis em present_npcs.\n");
         }
         if(!frozen&&DndActionCheckPolicy.activePerceptionSearch(raw))
             b.append("BUSCA ATIVA DE VIGILÂNCIA: peça Sabedoria (Percepção) com dificuldade justificada pelo contexto. Pare antes de afirmar ausência/presença de alguém ou continuar ao destino.\n");
