@@ -1,0 +1,26 @@
+name: ECO pesquisa bibliografica ampliada
+on:
+  push:
+    branches: [bibliografia/eco-fontes-20261130]
+    paths: ['.github/workflows/eco-pesquisa-ampliada.yml', 'tutor-clinico/docs/bibliografia-coleta/max-sources.json']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        group: ["Jung-historico","Mentalizacao","Evidencias-clinicas"]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/docs/bibliografia-coleta
+      - run: python3 tutor-clinico/docs/bibliografia-coleta/max-collect.py "${{ matrix.group }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECO-${{ matrix.group }}-transfer
+          path: eco-transfer.cms
+          if-no-files-found: error
+          retention-days: 1
