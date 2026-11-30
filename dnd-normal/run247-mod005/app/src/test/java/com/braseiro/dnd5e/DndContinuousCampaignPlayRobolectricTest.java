@@ -84,6 +84,26 @@ public final class DndContinuousCampaignPlayRobolectricTest {
     }
 
     @Test
+    public void fourInPlayHeroesCanDeclareActionsWithLegacyFounderOnly() throws Exception {
+        PartyDirector director=new PartyDirector(db);
+        director.ensureFounderMembership();
+        assertEquals(1,director.activeHeroRoster().size());
+        long auri=db.addCharacter("Auri","Elfa","Druida",3,20,20,14,12,16,13,15,12,13,true,"");
+        long wilem=db.addCharacter("Wilem","Anão","Bárbaro",3,30,30,14,12,16,13,15,12,13,true,"");
+        long simmon=db.addCharacter("Simmon","Golias","Monge",3,25,25,14,12,16,13,15,12,13,true,"");
+        assertTrue(auri>0&&wilem>0&&simmon>0);
+        assertEquals(4,db.listActiveCharacters().size());
+        assertEquals(4,director.activeHeroRoster().size());
+        assertEquals(1,db.listPartyMemberships("active",100).size());
+        for(JSONObject hero:director.activeHeroRoster())
+            assertTrue(director.queueAction(hero.getLong("id"),"Observo o salão.")>0);
+        assertEquals(4,director.queuedActions().length());
+        db.close();db=new AppDb(context,dbName);db.setActiveMapProfile("dnd");
+        assertEquals(4,new PartyDirector(db).activeHeroRoster().size());
+        assertEquals(4,new PartyDirector(db).queuedActions().length());
+    }
+
+    @Test
     public void testContinuousPlayScenariosAThroughK() throws Exception {
         // =========================================================================
         // SCENARIO A: Abertura na Pousada Marco do Percurso (DO40) com Kvothe, Kote e Bast

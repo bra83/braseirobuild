@@ -185,7 +185,7 @@ public class GeminiService {
         }
     }
 
-    /** Independent remote path: complete JSON first, then SSE/approved model recovery. */
+    /** Independent remote path: SSE first; validate complete JSON before committing. */
     private void generateMasterRemote(final String apiKey,final String model,final String system,
             final String prompt,final List<String> fileUris,final StreamingTextCallback cb){
         final long id=MASTER_TRANSPORT_SEQUENCE.incrementAndGet(),queued=android.os.SystemClock.elapsedRealtime();
@@ -194,12 +194,16 @@ public class GeminiService {
             MasterRemoteRecovery.Result result=null;String failure=null;
             try{
                 ensureKey(apiKey);
-                JSONObject body=buildTextBody(system,prompt,fileUris);
-                result=MasterRemoteRecovery.run(resolveCandidates(apiKey,model,Kind.TEXT),(candidate,route,timeout)->{
+                final boolean progressive=system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
+                JSONObject body=buildTextBody(progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris);
+                final boolean[] emitted={false};
+                MasterRemoteRecovery.Attempt attempt=(candidate,route,timeout)->{
                     masterTransportLog(id,"remote_attempt",queued,"route="+route+" model="+candidate);
-                    try{return masterRemoteRequest(candidate,apiKey,body,route,timeout);}
-                    catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));throw e;}
-                });
+                    try{return masterRemoteRequest(candidate,apiKey,body,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}cb.onPartial(value);}:null);}
+                    catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0])throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
+                };
+                List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);
+                result=progressive?MasterRemoteRecovery.run(models,attempt):MasterRemoteRecovery.runLegacy(models,attempt);
                 rememberWorkingModel("last_text_model_ok",result.model);
             }catch(Exception error){failure=FictionTurnTrace.redact(clean(error));}
             if(result!=null){masterTransportLog(id,"remote_complete",queued,"model="+result.model);cb.onSuccess(result.text);}
@@ -208,7 +212,7 @@ public class GeminiService {
     }
     private static final java.util.concurrent.ScheduledExecutorService MASTER_HTTP_DEADLINES=
         java.util.concurrent.Executors.newScheduledThreadPool(2,r->{Thread t=new Thread(r,"braseiro-master-http-deadline");t.setDaemon(true);return t;});
-    private String masterRemoteRequest(String model,String key,JSONObject body,MasterRemoteRecovery.Route route,int timeout)throws Exception{
+    private String masterRemoteRequest(String model,String key,JSONObject body,MasterRemoteRecovery.Route route,int timeout,java.util.function.Consumer<String> partial)throws Exception{
         JSONObject payloadBody=prepareBodyForModel(model,body);
         boolean stream=route==MasterRemoteRecovery.Route.STREAM;
         String endpoint=stream?"https://generativelanguage.googleapis.com/v1beta/models/"+normalizeModel(model)+":streamGenerateContent?alt=sse":modelEndpoint(model);
@@ -217,7 +221,7 @@ public class GeminiService {
         c.setRequestProperty("Content-Type","application/json; charset=UTF-8");
         c.setRequestProperty("Accept",stream?"text/event-stream":"application/json");
         c.setRequestProperty("x-goog-api-key",key.trim());
-        c.setConnectTimeout(10000);c.setReadTimeout(timeout);
+        c.setConnectTimeout(10000);c.setReadTimeout(stream&&partial!=null?Math.min(timeout,25000):timeout);
         byte[] payload=payloadBody.toString().getBytes("UTF-8");
         c.setFixedLengthStreamingMode(payload.length);
         java.util.concurrent.atomic.AtomicBoolean expired=new java.util.concurrent.atomic.AtomicBoolean();
@@ -242,7 +246,7 @@ public class GeminiService {
                 String line;
                 while((line=reader.readLine())!=null){
                     if(line.isEmpty()){
-                        if(event.length()>0){full.append(MasterRemoteRecovery.visibleText(new JSONObject(event.toString())));event.setLength(0);}
+                        if(event.length()>0){appendMasterStreamEvent(event.toString(),full,partial);event.setLength(0);}
                     }else if(line.startsWith("data:")){
                         String data=line.substring(5).trim();if("[DONE]".equals(data))break;
                         if(event.length()>0)event.append('\n');event.append(data);
@@ -250,10 +254,20 @@ public class GeminiService {
                     if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota SSE encerrado");
                 }
             }
-            if(event.length()>0)full.append(MasterRemoteRecovery.visibleText(new JSONObject(event.toString())));
+            if(event.length()>0)appendMasterStreamEvent(event.toString(),full,partial);
             if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota SSE encerrado");
-            return full.toString();
+            String completed=full.toString();
+            if(!RemoteMasterTransportPolicy.completeEnvelope(completed))throw new java.io.EOFException("Envelope SSE incompleto");
+            return completed;
         }finally{deadline.cancel(false);c.disconnect();}
+    }
+
+    static void appendMasterStreamEvent(String data,StringBuilder full,java.util.function.Consumer<String> partial)throws Exception{
+        String delta=MasterRemoteRecovery.visibleText(new JSONObject(data));
+        if(delta.isEmpty())return;
+        // SSE parts are incremental. Preserve whitespace and JSON escapes verbatim.
+        full.append(delta);
+        if(partial!=null)partial.accept(full.toString());
     }
 
     private static final java.util.concurrent.atomic.AtomicLong MASTER_TRANSPORT_SEQUENCE=new java.util.concurrent.atomic.AtomicLong();

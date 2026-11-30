@@ -9,19 +9,19 @@ import static org.junit.Assert.*;
 public class MasterRemoteRecoveryTest {
     private static final String OK="{\"narration\":\"Kvothe, Kote responde.\"}";
     private static final List<String> MODELS=Arrays.asList("primary","lite");
-    @Test public void directSuccessUsesOnlyOneCall() throws Exception {
+    @Test public void streamSuccessUsesOnlyOneCall() throws Exception {
         List<String> calls=new ArrayList<>();
         MasterRemoteRecovery.Result result=MasterRemoteRecovery.run(MODELS,(m,r,t)->{calls.add(m+"/"+r);return OK;});
-        assertEquals(Arrays.asList("primary/DIRECT"),calls);assertEquals(OK,result.text);
+        assertEquals(Arrays.asList("primary/STREAM"),calls);assertEquals(OK,result.text);
     }
-    @Test public void rateLimitGoesDirectlyToApprovedReserve() throws Exception {
+    @Test public void rateLimitGoesToApprovedStreamingReserve() throws Exception {
         List<String> calls=new ArrayList<>();
         MasterRemoteRecovery.Result result=MasterRemoteRecovery.run(MODELS,(m,r,t)->{
             calls.add(m+"/"+r);
             if("primary".equals(m))throw new MasterRemoteRecovery.Failure(429,"quota");
             return OK;
         });
-        assertEquals(Arrays.asList("primary/DIRECT","lite/DIRECT"),calls);assertEquals("lite",result.model);
+        assertEquals(Arrays.asList("primary/STREAM","lite/STREAM"),calls);assertEquals("lite",result.model);
     }
     @Test public void twoBrokenPrimaryRoutesDoNotBlockReserve() throws Exception {
         List<String> calls=new ArrayList<>();int[] budget={0};
@@ -29,8 +29,8 @@ public class MasterRemoteRecoveryTest {
             calls.add(m+"/"+r);budget[0]+=t;
             return "primary".equals(m)?"{\"narration\":\"incompleta":OK;
         });
-        assertEquals(Arrays.asList("primary/DIRECT","primary/STREAM","lite/DIRECT"),calls);
-        assertTrue(budget[0]<180000);assertEquals(OK,result.text);
+        assertEquals(Arrays.asList("primary/STREAM","primary/DIRECT","lite/STREAM"),calls);
+        assertTrue(budget[0]<=235000);assertEquals(OK,result.text);
     }
     @Test public void invalidAuthenticationDoesNotWasteMoreCalls() throws Exception {
         int[] count={0};
@@ -41,6 +41,39 @@ public class MasterRemoteRecoveryTest {
     @Test public void thoughtTextNeverContaminatesEnvelope() throws Exception {
         JSONObject response=new JSONObject("{\"candidates\":[{\"finishReason\":\"STOP\",\"content\":{\"parts\":[{\"thought\":true,\"text\":\"internal\"},{\"text\":\"abc\"},{\"text\":\"def\"}]}}]}");
         assertEquals("abcdef",MasterRemoteRecovery.visibleText(response));
+    }
+    @Test public void interruptedVisibleStreamNeverRetriesOrChangesModel() throws Exception {
+        List<String> calls=new ArrayList<>();
+        try{MasterRemoteRecovery.run(MODELS,(m,r,t)->{calls.add(m+"/"+r);throw new MasterRemoteRecovery.PartialFailure(new java.io.EOFException());});fail();}
+        catch(MasterRemoteRecovery.PartialFailure expected){}
+        assertEquals(Arrays.asList("primary/STREAM"),calls);
+    }
+    private static String event(String text,boolean thought)throws Exception {
+        org.json.JSONArray parts=new org.json.JSONArray();
+        if(thought)parts.put(new JSONObject().put("thought",true).put("text","secret"));
+        parts.put(new JSONObject().put("text",text));
+        JSONObject content=new JSONObject().put("parts",parts);
+        return new JSONObject().put("candidates",new org.json.JSONArray().put(new JSONObject().put("content",content))).toString();
+    }
+    @Test public void sseDeliversVisibleFragmentsBeforeEnvelopeCompletes() throws Exception {
+        StringBuilder full=new StringBuilder(); List<String> received=new ArrayList<>();
+        GeminiService.appendMasterStreamEvent(event("{\"narration\":\"Kvothe, olhe.",true),full,received::add);
+        assertEquals(1,received.size());assertFalse(RemoteMasterTransportPolicy.completeEnvelope(received.get(0)));
+        GeminiService.appendMasterStreamEvent(event(" Kote responde.\"}",false),full,received::add);
+        assertEquals(2,received.size());assertTrue(RemoteMasterTransportPolicy.completeEnvelope(full.toString()));
+        assertEquals("{\"narration\":\"Kvothe, olhe. Kote responde.\"}",full.toString());
+    }
+    @Test public void firstTokenTimeoutUsesStreamingReserve()throws Exception{
+        List<String> calls=new ArrayList<>();
+        MasterRemoteRecovery.Result result=MasterRemoteRecovery.run(MODELS,(m,r,t)->{
+            calls.add(m+"/"+r);if("primary".equals(m))throw new java.net.SocketTimeoutException();return OK;
+        });
+        assertEquals(Arrays.asList("primary/STREAM","lite/STREAM"),calls);assertEquals("lite",result.model);
+    }
+    @Test public void legacyTransportPreservesDirectFirst()throws Exception{
+        List<String> calls=new ArrayList<>();
+        MasterRemoteRecovery.runLegacy(MODELS,(m,r,t)->{calls.add(m+"/"+r);return OK;});
+        assertEquals(Arrays.asList("primary/DIRECT"),calls);
     }
     @Test public void isolatedRemoteExecutor(){
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.masterText());

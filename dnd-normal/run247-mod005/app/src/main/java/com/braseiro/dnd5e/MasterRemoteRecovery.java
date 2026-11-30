@@ -16,7 +16,41 @@ final class MasterRemoteRecovery {
         final String model,text;
         Result(String model,String text){this.model=model;this.text=text;}
     }
+    // SSE is the primary path. No retry or model switch after visible content.
+    static final class PartialFailure extends Exception {
+        PartialFailure(Exception cause){super("Fluxo interrompido após texto visível",cause);}
+    }
     static Result run(List<String> models,Attempt attempt) throws Exception {
+        ArrayList<String> errors=new ArrayList<>();
+        for(int i=0;i<models.size()&&i<2;i++){
+            String model=models.get(i);
+            try {
+                String text=attempt.request(model,Route.STREAM,90000);
+                if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new Failure(0,"envelope SSE incompleto");
+                return new Result(model,text);
+            }catch(PartialFailure e){throw e;}
+            catch(Exception e){
+                errors.add(model+"/SSE: "+describe(e));
+                int status=status(e);
+                if(status==401||status==403)throw new Failure(status,String.join(" | ",errors));
+                // Only recover unsupported/empty transport, never a second story
+                // after a fragment was displayed, nor spend quota on a 429.
+                if(i==0&&status==0&&!(e instanceof java.net.SocketTimeoutException)){
+                    try{
+                        String text=attempt.request(model,Route.DIRECT,55000);
+                        if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new Failure(0,"envelope direto incompleto");
+                        return new Result(model,text);
+                    }catch(Exception alternate){
+                        errors.add(model+"/direto: "+describe(alternate));
+                        int altStatus=status(alternate);
+                        if(altStatus==401||altStatus==403)throw new Failure(altStatus,String.join(" | ",errors));
+                    }
+                }
+            }
+        }
+        throw new Failure(0,"Nenhuma rota remota concluiu a resposta: "+String.join(" | ",errors));
+    }
+    static Result runLegacy(List<String> models,Attempt attempt) throws Exception {
         ArrayList<String> errors=new ArrayList<>();
         for(int i=0;i<models.size()&&i<2;i++){
             String model=models.get(i);

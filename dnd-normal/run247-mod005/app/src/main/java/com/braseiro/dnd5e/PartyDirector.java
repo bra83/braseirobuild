@@ -240,10 +240,28 @@ public final class PartyDirector {
     }
 
     private List<JSONObject> rosterHeroes(){
-        ensureFounderMembership();List<JSONObject> all=db.listActiveCharacters();List<JSONObject> selected=new java.util.ArrayList<JSONObject>();
-        List<JSONObject> memberships=db.listPartyMemberships("active",100);if(memberships.isEmpty())return all;
-        Set<Long> ids=new HashSet<Long>();for(JSONObject row:memberships)if("hero".equalsIgnoreCase(row.optString("actor_kind")))ids.add(row.optLong("character_id"));
-        for(JSONObject hero:all)if(ids.contains(hero.optLong("id")))selected.add(hero);return selected.isEmpty()?all:selected;
+        ensureFounderMembership();List<JSONObject> all=db.listActiveCharacters();
+        if(!"dnd".equals(db.getActiveMapProfile())){
+            List<JSONObject> selected=new java.util.ArrayList<JSONObject>();
+            Set<Long> ids=new HashSet<Long>();for(JSONObject row:db.listPartyMemberships("active",100))if("hero".equalsIgnoreCase(row.optString("actor_kind")))ids.add(row.optLong("character_id"));
+            for(JSONObject hero:all)if(ids.contains(hero.optLong("id")))selected.add(hero);
+            return selected.isEmpty()?all:selected;
+        }
+        // A checked sheet is an in-play hero unless explicitly removed from
+        // the physical party. A legacy founder-only membership table is not
+        // a whitelist; sheets without a membership must remain selectable.
+        return inPlayRoster(all,db.listPartyMemberships(null,200));
+    }
+    static List<JSONObject> inPlayRoster(List<JSONObject> active,List<JSONObject> memberships){
+        Set<Long> excluded=new HashSet<Long>(), present=new HashSet<Long>();
+        for(JSONObject row:memberships)if("hero".equalsIgnoreCase(row.optString("actor_kind"))){
+            long id=row.optLong("character_id");
+            if("active".equalsIgnoreCase(row.optString("status")))present.add(id);
+            else excluded.add(id);
+        }
+        List<JSONObject> selected=new java.util.ArrayList<JSONObject>();
+        for(JSONObject hero:active){long id=hero.optLong("id");if(id>0&&(!excluded.contains(id)||present.contains(id)))selected.add(hero);}
+        return selected;
     }
     private int currentDay(){return Math.max(1,db.getSceneState().optInt("day_number",1));}
     private static int initialNpcLoyalty(String type){String n=type==null?"":type.toLowerCase(Locale.ROOT);if(n.contains("amig")||n.contains("aliad"))return 70;if(n.contains("contrat")||n.contains("merc"))return 45;return 55;}

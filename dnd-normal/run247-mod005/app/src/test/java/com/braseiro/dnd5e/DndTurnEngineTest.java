@@ -38,6 +38,28 @@ public final class DndTurnEngineTest {
    assertFalse(DndTurnEngine.matchesCompiledCheck(check,altered));
    assertFalse(DndTurnEngine.matchesCompiledCheck(new JSONObject(),check));
  }
+ @Test public void allFourCheckedSheetsAppearWhenOnlyFounderMembershipExists()throws Exception{
+   java.util.List<JSONObject> active=new java.util.ArrayList<>();
+   String[] names={"Kvothe","Auri","Wilem","Simmon"};
+   for(int i=0;i<names.length;i++)active.add(new JSONObject().put("id",i+1).put("name",names[i]).put("active",1));
+   java.util.List<JSONObject> members=new java.util.ArrayList<>();
+   members.add(new JSONObject().put("actor_kind","hero").put("character_id",1).put("status","active"));
+   assertEquals(4,PartyDirector.inPlayRoster(active,members).size());
+   members.add(new JSONObject().put("actor_kind","hero").put("character_id",2).put("status","away"));
+   assertEquals(3,PartyDirector.inPlayRoster(active,members).size());
+   members.add(new JSONObject().put("actor_kind","hero").put("character_id",2).put("status","active"));
+   assertEquals(4,PartyDirector.inPlayRoster(active,members).size());
+ }
+ @Test public void progressiveSpeechQueuesCompleteSentencesOnce(){
+   StreamingNarrationSpeech voice=new StreamingNarrationSpeech();
+   assertTrue(voice.drain("Kvothe, Kote fala",false).isEmpty());
+   assertEquals(java.util.Arrays.asList("Kvothe, Kote fala."),voice.drain("Kvothe, Kote fala. Auri",false));
+   assertTrue(voice.drain("Kvothe, Kote fala. Auri",false).isEmpty());
+   assertEquals(java.util.Arrays.asList("Auri escuta!"),voice.drain("Kvothe, Kote fala. Auri escuta! Simmon",false));
+   assertEquals(java.util.Arrays.asList("Simmon observa."),voice.drain("Kvothe, Kote fala. Auri escuta! Simmon observa.",true));
+   assertTrue(voice.drain("Kvothe, Kote fala. Auri escuta! Simmon observa.",true).isEmpty());
+   assertTrue(voice.drain("Outra cena.",true).isEmpty());assertFalse(voice.valid());
+ }
  @Test public void stableRetryIdentity(){
    String id=DndTurnEngine.turnId("",false);
    assertEquals(id,DndTurnEngine.turnId(id,true));
