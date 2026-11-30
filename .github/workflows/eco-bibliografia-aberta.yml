@@ -1,0 +1,22 @@
+name: ECO Bibliografia aberta
+on:
+  push:
+    branches: [bibliografia/eco-fontes-20261130]
+    paths: ['.github/workflows/eco-bibliografia-aberta.yml', 'tutor-clinico/docs/bibliografia-coleta/**']
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Obter PDFs licenciados e verificar integridade
+        run: python3 tutor-clinico/docs/bibliografia-coleta/collect.py
+      - name: Publicar ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECO-bibliografia-aberta
+          path: pacote-bibliografia/
+          if-no-files-found: error
+          retention-days: 30

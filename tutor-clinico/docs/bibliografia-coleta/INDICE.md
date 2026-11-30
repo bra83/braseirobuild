@@ -1,0 +1,127 @@
+# ECO — fontes bibliográficas
+
+Repositório público: somente PDFs com licença de redistribuição confirmada serão incluídos no artefato. Os demais ficam como links de consulta/obtenção individual. Não é auditoria concluída nem certificação de conteúdo.
+
+## Acesso direto e institucional
+
+- **Freud — Gesammelte Werke 1–17, ZIP original no site**: https://freud-online.de/Texte/PDF/freud.zip — Download direto oferecido pelo acervo; condições de redistribuição não verificadas.
+- **Freud — Índice de volumes pesquisáveis**: https://freud-online.de/index.php?page=445644700 — Alemão original.
+- **Shedler — The Efficacy of Psychodynamic Psychotherapy (2010)**: https://jonathanshedler.com/PDFs/Shedler%20%282010%29%20Efficacy%20of%20Psychodynamic%20Psychotherapy.pdf — PDF oficial do autor; acesso direto, não republicado.
+- **Luyten et al. — The Mentalizing Approach to Psychopathology (2020)**: https://discovery.ucl.ac.uk/id/eprint/10083780/1/Fonagy_aARCP_Mentalizing_approach_to_psychopathology_FINAL_accepted.pdf — Manuscrito aceito, UCL; termos do editor.
+- **Luyten et al. — The Role of Mentalizing in Psychological Interventions in Adults (2024)**: https://discovery.ucl.ac.uk/id/eprint/10185256/1/Luyten%20et%20al%20mentalizing%20meta-analysis.pdf — Manuscrito aceito, UCL; termos do editor.
+- **Lingiardi e McWilliams — Artigo de apresentação do PDM-3 (2025)**: https://pmc.ncbi.nlm.nih.gov/articles/PMC12434343/ — Artigo, não manual completo.
+- **Anna Freud — O ego e os mecanismos de defesa**: https://www.overdrive.com/media/11677184/o-ego-e-os-mecanismos-de-defesa — Empréstimo via biblioteca, português.
+- **Anna Freud — Normality and Pathology in Childhood**: https://wellcomecollection.org/works/nutzuj9c — Catálogo institucional.
+- **Bion — Attacks on Linking (1959)**: https://pep-web.org/search/document/IJP.040.0308A — Acesso PEP; pode exigir assinatura.
+- **Klein — Arquivo da Melanie Klein Trust**: https://melanie-klein-trust.org.uk/the-melanie-klein-archive/ — Catálogo e arquivos; não substitui as coletâneas.
+- **Ferenczi — Elasticidade da técnica**: https://wawhite.org/download/the-elasticity-of-psycho-analytic-technique/ — Página de download institucional; verificar permissão.
+- **Ferenczi — Confusão de línguas**: https://wawhite.org/download/ferenczi-s-confusion-of-tongues-intl-j-psychoa-vol-30-p-225-1949-pdf/ — Página de download institucional; verificar permissão.
+- **Klein — As origens da transferência**: https://wawhite.org/download/the-origins-of-transference-2/ — Página institucional.
+- **Klein — Notas sobre alguns mecanismos esquizoides**: https://wawhite.org/download/notes-on-some-schizoid-mechanisms-2/ — Página institucional.
+- **Winnicott — Objeto transicional**: https://wawhite.org/download/transitional-objects-and-transitional-phenomena-a-study-of-the-first-not-me-possession/ — Página institucional.
+- **Winnicott — Teoria do relacionamento paterno-infantil**: https://wawhite.org/download/the-theory-of-the-parent-infant-relationship-4/ — Página institucional.
+- **Benjamin — Beyond Doer and Done To**: https://wawhite.org/download/beyond-doer-and-done-to-3/ — Página institucional.
+- **Bromberg — Standing in the Spaces (artigo)**: https://archive.wawhite.org/uploads/PDF/E1f_5%20Bromberg_P_Standing_in_the_Spaces.pdf — Artigo, não livro completo.
+
+## Matriz original: itens sem conferência primária
+
+- Anna Freud — The Ego and the Mechanisms of Defence (1936) (Defesas do eu); https://www.routledge.com/The-Ego-and-the-Mechanisms-of-Defence/Freud/p/book/9781855750388
+- Anna Freud — Normality and Pathology in Childhood (1965) (Observação do funcionamento do eu); https://wellcomecollection.org/works/nutzuj9c
+- Sándor Ferenczi — Confusion of Tongues Between Adults and the Child (1933) (Trauma e desmentido); https://stage.pep-web.org/content/IJP.030.0225A
+- Sándor Ferenczi — The Elasticity of Psycho-Analytic Technique (1928) (Elasticidade técnica); https://www.routledge.com/Final-Contributions-to-the-Problems-and-Methods-of-Psycho-analysis/Ferenczi/p/book/9780429474750
+- Melanie Klein — A Contribution to the Psychogenesis of Manic-Depressive States (1935) (Ambivalência e perda); https://www.persee.fr/doc/psy_0003-5033_1935_num_36_1_30695
+- Melanie Klein — The Origins of Transference (1952) (Transferência e relações objetais); https://pubmed.ncbi.nlm.nih.gov/12999365/ ; https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/
+- Donald W. Winnicott — The Theory of the Parent-Infant Relationship (1960) (Ambiente facilitador); https://pubmed.ncbi.nlm.nih.gov/13785877/
+- Donald W. Winnicott — Ego Distortion in Terms of True and False Self (1960) (Verdadeiro e falso self); https://academic.oup.com/book/1192/chapter-abstract/140028848
+- Wilfred Bion — Learning from Experience (1962) (Continência e função alfa); https://content.www.wellcomecollection.org/works/nmgmp2se ; https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/
+- Wilfred Bion — Attacks on Linking (1959) (Ataques ao vínculo); https://pep-web.org/search/document/IJP.040.0308A
+- Otto Kernberg — Borderline Conditions and Pathological Narcissism (1975) (Integração da identidade); https://search.worldcat.org/title/1230622
+- Otto Kernberg — Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, Clarkin, Yeomans e Kernberg) (Transferência e clarificação); https://psychiatryonline.org/doi/10.1176/ajp.2006.163.5.944
+- Jacques Lacan — The Function and Field of Speech and Language in Psychoanalysis (1953) (Significante e discurso); https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html
+- Jacques Lacan — The Direction of the Treatment and the Principles of Its Power (1958) (Desejo e posição do sujeito); https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html
+- André Green — The Dead Mother (1980; publicado em On Private Madness, 1986) (Ausência e desinvestimento); https://bsf.spp.asso.fr/index.php?id=86586&lvl=notice_display
+- André Green — Le travail du négatif (1993) (Trabalho do negativo); https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html
+- Heinz Kohut — The Analysis of the Self (1971) (Self e reconhecimento); https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html
+- Heinz Kohut — The Restoration of the Self (1977) (Empatia e continuidade do self); https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789
+- Stephen Mitchell — Relational Concepts in Psychoanalysis: An Integration (1988) (Matrizes relacionais); https://www.jstor.org/stable/j.ctvk12rmv
+- Stephen Mitchell — Influence and Autonomy in Psychoanalysis (1997) (Participação do analista); https://www.routledge.com/Influence-and-Autonomy-in-Psychoanalysis/Mitchell/p/book/9781315803326
+- Jessica Benjamin — The Bonds of Love (1988) (Reconhecimento mútuo); https://www.penguinrandomhouse.com/books/11358/the-bonds-of-love-by-jessica-benjamin/
+- Jessica Benjamin — Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464 (Terceiridade e reparação); https://pubmed.ncbi.nlm.nih.gov/14750464/ ; https://onlinelibrary.wiley.com/doi/abs/10.1002/j.2167-4086.2004.tb00151.x
+- Philip Bromberg — Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998) (Estados do self); https://www.routledge.com/Standing-in-the-Spaces/Bromberg/p/book/9780881633566
+- Philip Bromberg — The Shadow of the Tsunami and the Growth of the Relational Mind (2011) (Segurança relacional e trauma); https://www.routledge.com/The-Shadow-of-the-Tsunami-and-the-Growth-of-the-Relational-Mind/Bromberg/p/book/9780203834954
+- John Bowlby — Attachment and Loss, vol. 1: Attachment (1969) (Apego e separação); https://content.www.wellcomecollection.org/works/t4a5bjyp
+- John Bowlby — A Secure Base (1988) (Base segura); https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899
+- Peter Fonagy — Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target) (Mentalização); https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643
+- Peter Fonagy — The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093 (Confiança epistêmica); https://pubmed.ncbi.nlm.nih.gov/32023093/ ; https://pubmed.ncbi.nlm.nih.gov/31362289/
+- Anthony Bateman — Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy) (Postura de não saber); https://academic.oup.com/book/1358?login=false
+- Anthony Bateman — Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy) (Mentalização no vínculo); https://academic.oup.com/book/1358?login=false
+- Patrick Luyten — The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093 (Mentalização e contexto); https://pubmed.ncbi.nlm.nih.gov/32023093/ ; https://www.annualreviews.org/content/journals/10.1146/annurev-clinpsy-071919-015355
+- Patrick Luyten — The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188 (Processo e evidência); https://pubmed.ncbi.nlm.nih.gov/38262188/
+- Nancy McWilliams — Psychoanalytic Diagnosis, 2nd ed. (2011) (Formulação individualizada); https://www.guilford.com/books/Psychoanalytic-Diagnosis/Nancy-McWilliams/9781462543694
+- Nancy McWilliams — Psychoanalytic Case Formulation (1999) (Formulação de caso); https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents
+- Mark Solms — The Hidden Spring: A Journey to the Source of Consciousness (2021) (Afeto e consciência); https://profilebooks.com/work/the-hidden-spring/
+- Mark Solms — The Conscious Id (2013), Neuropsychoanalysis 15(1) (Neuropsicanálise e motivação); https://www.tandfonline.com/doi/abs/10.1080/15294145.2013.10773711
+- Jonathan Shedler — The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378 (Processos psicodinâmicos); https://pubmed.ncbi.nlm.nih.gov/20141265/ ; https://www.cappchicago.org/about-psychodynamic
+- Jonathan Shedler — The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378 (Escuta da experiência emocional); https://pubmed.ncbi.nlm.nih.gov/20141265/ ; https://www.cappchicago.org/about-psychodynamic
+- Vittorio Lingiardi — Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049 (Formulação psicodinâmica multidimensional); https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711
+- Vittorio Lingiardi — Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049 (Contexto e singularidade); https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711
+- Freud — Recomendações aos médicos que exercem a psicanálise (1912); Sobre o início do tratamento (1913) (Escuta clínica, associação livre e enquadre); localizador pendente
+- Freud — A dinâmica da transferência (1912); Recordar, repetir e elaborar (1914) (Transferência, repetição e elaboração); localizador pendente
+- Freud · Jung — Freud: A interpretação dos sonhos (1900); Jung: Aspectos gerais da psicologia do sonho (1916, revisado posteriormente) (Sonhos, trabalho onírico e associações); localizador pendente
+- Lacan — Função e campo da fala e da linguagem em psicanálise (1953); A direção do tratamento e os princípios de seu poder (1958) (Significante, demanda e posição do sujeito); localizador pendente
+- Winnicott — A teoria do relacionamento paterno-infantil (1960); O brincar e a realidade (1971) (Ambiente facilitador, brincar e experiência de continuidade); localizador pendente
+- Klein — Notas sobre alguns mecanismos esquizoides (1946); Uma contribuição à psicogênese dos estados maníaco-depressivos (1935) (Relações de objeto, ambivalência e reparação); localizador pendente
+- Bion — Aprendendo com a experiência (1962); Elementos de psicanálise (1963) (Continência, função alfa e tolerância à incerteza); localizador pendente
+- Freud — O inconsciente (1915); O eu e o id (1923); Inibições, sintomas e ansiedade (1926) (Metapsicologia freudiana: modelos e limites); localizador pendente
+- Jung — Dois ensaios sobre psicologia analítica; Os arquétipos e o inconsciente coletivo; Aion (1951) (Psicologia analítica: complexos, imagens e individuação); localizador pendente
+- Freud — O inconsciente (1915) (Inconsciente); localizador pendente
+- Freud — Além do princípio do prazer (1920) (Compulsão à repetição); localizador pendente
+- Lacan — A instância da letra no inconsciente (1957) (Significante); localizador pendente
+- Lacan — O estádio do espelho como formador da função do eu (1949) (Estádio do espelho); localizador pendente
+- Lacan — A direção do tratamento e os princípios de seu poder (1958) (Demanda e desejo); localizador pendente
+- Jung — Aion (1951) (Sombra); localizador pendente
+- Jung — Dois ensaios sobre psicologia analítica (Individuação); localizador pendente
+- Jung — Textos sobre sonhos, Obras completas, vols. 8 e 16 (Amplificação); localizador pendente
+- Winnicott — The theory of the parent-infant relationship (1960) (Holding); https://academic.oup.com/book/1192/chapter-abstract/140028276
+- Winnicott — Transitional objects and transitional phenomena (1953) (Objeto transicional); https://academic.oup.com/book/1054/chapter-abstract/138204120
+- Winnicott — Playing and Reality (1971) (Brincar); localizador pendente
+- Klein — Notes on some schizoid mechanisms (1946) (Posição esquizoparanoide); https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/
+- Klein — A contribution to the psychogenesis of manic-depressive states (1935) (Posição depressiva); https://melanie-klein-trust.org.uk/theory/depressive-position/
+- Bion — Learning from Experience (1962) (Função alfa); localizador pendente
+- Bion — Learning from Experience (1962) (Continente-conteúdo); localizador pendente
+- Freud — Conferências introdutórias à psicanálise (1916–1917) (Realidade psíquica); localizador pendente
+- Freud — Inibições, sintomas e ansiedade (1926) (Formação de compromisso); localizador pendente
+- Freud — Três ensaios sobre a teoria da sexualidade (1905) (Sublimação); localizador pendente
+- Freud — Psicologia das massas e análise do eu (1921) (Identificação); localizador pendente
+- Freud — Introdução ao narcisismo (1914) (Ideal do eu); localizador pendente
+- Freud — O eu e o id (1923) (Supereu); localizador pendente
+- Freud — Inibições, sintomas e ansiedade (1926) (Angústia-sinal); localizador pendente
+- Freud — As perspectivas futuras da terapêutica psicanalítica (1910) (Contratransferência); localizador pendente
+- Freud — Psicopatologia da vida cotidiana (1901) (Ato falho); localizador pendente
+- Freud — Fetichismo (1927) (Desmentido); localizador pendente
+- Freud — Três ensaios sobre a teoria da sexualidade (1905) (Formação reativa); localizador pendente
+- Lacan — O seminário, livro 2 (1954–1955) (Outro); localizador pendente
+- Lacan — O simbólico, o imaginário e o real (1953) (Simbólico); localizador pendente
+- Lacan — O estádio do espelho (1949) (Imaginário); localizador pendente
+- Lacan — O seminário, livro 11 (1964) (Real); localizador pendente
+- Lacan — O seminário, livro 10: A angústia (1962–1963) (Objeto a); localizador pendente
+- Lacan — O seminário, livro 7: A ética da psicanálise (1959–1960) (Gozo); localizador pendente
+- Jung — Dois ensaios sobre psicologia analítica (Persona); localizador pendente
+- Jung — Considerações gerais sobre a teoria dos complexos (1934) (Complexo); localizador pendente
+- Jung — Os arquétipos e o inconsciente coletivo (Arquétipo); localizador pendente
+- Jung — Aspectos gerais da psicologia do sonho (Compensação onírica); https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/
+- Jung — Aion (1951) (Self); localizador pendente
+- Winnicott — O brincar e a realidade (1971) (Espaço potencial); localizador pendente
+- Winnicott — A capacidade de estar só (1958) (Capacidade de estar só); https://academic.oup.com/book/1054/chapter-abstract/138192729
+- Winnicott — Distorção do ego em termos de verdadeiro e falso self (1960) (Falso self); https://academic.oup.com/book/1192/chapter-abstract/140028848
+- Winnicott — Preocupação materna primária (1956) (Preocupação materna primária); localizador pendente
+- Klein — Amor, culpa e reparação (1937) (Reparação); localizador pendente
+- Klein — Notas sobre alguns mecanismos esquizoides (1946) (Identificação projetiva); localizador pendente
+- Klein — Notas sobre alguns mecanismos esquizoides (1946) (Cisão); localizador pendente
+- Klein — Inveja e gratidão (1957) (Inveja); localizador pendente
+- Bion — Aprendendo com a experiência (1962) (Elementos beta); localizador pendente
+- Bion — Aprendendo com a experiência (1962) (Vínculo K); localizador pendente
+- Bion — Aprendendo com a experiência (1962) (Reverie); localizador pendente
+- Bion — Atenção e interpretação (1970) (Atenção à incerteza); localizador pendente
+- Carl Gustav Jung — General Aspects of Dream Psychology, Collected Works 8, seção do capítulo (Sonho e compensação); https://press.princeton.edu/books/hardcover/9780691097749/collected-works-of-c-g-jung-volume-8
+- Carl Gustav Jung — Aion (1951), Collected Works 9, parte 2, capítulo II: The Shadow (Sombra e reconhecimento de aspectos de si); https://press.princeton.edu/books/hardcover/9780691097596/collected-works-of-c-g-jung-volume-9-part-2
