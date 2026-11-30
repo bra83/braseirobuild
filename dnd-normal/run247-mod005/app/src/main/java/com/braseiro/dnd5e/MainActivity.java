@@ -423,8 +423,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             });
             audio.setStatus(new AudioController.Status(){public void onStatus(final String text){ui.post(new Runnable(){public void run(){setBackgroundStatus(text);}});}});audio.setVolumes(prefs.getInt("vol_amb",35)/100f,prefs.getInt("vol_weather",28)/100f,prefs.getInt("vol_music",14)/100f,prefs.getInt("vol_sfx",80)/100f,prefs.getInt("vol_voice",100)/100f);
             resumeAudioImportMonitor();
-            loadStoryState();DndStartupTrace.mark("STORY_STATE_READY");scheduleSceneNpcTokenBinding();String storedImage=prefs.getString(PREF_SCENE_IMAGE_URI,"");String storedFingerprint=prefs.getString(PREF_SCENE_IMAGE_FINGERPRINT,"");String currentFingerprint=currentSceneVisualFingerprint();if(storedImage.length()>0&&storedFingerprint.equals(currentFingerprint)){Uri candidate=Uri.parse(storedImage);if(ImageStorageManager.isReadable(this,candidate))sharedImageUri=candidate;else clearSceneImageReference();}else if(storedImage.length()>0){clearSceneImageReference();}            String restoredScreen=state==null?"":state.getString(STATE_CURRENT_SCREEN,"");
+            loadStoryState();DndStartupTrace.mark("STORY_STATE_READY");scheduleSceneNpcTokenBinding();String storedImage=prefs.getString(PREF_SCENE_IMAGE_URI,"");String storedFingerprint=prefs.getString(PREF_SCENE_IMAGE_FINGERPRINT,"");String currentFingerprint=currentSceneVisualFingerprint();if(storedImage.length()>0&&storedFingerprint.equals(currentFingerprint)){Uri candidate=Uri.parse(storedImage);if(ImageStorageManager.isReadable(this,candidate))sharedImageUri=candidate;else clearSceneImageReference();}else if(storedImage.length()>0){clearSceneImageReference();}            String restoredScreen=state==null?prefs.getString("resume_screen_"+activeWorldProfile(),""):state.getString(STATE_CURRENT_SCREEN,"");
             if(state!=null)pendingRestoredNarratorDraft=state.getString(STATE_NARRATOR_DRAFT,"");
+            else if(prefs.getLong("resume_draft_revision_"+activeWorldProfile(),-1L)==db.getStoryState().optLong("updated_at",0L))
+                pendingRestoredNarratorDraft=prefs.getString("resume_draft_"+activeWorldProfile(),"");
             buildShell();DndStartupTrace.mark("SHELL_READY");AppLog.i("DndStartupPerf","SHELL_READY_MS="+(android.os.SystemClock.elapsedRealtime()-coldStartAt));
             if(restoredScreen!=null&&restoredScreen.trim().length()>0&&isKnownScreen(restoredScreen)){currentScreen="";navigate(restoredScreen);}else showCampaign();
             AppLog.i("DndStartupPerf","SCREEN_READY_MS="+(android.os.SystemClock.elapsedRealtime()-coldStartAt));DndStartupTrace.mark("HOME_SCREEN_READY");
@@ -531,7 +533,22 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
     public void onLowMemory(){super.onLowMemory();screenCache.clear();screenCacheTime.clear();if(mapView!=null)mapView.trimTileCache();}
 
-    protected void onStop(){super.onStop();if(maintenance!=null&&!isChangingConfigurations())maintenance.onBackground();}
+    protected void onStop(){
+        super.onStop();
+        // Android may reclaim the process while Gemini is in front. Persist the
+        // actual play screen and draft separately from the optional saved Bundle.
+        if(prefs!=null&&db!=null)try{
+            String scope=activeWorldProfile();
+            SharedPreferences.Editor resume=prefs.edit().putString("resume_screen_"+scope,currentScreen==null?"Aventura":currentScreen);
+            if("Mestre IA".equals(currentScreen)){
+                String draft=narratorInput==null?pendingRestoredNarratorDraft:String.valueOf(narratorInput.getText());
+                resume.putString("resume_draft_"+scope,draft==null?"":draft)
+                    .putLong("resume_draft_revision_"+scope,db.getStoryState().optLong("updated_at",0L));
+            }
+            resume.commit();
+        }catch(Exception error){AppLog.w("SessionResume","Não foi possível registrar a tela ativa.",error);}
+        if(maintenance!=null&&!isChangingConfigurations())maintenance.onBackground();
+    }
 
     protected void onDestroy(){
         if(masterContextPreparation!=null)masterContextPreparation.cancel();
@@ -6737,12 +6754,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         // A tela apenas exibe as escolhas; loadStoryState e handleAiResponse ja as reconciliam.
         // Nao salvar historia nem consultar multiplas tabelas ao recriar os controles do Mestre.
         optionsContainer=card();
-        JSONArray displayOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
+        JSONArray displayOptions=StoryMomentumAction.ensureVisible(SceneSessionContinuity.filterOptions(currentOptions,selectedSceneActor()),lastNarration);
         if(displayOptions.length()==0)optionsContainer.addView(text(lastNarration.length()==0?"Inicie a aventura pela aba Aventura.":"Nenhuma ação contextual disponível nesta cena.",13,MUTED,false));
         else addSceneActionDropdown(optionsContainer,displayOptions,hasPendingTest,false);
         if(hasPendingTest)optionsContainer.addView(text("Resolva primeiro o teste pendente.",11,MUTED,false));
         b.addView(optionsContainer);
-        LinearLayout command=card();command.addView(text("AÇÃO OU CONVERSA COM O MESTRE",13,GOLD,true));final List<JSONObject> commandHeroes=safeActiveCharacters();String[] commandNames=new String[Math.max(1,commandHeroes.size()+1)];commandNames[0]="Ação geral do grupo";for(int ci=0;ci<commandHeroes.size();ci++)commandNames[ci+1]=commandHeroes.get(ci).optString("name");final Spinner actingHero=spinner(commandNames,commandNames[0]);command.addView(actingHero);final boolean[] masterComposerMode=new boolean[]{false};final int composerBlue=Color.rgb(96,200,230);LinearLayout composerModeRow=new LinearLayout(this);composerModeRow.setOrientation(LinearLayout.HORIZONTAL);final Button actionModeButton=smallButton("AÇÃO",GOLD),masterModeButton=smallButton("FALAR COM O MESTRE",Color.rgb(19,49,73));actionModeButton.setTextColor(Color.BLACK);masterModeButton.setTextColor(composerBlue);composerModeRow.addView(actionModeButton,new LinearLayout.LayoutParams(0,dp(42),1));composerModeRow.addView(masterModeButton,new LinearLayout.LayoutParams(0,dp(42),1));command.addView(composerModeRow);narratorInput=input("Descreva a ação. Você pode enviar agora ou colocar na fila para declarar os outros heróis.","",true);if(pendingRestoredNarratorDraft!=null&&pendingRestoredNarratorDraft.length()>0){narratorInput.setText(pendingRestoredNarratorDraft);narratorInput.setSelection(narratorInput.length());pendingRestoredNarratorDraft="";}narratorInput.setMinLines(3);command.addView(narratorInput);
+        LinearLayout command=card();command.addView(text("AÇÃO OU CONVERSA COM O MESTRE",13,GOLD,true));final List<JSONObject> commandHeroes=safeActiveCharacters();String[] commandNames=new String[Math.max(1,commandHeroes.size()+1)];commandNames[0]="Ação geral do grupo";for(int ci=0;ci<commandHeroes.size();ci++)commandNames[ci+1]=commandHeroes.get(ci).optString("name");final Spinner actingHero=spinner(commandNames,selectedSceneActor().isEmpty()?commandNames[0]:selectedSceneActor());actingHero.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
+            public void onItemSelected(android.widget.AdapterView<?> parent,View view,int position,long id){
+                String name=position>0&&position<=commandHeroes.size()?commandHeroes.get(position-1).optString("name",""):"";
+                prefs.edit().putString("scene_actor_"+activeWorldProfile(),name).apply();
+            }
+            public void onNothingSelected(android.widget.AdapterView<?> parent){}
+        });command.addView(actingHero);final boolean[] masterComposerMode=new boolean[]{false};final int composerBlue=Color.rgb(96,200,230);LinearLayout composerModeRow=new LinearLayout(this);composerModeRow.setOrientation(LinearLayout.HORIZONTAL);final Button actionModeButton=smallButton("AÇÃO",GOLD),masterModeButton=smallButton("FALAR COM O MESTRE",Color.rgb(19,49,73));actionModeButton.setTextColor(Color.BLACK);masterModeButton.setTextColor(composerBlue);composerModeRow.addView(actionModeButton,new LinearLayout.LayoutParams(0,dp(42),1));composerModeRow.addView(masterModeButton,new LinearLayout.LayoutParams(0,dp(42),1));command.addView(composerModeRow);narratorInput=input("Descreva a ação. Você pode enviar agora ou colocar na fila para declarar os outros heróis.","",true);if(pendingRestoredNarratorDraft!=null&&pendingRestoredNarratorDraft.length()>0){narratorInput.setText(pendingRestoredNarratorDraft);narratorInput.setSelection(narratorInput.length());pendingRestoredNarratorDraft="";}narratorInput.setMinLines(3);command.addView(narratorInput);
         narratorInput.setOnFocusChangeListener(new View.OnFocusChangeListener(){
             public void onFocusChange(View v,boolean hasFocus){
                 if(!hasFocus||narratorScroll==null)return;
@@ -7548,8 +7571,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         parent.addView(trigger,lp);
     }
 
+    private String selectedSceneActor(){
+        if(prefs==null)return "";
+        String selected=prefs.getString("scene_actor_"+activeWorldProfile(),"");
+        for(JSONObject hero:safeActiveCharacters())if(!selected.isEmpty()&&SceneSessionContinuity.identity(selected).equals(SceneSessionContinuity.identity(hero.optString("name",""))))return hero.optString("name","");
+        return "";
+    }
+
     private void showSceneActionDropdown(View anchor,JSONArray choices){
-        if(aiBusy||choices==null||choices.length()==0)return;
+        choices=SceneSessionContinuity.filterOptions(choices,selectedSceneActor());
+        if(aiBusy||choices.length()==0)return;
         if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){
             toast("Resolva primeiro o teste pendente.");return;
         }
@@ -7645,6 +7676,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         // Suggested actions are untrusted PLAYER intents. Their optional
         // test metadata must never create a pending roll; only the Core and
         // validated master adjudication may do that on the normal action path.
+        String actor=selectedSceneActor();
+        if(SceneSessionContinuity.selfConversation(option,actor)){
+            toast("Escolha outro interlocutor: você controla "+actor+".");return;
+        }
+        if(!actor.isEmpty()&&!StoryMomentumAction.isRequest(action))action=actor+": "+action;
         sendAi("Narrador",action,"PLAYER_ACTION");
     }
     private void addPendingTestCard(LinearLayout parent,final JSONObject test){LinearLayout card=card();card.setBackground(makeBg(Color.rgb(73,49,31),GOLD,12));card.addView(text("TESTE OBRIGATÓRIO — A HISTÓRIA ESTÁ PAUSADA",15,GOLD,true));String originTurn=test.optString("origin_master_turn_id","");if(originTurn.length()>0)card.addView(text("VEM DA SUA CONVERSA AZUL COM O MESTRE",10,Color.rgb(190,225,238),true));card.addView(text(testLabel(test),18,TEXT,true));String action=test.optString("action");if(action.length()>0)card.addView(text(action,14,MUTED,false));boolean recorded=!isMystaraWorld()&&DndRollContinuation.receipt(db,test).length()>0;Button roll=button(recorded?"RETOMAR RESULTADO DA ROLAGEM":"ROLAR AGORA",GOLD);roll.setTextColor(Color.BLACK);roll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rollPendingTest(test);}});card.addView(roll);Button cancel=button("CANCELAR ESTA AÇÃO",PANEL2);cancel.setEnabled(!recorded);cancel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String origin=test.optString("origin_master_turn_id","");if(origin.length()>0)updateMasterConversationTurn(origin,"cancelled",new JSONObject());pendingTest=new JSONObject();persistStory("");showNarrator();}});card.addView(cancel);parent.addView(card);}
@@ -9388,6 +9424,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         if(!DndTurnEngine.commitDirectStory(db,directTurnId,action,acceptedText,newVisualPrompt,optionsJson,pendingJson,history,()->{
                             DndRollContinuation.consumeBoundReceipt(db,hostRollReceipt);
                             applyAcceptedNarrativeCombatPhase(acceptedTest);
+                            // A direct narrative commit must persist the authorized position
+                            // with the cast and story, not leave the previous room in SQLite.
+                            if(!isMystaraWorld()&&!NarrativeTurnKernel.pending(acceptedEnv)){
+                                JSONObject next=acceptedEnv.optJSONObject("scene_state");
+                                if(next!=null&&next.has("location")){
+                                    JSONObject before=db.getSceneState();
+                                    String acceptedLocation=DndPhysicalPosition.acceptedLocalLocation(DndPhysicalPosition.read(before),next.optString("location",""),action);
+                                    if(acceptedLocation!=null&&!acceptedLocation.trim().isEmpty()&&!acceptedLocation.equals(before.optString("location",""))){
+                                        before.put("location",acceptedLocation);
+                                        db.saveSceneStateChecked(before);
+                                    }
+                                }
+                            }
                             synchronizeVisualSceneCastWith(acceptedCast);
                             if(isStrixhavenAdventure()&&!StoryMomentumAction.isRequest(action))
                                 processStrixhavenOfficialProgress(acceptedEnv,acceptedText);

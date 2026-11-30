@@ -59,6 +59,8 @@ final class DndPhysicalPosition {
     static String acceptedLocalLocation(Position before,String proposed,String action){
         if(before==null||before.location.isEmpty()||proposed==null||proposed.trim().isEmpty())return proposed;
         Point next=point(proposed);
+        // Continuing a local search is not authorization to relocate the actor.
+        if(SceneSessionContinuity.continuedGathering(before.location,action))return before.location;
         if(before.point==Point.ROOM_THRESHOLD&&opensDoorOnly(action))return before.location;
         if(explicitThreshold(action)){
             return next==Point.ROOM_THRESHOLD?proposed:before.location;

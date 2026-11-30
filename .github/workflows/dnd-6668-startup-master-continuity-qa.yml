@@ -71,6 +71,8 @@ jobs:
             --tests com.braseiro.dnd5e.DndTurnEngineTest \
             --tests com.braseiro.dnd5e.JournalAndSearchRegressionTest \
             --tests com.braseiro.dnd5e.NarrativeTurnKernelTest \
+            --tests com.braseiro.dnd5e.ScenePresenceTransitionTest \
+            --tests com.braseiro.dnd5e.SceneSessionContinuityTest \
             --tests com.braseiro.dnd5e.LiveMaster674RegressionTest \
             --tests com.braseiro.dnd5e.LiveMasterProseRegressionTest \
             --tests com.braseiro.dnd5e.AdventureInitialEnvironmentTest \

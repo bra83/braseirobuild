@@ -79,7 +79,18 @@ final class ScenePresencePolicy {
         // Only an explicit roster or an explicit present=true update can introduce an NPC there.
         JSONArray base=supplied!=null?supplied:(changedPosition(current,acceptedPosition)?new JSONArray():roster(current));
         LinkedHashMap<String,JSONObject> result=new LinkedHashMap<>();
-        for(int i=0;i<base.length();i++)put(result,base.opt(i));
+        boolean moved=changedPosition(current,acceptedPosition);
+        JSONArray previous=roster(current);
+        String narration=envelope==null?"":envelope.optString("narration","");
+        for(int i=0;i<base.length();i++){
+            Object entry=base.opt(i);
+            // A copied roster from the origin is not independent evidence that
+            // its members accompanied the actor into the destination.
+            if(moved&&SceneSessionContinuity.containsName(previous,name(entry))
+                &&!SceneSessionContinuity.mentions(narration,name(entry))
+                &&!(entry instanceof JSONObject&&((JSONObject)entry).optBoolean("present",false)))continue;
+            put(result,entry);
+        }
         JSONArray updates=envelope==null?null:envelope.optJSONArray("npc_updates");
         if(updates!=null)for(int i=0;i<updates.length();i++){
             JSONObject n=updates.optJSONObject(i);if(n==null)continue;

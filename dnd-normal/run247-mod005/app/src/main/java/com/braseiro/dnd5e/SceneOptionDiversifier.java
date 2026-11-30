@@ -110,7 +110,8 @@ public final class SceneOptionDiversifier {
             for(int i=0;i<available.length();i++){JSONObject option=available.optJSONObject(i);if(option!=null)pool.add(option);}
             SceneChoiceRecovery.fill(complete,pool,recentHistory,narration,declaredAction,scene);
         }
-        return StoryMomentumAction.withChoices(complete,narration);
+        return StoryMomentumAction.withChoices(SceneSessionContinuity.filterOptions(complete,
+            SceneSessionContinuity.actor(declaredAction,scene==null?null:scene.optJSONArray("_option_party_roster"))),narration);
     }
 
     /**
