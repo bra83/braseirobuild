@@ -22,9 +22,10 @@ class MainActivity : ComponentActivity() {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
     consumeSharedSceneImage(intent)
+    val restoredRoute=gameViewModel.resumeDestination()
     setContent {
       TalesVttTheme {
-        AppNavGraph(modifier = Modifier.fillMaxSize(), gameViewModel = gameViewModel)
+        AppNavGraph(modifier = Modifier.fillMaxSize(), startDestination=restoredRoute, gameViewModel = gameViewModel)
       }
     }
   }

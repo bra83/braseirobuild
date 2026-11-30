@@ -50,7 +50,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val prefs = application.getSharedPreferences("tftl_game_state", 0)
 
   private val restoredAutosave = (prefs.getString(KEY_AUTOSAVE, null) ?: prefs.getString(KEY_AUTOSAVE_V1, null))?.let(GameSnapshotCodec::decode)
-  private val _state = MutableStateFlow(restoredAutosave ?: GameState())
+  private val _state = MutableStateFlow((restoredAutosave ?: GameState()).let { s -> s.copy(actionDraft=prefs.getString(KEY_DRAFT,s.actionDraft).orEmpty()) })
   val state: StateFlow<GameState> = _state.asStateFlow()
 
   // GM-private facts are intentionally not exposed to Compose/player UI.
@@ -88,6 +88,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun resumeDestination():String {
+    if(!_adventureStarted.value) return com.braseiro.talesvtt.model.AppDestination.MENU.route
+    val s=_state.value
+    return when {
+      s.activeTest!=null -> com.braseiro.talesvtt.navigation.InternalRoutes.TROUBLE
+      s.extended.active -> com.braseiro.talesvtt.navigation.InternalRoutes.CLIMAX
+      s.endingMode!=EndingMode.NONE -> com.braseiro.talesvtt.navigation.InternalRoutes.ENDING
+      else -> com.braseiro.talesvtt.model.AppDestination.SCENE.route
+    }
+  }
+
   fun dispatch(event: GameEvent) {
     _state.value = TalesReducer.reduce(_state.value, event)
     persistAutosave()
@@ -105,14 +116,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     executePlayerIntent(text)
   }
 
-  private fun executePlayerIntent(text:String) {
+  private fun executePlayerIntent(text:String,type:String="free_action") {
     dispatch(GameEvent.PlayerActionDeclared(text))
-    if(_state.value.lastError==null) requestMotor(MotorIntent("free_action",text))
+    if(_state.value.lastError==null) requestMotor(MotorIntent(type,text))
   }
 
   fun updateActionDraft(text:String) {
     _state.value=_state.value.copy(actionDraft=text.take(8000))
-    prefs.edit().putString(KEY_AUTOSAVE,GameSnapshotCodec.encode(_state.value)).apply()
+    prefs.edit().putString(KEY_DRAFT,_state.value.actionDraft).apply()
   }
 
   fun setCharacterControl(mode:CharacterControl) {
@@ -159,7 +170,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || proposal !in _state.value.companionProposals) return
     selectGroupKid(proposal.actor)
     if(!_state.value.kid.name.equals(proposal.actor,true) || HumanMasterTurn.control(_state.value)!=CharacterControl.CURATED) return
-    executePlayerIntent(proposal.action)
+    executePlayerIntent(proposal.action,"curated_approved")
   }
   fun rejectCompanionProposal(proposal:CompanionProposal) {
     if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
@@ -541,7 +552,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun startAdventureFromPackage(pkg: AdventurePackage) {
     if (_motorStatus.value.busy) return
     val targetProfile = if (pkg.isFloodTeens()) RulesProfile.FLOOD_TEENS else RulesProfile.TALES_KIDS
-    _state.value = _state.value.copy(rulesProfile = targetProfile)
+    if(_state.value.rulesProfile!=targetProfile) {
+      prefs.edit().remove(KEY_KID_ROSTER).apply()
+      val actor=if(targetProfile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()
+      _state.value=GameState(rulesProfile=targetProfile,kid=actor,group=groupForProfile(targetProfile,actor))
+    }
 
     val systemId = if (targetProfile == RulesProfile.FLOOD_TEENS) "flood-teens" else "tales-kids"
     val worldId = pkg.worldId.ifBlank { "malaren-islands" }
@@ -845,7 +860,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun startRandomAdventure() {
-    if (_motorStatus.value.busy) return
+    if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    currentAdventureInstanceId=null
+    prefs.edit().remove(KEY_ACTIVE_INSTANCE_ID).apply()
     val history = prefs.getString(KEY_ADVENTURE_HISTORY, "").orEmpty()
       .split("\n").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     val profile=_state.value.rulesProfile
@@ -954,7 +971,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       runCatching { portableBackup.read(uri) }
         .onSuccess { payload ->
-          prefs.edit().remove(KEY_KID_ROSTER).apply()
+          if(payload.game.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
           _state.value = payload.game
           gmPrivateState = payload.gmPrivate
           _adventureStarted.value = true
@@ -1130,7 +1147,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val text = prefs.getString(KEY_MANUAL_SAVE, null) ?: prefs.getString(KEY_MANUAL_SAVE_V1, null) ?: return false
     val restored = GameSnapshotCodec.decode(text) ?: return false
     val restoredPrivate = prefs.getString(KEY_GM_MANUAL_SAVE, null)?.let(GmPrivateSnapshotCodec::decode) ?: GmPrivateState()
-    prefs.edit().remove(KEY_KID_ROSTER).apply()
+    if(restored.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
     _state.value = restored
     gmPrivateState = restoredPrivate
     val restoredAdventureStarted = prefs.getBoolean(KEY_MANUAL_SAVE_ADVENTURE, true)
@@ -1157,6 +1174,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets)
     rememberCurrentKid()
     prefs.edit()
+      .putString(KEY_DRAFT,_state.value.actionDraft)
       .putString(KEY_AUTOSAVE, GameSnapshotCodec.encode(_state.value))
       .putString(KEY_GM_AUTOSAVE, GmPrivateSnapshotCodec.encode(gmPrivateState))
       .apply()
@@ -1172,6 +1190,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   companion object {
+    private const val KEY_DRAFT = "action_draft_v1"
     private const val KEY_AUTOSAVE = "autosave_v2"
     private const val KEY_MANUAL_SAVE = "manual_save_v2"
     private const val KEY_GM_AUTOSAVE = "gm_autosave_v1"

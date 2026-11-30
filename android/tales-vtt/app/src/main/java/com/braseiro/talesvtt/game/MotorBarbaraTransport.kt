@@ -54,6 +54,7 @@ class MotorBarbaraTransport(private val context: Context) {
   private val prefs = context.getSharedPreferences("braseiro_motor_cfg_v1", Context.MODE_PRIVATE)
   private val secrets = SecureSecretStore(context)
   private val manualLibrary = ManualLibraryRepository(context)
+  private val lifeEngine by lazy { com.braseiro.talesvtt.life.PersistentLifeEngine(context) }
 
   init {
     // v1.3.2 migration: narration voice defaults to Gemini, never silently to Android.
@@ -112,7 +113,7 @@ class MotorBarbaraTransport(private val context: Context) {
       val readOnly = intent.type in setOf("gm_question","observation","curated_plan")
       val requestedAt = android.os.SystemClock.elapsedRealtime()
       val requestJson = JSONObject()
-        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) "Responda somente em português brasileiro, texto natural, sem JSON, diretivas, mutações ou segredos. Não execute ações." else SYSTEM_PROMPT + "\n" + HumanMasterTurn.PROFILE))))
+        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) "Responda somente em português brasileiro, texto natural, sem JSON, diretivas, mutações ou segredos. Não execute ações." else SYSTEM_PROMPT + "\n" + HumanMasterTurn.PROFILE + "\nSe player_intent.curation_approved=true, somente a ação aprovada está autorizada."))))
         .put("contents", JSONArray().put(
           JSONObject()
             .put("role", "user")
@@ -193,7 +194,7 @@ class MotorBarbaraTransport(private val context: Context) {
           }
           onPreview(MotorBarbaraTextProtocol.preview(finalText))
           android.util.Log.d("MotorBarbara", "requestedModel=$model servedModel=$servedModel headersMs=${headersAt - requestedAt} firstTextMs=${if (firstTextAt == 0L) -1L else firstTextAt - requestedAt} streamMs=${android.os.SystemClock.elapsedRealtime() - requestedAt}")
-          val needsNarration = intent.type in setOf("adventure_start", "free_action", "travel_request", "test_result", "extended_test_result", "master_turn", "world_beat")
+          val needsNarration = intent.type in setOf("adventure_start", "free_action", "curated_approved", "travel_request", "test_result", "extended_test_result", "master_turn", "world_beat")
           if (needsNarration && parsed.packet.actions.none { it is MotorAction.Narration }) {
             error("O Mestre respondeu de forma incompleta.")
           }
@@ -346,6 +347,7 @@ class MotorBarbaraTransport(private val context: Context) {
     intent.extendedSkill?.let { intentJson.put("extendedSkill", it) }
     intent.extendedSceneIndex?.let { intentJson.put("extendedSceneIndex", it) }
     if (intent.bonusEffects.isNotEmpty()) intentJson.put("bonusEffects", JSONArray(intent.bonusEffects))
+    if(intent.type=="curated_approved") intentJson.put("curation_approved",true)
 
     val publicState = JSONObject()
       .put("profile", state.rulesProfile.wireName)
@@ -462,10 +464,12 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("reference_instruction", "Contexto opcional somente para ambientação, nomes, lore e conteúdo narrativo. NUNCA use estes trechos para decidir ou alterar regras, pools, bônus, condições, XP, recuperação, Itens ou Problema Estendido. A autoridade mecânica é mechanical_contract + engine local; se houver conflito, ignore o contexto de referência.")
       .put("allowed_scene_assets", JSONArray(MotorBarbaraFirewall.allowedSceneAssets.toList()))
       .put("host_required_skill",HumanMasterTurn.mandatoryTrouble(intent) ?: "")
+      .put("world_life_candidate",if(intent.type=="world_beat") runCatching { lifeEngine.sampleLifeEvent(state.rulesProfile.name,state.narrativeJournal.size,state.scene.location) }.getOrNull()?.takeIf { it.passedCoherenceFilter }?.manifestation?.description.orEmpty() else "")
       .put("task", when(intent.type) {
         "adventure_start" -> "Abertura fiel à introdução e gancho recebidos; situe macro, meso e micro. Sem nova premissa ou teste inicial. Dê a primeira decisão."
-        "world_beat" -> "Mostre reação causal nova do mundo, sem deslocar ou decidir pelos personagens manuais. Preserve o local."
+        "world_beat" -> "Mostre uma reação causal nova do mundo, sem deslocar ou decidir pelos personagens manuais. Preserve o local. world_life_candidate é uma possibilidade sorteada localmente; use-a somente se coerente com fatos e pessoas confirmados."
         "master_turn" -> "Conduza ação do personagem ativo em modo MASTER; se houver Trouble solicite o teste local antes do resultado."
+        "curated_approved" -> "O jogador aprovou exatamente a proposta de ação enviada. Resolva apenas esta ação; não proponha novamente nem execute outra. Se host_required_skill existir solicite o teste antes do resultado."
         "test_result","extended_test_result" -> "Continue exatamente da interrupção com a rolagem fornecida. Não invente sucessos; inclua @test_clear quando cabível."
         "help_request" -> "Aprove somente ajuda plausível de membro real diferente do ator."
         "item_proposal" -> "Aprove somente item existente com bônus oficial registrado."

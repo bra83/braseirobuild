@@ -22,7 +22,7 @@ object HumanMasterTurn {
     if(Regex("^(?:eu )?(?:pergunto|falo|digo|converso|respondo|questiono) (?:ao|a|com|para) ").containsMatchIn(n)) return false
     return Regex("^(?:mestre |como funciona |qual e a regra |qual a regra |posso |poderia |consigo |quantos |quantas |o que vejo|o que consigo ver|onde estou|que horas|ha alguem|tem alguem|se )").containsMatchIn(n)
   }
-  fun movement(intent: MotorIntent): Boolean = intent.type in setOf("travel_request","test_result","extended_test_result","master_turn") || (intent.type=="free_action" && Regex("\\b(?:vou|ir|seguir|sigo|entro|entrar|saio|sair|volto|voltar|caminho|caminhar|atravesso|atravessar|subo|subir|desco|descer|pedalo|pedalar|deslocar|retorno|retornar|aproximo|aproximar|viajo|viajar|corro|correr)\\b").containsMatchIn(fold(intent.text.orEmpty())))
+  fun movement(intent: MotorIntent): Boolean = intent.type in setOf("travel_request","test_result","extended_test_result","master_turn") || (intent.type in setOf("free_action","curated_approved") && Regex("\\b(?:vou|ir|seguir|sigo|entro|entrar|saio|sair|volto|voltar|caminho|caminhar|atravesso|atravessar|subo|subir|desco|descer|pedalo|pedalar|deslocar|retorno|retornar|aproximo|aproximar|viajo|viajar|corro|correr)\\b").containsMatchIn(fold(intent.text.orEmpty())))
   fun choices(items: List<SceneChoice>, actor: String, absent: List<String> = emptyList()): List<SceneChoice> {
     val keys=mutableSetOf<String>()
     return items.filter { c ->
@@ -41,7 +41,7 @@ object HumanMasterTurn {
     return text
   }
   fun mandatoryTrouble(intent:MotorIntent):String? {
-    if(intent.type!="free_action") return null
+    if(intent.type !in setOf("free_action","curated_approved")) return null
     val text=fold(intent.text.orEmpty())
     val search=Regex("\\b(?:procuro|procurar|vasculho|vasculhar|investigo|investigar|tento ouvir|tento perceber|tento descobrir|examino|examinar)\\b").containsMatchIn(text)
     val hidden=Regex("\\b(?:escondid[oa]s?|ocult[oa]s?|vigiando|vigia|seguindo|espionando|presenca|pista secreta)\\b").containsMatchIn(text)
@@ -67,7 +67,7 @@ object HumanMasterTurn {
     val required=mandatoryTrouble(intent)
     if(required!=null) require(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true) { "O Mestre respondeu de forma incompleta." }
     if(s.activeTest!=null && s.testResolution==null) require(a.none { it is MotorAction.TestClear }) { "O Mestre respondeu de forma incompleta." }
-    if(a.any { it is MotorAction.Narration } && intent.type in setOf("free_action","adventure_start","travel_request","test_result","extended_test_result","master_turn","world_beat")) require(a.any { it is MotorAction.PresentNpcs }) { "O Mestre respondeu de forma incompleta." }
+    if(a.any { it is MotorAction.Narration } && intent.type in setOf("free_action","curated_approved","adventure_start","travel_request","test_result","extended_test_result","master_turn","world_beat")) require(a.any { it is MotorAction.PresentNpcs }) { "O Mestre respondeu de forma incompleta." }
     val changed=a.filterIsInstance<MotorAction.WorldPatch>().any { it.location!=null && !it.location.equals(s.scene.location,true) }
     require(!changed || (movement(intent) && tests.isEmpty() && !opening)) { "O Mestre respondeu de forma incompleta." }
     require(a.none { it is MotorAction.ExtendedSceneResult }) { "O Mestre respondeu de forma incompleta." }
@@ -86,6 +86,10 @@ object HumanMasterTurn {
       npc.name
     }
     val absent=known.values.map { it.name }.filter { name -> present.none { it.equals(name,true) } }
+    for(n in a.filterIsInstance<MotorAction.Narration>()) {
+      val speakers=n.text.lines().mapNotNull { Regex("^\\s*([^:]{1,100}):\\s*[—–-]").find(it)?.groupValues?.get(1)?.trim() }
+      require(speakers.none { speaker -> absent.any { it.equals(speaker,true) } || s.group.members.any { it.control!=CharacterControl.MASTER && it.name.equals(speaker,true) } }) { "O Mestre respondeu de forma incompleta." }
+    }
     val out=a.filterNot { it is MotorAction.PresentNpcs }.map { x ->
       if(x is MotorAction.Narration) x.copy(text=prose(x.text,s.kid.name,opening),choices=choices(x.choices,s.kid.name,absent)) else x
     }.toMutableList()

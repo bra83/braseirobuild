@@ -18,7 +18,7 @@ object SceneImageExchange {
   private const val PREFS = "tftl_scene_image_exchange"
 
   fun fingerprint(state: GameState): String {
-    val raw = listOf(state.scene.title, state.scene.chapter, state.scene.location, state.scene.time, state.scene.narrative.joinToString("\n")).joinToString("|")
+    val raw = listOf(state.scene.title, state.scene.chapter, state.scene.location, state.scene.time, state.scene.narrative.joinToString("\n"),state.scene.presentNpcs.joinToString(","){it.id}).joinToString("|")
     return MessageDigest.getInstance("SHA-256").digest(raw.toByteArray()).take(10).joinToString("") { "%02x".format(it) }
   }
 

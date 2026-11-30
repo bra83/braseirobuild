@@ -110,17 +110,7 @@ fun KidScreen(
     )
     Spacer(modifier = Modifier.height(Dimens.spacing12))
     SectionHeader(title = "QUEM CONTROLA ESTE PERSONAGEM?", color = AppTheme.colors.accentCyan)
-    val control=com.braseiro.talesvtt.game.HumanMasterTurn.control(gameState)
-    com.braseiro.talesvtt.game.CharacterControl.entries.forEach { mode ->
-      androidx.compose.material3.OutlinedButton(onClick={onSetControl(mode)},enabled=!controlLocked,modifier=Modifier.fillMaxWidth()) {
-        Text((if(control==mode) "✓ " else "")+mode.label)
-      }
-    }
-    Text(when(control) {
-      com.braseiro.talesvtt.game.CharacterControl.MANUAL -> "Você declara as ações."
-      com.braseiro.talesvtt.game.CharacterControl.MASTER -> "O Mestre decide as ações; os testes usam as regras locais."
-      com.braseiro.talesvtt.game.CharacterControl.CURATED -> "O Mestre propõe; você aprova ou recusa antes da ação."
-    },style=AppTheme.typography.bodySmall)
+    com.braseiro.talesvtt.components.CharacterControlSelector(com.braseiro.talesvtt.game.HumanMasterTurn.control(gameState),controlLocked,onSetControl)
     Spacer(modifier = Modifier.height(Dimens.spacing12))
     SectionHeader(title = "VISÃO GERAL", color = AppTheme.colors.accentCyan)
     Spacer(modifier = Modifier.height(Dimens.spacing8))

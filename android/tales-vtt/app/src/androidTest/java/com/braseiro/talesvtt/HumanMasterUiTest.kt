@@ -1,0 +1,41 @@
+package com.braseiro.talesvtt
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.*
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import com.braseiro.talesvtt.components.*
+import com.braseiro.talesvtt.game.*
+import com.braseiro.talesvtt.ui.theme.TalesVttTheme
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class HumanMasterUiTest {
+ @get:Rule val compose=createComposeRule()
+ @Test fun controlSelectionChangesActualState() {
+   val control=mutableStateOf(CharacterControl.MANUAL)
+   compose.setContent { TalesVttTheme { Column { CharacterControlSelector(control.value,false){control.value=it} } } }
+   compose.onNodeWithTag("control_CURATED").performClick()
+   compose.runOnIdle { assertEquals(CharacterControl.CURATED,control.value) }
+   compose.onNodeWithTag("control_MASTER").performClick()
+   compose.runOnIdle { assertEquals(CharacterControl.MASTER,control.value) }
+ }
+ @Test fun chatSendDoesNotInvokeAction() {
+   var submitted=""
+   val state=GameState()
+   compose.setContent { TalesVttTheme { MasterChatDialog(state,MotorRuntimeStatus(),{submitted=it},{}) } }
+   compose.onNodeWithTag("master_chat_input").performTextInput("Posso investigar?")
+   compose.onNodeWithTag("master_chat_send").performClick()
+   compose.runOnIdle { assertEquals("Posso investigar?",submitted); assertNull(state.activeTest) }
+ }
+ @Test fun departureRemovesTokenNotPortrait() {
+   val cast=mutableStateOf(listOf(SceneNpc("eva","Eva")))
+   val portraits=mapOf("eva" to "")
+   compose.setContent { TalesVttTheme { Column { SceneNpcTokens(cast.value,portraits){_,_->} } } }
+   compose.onNodeWithTag("npc_token_eva").assertExists()
+   compose.runOnIdle { cast.value=emptyList() }
+   compose.onNodeWithTag("npc_token_eva").assertDoesNotExist()
+   assertTrue(portraits.containsKey("eva"))
+ }
+}

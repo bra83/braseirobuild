@@ -84,4 +84,16 @@ class HumanMasterTurnTest {
     val restored=com.braseiro.talesvtt.data.CampaignBackupCodec.decode(com.braseiro.talesvtt.data.CampaignBackupCodec.encode(departed,GmPrivateState()))
     assertEquals(s.npcPortraits,restored.game.npcPortraits)
   }
+  @Test fun directNpcDialogueIsAcceptedForPresentNpc() {
+    val s=GameState()
+    val gm=GmPrivateState(npcs=mapOf("eva" to PrivateNpc("eva","Eva",location=s.scene.location)))
+    val line="Lasse, você ouve.\\nEva: — O rádio quebrou.".replace("\\n","\n")
+    val packet=MotorPacket(actions=listOf(MotorAction.Narration(line),MotorAction.PresentNpcs(listOf("eva"))))
+    val out=MotorBarbaraFirewall.apply(s,gm,HumanMasterTurn.prepare(s,gm,MotorIntent("free_action","Pergunto a Eva pelo rádio"),packet))
+    assertEquals(line,out.gameState.scene.narrative.single())
+    assertEquals(listOf(SceneNpc("eva","Eva")),out.gameState.scene.presentNpcs)
+  }
+  @Test fun approvedCuratedActionCanMove() {
+    assertTrue(HumanMasterTurn.movement(MotorIntent("curated_approved","Vou à biblioteca.")))
+  }
 }
