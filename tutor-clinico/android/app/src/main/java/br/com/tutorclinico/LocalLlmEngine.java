@@ -65,7 +65,8 @@ final class LocalLlmEngine {
   File model=advanced?EcoModelAssets.verifyInstalled(advancedFile(c),ADVANCED_SHA,active):EcoModelAssets.materialize(c,"llm/model.gguf","eco-qwen-6dd44a1.gguf",SHA,active);
   if(!active.getAsBoolean())throw new CancellationException();
   File exe=new File(c.getApplicationInfo().nativeLibraryDir,"libeco_generate.so");
-  ProcessBuilder builder=perspective?new ProcessBuilder(exe.getAbsolutePath(),model.getAbsolutePath(),"structured"):new ProcessBuilder(exe.getAbsolutePath(),model.getAbsolutePath());
+  boolean personalSyntax=req.optBoolean("personalSyntax",false)&&("selfReflect".equals(req.optString("profile"))||"selfDream".equals(req.optString("profile")));
+  ProcessBuilder builder=perspective?new ProcessBuilder(exe.getAbsolutePath(),model.getAbsolutePath(),"structured"):personalSyntax?new ProcessBuilder(exe.getAbsolutePath(),model.getAbsolutePath(),"personal"):new ProcessBuilder(exe.getAbsolutePath(),model.getAbsolutePath());
   Process p=builder.redirectError(ProcessBuilder.Redirect.to(new File("/dev/null"))).start();
   try{
    try(OutputStream out=p.getOutputStream()){out.write(prompt.getBytes(StandardCharsets.UTF_8));}
@@ -78,6 +79,7 @@ final class LocalLlmEngine {
     long now=android.os.SystemClock.elapsedRealtime();if(now-last>3000){progress.report(0,1,"Gerando minuta localmente");last=now;}
    }
    int n;while((n=in.read(buffer))!=-1){out.write(buffer,0,n);if(out.size()>16000)throw new IOException("Saída longa demais");}
+   if(p.exitValue()==5||p.exitValue()==3)throw new IOException("Contexto excedeu o limite real do Qwen (1600 tokens de entrada ou 24000 bytes). Selecione menos fontes inteiras; nenhuma fonte foi cortada.");
    if(p.exitValue()!=0)throw new IOException("Falha no runtime generativo");
    String draft=new String(out.toByteArray(),StandardCharsets.UTF_8).trim();
    if(draft.isEmpty())throw new IOException("Modelo não produziu resposta");

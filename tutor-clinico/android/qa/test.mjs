@@ -2062,3 +2062,10 @@ test('ECO NLI selective signal abstains on context, low margin and asymmetric co
  assert.equal(check('Gosto de ler.','Tenho uma bicicleta.',[.1,.45,.45],[.05,.05,.9]).label,null);
  assert.equal(check('Gosto de ler.','Tenho uma bicicleta.',[0,1,1],[.05,.05,.9]).label,null);
 });
+
+test('ECO RAG plans all citation pairs and records omissions without truncation',()=>{
+ context.planFixture={draft:Array.from({length:15},(_,i)=>'Afirmação '+i+' [S1].').join('\n')+'\nSem referência.\nFonte inválida [S9].',selected:[{i:0}],rows:[{text:'Fonte fictícia integral.'}]};
+ const p=js('ecoAiVerificationPlan(planFixture)');assert.equal(p.pairs.length,15);assert.equal(p.omitted.length,2);assert.equal(p.pairs[14].lineIndex,14);
+ assert.equal(p.pairs[14].a,'Fonte fictícia integral.');
+ context.planFixture.rows[0].text='x'.repeat(1801);const skipped=js('ecoAiVerificationPlan(planFixture)');assert.equal(skipped.pairs.length,0);assert.equal(skipped.omitted.length,17);
+});

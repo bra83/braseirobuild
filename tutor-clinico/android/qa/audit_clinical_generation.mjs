@@ -316,15 +316,15 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   assert.ok(task.includes('duas perguntas abertas')&&!task.includes('síntese'));
   const start=Date.now(),attempts=[];
   let raw='',runtime_ok=false,questions=[],accepted=false;
-  for(let attempt=0;attempt<2;attempt++){
+  for(let attempt=0;attempt<3;attempt++){
    const query=attempt?retryPersonal(f.query,f.sources):f.query;
    const user=task+safe(query)+'\n'+f.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
    const prompt=prefix+user+'<|im_end|>\n<|im_start|>assistant\n';
-   const result=spawnSync(exe,[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
+   const result=spawnSync(exe,attempt===2?[advanced,'personal']:[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
    raw=(result.stdout||'').trim();runtime_ok=result.status===0&&!result.error&&raw.length>0;
    questions=runtime_ok?gatePersonal(raw,f.sources):[];
    accepted=runtime_ok&&questions.length===2;
-   attempts.push({attempt:attempt+1,query,raw,runtime_ok,accepted,questions});
+   attempts.push({attempt:attempt+1,syntax_constrained:attempt===2,query,raw,runtime_ok,accepted,questions});
    if(accepted||!runtime_ok)break;
   }
   personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted,questions,raw,attempts,elapsed_ms:Date.now()-start});

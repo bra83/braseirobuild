@@ -4636,16 +4636,28 @@ function ecoAiCitations(r){
  for(const line of lines){const refs=[...new Set([...line.matchAll(/\[S(\d+)\]/g)].map(m=>Number(m[1])))];const valid=refs.filter(n=>n>=1&&n<=r.selected.length);out.push({line,refs,valid,unresolved:!refs.length||refs.length!==valid.length});}
  return out;
 }
+function ecoAiVerificationPlan(r){
+ const lines=ecoAiCitations(r),pairs=[],omitted=[];
+ for(const [lineIndex,line] of lines.entries()){
+  if(line.unresolved){omitted.push({lineIndex,reason:'referência ausente ou inválida'});continue;}
+  for(const n of line.valid){const source=r.rows[r.selected[n-1].i].text,claim=line.line.replace(/\[S\d+\]/g,'').trim();if(claim&&claim.length<=500&&source.length<=1800)pairs.push({a:source,b:claim,ref:n,lineIndex});else omitted.push({lineIndex,ref:n,reason:'trecho ou afirmação acima do limite ou vazio'});}
+ }
+ return {pairs,omitted};
+}
+function ecoAiVerifyNext(r){
+ const offset=r.verification.length,batch=r.verificationPairs.slice(offset,offset+12);
+ r.verificationOffset=offset;r.verificationBatchCount=batch.length;
+ ecoAiSend(r,'verify',{mode:'nli',pairs:batch.map(({a,b})=>({a,b}))},'Conferência NLI · '+offset+'/'+r.verificationPairs.length+' pares');
+}
 function ecoAiCheckDraft(c){
  const r=ecoAiRun;if(!ecoAiCurrent(r)||r.pending||r.phase!=='done')return;
- const lines=ecoAiCitations(r),pairs=[];
- for(const line of lines){if(line.unresolved)continue;for(const n of line.valid){const source=r.rows[r.selected[n-1].i].text,claim=line.line.replace(/\[S\d+\]/g,'').trim();if(claim&&claim.length<=500&&source.length<=1800)pairs.push({a:source,b:claim,ref:n});}}
- if(!pairs.length){r.verificationError='A minuta não possui referências verificáveis. Revise manualmente.';notify(r.verificationError,'red');return;} if(pairs.length>12){notify('Mais de 12 pares: conferindo os primeiros 12; os demais exigem revisão manual.');pairs.splice(12);}
- r.verificationPairs=pairs;r.verification=null;r.verificationError='';ecoAiSend(r,'verify',{mode:'nli',pairs:pairs.map(({a,b})=>({a,b}))},'4/4 · Conferindo relações textuais com NLI');
+ const plan=ecoAiVerificationPlan(r);r.verificationPairs=plan.pairs;r.verificationOmitted=plan.omitted;r.verification=[];r.verificationError='';
+ if(!plan.pairs.length){r.verificationError='A minuta não possui referências verificáveis. Revise manualmente.';render();return;}
+ ecoAiVerifyNext(r);
 }
 function ecoAiDraftVerification(r){
  const lines=ecoAiCitations(r),missing=lines.filter(x=>x.unresolved).length;
- return '<h3>Conferência das referências</h3>'+(r.verificationError?'<p class="alert red">'+esc(r.verificationError)+' · A minuta permanece disponível para revisão manual.</p>':'')+'<p class="small">'+missing+' de '+lines.length+' passagem(ns) sem referência válida. Mesmo com referência, a sustentação exige leitura humana.</p>'+ (r.verification?.length?r.verification.map((x,i)=>{const p=r.verificationPairs[i];return '<div class="eco-evidence"><strong>[S'+p.ref+'] · Relação textual experimental</strong><p>'+esc(p.b)+'</p>'+ecoNliRawMarkup(p.a,p.b,'<p>Implicação: '+(100*x.ab[1]).toFixed(1)+'% · Indeterminada: '+(100*x.ab[2]).toFixed(1)+'% · Possível incompatibilidade: '+(100*x.ab[0]).toFixed(1)+'%</p>')+'</div>';}).join(''):'')+btn('Conferir referências com NLI','ecoAiCheckDraft','secondary','data-case="'+esc(r.caseId)+'"');
+ return '<h3>Conferência das referências</h3>'+(r.verificationError?'<p class="alert red">'+esc(r.verificationError)+' · A minuta permanece disponível para revisão manual.</p>':'')+'<p class="small">'+missing+' de '+lines.length+' passagem(ns) sem referência válida. Mesmo com referência, a sustentação exige leitura humana.</p>'+(Array.isArray(r.verificationPairs)?'<p class="small">Pares avaliados: '+(r.verification?.length||0)+'/'+r.verificationPairs.length+' · itens fora do limite ou sem referência: '+(r.verificationOmitted?.length||0)+'. Não avaliados exigem revisão manual.</p>':'')+ (r.verification?.length?r.verification.map((x,i)=>{const p=r.verificationPairs[i];return '<div class="eco-evidence"><strong>[S'+p.ref+'] · Relação textual experimental</strong><p>'+esc(p.b)+'</p>'+ecoNliRawMarkup(p.a,p.b,'<p>Implicação: '+(100*x.ab[1]).toFixed(1)+'% · Indeterminada: '+(100*x.ab[2]).toFixed(1)+'% · Possível incompatibilidade: '+(100*x.ab[0]).toFixed(1)+'%</p>')+'</div>';}).join(''):'')+btn('Conferir referências com NLI','ecoAiCheckDraft','secondary','data-case="'+esc(r.caseId)+'"');
 }
 
 function ecoAiSource(r,x){const u=r.rows[x.i];return '<p>'+esc(u.text)+'</p><small>'+esc(u.sourceScope==='teoria'?('Teoria · '+u.author+' · '+u.ref+' · '+ecoTheoryStatus(u)):(formatDate(u.sessionDate)+' · '+u.source))+' · cosseno '+Number(x.score).toFixed(3)+(Number.isFinite(x.rank)?' · relevância neural '+x.rank.toFixed(3):'')+'</small>';}
@@ -4658,7 +4670,7 @@ function ecoAiPanel(c){
  if(r?.batches)out+='<p class="small">Cobertura da recuperação: '+r.covered+' / '+r.rows.length+' trechos · '+r.batches.length+' lotes. Nenhuma conclusão antes da busca completa.</p>';
  if(r?.pending)out+='<p id="ecoAiStage">'+esc(r.stage)+'</p>'+btn('Cancelar','ecoAiCancel','ghost');
  else if(r?.error)out+='<p class="alert red">'+esc(r.error)+'</p>';
- else if(r?.phase==='ready'){out+='<h3>Fontes reordenadas pelo cross-encoder</h3><p class="small">Selecione as fontes antes de gerar. Passagens longas não são cortadas silenciosamente.</p>'+r.ranked.map((x,i)=>'<div class="eco-evidence"><label class="choice"><input type="checkbox" id="ecoAiPick_'+i+'" '+(r.rows[x.i].text.length>1800?'disabled':'')+'>Selecionar fonte</label>'+ecoAiSource(r,x)+'</div>').join('')+(r.ranked.length?btn('Gerar minuta local com Qwen','ecoAiGenerate','','data-case="'+esc(c.id)+'"'):'<p>Nenhuma fonte elegível; não gerar resposta.</p>')+(r.skipped?.length?'<p>'+r.skipped.length+' fonte(s) excederam o limite do reranker.</p>':'');}
+ else if(r?.phase==='ready'){out+='<h3>Fontes reordenadas pelo cross-encoder</h3><p class="small">Selecione as fontes antes de gerar. Passagens longas não são cortadas silenciosamente. Até 5 fontes, 1800 caracteres por fonte, 4200 no total e 1600 tokens no motor Qwen; o limite real pode exigir menos fontes.</p>'+r.ranked.map((x,i)=>'<div class="eco-evidence"><label class="choice"><input type="checkbox" id="ecoAiPick_'+i+'" '+(ecoAiSourcePayload(r,x).text.length>1800?'disabled':'')+'>Selecionar fonte</label>'+ecoAiSource(r,x)+'</div>').join('')+(r.ranked.length?btn('Gerar minuta local com Qwen','ecoAiGenerate','','data-case="'+esc(c.id)+'"'):'<p>Nenhuma fonte elegível; não gerar resposta.</p>')+(r.skipped?.length?'<p>'+r.skipped.length+' fonte(s) excederam o limite do reranker.</p>':'');}
  else if(r?.phase==='done'){out+='<h3>Minuta não revisada</h3><p class="alert">Compare cada afirmação com as passagens abaixo. Identificadores de fonte não garantem sustentação semântica.</p><div class="eco-evidence" style="white-space:pre-wrap">'+esc(r.draft)+'</div><p class="small">'+esc(r.model)+'</p>'+r.selected.map((x,i)=>'<div class="eco-evidence"><strong>[S'+(i+1)+']</strong>'+ecoAiSource(r,x)+'</div>').join('')+ecoAiDraftVerification(r)+(r.scope==='teoria'?'':ecoAiArchiveForm(r))+btn('Abrir comparação NLI','caseTab','secondary','data-id="compararRelatos"');}
  return out+'</section>'+ecoAiArchivePanel(c);
 }
@@ -4675,7 +4687,7 @@ window.nativeSemanticResult=function(raw){let v;try{v=JSON.parse(raw);}catch(e){
  }
  else if(r.phase==='retrieve'){if(v.count!==r.rows.length||v.scope!==r.nativeScope||!hitsValid(v.hits,r.rows.length,-1.001,1.001,20))r.error='Retorno de recuperação inválido.';else if(!v.hits.length){r.ranked=[];r.phase='ready';}else{r.hits=v.hits;ecoAiRerank(r);return;}}
  else if(r.phase==='rerank'){if(v.count!==r.hits.length||!hitsValid(v.hits,r.hits.length,0,1,20)||!Array.isArray(v.skipped)||v.skipped.some(i=>!Number.isInteger(i)||i<0||i>=r.hits.length)||new Set([...v.hits.map(x=>x.i),...v.skipped]).size!==r.hits.length||v.hits.length+v.skipped.length!==r.hits.length)r.error='Retorno de reranking inválido.';else{r.ranked=v.hits.map(x=>({...r.hits[x.i],rank:x.score}));r.skipped=v.skipped;r.phase='ready';if(ecoAiAutoContinue(r))return;}}
- else if(r.phase==='verify'){const valid=x=>Array.isArray(x)&&x.length===3&&x.every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&Math.abs(x.reduce((a,b)=>a+b,0)-1)<.01;if(JSON.stringify(v.labels)!=='["contradiction","entailment","neutral"]'||!Array.isArray(v.comparisons)||v.comparisons.length!==r.verificationPairs.length||!v.comparisons.every((x,i)=>x.i===i&&valid(x.ab)&&valid(x.ba))){r.verificationError='Retorno NLI inválido.';r.phase='done';}else{r.verificationError='';r.verification=v.comparisons;r.phase='done';}}
+ else if(r.phase==='verify'){const valid=x=>Array.isArray(x)&&x.length===3&&x.every(n=>Number.isFinite(n)&&n>=0&&n<=1)&&Math.abs(x.reduce((a,b)=>a+b,0)-1)<.01;if(JSON.stringify(v.labels)!=='["contradiction","entailment","neutral"]'||!Array.isArray(v.comparisons)||v.comparisons.length!==r.verificationBatchCount||!v.comparisons.every((x,i)=>x.i===i&&valid(x.ab)&&valid(x.ba))){r.verificationError='Retorno NLI inválido.';r.phase='done';}else{r.verificationError='';r.verification.push(...v.comparisons.map((x,i)=>({...x,i:r.verificationOffset+i})));if(r.verification.length<r.verificationPairs.length){ecoAiVerifyNext(r);return;}r.phase='done';}}
  else if(r.phase==='generate'){if(v.sourceCount!==r.selected.length||v.clinicalValidation!==false||typeof v.draft!=='string'||!v.draft.trim()||v.draft.length>16000)r.error='Minuta inválida.';else{r.draft=v.draft;r.model=String(v.model||'Qwen');r.phase='done';if(r.automatic){ecoAiCheckDraft(currentCase());if(r.pending)return;}}}
  render();
 };
@@ -4791,11 +4803,11 @@ function ecoAiFilterFields(c){
 }
 function ecoAiTaskButtons(){return '<div class="actions">'+ecoAiTasks.map(([label],i)=>btn(label,'ecoAiTask','secondary','data-id="'+i+'"')).join('')+'</div>';}
 function ecoAiArchiveValid(c,record){
- return Array.isArray(record.sources)&&record.sources.length>0&&record.sources.every(x=>x.scope==='teoria'?ecoLibraryChunks().some(y=>y.text===x.quote&&y.title===x.title&&y.ref===x.ref):['paciente','manual'].includes(x.scope)&&ecoReviewValid(c,x)&&(c.sessoes||[]).some(s=>s.id===x.sessionId&&s.data===x.sessionDate));
+ return Array.isArray(record.sources)&&record.sources.length>0&&record.sources.every(x=>x.scope==='teoria'?ecoLibraryChunks().some(y=>y.text===x.quote&&y.title===x.title&&y.ref===x.ref&&(!x.author||y.author===x.author)):['paciente','manual'].includes(x.scope)&&ecoReviewValid(c,x)&&(c.sessoes||[]).some(s=>s.id===x.sessionId&&s.data===x.sessionDate));
 }
 function ecoAiArchivePanel(c){
  const records=c.ecoAiArchive||[];
- return '<section class="card"><h2>Caderno de sínteses revisadas</h2><p class="small muted">Somente revisões confirmadas pelo profissional. As fontes permanecem vinculadas; uma alteração posterior invalida o uso documental até nova revisão.</p>'+(records.length?records.slice().reverse().map(x=>'<details class="card"><summary>'+esc(x.title)+' · '+esc(formatDate(x.createdAt.slice(0,10)))+' · '+(ecoAiArchiveValid(c,x)?'Fontes atuais':'Revisão necessária')+'</summary><p style="white-space:pre-wrap">'+esc(x.text)+'</p><p class="small">Minuta produzida por '+esc(x.model)+'; revisão humana registrada. '+esc(x.scope==='teoria'?'Estudo teórico — não registro clínico':'Registro interno')+'</p>'+x.sources.map((s,i)=>'<div class="eco-evidence"><strong>[S'+(i+1)+'] '+esc(s.scope==='teoria'?s.title:formatDate(s.sessionDate))+'</strong><p>'+esc(s.quote)+'</p><small>'+esc(s.scope==='teoria'?s.ref:s.source)+'</small></div>').join('')+btn('Excluir registro','ecoAiArchiveDelete','ghost','data-id="'+esc(x.id)+'" data-case="'+esc(c.id)+'"')+'</details>').join(''):'<p>Nenhuma síntese revisada.</p>')+'</section>';
+ return '<section class="card"><h2>Caderno de sínteses revisadas</h2><p class="small muted">Somente revisões confirmadas pelo profissional. As fontes permanecem vinculadas; uma alteração posterior invalida o uso documental até nova revisão.</p>'+(records.length?records.slice().reverse().map(x=>'<details class="card"><summary>'+esc(x.title)+' · '+esc(formatDate(x.createdAt.slice(0,10)))+' · '+(ecoAiArchiveValid(c,x)?'Fontes atuais':'Revisão necessária')+'</summary><p style="white-space:pre-wrap">'+esc(x.text)+'</p><p class="small">Minuta produzida por '+esc(x.model)+'; revisão humana registrada. '+esc(x.scope==='teoria'?'Estudo teórico — não registro clínico':'Registro interno')+'</p>'+x.sources.map((s,i)=>'<div class="eco-evidence"><strong>[S'+(i+1)+'] '+esc(s.scope==='teoria'?s.title:formatDate(s.sessionDate))+'</strong><p>'+esc(s.quote)+'</p><small>'+esc(s.scope==='teoria'?s.ref+' · '+(s.provenance||'Síntese teórica; conferência primária não registrada no arquivo'):s.source)+'</small></div>').join('')+btn('Excluir registro','ecoAiArchiveDelete','ghost','data-id="'+esc(x.id)+'" data-case="'+esc(c.id)+'"')+'</details>').join(''):'<p>Nenhuma síntese revisada.</p>')+'</section>';
 }
 function ecoAiArchiveForm(r){
  return '<section class="card"><h3>Revisar e arquivar</h3><p class="small muted">Edite a minuta, corrija fatos e confira todas as fontes. A conferência NLI não substitui a revisão humana. O texto revisado não altera automaticamente anamnese, sonhos ou sessões.</p><div class="field"><label>Título</label><input id="ecoAiArchiveTitle" maxlength="150" value="'+esc(r.query.slice(0,150))+'"></div><div class="field"><label>Texto revisado pelo profissional</label><textarea id="ecoAiArchiveText" maxlength="8000">'+esc(r.draft)+'</textarea></div><label class="choice"><input type="checkbox" id="ecoAiArchiveConfirm">Li as fontes e revisei o conteúdo; assumo a responsabilidade pelo registro.</label>'+btn('Arquivar síntese revisada','ecoAiArchiveSave','','data-case="'+esc(r.caseId)+'"')+'</section>';
@@ -4805,7 +4817,7 @@ function ecoAiArchiveSave(c){
  const title=String(document.getElementById('ecoAiArchiveTitle')?.value||'').trim(),text=String(document.getElementById('ecoAiArchiveText')?.value||'').trim();
  if(!title||title.length>150||!text||text.length>8000||!document.getElementById('ecoAiArchiveConfirm')?.checked){notify('Informe título, revise o texto e confirme as fontes.','red');return;}
  if(r.scope==='teoria'){notify('O estudo teórico fica separado do prontuário. Não arquive neste caso.','red');return;}
- const sources=r.selected.map(x=>{const u=r.rows[x.i];return u.sourceScope==='teoria'?{scope:'teoria',quote:u.text,title:u.title,ref:u.ref,author:u.author,source:u.source}:{scope:u.sourceScope||r.scope,quote:u.text,sessionId:u.sessionId,sessionDate:u.sessionDate,atMs:u.atMs??null,source:u.source};});
+ const sources=r.selected.map(x=>{const u=r.rows[x.i];return u.sourceScope==='teoria'?{scope:'teoria',quote:u.text,title:u.title,ref:u.ref,author:u.author,source:u.source,provenance:ecoTheoryStatus(u)}:{scope:u.sourceScope||r.scope,quote:u.text,sessionId:u.sessionId,sessionDate:u.sessionDate,atMs:u.atMs??null,source:u.source};});
  const refs=[...text.matchAll(/\[S(\d+)\]/g)].map(x=>Number(x[1]));
  if(!refs.length||refs.some(n=>n<1||n>sources.length)){notify('Inclua referências [S1] etc. válidas no texto revisado.','red');return;}
  if(r.scope==='integrado'&&(!refs.some(n=>sources[n-1].scope==='teoria')||!refs.some(n=>sources[n-1].scope!=='teoria'))){notify('A síntese integrada deve indicar fontes clínicas e teóricas.','red');return;}
@@ -6237,9 +6249,9 @@ function ecoPersonalRetryQuery(query,sources){
  return (guidance+String(query||'')).slice(0,500);
 }
 function ecoPersonalRetry(r,prefix){
- if(r.retried||!r.generationPayload||!r.sources?.length)return false;
- r.retried=true;r.id=prefix+uid();r.pending=true;r.stage='Qwen · nova tentativa fundamentada';r.last=Date.now();
- const payload={...r.generationPayload,id:r.id,query:ecoPersonalRetryQuery(r.generationPayload.query,r.sources)};
+ if(Number(r.retried||0)>=2||!r.generationPayload||!r.sources?.length)return false;
+ r.retried=Number(r.retried||0)+1;r.id=prefix+uid();r.pending=true;r.stage=r.retried===2?'Qwen · última tentativa com formato controlado':'Qwen · nova tentativa fundamentada';r.last=Date.now();
+ const payload={...r.generationPayload,id:r.id,query:ecoPersonalRetryQuery(r.generationPayload.query,r.sources),personalSyntax:r.retried===2};
  try{const status=window.NativeVault.analyzeSemantic(JSON.stringify(payload));if(status==='OK')return true;r.error=String(status||'Motor indisponível.');}catch(e){r.error='Motor local indisponível.';}
  r.pending=false;return false;
 }

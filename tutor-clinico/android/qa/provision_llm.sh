@@ -20,6 +20,13 @@ prompt="<|im_start|>system\nResponda em português usando a fonte.\n<|im_end|>\n
 r=subprocess.run([exe,str(root/"model.gguf")],input=prompt,text=True,capture_output=True,timeout=180,check=True)
 out=r.stdout.strip();print("Synthetic generation:",out,flush=True)
 assert len(out)>5 and ("dorm" in out.lower() or "sono" in out.lower()),"Generation smoke gate"
+# Real tokenizer/context checks: no silent truncation and no output on overflow.
+for repetitions,expected in [(1100,0),(1800,5)]:
+    long_prompt="<|im_start|>system\nResponda apenas uma palavra.\n<|im_end|>\n<|im_start|>user\n"+(" livro"*repetitions)+"\nResponda livro.<|im_end|>\n<|im_start|>assistant\n"
+    test=subprocess.run([exe,str(root/"model.gguf")],input=long_prompt,text=True,capture_output=True,timeout=240)
+    assert test.returncode==expected,(repetitions,test.returncode)
+    assert bool(test.stdout.strip())==(expected==0),"overflow must not emit partial generation"
+    print("PASS Qwen actual context",repetitions,expected,flush=True)
 (root/"gate.txt").write_text(json.dumps({"runtime":"llama.cpp-b5046","model_sha256":"74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db","output":out,"clinical_validation":False},ensure_ascii=False))
 PY
 mkdir -p build/eco-advanced-model
