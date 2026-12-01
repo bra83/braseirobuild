@@ -807,4 +807,68 @@ public class WilemCookbookEngineTest {
         assertEquals("Erva-de-são-joão",WilemCookbookCatalog.ingredientById("erva_sao_joao").getString("name"));
         assertEquals(0,WilemCookbookCatalog.recipeById("com_raiz_forte_0").length());
     }
+    /** Replays a long field expedition through the real stock, SQLite, journal and direct-turn boundary. */
+    @Test public void repeatedExpeditionAcrossSourcesAndReopensKeepsExactInventory()throws Exception{
+        join();
+        int gathered=0,successful=0,notes=book.state().getJSONArray("notes").length();
+        java.util.Random random=new java.util.Random(20261201L);
+        for(int site=0;site<32;site++){
+            String location="Bosque — clareira "+site;
+            JSONObject node=new JSONObject().put("type","wilem_forage_node").put("id","qa-field-"+site)
+                .put("ingredient_id","raiz_forte").put("location",location).put("quantity",3).put("revision","initial");
+            db.saveSceneStateChecked(new JSONObject().put("location",location).put("hex_id","DO40")
+                .put("day_number",1+site/8).put("clock_hour",10d).put("clues_json",new JSONArray().put(node).toString()));
+            String action="Wilem: Vou colher mais raiz-forte.";
+            int remaining=3;
+            boolean closed=false;
+            for(int turn=0;turn<4&&!closed&&remaining>0;turn++){
+                JSONArray offers=WilemNarrativeForage.candidates(book.forageableIngredients(),action);
+                assertEquals("site "+site+" turn "+turn,1,offers.length());
+                JSONObject offer=offers.getJSONObject(0);
+                assertEquals(remaining,offer.getInt("quantity"));
+                String beforeScene=db.getSceneState().toString(),beforeStory=db.getStoryState().toString();
+                assertTrue(WilemNarrativeForage.availabilityAnswer(offers,"Posso colher mais raiz-forte?").contains("até "+remaining+" un."));
+                assertEquals(beforeScene,db.getSceneState().toString());
+                assertEquals(beforeStory,db.getStoryState().toString());
+                final String token=receipt();
+                final int face=random.nextInt(4)==0?1:20;
+                final Dice3DOverlay.RollResult die=d20(face,100000L+site*10L+turn);
+                final JSONObject[] outcome={null};
+                final String[] prose={""};
+                final AppDb activeDb=db;final WilemCookbookEngine activeBook=book;
+                final String commit=DndTurnEngine.directCommitId(token);
+                db.runInTransactionChecked(()->{
+                    outcome[0]=activeBook.forageWithPhysicalRoll("raiz_forte",offer.getString("source_key"),offer.getString("stock_revision"),die,token);
+                    prose[0]=WilemNarrativeForage.prose(offer,outcome[0]);
+                    if(!DndTurnEngine.commitDirectStory(activeDb,commit,action,prose[0],"","[]","",null))
+                        throw new IllegalStateException("duplicate expedition commit");
+                });
+                assertTrue(db.isSceneCommitCommitted(commit));
+                assertEquals(prose[0],db.getStoryState().getString("last_narration"));
+                int amount=outcome[0].getInt("quantity");
+                assertTrue(amount>=0&&amount<=remaining);
+                gathered+=amount;remaining-=amount;
+                if(amount>0)successful++;else closed=true;
+                assertEquals(notes+successful,book.state().getJSONArray("notes").length());
+                int inventory=0;
+                JSONArray items=book.pantry().getJSONArray("items");
+                for(int n=0;n<items.length();n++)if("raiz_forte".equals(items.getJSONObject(n).optString("cookbook_ingredient_id")))
+                    inventory+=items.getJSONObject(n).getInt("quantity");
+                assertEquals(gathered,inventory);
+                assertEquals(location,db.getSceneState().getString("location"));
+                String confirmed=db.getStoryState().toString();
+                try{book.forageWithPhysicalRoll("raiz_forte",die,token);fail("Duplicate harvest "+site+"/"+turn);}
+                catch(IllegalStateException expected){}
+                assertFalse(DndTurnEngine.commitDirectStory(db,commit,action,"Duplicada.","","[]","",null));
+                assertEquals(confirmed,db.getStoryState().toString());
+            }
+            assertEquals(0,WilemNarrativeForage.candidates(book.forageableIngredients(),action).length());
+            if(site%4==3){db.close();db=new AppDb(context,name);db.setActiveMapProfile("dnd");book=new WilemCookbookEngine(db);
+                assertEquals(notes+successful,book.state().getJSONArray("notes").length());
+                assertEquals(location,db.getSceneState().getString("location"));
+                assertEquals(0,WilemNarrativeForage.candidates(book.forageableIngredients(),action).length());
+            }
+        }
+        assertTrue(gathered>0);assertTrue(successful>0);
+    }
 }
