@@ -50,6 +50,22 @@ public class HandleAiResponseAsyncTest {
         }
     }
 
+    private void bindRealTurn(String action) throws Exception {
+        java.lang.reflect.Field coreField=MainActivity.class.getDeclaredField("masterOrchestrator");
+        coreField.setAccessible(true);
+        MasterOrchestrator core=(MasterOrchestrator)coreField.get(activity);
+        MasterOrchestrator.Plan plan=MasterOrchestrator.Plan.forTest(action,"","continuation","PLAYER_ACTION");
+        java.lang.reflect.Field active=MainActivity.class.getDeclaredField("activeMasterPlan");
+        active.setAccessible(true);active.set(activity,plan);
+        core.setActivePlanForValidation(plan);
+        java.lang.reflect.Field mode=MainActivity.class.getDeclaredField("lastAiMode");
+        mode.setAccessible(true);mode.set(activity,"Narrador");
+        java.lang.reflect.Method persist=MainActivity.class.getDeclaredMethod(
+                "persistMasterActionBeforeSend",String.class,String.class,String.class);
+        persist.setAccessible(true);
+        assertTrue("A real host receipt must exist before any response", (Boolean)persist.invoke(activity,"Narrador",action,"PLAYER_ACTION"));
+    }
+
     @After
     public void tearDown() {
         if (controller != null) {
@@ -100,12 +116,14 @@ public class HandleAiResponseAsyncTest {
             activity.db.getSceneState(),35);
         assertEquals("Async fixture must pass 4-choice commit gate: "+proposals,4,proposals.length());
 
+        envelope.put("options",proposals);
+        bindRealTurn("Observar o pátio");
         // Trigger handleAiResponse
         activity.handleAiResponse(envelope.toString(), "Observar o pátio");
 
         // Wait for background AppExecutors.io() task to complete and post to UI
         long deadline = System.currentTimeMillis() + 8000L;
-        while (System.currentTimeMillis() < deadline && (activity.lastNarration == null || activity.lastNarration.isEmpty())) {
+        while (System.currentTimeMillis() < deadline && (activity.lastNarration == null || !activity.lastNarration.contains("Urzmaktok Grojsh"))) {
             Thread.sleep(50);
             Shadows.shadowOf(Looper.getMainLooper()).idle();
         }
@@ -115,7 +133,7 @@ public class HandleAiResponseAsyncTest {
 
         // Check that narration was updated in activity
         assertNotNull(activity.lastNarration);
-        assertTrue("A narração deve ter sido aplicada na UI",
+        assertTrue("A narração deve ter sido aplicada na UI; status="+activity.statusText.getText(),
                 activity.lastNarration.contains("Urzmaktok Grojsh"));
 
         // Check that story was persisted to database
@@ -174,6 +192,8 @@ public class HandleAiResponseAsyncTest {
             envB.getJSONArray("options"),new JSONArray(),
             envB.getString("narration"),"Observo o pátio",activity.db.getSceneState(),35);
         assertEquals("New-generation scene must remain playable: "+complete,4,complete.length());
+        envB.put("options",complete);
+        bindRealTurn("Observo o pátio");
         final java.util.concurrent.CountDownLatch aStarted = new java.util.concurrent.CountDownLatch(1);
         final java.util.concurrent.CountDownLatch bFinished = new java.util.concurrent.CountDownLatch(1);
         final java.util.concurrent.CountDownLatch aFinished = new java.util.concurrent.CountDownLatch(1);
@@ -215,7 +235,7 @@ public class HandleAiResponseAsyncTest {
 
         // 1. Verificação da UI: Somente B pode estar na UI
         assertNotNull(activity.lastNarration);
-        assertTrue("A UI deve refletir exclusivamente a resposta B",
+        assertTrue("A UI deve refletir exclusivamente a resposta B; status="+activity.statusText.getText(),
                 activity.lastNarration.contains("Urzmaktok Grojsh"));
         assertFalse("A UI NUNCA pode ser contaminada pela resposta obsoleta A",
                 activity.lastNarration.contains("Uma carroça vermelha atravessa o pátio"));
