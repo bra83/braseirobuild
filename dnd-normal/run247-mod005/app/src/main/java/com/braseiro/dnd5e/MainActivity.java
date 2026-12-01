@@ -1677,6 +1677,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }else{
             int optionCount=StoryMomentumAction.ensureVisible(currentOptions,lastNarration).length();
             int collapsedH=optionCount>1?dp(142):(optionCount==1?dp(108):dp(68));
+            if(!aiBusy&&hasBlockingMasterTest())collapsedH+=dp(48);
+            if(!aiBusy&&hasFailedGeminiRequest())collapsedH+=dp(48);
             drawerLp=new FrameLayout.LayoutParams(-1,collapsedH,Gravity.BOTTOM);
             drawerLp.setMargins(dp(8),0,dp(8),dp(88));
         }
@@ -1755,12 +1757,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             });
         }
 
-        if(!aiBusy&&pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){
-            Button pending=smallButton("⚠ RESOLVER TESTE PENDENTE",GOLD);pending.setOnClickListener(v->showBlockingMasterTest());drawer.addView(pending);
-        }
-        if(!aiBusy&&hasFailedGeminiRequest()){
-            Button recover=smallButton("⚠ AÇÃO PENDENTE — RECUPERAR OU LIBERAR",GOLD);recover.setOnClickListener(v->{strixhavenDrawerExpanded=true;strixhavenControlsExpanded=true;showStrixhavenSession();});drawer.addView(recover);
-        }
         if(!strixhavenDrawerExpanded){
             Button openScroll=smallButton("📜",Color.rgb(66,48,25));openScroll.setTextSize(20);openScroll.setContentDescription("Abrir pergaminho da narração");
             openScroll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){strixhavenDrawerExpanded=true;showStrixhavenSession();}});
@@ -1794,6 +1790,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         Button collapse=smallButton(strixhavenDrawerExpanded?"⌄":"⌃",Color.rgb(60,43,25));collapse.setTextColor(GOLD);collapse.setOnClickListener(new View.OnClickListener(){public void onClick(View v){strixhavenDrawerExpanded=!strixhavenDrawerExpanded;showStrixhavenSession();}});
         gripRow.addView(collapse,new LinearLayout.LayoutParams(dp(46),dp(34)));drawer.addView(gripRow);
 
+        if(!aiBusy&&hasBlockingMasterTest()){
+            Button pending=smallButton("⚠ RESOLVER TESTE PENDENTE",GOLD);pending.setOnClickListener(v->showBlockingMasterTest());drawer.addView(pending);
+        }
+        if(!aiBusy&&hasFailedGeminiRequest()){
+            Button recover=smallButton("⚠ AÇÃO PENDENTE — RECUPERAR OU LIBERAR",GOLD);recover.setOnClickListener(v->{strixhavenDrawerExpanded=true;strixhavenControlsExpanded=true;showStrixhavenSession();});drawer.addView(recover);
+        }
         if(!strixhavenDrawerExpanded){
             String preview=lastNarration==null||lastNarration.trim().length()==0?
                 "Toque no pergaminho para abrir a narração.":GeneratedTextSanitizer.humanText(lastNarration);
@@ -1802,7 +1804,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             pv.setMaxLines(1);pv.setEllipsize(TextUtils.TruncateAt.END);
             drawer.addView(pv,new LinearLayout.LayoutParams(-1,dp(24)));
             if(visibleOptions.length()>0){
-                boolean mustRoll=pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true);
+                boolean mustRoll=hasBlockingMasterTest();
                 addSceneActionDropdown(drawer, visibleOptions, mustRoll, true);
             }
             return drawer;
@@ -1823,7 +1825,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         narrativeScroll.addView(narrativeBox);drawer.addView(narrativeScroll,new LinearLayout.LayoutParams(-1,0,1));
         // A lista suspensa deixa todas as escolhas acessíveis sem cobrir a narração.
         if(visibleOptions.length()>0){
-            boolean mustRoll=pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true);
+            boolean mustRoll=hasBlockingMasterTest();
             addSceneActionDropdown(drawer, visibleOptions, mustRoll, false);
         }
 
@@ -1872,7 +1874,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                  failCard.addView(unlock);
                 failCard.addView(failRow);controlsBox.addView(failCard);
             }
-            if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true))addPendingTestCard(controlsBox,pendingTest);
+            if(hasBlockingMasterTest())addPendingTestCard(controlsBox,pendingTest);
             final boolean[] strixMasterChatMode=new boolean[]{strixhavenConsultationComposerMode};final int masterBlue=Color.rgb(96,200,230);
             LinearLayout composerModeRow=new LinearLayout(this);composerModeRow.setOrientation(LinearLayout.HORIZONTAL);composerModeRow.setPadding(0,dp(2),0,dp(2));
             final Button strixActionMode=smallButton("AÇÃO NA HISTÓRIA",GOLD),strixMasterMode=smallButton("CONSULTAR MESTRE",Color.rgb(19,49,73));
@@ -6755,7 +6757,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         b.addView(response);
         addMasterSupportCard(b);
-        boolean hasPendingTest=pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true);if(hasPendingTest)addPendingTestCard(b,pendingTest);
+        boolean hasPendingTest=hasBlockingMasterTest();if(hasPendingTest)addPendingTestCard(b,pendingTest);
         // Compatibilidade: SceneOptionDiversifier.diversify continua sendo a primeira etapa dentro de ensureAlways.
         // A tela apenas exibe as escolhas; loadStoryState e handleAiResponse ja as reconciliam.
         // Nao salvar historia nem consultar multiplas tabelas ao recriar os controles do Mestre.
@@ -7069,12 +7071,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             else if("Mestre IA".equals(currentScreen))showNarrator();
             return;
         }
-        masterSideQueryActive=true;masterSideQueryText=question;masterSidePreviousAiMode=lastAiMode;masterSidePreviousPrompt=lastPrompt;masterSidePreviousUsedRag=lastAiUsedRag;masterSidePreviousCitations=copyJsonArray(lastRagCitations);masterSidePreviousRuleRetrieval=copyJsonObject(activeRuleRetrieval);masterSidePreviousManuals=copyJsonArray(lastAiManuals);masterSidePreviousManualContext=prefs.getString("last_manual_context","");masterSidePreviousSourceAudit=prefs.getString("last_source_audit","{}");
+        beginMasterSideQuery(question);
         // Consume only the sent question, not another unsent draft.
         if(narratorInput!=null&&question.equals(narratorInput.getText().toString().trim()))
             narratorInput.setText("");
         String routed="CONSULTA AUXILIAR FORA DA FICÇÃO. Responda no quadro separado e não altere a aventura. Se houver várias perguntas, responda uma por uma. Não invente distância, presença, conhecimento ou regra que não esteja no estado/manuais. Se a pergunta for sobre uma possibilidade de ação (por exemplo: posso/consigo subir, abrir, convencer, atravessar), explique primeiro o que é observável e se a tentativa parece possível. Se houver incerteza com consequência e as regras recuperadas sustentarem isso, diga qual atributo/perícia provavelmente seria testado; NÃO fixe CD, não role e não crie teste pendente no canal GM_HELP. A rolagem só nasce depois de o jogador confirmar TENTAR NA HISTÓRIA, quando a mensagem será promovida a PLAYER_ACTION. PERGUNTA DO JOGADOR: "+question+"\n"+LiveMasterAcceptance.canonicalInstruction(db.getSceneState(),"")+"\n"+MasterSceneConsultation.visibleInstruction(db.getSceneState());
         sendAi("Narrador",routed);
+    }
+    private void beginMasterSideQuery(String question){
+        masterSideQueryActive=true;masterSideQueryText=question;masterSidePreviousAiMode=lastAiMode;masterSidePreviousPrompt=lastPrompt;masterSidePreviousUsedRag=lastAiUsedRag;masterSidePreviousCitations=copyJsonArray(lastRagCitations);masterSidePreviousRuleRetrieval=copyJsonObject(activeRuleRetrieval);masterSidePreviousManuals=copyJsonArray(lastAiManuals);masterSidePreviousManualContext=prefs.getString("last_manual_context","");masterSidePreviousSourceAudit=prefs.getString("last_source_audit","{}");
     }
 
     private void restoreAfterMasterSideQuery(){
@@ -7105,6 +7110,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         LinearLayout response=card();response.addView(text("NARRAÇÃO",13,GOLD,true));String safeNarration=lastNarration==null||lastNarration.trim().length()==0?"A aventura ainda não começou.":lastNarration;addNarrationChapters(response,safeNarration);b.addView(response);
         addMasterSupportCard(b);
+        if(hasBlockingMasterTest())addPendingTestCard(b,pendingTest);
+        if(hasFailedGeminiRequest())addGeminiMasterChoiceButtons(b);
 
         LinearLayout command=card();command.addView(text("AÇÃO LIVRE DO PERSONAGEM / GRUPO",13,GOLD,true));narratorInput=input("Declare uma ação, fale com um NPC ou pergunte o que o personagem percebe nesta cena.","",true);if(pendingRestoredNarratorDraft!=null&&pendingRestoredNarratorDraft.length()>0){narratorInput.setText(pendingRestoredNarratorDraft);narratorInput.setSelection(narratorInput.length());pendingRestoredNarratorDraft="";}narratorInput.setMinLines(3);narratorInput.setEnabled(!aiBusy);command.addView(narratorInput);
         Button send=button(aiBusy?"AGUARDE...":"ENVIAR AO MESTRE",GOLD);send.setTextColor(Color.BLACK);send.setEnabled(!aiBusy);send.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String query=narratorInput.getText().toString().trim();if(query.length()==0){toast("Descreva uma ação ou pergunta.");return;}String mode=narratorMode==null?"Narrador":String.valueOf(narratorMode.getSelectedItem());prefs.edit().putString("ai_mode",mode).apply();sendAi(mode,query);}});command.addView(send);b.addView(command);
@@ -7613,7 +7620,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void showSceneActionDropdown(View anchor,JSONArray choices){
         choices=SceneSessionContinuity.filterOptions(choices,selectedSceneActor());
         if(aiBusy||choices.length()==0)return;
-        if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){
+        if(hasBlockingMasterTest()){
             showBlockingMasterTest();return;
         }
         final android.widget.PopupWindow popup=new android.widget.PopupWindow(this);
@@ -7687,7 +7694,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         popup.showAsDropDown(anchor,0,dp(3),Gravity.END);
     }
 
-    private void addOptionButton(LinearLayout parent,final JSONObject option){String label=option.optString("label","Opção");String description=option.optString("description",option.optString("action",""));JSONObject test=option.optJSONObject("test");String suffix="";if(test!=null&&test.optBoolean("required",false))suffix="\nTeste: "+testLabel(test);boolean momentum=StoryMomentumAction.isRequest(option.optString("action",""));Button button=button(label+(description.length()>0?"\n"+description:"")+suffix,momentum?GOLD:PANEL2);button.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);button.setAllCaps(false);button.setTextSize(14);if(momentum)button.setTextColor(Color.BLACK);boolean blocked=aiBusy||(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true))||(momentum&&safeCombatState().optInt("running",0)==1);button.setEnabled(!blocked);button.setAlpha(blocked?0.58f:1f);button.setOnClickListener(new View.OnClickListener(){public void onClick(View v){handleOption(option);}});parent.addView(button,new LinearLayout.LayoutParams(-1,-2));}
+    private void addOptionButton(LinearLayout parent,final JSONObject option){String label=option.optString("label","Opção");String description=option.optString("description",option.optString("action",""));JSONObject test=option.optJSONObject("test");String suffix="";if(test!=null&&test.optBoolean("required",false))suffix="\nTeste: "+testLabel(test);boolean momentum=StoryMomentumAction.isRequest(option.optString("action",""));Button button=button(label+(description.length()>0?"\n"+description:"")+suffix,momentum?GOLD:PANEL2);button.setGravity(Gravity.LEFT|Gravity.CENTER_VERTICAL);button.setAllCaps(false);button.setTextSize(14);if(momentum)button.setTextColor(Color.BLACK);boolean blocked=aiBusy||(hasBlockingMasterTest())||(momentum&&safeCombatState().optInt("running",0)==1);button.setEnabled(!blocked);button.setAlpha(blocked?0.58f:1f);button.setOnClickListener(new View.OnClickListener(){public void onClick(View v){handleOption(option);}});parent.addView(button,new LinearLayout.LayoutParams(-1,-2));}
     private void handleOption(JSONObject option){
         if(aiBusy)return;
         if(!SceneActionEvidence.ticketMatches(option,lastNarration)){
@@ -7695,7 +7702,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             showNarrator();
             return;
         }
-        if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){
+        if(hasBlockingMasterTest()){
             showBlockingMasterTest();
             return;
         }
@@ -7715,8 +7722,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(!actor.isEmpty()&&!StoryMomentumAction.isRequest(action))action=actor+": "+action;
         sendAi("Narrador",action,"PLAYER_ACTION");
     }
+    private boolean hasBlockingMasterTest(){return pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true);}
     private void showBlockingMasterTest(){
-        if(pendingTest==null||pendingTest.length()==0||!pendingTest.optBoolean("required",true))return;
+        if(!hasBlockingMasterTest())return;
         LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
         addPendingTestCard(content,pendingTest);
         final AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Teste pendente nesta cena")
@@ -7940,6 +7948,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             e.remove(RETRY_PREFIX+"checkpoint");
         }
         if("Narrador".equals(mode)&&!isMystaraWorld())e.putString(RETRY_PREFIX+"turn_id",DndTurnEngine.turnId(prefs.getString(RETRY_PREFIX+"turn_id",""),same));
+        if("GM_HELP".equals(channel)&&masterSideQueryActive)e.putString(RETRY_PREFIX+"side_question",masterSideQueryText);
+        else if(!same)e.remove(RETRY_PREFIX+"side_question");
         boolean saved=e.putBoolean(RETRY_PREFIX+"pending",true).putString(RETRY_PREFIX+"mode",mode)
             .putString(RETRY_PREFIX+"action",action).putString(RETRY_PREFIX+"channel",channel)
             .putString(RETRY_PREFIX+"scene",scene).putString(RETRY_PREFIX+"error","Ação salva antes da execução; pode ser retomada se o app fechar.")
@@ -7953,7 +7963,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void clearFailedGeminiRequest(){
         if(prefs!=null)prefs.edit().remove(RETRY_PREFIX+"pending").remove(RETRY_PREFIX+"mode")
           .remove(RETRY_PREFIX+"action").remove(RETRY_PREFIX+"channel")
-          .remove(RETRY_PREFIX+"scene").remove(RETRY_PREFIX+"error").remove(RETRY_PREFIX+"api_failure").remove(RETRY_PREFIX+"context_failure").remove(RETRY_PREFIX+"checkpoint").commit();
+          .remove(RETRY_PREFIX+"scene").remove(RETRY_PREFIX+"side_question").remove(RETRY_PREFIX+"error").remove(RETRY_PREFIX+"api_failure").remove(RETRY_PREFIX+"context_failure").remove(RETRY_PREFIX+"checkpoint").commit();
     }
     private void markMasterPreparationFailed(final String mode,final String action,
             final String channel,final String explanation){
@@ -8077,6 +8087,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String channel=prefs.getString(RETRY_PREFIX+"channel","PLAYER_ACTION");
         if(action.trim().isEmpty()){toast("A ação pendente está vazia.");return;}
         manualOfflineNextRequest=false;
+        if("GM_HELP".equals(channel)&&!masterSideQueryActive){
+            String question=prefs.getString(RETRY_PREFIX+"side_question","");
+            if(question.isEmpty()){int marker=action.indexOf("PERGUNTA DO JOGADOR: ");question=marker<0?action:action.substring(marker+"PERGUNTA DO JOGADOR: ".length()).split("\\n",2)[0];}
+            beginMasterSideQuery(question);
+        }
         sendAi(mode,action,channel);
     }
     private void runExplicitOfflineMaster(){
@@ -8245,7 +8260,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String actor=WilemNarrativeForage.explicitActor(action,ScenePhysicalCast.heroes(safeActiveCharacters()),selectedSceneActor());
         if(!WilemNarrativeForage.request(action,actor)||WilemNarrativeForage.travelFirst(action))return false;
         if(hasFailedGeminiRequest()){showReleasePendingMasterActionDialog();return true;}
-        if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){showBlockingMasterTest();return true;}
+        if(hasBlockingMasterTest()){showBlockingMasterTest();return true;}
         if(safeCombatState().optInt("running",0)==1){toast("Resolva o combate antes de coletar.");return true;}
         final WilemCookbookEngine book=new WilemCookbookEngine(db);
         if(!book.canCook()){toast("Wilem não está disponível para esta coleta.");return true;}
@@ -8341,7 +8356,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void sendAi(final String mode,String userText,final String inputChannel){
         if(aiBusy){toast("Aguarde a resposta atual.");return;}
-        if(routeWilemNarrativeForage(mode,userText,inputChannel))return;
+        if(!isMystaraWorld()&&"Narrador".equals(mode)&&"PLAYER_ACTION".equals(inputChannel)){
+            if(DndRollContinuation.isBoundResolution(userText)){
+                try{DndRollContinuation.requireBoundReceipt(db,userText);}
+                catch(Exception invalid){toast(safeMessage(invalid));if(hasBlockingMasterTest())showBlockingMasterTest();return;}
+            }else if(hasBlockingMasterTest()){showBlockingMasterTest();return;}
+        }
+        boolean retrySame=hasFailedGeminiRequest()&&geminiRetryIdentity().equals(prefs.getString(RETRY_PREFIX+"scene",""))
+            &&String.valueOf(mode).equals(prefs.getString(RETRY_PREFIX+"mode",""))
+            &&String.valueOf(inputChannel).equals(prefs.getString(RETRY_PREFIX+"channel",""))
+            &&userText!=null&&userText.equals(prefs.getString(RETRY_PREFIX+"action",""));
+        if(hasFailedGeminiRequest()&&!retrySame&&geminiRetryIdentity().equals(prefs.getString(RETRY_PREFIX+"scene",""))){
+            if(masterSideQueryActive)restoreAfterMasterSideQuery();
+            showReleasePendingMasterActionDialog();return;
+        }
+        if(!retrySame&&routeWilemNarrativeForage(mode,userText,inputChannel))return;
         if("Narrador".equals(mode)&&"PLAYER_ACTION".equals(inputChannel)
                 &&SceneWeatherContinuity.isWeatherQuestion(userText)
                 &&FictionTurnIntent.classify(userText,db.getSceneState(),inputChannel,safeActiveCharacters())==FictionTurnIntent.Kind.FICTION_OBSERVATION){
@@ -8358,7 +8387,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         final String requestedText=augmentStrixhavenOfficialPrompt(mode,inputChannel,userText==null?"":userText);
         final boolean openingRequest=RuleRetrievalEngine.isNarrativeOpeningRequest(requestedText);
-        if(!persistMasterActionBeforeSend(mode,requestedText,inputChannel)){pendingRestoredNarratorDraft=requestedText;if("Mestre IA".equals(currentScreen))showNarrator();return;}
+        if(!persistMasterActionBeforeSend(mode,requestedText,inputChannel)){if(masterSideQueryActive)restoreAfterMasterSideQuery();pendingRestoredNarratorDraft=requestedText;if("Mestre IA".equals(currentScreen))showNarrator();return;}
         final long pipelineId=++aiPipelineGeneration;
         if(FictionTurnTrace.isEnabled(prefs))try{
             FictionTurnTrace.append(this,prefs,"request",new JSONObject()
@@ -9275,6 +9304,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         ui.post(new Runnable(){public void run(){
                             if(requestGen!=aiRequestGeneration)return;
                             restoreAfterMasterSideQuery();
+                            clearFailedGeminiRequest();
                             aiBusy=false;streamingNarration="";
                             strixhavenMasterCardHidden=false;strixhavenMasterCardCollapsed=false;
                             setStatus("O Mestre repetiu a resposta anterior. Nova pergunta não respondida; a aventura não avançou.");
