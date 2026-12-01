@@ -172,18 +172,25 @@ public final class KvotheCampaignPartyBridge {
             JSONObject scene=db.getSceneState();
             boolean campus=inCampus(scene),marco=!campus&&atMarco(scene,db.getMapState());
             List<JSONObject> heroes=party.activeHeroRoster();
-            boolean hasKvothe=false;
-            for(JSONObject h:heroes)if("kvothe".equals(norm(h.optString("name"))))hasKvothe=true;
+            boolean hasKvothe=false,hasWilem=false,hasSimmon=false,hasAuri=false;
+            for(JSONObject h:heroes){
+                String name=norm(h.optString("name"));
+                if("kvothe".equals(name))hasKvothe=true;
+                if("wilem".equals(name)||"willem".equals(name))hasWilem=true;
+                if("simmon".equals(name))hasSimmon=true;
+                if("auri".equals(name))hasAuri=true;
+            }
+            boolean preformedParty=hasKvothe&&hasWilem&&hasSimmon&&hasAuri;
             if(!hasKvothe)return out.put("enabled",false);
             out.put("kvothe_canonical",KvotheCanonical2024.restoreIfNeeded(db));
-            if(campus){
+            if(campus&&!preformedParty){
                 int kvotheLevel=0;
                 for(JSONObject hero:heroes)if("Kvothe".equalsIgnoreCase(hero.optString("name")))
                     kvotheLevel=db.getCharacter(hero.optLong("id")).optInt("level",0);
                 if(kvotheLevel>0)out.put("strixhaven_npc_friends",
                     StrixhavenFriends2024.syncBeforeMarco(db,kvotheLevel));
             }
-            out.put("enabled",true);
+            out.put("enabled",true).put("preformed_party",preformedParty);
             out.put("post_strixhaven_arrival",new JSONObject()
                 .put("city","Yartar")
                 .put("hex_id","DM28")
@@ -205,8 +212,8 @@ public final class KvotheCampaignPartyBridge {
             out.put("academic_prologue",campus).put("at_marco_d040",marco)
                .put("active_hero_count",heroes.size()).put("active_heroes",roster)
                .put("campus_invites","NPCs acompanham por convite e aceite, podem recusar e partir. Nunca se tornam herois controlaveis automaticamente.")
-               .put("marco_rendezvous",marco?"Encontro opcional. Wilem, Simmon e Auri precisam de fichas reais e aceite; somente o jogador decide pelo recrutamento.":"Nao antecipar reencontro nem teletransportar colegas.")
-               .put("player_agency","Wilem, Simmon e Auri sao NPCs ate D040. No reencontro consentido, suas fichas NPC viram herois e passam a ter XP/progressao independentes.")
+               .put("marco_rendezvous",preformedParty?"Grupo ja formado com fichas ativas; nao exigir novo encontro nem recrutamento.":marco?"Encontro opcional. Wilem, Simmon e Auri precisam de fichas reais e aceite; somente o jogador decide pelo recrutamento.":"Nao antecipar reencontro nem teletransportar colegas.")
+               .put("player_agency",preformedParty?"Respeitar as quatro fichas ativas e seus modos de controle. Nao recriar herois como NPCs, nem impor prologo, separacao ou novo recrutamento. A presenca fisica depende da cena.":"Na rota legada solo, colegas ainda nao recrutados sao NPCs ate o reencontro consentido. Fichas de herois ja ativas continuam herois; respeitar seus modos de controle e progressao.")
                .put("encounter_adaptation",encounterPolicy(heroes.size(),0,false));
         }catch(Exception ignored){AppLog.ignored("KvothePartyBridge","Contexto conservador de recrutamento.",ignored);}
         return out;
