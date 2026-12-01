@@ -48,7 +48,7 @@ final class WilemNarrativeForage {
     static String prose(JSONObject offer,JSONObject result){
         String name=offer.optString("name","ingrediente");
         int quantity=result.optInt("quantity",0);
-        if(quantity>0)return "Wilem, você examina o recurso e consegue colher "+quantity+" unidade(s) de "+name+". Você guarda o que recolheu e registra a identificação e a quantidade no seu caderno de campo. O que você faz agora?";
-        return "Wilem, você examina o recurso de "+name+", mas não consegue colher uma porção aproveitável desta vez. Nenhum ingrediente foi recolhido; esta tentativa está encerrada. O que você faz agora?";
+        if(quantity>0)return "Wilem, você examina o recurso e consegue colher "+quantity+" unidade(s) de "+name+". Você guarda o que recolheu e registra a identificação e a quantidade no seu caderno de campo. "+(result.optBoolean("can_collect_more")?"Ainda há "+result.optInt("remaining")+" unidade(s) aproveitáveis nesta fonte, se quiser colher mais.":"Não há mais porções disponíveis desta fonte.")+" O que você faz agora?";
+        return "Wilem, você examina o recurso de "+name+", mas não consegue colher uma porção aproveitável desta vez. Nenhum ingrediente foi recolhido. Hoje você precisa procurar outra fonte ou voltar em outro dia. O que você faz agora?";
     }
 }
