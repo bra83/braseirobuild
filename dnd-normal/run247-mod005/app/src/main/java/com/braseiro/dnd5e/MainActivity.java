@@ -1755,6 +1755,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             });
         }
 
+        if(!aiBusy&&pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){
+            Button pending=smallButton("⚠ RESOLVER TESTE PENDENTE",GOLD);pending.setOnClickListener(v->showBlockingMasterTest());drawer.addView(pending);
+        }
+        if(!aiBusy&&hasFailedGeminiRequest()){
+            Button recover=smallButton("⚠ AÇÃO PENDENTE — RECUPERAR OU LIBERAR",GOLD);recover.setOnClickListener(v->{strixhavenDrawerExpanded=true;strixhavenControlsExpanded=true;showStrixhavenSession();});drawer.addView(recover);
+        }
         if(!strixhavenDrawerExpanded){
             Button openScroll=smallButton("📜",Color.rgb(66,48,25));openScroll.setTextSize(20);openScroll.setContentDescription("Abrir pergaminho da narração");
             openScroll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){strixhavenDrawerExpanded=true;showStrixhavenSession();}});
@@ -1887,10 +1893,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 narratorInput.setHint(help?"CONSULTA AO MESTRE — dúvidas/regras sem avançar tempo":"AÇÃO LIVRE — descreva o que deseja fazer na cena");
                 narratorInput.setBackground(makeBg(help?Color.rgb(19,49,73):INPUT_BG,help?masterBlue:INPUT_STROKE,8));
                 narratorInput.setHintTextColor(help?Color.rgb(190,225,238):HINT);
-                narratorInput.setEnabled(!aiBusy&&(help||pendingTest.length()==0));
+                narratorInput.setEnabled(!aiBusy&&(help||pendingTest.length()==0||!pendingTest.optBoolean("required",true)));
                 send.setBackground(makeBg(help?masterBlue:GOLD,help?masterBlue:GOLD,8));
                 send.setTextColor(help?Color.rgb(8,24,36):Color.BLACK);
-                send.setEnabled(!aiBusy&&(help||pendingTest.length()==0));
+                send.setEnabled(!aiBusy&&(help||pendingTest.length()==0||!pendingTest.optBoolean("required",true)));
                 dictate.setEnabled(narratorInput.isEnabled());
                 strixActionMode.setAlpha(help?0.55f:1f);strixMasterMode.setAlpha(help?1f:0.72f);
             }};
@@ -6778,7 +6784,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 }},260L);
             }
         });
-        LinearLayout commandButtons=new LinearLayout(this);commandButtons.setOrientation(LinearLayout.HORIZONTAL);final Button queueAction=smallButton("ADICIONAR À FILA",PANEL2),send=smallButton(aiBusy?"AGUARDE...":"RESOLVER AGORA",GOLD);send.setTextColor(Color.BLACK);final Runnable refreshComposer=new Runnable(){public void run(){boolean help=masterComposerMode[0];narratorInput.setHint(help?"Pergunte ao Mestre: o que vejo? Consigo subir? O que meu personagem sabe?":"Descreva a ação. Você pode enviar agora ou colocar na fila para declarar os outros heróis.");narratorInput.setBackground(makeBg(help?Color.rgb(19,49,73):INPUT_BG,help?composerBlue:INPUT_STROKE,isMystaraWorld()?2:8));narratorInput.setHintTextColor(help?Color.rgb(190,225,238):HINT);actingHero.setEnabled(!help);queueAction.setEnabled(!aiBusy&&!help&&!commandHeroes.isEmpty());boolean enabled=!aiBusy&&(help||pendingTest==null||pendingTest.length()==0);narratorInput.setEnabled(enabled);send.setEnabled(enabled);send.setText(help?(aiBusy?"AGUARDE...":"PERGUNTAR AO MESTRE"):(aiBusy?"AGUARDE...":"RESOLVER AGORA"));send.setBackground(makeBg(help?composerBlue:GOLD,help?composerBlue:GOLD,8));send.setTextColor(help?Color.rgb(8,24,36):Color.BLACK);actionModeButton.setAlpha(help?0.55f:1f);masterModeButton.setAlpha(help?1f:0.72f);}};actionModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=false;refreshComposer.run();}});masterModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=true;refreshComposer.run();}});refreshComposer.run();queueAction.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();int pos=actingHero.getSelectedItemPosition();if(q.length()==0){toast("Descreva uma ação.");return;}if(pos<=0||pos>commandHeroes.size()){toast("Escolha um herói para colocar a ação na fila.");return;}JSONObject h=commandHeroes.get(pos-1);partyDirector.queueAction(h.optLong("id"),q);narratorInput.setText("");toast("Ação de "+h.optString("name")+" adicionada. Declare outro herói ou resolva a fila.");showNarrator();}});send.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();if(masterComposerMode[0]){if(q.length()==0){toast("Escreva uma pergunta ao Mestre.");return;}sendMasterSideQuestion(q);return;}if(q.length()==0&&db.countPartyActions("queued")==0){toast("Descreva uma ação ou adicione declarações à fila.");return;}if(q.length()>0&&actingHero.getSelectedItemPosition()>0&&actingHero.getSelectedItemPosition()<=commandHeroes.size()){JSONObject h=commandHeroes.get(actingHero.getSelectedItemPosition()-1);q=h.optString("name")+": "+q;}String chosenMode=narratorMode.getSelectedItem().toString();prefs.edit().putString("ai_mode",chosenMode).apply();if("Regras RAW/RAI".equals(chosenMode)){sendMasterSideQuestion("Consulte os manuais e explique: "+q);return;}sendAi(chosenMode,q);}});final Button dictate=smallButton("🎙 DITAR",PANEL2);
+        LinearLayout commandButtons=new LinearLayout(this);commandButtons.setOrientation(LinearLayout.HORIZONTAL);final Button queueAction=smallButton("ADICIONAR À FILA",PANEL2),send=smallButton(aiBusy?"AGUARDE...":"RESOLVER AGORA",GOLD);send.setTextColor(Color.BLACK);final Runnable refreshComposer=new Runnable(){public void run(){boolean help=masterComposerMode[0];narratorInput.setHint(help?"Pergunte ao Mestre: o que vejo? Consigo subir? O que meu personagem sabe?":"Descreva a ação. Você pode enviar agora ou colocar na fila para declarar os outros heróis.");narratorInput.setBackground(makeBg(help?Color.rgb(19,49,73):INPUT_BG,help?composerBlue:INPUT_STROKE,isMystaraWorld()?2:8));narratorInput.setHintTextColor(help?Color.rgb(190,225,238):HINT);actingHero.setEnabled(!help);queueAction.setEnabled(!aiBusy&&!help&&!commandHeroes.isEmpty());boolean enabled=!aiBusy&&(help||pendingTest==null||pendingTest.length()==0||!pendingTest.optBoolean("required",true));narratorInput.setEnabled(enabled);send.setEnabled(enabled);send.setText(help?(aiBusy?"AGUARDE...":"PERGUNTAR AO MESTRE"):(aiBusy?"AGUARDE...":"RESOLVER AGORA"));send.setBackground(makeBg(help?composerBlue:GOLD,help?composerBlue:GOLD,8));send.setTextColor(help?Color.rgb(8,24,36):Color.BLACK);actionModeButton.setAlpha(help?0.55f:1f);masterModeButton.setAlpha(help?1f:0.72f);}};actionModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=false;refreshComposer.run();}});masterModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=true;refreshComposer.run();}});refreshComposer.run();queueAction.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();int pos=actingHero.getSelectedItemPosition();if(q.length()==0){toast("Descreva uma ação.");return;}if(pos<=0||pos>commandHeroes.size()){toast("Escolha um herói para colocar a ação na fila.");return;}JSONObject h=commandHeroes.get(pos-1);partyDirector.queueAction(h.optLong("id"),q);narratorInput.setText("");toast("Ação de "+h.optString("name")+" adicionada. Declare outro herói ou resolva a fila.");showNarrator();}});send.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();if(masterComposerMode[0]){if(q.length()==0){toast("Escreva uma pergunta ao Mestre.");return;}sendMasterSideQuestion(q);return;}if(q.length()==0&&db.countPartyActions("queued")==0){toast("Descreva uma ação ou adicione declarações à fila.");return;}if(q.length()>0&&actingHero.getSelectedItemPosition()>0&&actingHero.getSelectedItemPosition()<=commandHeroes.size()){JSONObject h=commandHeroes.get(actingHero.getSelectedItemPosition()-1);q=h.optString("name")+": "+q;}String chosenMode=narratorMode.getSelectedItem().toString();prefs.edit().putString("ai_mode",chosenMode).apply();if("Regras RAW/RAI".equals(chosenMode)){sendMasterSideQuestion("Consulte os manuais e explique: "+q);return;}sendAi(chosenMode,q);}});final Button dictate=smallButton("🎙 DITAR",PANEL2);
         dictate.setContentDescription("Ditar ação ou pergunta em português usando reconhecimento de voz");
         dictate.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startNarratorDictation();}});
         commandButtons.addView(dictate,new LinearLayout.LayoutParams(dp(95),dp(50)));
@@ -7608,7 +7614,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         choices=SceneSessionContinuity.filterOptions(choices,selectedSceneActor());
         if(aiBusy||choices.length()==0)return;
         if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){
-            toast("Resolva primeiro o teste pendente.");return;
+            showBlockingMasterTest();return;
         }
         final android.widget.PopupWindow popup=new android.widget.PopupWindow(this);
         LinearLayout menu=new LinearLayout(this);
@@ -7690,7 +7696,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             return;
         }
         if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){
-            toast("Resolva ou cancele o teste pendente antes de escolher outra ação.");
+            showBlockingMasterTest();
             return;
         }
         String action=option.optString("action","");
@@ -7708,6 +7714,27 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         if(!actor.isEmpty()&&!StoryMomentumAction.isRequest(action))action=actor+": "+action;
         sendAi("Narrador",action,"PLAYER_ACTION");
+    }
+    private void showBlockingMasterTest(){
+        if(pendingTest==null||pendingTest.length()==0||!pendingTest.optBoolean("required",true))return;
+        LinearLayout content=new LinearLayout(this);content.setOrientation(LinearLayout.VERTICAL);
+        addPendingTestCard(content,pendingTest);
+        final AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Teste pendente nesta cena")
+            .setView(scrollableDialogView(content)).setNegativeButton("FECHAR",null).create();
+        dialog.show();
+        // Close the dialog before invoking the existing roll/cancel handlers.
+        if(content.getChildCount()>0&&content.getChildAt(0) instanceof LinearLayout){
+            LinearLayout card=(LinearLayout)content.getChildAt(0);
+            for(int i=0;i<card.getChildCount();i++)if(card.getChildAt(i) instanceof Button){
+                final Button original=(Button)card.getChildAt(i);
+                final boolean cancel=original.getText().toString().startsWith("CANCELAR");
+                original.setOnClickListener(v->{dialog.dismiss();if(cancel){
+                    String origin=pendingTest.optString("origin_master_turn_id","");
+                    if(origin.length()>0)updateMasterConversationTurn(origin,"cancelled",new JSONObject());
+                    pendingTest=new JSONObject();persistStory("");showNarrator();
+                }else rollPendingTest(pendingTest);});
+            }
+        }
     }
     private void addPendingTestCard(LinearLayout parent,final JSONObject test){LinearLayout card=card();card.setBackground(makeBg(Color.rgb(73,49,31),GOLD,12));card.addView(text("TESTE OBRIGATÓRIO — A HISTÓRIA ESTÁ PAUSADA",15,GOLD,true));String originTurn=test.optString("origin_master_turn_id","");if(originTurn.length()>0)card.addView(text("VEM DA SUA CONVERSA AZUL COM O MESTRE",10,Color.rgb(190,225,238),true));card.addView(text(testLabel(test),18,TEXT,true));String action=test.optString("action");if(action.length()>0)card.addView(text(action,14,MUTED,false));boolean recorded=!isMystaraWorld()&&DndRollContinuation.receipt(db,test).length()>0;Button roll=button(recorded?"RETOMAR RESULTADO DA ROLAGEM":"ROLAR AGORA",GOLD);roll.setTextColor(Color.BLACK);roll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rollPendingTest(test);}});card.addView(roll);Button cancel=button("CANCELAR ESTA AÇÃO",PANEL2);cancel.setEnabled(!recorded);cancel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String origin=test.optString("origin_master_turn_id","");if(origin.length()>0)updateMasterConversationTurn(origin,"cancelled",new JSONObject());pendingTest=new JSONObject();persistStory("");showNarrator();}});card.addView(cancel);parent.addView(card);}
     private String testLabel(JSONObject test){if(isMystaraWorld()){String type=test.optString("type","ability");if("save".equals(type))return "Jogada de Proteção — "+test.optString("save_type","Bastões, Cajados ou Feitiços")+" • 1d20 ≥ valor da ficha";if("thief_skill".equals(type))return "Habilidade de Ladrão — "+test.optString("thief_skill","Mover-se em Silêncio")+" • d100 ≤ percentual da ficha";String ability=test.optString("ability","Destreza");int mod=test.optInt("modifier",0);return "Teste de "+ability+" • 1d20 ≤ atributo"+(mod==0?"":(mod>0?" + ":" − ")+Math.abs(mod));}String ability=test.optString("ability","Atributo");String skill=test.optString("skill","");int dc=test.optInt("dc",10);String mode=test.optString("mode","Normal");return ability+(skill.length()>0?" ("+skill+")":"")+" • CD "+dc+("Normal".equalsIgnoreCase(mode)?"":" • "+mode);}
@@ -8217,8 +8244,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(isMystaraWorld()||!"Narrador".equals(mode)||!"PLAYER_ACTION".equals(channel)||action==null)return false;
         String actor=WilemNarrativeForage.explicitActor(action,ScenePhysicalCast.heroes(safeActiveCharacters()),selectedSceneActor());
         if(!WilemNarrativeForage.request(action,actor)||WilemNarrativeForage.travelFirst(action))return false;
-        if(hasFailedGeminiRequest()){toast("Retome ou descarte a ação pendente antes de coletar.");return true;}
-        if(pendingTest!=null&&pendingTest.length()>0){toast("Resolva o teste pendente antes de coletar.");return true;}
+        if(hasFailedGeminiRequest()){showReleasePendingMasterActionDialog();return true;}
+        if(pendingTest!=null&&pendingTest.length()>0&&pendingTest.optBoolean("required",true)){showBlockingMasterTest();return true;}
         if(safeCombatState().optInt("running",0)==1){toast("Resolva o combate antes de coletar.");return true;}
         final WilemCookbookEngine book=new WilemCookbookEngine(db);
         if(!book.canCook()){toast("Wilem não está disponível para esta coleta.");return true;}
