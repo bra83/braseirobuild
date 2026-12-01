@@ -8268,7 +8268,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         // A search is always a valid fictional action. If there is no
         // harvestable source, let the Master resolve exploration instead of
         // trapping the player in a modal dialog or granting unearned items.
-        if(candidates.length()==0)return false;
+        if(candidates.length()==0){
+            String folded=SceneSessionContinuity.fold(action);
+            if(folded.matches(".*\\b(?:colher|colho|colhe|colhendo|coletar|coleto|coleta|coletando|recolher|recolho|recolhendo)\\b.*")){
+                new AlertDialog.Builder(this).setTitle("Wilem — nenhuma coleta disponível")
+                    .setMessage("Não há uma porção coletável confirmada para esse pedido neste local: a fonte pode estar esgotada, indisponível após uma falha ou ainda não identificada. Nada foi retirado nem registrado no inventário.")
+                    .setPositiveButton("PROCURAR OUTRA FONTE",(d,w)->sendAi("Narrador",actor+": Examino o entorno para localizar outra fonte de ingredientes disponíveis.","PLAYER_ACTION"))
+                    .setNegativeButton("VOLTAR",null).show();
+                return true;
+            }
+            return false;
+        }
         final long revision=db.getStoryState().optLong("updated_at",0L);
         final String position=db.getSceneState().optString("location","");
         final String hex=db.getSceneState().optString("hex_id","");
