@@ -112,12 +112,7 @@ fun SceneScreen(
     Text("Personagem ativo: ${gameState.kid.name} • ${control.label}",style=AppTheme.typography.bodySmall)
     com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,gameState.npcPortraits,onNpcPortrait)
     androidx.compose.material3.OutlinedButton(onClick={journalOpen=true},modifier=Modifier.fillMaxWidth()){Text("DIÁRIO DA SESSÃO")}
-    if(journalOpen) androidx.compose.material3.AlertDialog(
-      onDismissRequest={journalOpen=false},title={Text("Diário da sessão")},
-      text={Column(Modifier.height(380.dp).verticalScroll(androidx.compose.foundation.rememberScrollState())) {
-        gameState.narrativeJournal.asReversed().forEach { beat -> Text("${beat.actor} • ${beat.location}"); Text(beat.action); Text(beat.prose); Spacer(Modifier.height(12.dp)) }
-      }},confirmButton={androidx.compose.material3.TextButton(onClick={journalOpen=false}){Text("Fechar")}}
-    )
+    if(journalOpen) com.braseiro.talesvtt.components.SessionJournalDialog(gameState){journalOpen=false}
     NarrativePanel(
       title = "Narrativa do Mestre",
       paragraphs = if (motorStatus.busy && motorStatus.streamingNarrative.isNotBlank()) motorStatus.streamingNarrative.split("\n\n") else scene.narrative,
@@ -167,11 +162,11 @@ fun SceneScreen(
       }
     }
 
-    androidx.compose.material3.OutlinedButton(
-      enabled = !motorStatus.busy,
+    if(com.braseiro.talesvtt.game.SessionJournal.canRetryOpening(gameState)) androidx.compose.material3.OutlinedButton(
+      enabled = !locked,
       onClick = onRetryOpening,
       modifier = Modifier.fillMaxWidth()
-    ) { Text(if (motorStatus.busy) "Mestre Gemini escrevendo..." else "Gerar / repetir abertura com Gemini") }
+    ) { Text("Gerar abertura com Gemini") }
 
     androidx.compose.material3.OutlinedButton(onClick=onWorldBeat,enabled=!locked,modifier=Modifier.fillMaxWidth()){Text("DEIXAR O MUNDO AGIR")}
     if(control==com.braseiro.talesvtt.game.CharacterControl.MANUAL) FreeActionPrompt(

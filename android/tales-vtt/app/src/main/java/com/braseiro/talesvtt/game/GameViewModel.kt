@@ -50,7 +50,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private val prefs = application.getSharedPreferences("tftl_game_state", 0)
 
   private val restoredAutosave = (prefs.getString(KEY_AUTOSAVE, null) ?: prefs.getString(KEY_AUTOSAVE_V1, null))?.let(GameSnapshotCodec::decode)
-  private val _state = MutableStateFlow((restoredAutosave ?: GameState()).let { s -> s.copy(actionDraft=prefs.getString(KEY_DRAFT,s.actionDraft).orEmpty()) })
+  private val _state = MutableStateFlow((restoredAutosave ?: GameState()).let { s ->
+    val restored=s.copy(actionDraft=prefs.getString(KEY_DRAFT,s.actionDraft).orEmpty())
+    if(restoredAutosave!=null && prefs.getBoolean(KEY_ADVENTURE_STARTED,false)) SessionJournal.recover(restored) else restored
+  })
   val state: StateFlow<GameState> = _state.asStateFlow()
 
   // GM-private facts are intentionally not exposed to Compose/player UI.
@@ -83,6 +86,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   init {
     _motorConfig.value = motorTransport.currentConfig()
+    if(restoredAutosave!=null && _state.value.narrativeJournal!=restoredAutosave.narrativeJournal) {
+      prefs.edit().putString(KEY_AUTOSAVE,GameSnapshotCodec.encode(_state.value)).apply()
+    }
     if (_motorConfig.value.apiKeyConfigured) {
       _motorStatus.value = _motorStatus.value.copy(lastMessage = "Firewall pronto; configuração do Motor disponível.")
     }
@@ -227,7 +233,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun applyMotorPacket(packet:MotorPacket,wireRejected:List<String> = emptyList()):MotorApplyResult =
     commitMotorResult(packet,wireRejected,MotorBarbaraFirewall.apply(_state.value,gmPrivateState,packet))
 
-  private fun commitMotorResult(packet:MotorPacket,wireRejected:List<String>,result:MotorApplyResult):MotorApplyResult {
+  private fun commitMotorResult(packet:MotorPacket,wireRejected:List<String>,rawResult:MotorApplyResult,intent:MotorIntent?=null):MotorApplyResult {
+    val result=if(rawResult.acceptedActions>0) rawResult.copy(gameState=SessionJournal.commit(_state.value,rawResult.gameState,packet,intent)) else rawResult
     _state.value = result.gameState
     gmPrivateState = result.privateState
     _motorRoute.value = result.routeHint
@@ -291,10 +298,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return@onSuccess
           }
           val narration=transport.parsed.packet.actions.filterIsInstance<MotorAction.Narration>().lastOrNull()
-          val next=if(narration==null) trial.gameState else trial.gameState.copy(
-            narrativeJournal=(stateSnapshot.narrativeJournal+NarrativeBeat(stateSnapshot.kid.name,intent.text.orEmpty(),trial.gameState.scene.location,narration.text)).takeLast(100),
-            actionDraft="")
-          commitMotorResult(transport.parsed.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=next))
+          val next=if(narration==null) trial.gameState else trial.gameState.copy(actionDraft="")
+          commitMotorResult(transport.parsed.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=next),intent)
           // MASTER uses actual local dice; the narration cannot invent a roll.
           if(HumanMasterTurn.control(_state.value)==CharacterControl.MASTER && _state.value.activeTest!=null && _state.value.testResolution==null && intent.type !in setOf("help_request","item_proposal")) {
             roll()
@@ -638,6 +643,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       routeHistory = listOf(locName)
     )
 
+    _state.value=SessionJournal.begin(_state.value)
+
     // Store GM-only secrets and world timeline knowledge in private state
     val gmFacts = pkg.secrets.filter { it.visibility.equals("gm_only", ignoreCase = true) }
       .associate { it.id to PrivateWorldFact(id = it.id, subject = "secret", value = it.truth, scope = "adventure") }
@@ -700,7 +707,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun retryOpeningNarration() {
     if (_motorStatus.value.busy) return
-    if(_state.value.narrativeJournal.isNotEmpty() || _state.value.activeTest!=null) { _dataStatus.value="A abertura já foi aceita. Continue a cena."; return }
+    if(!SessionJournal.canRetryOpening(_state.value)) { _dataStatus.value="A abertura já foi aceita. Continue a cena."; return }
     val pkg=currentAdventureInstanceId?.let(adventureRepo::loadInstance)?.let { adventureRepo.getPackage(it.packageId) }
     val opening=pkg?.let { "Premissa pública: ${it.story.playerIntroduction.ifBlank { it.story.premise }}. Gancho: ${it.start.hook}." } ?: _state.value.scene.narrative.joinToString("\n")
     requestMotor(MotorIntent("adventure_start","Abertura fiel a '${_state.value.scene.title}', em '${_state.value.scene.location}'. $opening"))
@@ -910,6 +917,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       revealed = RevealedState(clues = emptySet(), locations = setOf(activeSeed.location), connections = emptySet()),
       routeHistory = listOf(activeSeed.location)
     )
+    _state.value=SessionJournal.begin(_state.value)
     gmPrivateState = GmPrivateState()
 
     // The player's explicit tap is the authoritative start. Gemini enriches the opening,
@@ -972,7 +980,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       runCatching { portableBackup.read(uri) }
         .onSuccess { payload ->
           if(payload.game.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
-          _state.value = payload.game
+          _state.value = SessionJournal.recover(payload.game)
           gmPrivateState = payload.gmPrivate
           _adventureStarted.value = true
           prefs.edit().putBoolean(KEY_ADVENTURE_STARTED, true).apply()
@@ -1148,9 +1156,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val restored = GameSnapshotCodec.decode(text) ?: return false
     val restoredPrivate = prefs.getString(KEY_GM_MANUAL_SAVE, null)?.let(GmPrivateSnapshotCodec::decode) ?: GmPrivateState()
     if(restored.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
-    _state.value = restored
-    gmPrivateState = restoredPrivate
     val restoredAdventureStarted = prefs.getBoolean(KEY_MANUAL_SAVE_ADVENTURE, true)
+    _state.value = if(restoredAdventureStarted) SessionJournal.recover(restored) else restored
+    gmPrivateState = restoredPrivate
     _adventureStarted.value = restoredAdventureStarted
     prefs.edit().putBoolean(KEY_ADVENTURE_STARTED, restoredAdventureStarted).apply()
     persistAutosave()
