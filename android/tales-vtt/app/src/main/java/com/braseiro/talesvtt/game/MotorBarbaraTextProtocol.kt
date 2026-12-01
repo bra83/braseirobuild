@@ -15,7 +15,7 @@ object MotorBarbaraTextProtocol {
 
   fun parse(raw: String, profile: MotorProfile): MotorParseResult {
     val parts = raw.split(MARKER, limit = 2)
-    require(parts.size == 2 && parts[1].trimEnd().endsWith("@end")) { "O Mestre respondeu de forma incompleta." }
+    MotorTurnRecovery.requireValid(parts.size == 2 && parts[1].trimEnd().endsWith("@end"),"envelope","Finalize com ---DIRETIVAS--- e @end em linhas próprias.")
     val narrative = parts[0].trim()
     require(narrative.isEmpty() || preview(narrative) == narrative) { "Formato de narração inválido." }
     val choices = mutableListOf<SceneChoice>()
@@ -29,15 +29,15 @@ object MotorBarbaraTextProtocol {
       val args = fields.drop(1)
       if (type == "@choice") {
         if (args.size == 2 && args.all { it.isNotBlank() } && choices.size < 3) choices += SceneChoice(args[0], args[1])
-        else rejected += "diretiva ${index + 1}: escolha inválida"
+        // Escolhas opcionais malformadas ou excedentes não invalidam a mecânica.
         continue
       }
       val action = runCatching { directive(type, args) }.getOrNull()
-      if (action == null) rejected += "diretiva ${index + 1}: inválida"
+      if (action == null) rejected += "diretiva ${index + 1}: formato inválido (${type.take(40).filter { it.isLetterOrDigit() || it == '@' || it == '_' }})"
       else actions += action
     }
     if (narrative.isNotBlank()) actions.add(0, MotorAction.Narration(narrative, choices))
-    require(actions.isNotEmpty() && rejected.isEmpty()) { "O Mestre respondeu de forma incompleta." }
+    MotorTurnRecovery.requireValid(actions.isNotEmpty() && rejected.isEmpty(),"directive_format",if(rejected.isEmpty()) "Envie uma resposta válida." else rejected.joinToString("; ").take(180))
     return MotorParseResult(MotorPacket(profile, actions), rejected)
   }
 

@@ -22,7 +22,7 @@ object HumanMasterTurn {
     if(Regex("^(?:eu )?(?:pergunto|falo|digo|converso|respondo|questiono) (?:ao|a|com|para) ").containsMatchIn(n)) return false
     return Regex("^(?:mestre |como funciona |qual e a regra |qual a regra |posso |poderia |consigo |quantos |quantas |o que vejo|o que consigo ver|onde estou|que horas|ha alguem|tem alguem|se )").containsMatchIn(n)
   }
-  fun movement(intent: MotorIntent): Boolean = intent.type in setOf("travel_request","test_result","extended_test_result","master_turn") || (intent.type in setOf("free_action","curated_approved") && Regex("\\b(?:vou|ir|seguir|sigo|entro|entrar|saio|sair|volto|voltar|caminho|caminhar|atravesso|atravessar|subo|subir|desco|descer|pedalo|pedalar|deslocar|retorno|retornar|aproximo|aproximar|viajo|viajar|corro|correr)\\b").containsMatchIn(fold(intent.text.orEmpty())))
+  fun movement(intent: MotorIntent): Boolean = intent.type in setOf("travel_request","test_result","extended_test_result","master_turn") || (intent.type in setOf("free_action","curated_approved") && Regex("\\b(?:vou|ir|seguir|sigo|entro|entrar|saio|sair|volto|voltar|caminho|caminhar|atravesso|atravessar|subo|subir|desco|descer|pedalo|pedalar|cortar caminho|corto caminho|atalho|pego a trilha|pegar a trilha|deslocar|retorno|retornar|aproximo|aproximar|viajo|viajar|corro|correr)\\b").containsMatchIn(fold(intent.text.orEmpty())))
   fun choices(items: List<SceneChoice>, actor: String, absent: List<String> = emptyList()): List<SceneChoice> {
     val keys=mutableSetOf<String>()
     return items.filter { c ->
@@ -60,29 +60,29 @@ object HumanMasterTurn {
     }
   }
   fun prepare(s: GameState, gm: GmPrivateState, intent: MotorIntent, packet: MotorPacket): MotorPacket {
-    val a=packet.actions
+    val a=MotorTurnRecovery.normalizeLocations(s,gm,intent,packet).actions
     val opening=intent.type=="adventure_start"
     val tests=a.filterIsInstance<MotorAction.TestRequest>()
-    require(tests.size<=1 && (!opening || tests.isEmpty())) { "O Mestre respondeu de forma incompleta." }
+    MotorTurnRecovery.requireValid(tests.size<=1 && (!opening || tests.isEmpty()),"test_count","Solicite no máximo um teste e nenhum antes da primeira ação.")
     val required=mandatoryTrouble(intent)
-    if(required!=null) require(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true) { "O Mestre respondeu de forma incompleta." }
-    if(s.activeTest!=null && s.testResolution==null) require(a.none { it is MotorAction.TestClear }) { "O Mestre respondeu de forma incompleta." }
-    if(a.any { it is MotorAction.Narration } && intent.type in setOf("free_action","curated_approved","adventure_start","travel_request","test_result","extended_test_result","master_turn","world_beat")) require(a.any { it is MotorAction.PresentNpcs }) { "O Mestre respondeu de forma incompleta." }
+    if(required!=null) MotorTurnRecovery.requireValid(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true,"required_test","Solicite Trouble de Investigação antes do resultado.")
+    if(s.activeTest!=null && s.testResolution==null) MotorTurnRecovery.requireValid(a.none { it is MotorAction.TestClear },"pending_test","Não encerre um teste ainda não rolado.")
+    if(a.any { it is MotorAction.Narration } && intent.type in setOf("free_action","curated_approved","adventure_start","travel_request","test_result","extended_test_result","master_turn","world_beat")) MotorTurnRecovery.requireValid(a.any { it is MotorAction.PresentNpcs },"missing_cast","Inclua @present_npcs com IDs de NPCs presentes, ou sem IDs se não houver nenhum.")
     val changed=a.filterIsInstance<MotorAction.WorldPatch>().any { it.location!=null && !it.location.equals(s.scene.location,true) }
-    require(!changed || (movement(intent) && tests.isEmpty() && !opening)) { "O Mestre respondeu de forma incompleta." }
+    MotorTurnRecovery.requireValid(!changed || (movement(intent) && tests.isEmpty() && !opening),"movement","Mantenha o local atual se não houve deslocamento autorizado ou se há teste antes da chegada.")
     require(a.none { it is MotorAction.ExtendedSceneResult }) { "O Mestre respondeu de forma incompleta." }
     if(opening || (tests.isNotEmpty() && intent.type !in setOf("test_result","extended_test_result"))) require(a.none { it is MotorAction.ApplyCondition || it is MotorAction.BreakKid || it is MotorAction.GiveItem || it is MotorAction.RemoveItem || it is MotorAction.ObjectiveComplete || it is MotorAction.RevealClue }) { "O Mestre respondeu de forma incompleta." }
     val updates=a.filterIsInstance<MotorAction.SecretNpcUpsert>()
     require(updates.all { u -> gm.npcs[u.npc.id]?.name?.let { it.equals(u.npc.name,true) }!=false }) { "O Mestre respondeu de forma incompleta." }
     val known=gm.npcs+updates.associate { it.npc.id to it.npc }
     val cast=a.filterIsInstance<MotorAction.PresentNpcs>()
-    require(cast.size<=1) { "O Mestre respondeu de forma incompleta." }
+    MotorTurnRecovery.requireValid(cast.size<=1,"cast_count","Envie uma única lista completa @present_npcs.")
     val ids=cast.firstOrNull()?.ids ?: if(changed) emptyList() else s.scene.presentNpcs.map { it.id }
     val loc=a.filterIsInstance<MotorAction.WorldPatch>().lastOrNull { it.location!=null }?.location ?: s.scene.location
     val locId=gm.locations.values.firstOrNull { it.name.equals(loc,true) }?.id
     val present=ids.distinct().map { id ->
-      val npc=known[id] ?: throw IllegalArgumentException("O Mestre respondeu de forma incompleta.")
-      require(npc.name.isNotBlank() && s.group.members.none { it.name.equals(npc.name,true) } && (npc.location.equals(loc,true) || npc.location==locId) && fold(npc.status) !in setOf("absent","departed","ausente","saiu","partiu")) { "O Mestre respondeu de forma incompleta." }
+      val npc=known[id] ?: throw MotorTurnRejected("unknown_npc","Use IDs cadastrados de NPCs presentes, não nomes nem personagens jogadores.")
+      MotorTurnRecovery.requireValid(npc.name.isNotBlank() && s.group.members.none { it.name.equals(npc.name,true) } && (npc.location.equals(loc,true) || npc.location==locId) && fold(npc.status) !in setOf("absent","departed","ausente","saiu","partiu"),"cast_location","Liste somente NPCs presentes no local final, com localização atualizada; nunca Kids/Teens.")
       npc.name
     }
     val absent=known.values.map { it.name }.filter { name -> present.none { it.equals(name,true) } }

@@ -204,6 +204,12 @@ fun MenuScreen(
         }
       }
       Spacer(Modifier.height(10.dp))
+      SecondaryButton(
+        if(modelInput==com.braseiro.talesvtt.game.MotorTextSettings.FAST_MODEL) "● GEMINI 3.8 FLASH • LOW • STREAMING" else "GEMINI 3.8 FLASH • LOW • STREAMING",
+        onClick={modelInput=com.braseiro.talesvtt.game.MotorTextSettings.FAST_MODEL; onSaveMotorConfig(null,modelInput,ttsModelInput,ttsVoiceInput,ttsMode)},
+        modifier=Modifier.fillMaxWidth()
+      )
+      Text("Thinking: ${motorConfig.thinkingLevel} • Streaming SSE: ativo • Texto natural",style=AppTheme.typography.bodySmall.copy(color=AppTheme.colors.accentCyan))
       OutlinedTextField(modelInput, { modelInput = it }, label = { Text("Modelo Gemini • texto") }, singleLine = true, modifier = Modifier.fillMaxWidth())
       Spacer(Modifier.height(7.dp))
       OutlinedTextField(ttsModelInput, { ttsModelInput = it }, label = { Text("Modelo Gemini • voz") }, singleLine = true, modifier = Modifier.fillMaxWidth())

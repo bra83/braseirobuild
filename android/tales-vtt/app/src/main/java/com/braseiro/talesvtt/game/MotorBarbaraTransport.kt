@@ -23,7 +23,8 @@ data class MotorIntent(
   val extendedKid: String? = null,
   val extendedSkill: String? = null,
   val extendedSceneIndex: Int? = null,
-  val bonusEffects: List<String> = emptyList()
+  val bonusEffects: List<String> = emptyList(),
+  val correction: String? = null
 )
 
 data class MotorTransportConfig(
@@ -33,11 +34,17 @@ data class MotorTransportConfig(
   val ttsModel: String = GeminiNarrationTts.DEFAULT_TTS_MODEL,
   val ttsVoice: String = GeminiNarrationTts.DEFAULT_VOICE,
   val ttsMode: String = "gemini"
-)
+) {
+  val thinkingLevel:String get()=if(MotorTextSettings.low(model)) "LOW" else "Padrão do modelo"
+  val streaming:Boolean get()=true
+}
 
 data class MotorTransportResult(
   val parsed: MotorParseResult,
-  val rawJson: String
+  val rawJson: String,
+  val servedModel:String="",
+  val firstTextMs:Long=-1,
+  val totalMs:Long=-1
 )
 
 /**
@@ -119,15 +126,10 @@ class MotorBarbaraTransport(private val context: Context) {
             .put("role", "user")
             .put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) buildReadOnlyPrompt(intent,gameState) else buildUserPrompt(intent, gameState, privateState))))
         ))
-        .put("generationConfig", JSONObject()
-          .put("temperature", 0.65)
-          .put("maxOutputTokens", if(readOnly) 1024 else 8192)
-          .put("responseMimeType", "text/plain")
-          .apply { if (model.startsWith("gemini-3")) put("thinkingConfig", JSONObject().put("thinkingLevel", "LOW").put("includeThoughts", false)) }
-        )
+        .put("generationConfig", MotorTextSettings.generation(model,if(readOnly) 1024 else 8192))
 
       val request = Request.Builder()
-        .url("https://generativelanguage.googleapis.com/v1beta/models/$model:streamGenerateContent?alt=sse")
+        .url(MotorTextSettings.endpoint(model))
         .header("Content-Type", "application/json; charset=utf-8")
         .header("Accept", "text/event-stream")
         .header("x-goog-api-key", key)
@@ -183,7 +185,7 @@ class MotorBarbaraTransport(private val context: Context) {
               lastPreviewAt = now
             }
           }
-          require(finishReason == "STOP") { "O Mestre respondeu de forma incompleta." }
+          MotorTurnRecovery.requireValid(finishReason == "STOP","stream_end","Resposta interrompida. Seja mais conciso e finalize todas as diretivas.")
           val finalText = text.toString().trim()
           val parsed = if(readOnly) {
             require(finalText.isNotBlank() && !finalText.contains(MotorBarbaraTextProtocol.MARKER) && !finalText.startsWith("{")) { "Consulta incompleta." }
@@ -198,7 +200,7 @@ class MotorBarbaraTransport(private val context: Context) {
           if (needsNarration && parsed.packet.actions.none { it is MotorAction.Narration }) {
             error("O Mestre respondeu de forma incompleta.")
           }
-          return@runCatching MotorTransportResult(parsed, finalText)
+          return@runCatching MotorTransportResult(parsed,finalText,servedModel,if(firstTextAt==0L) -1L else firstTextAt-requestedAt,android.os.SystemClock.elapsedRealtime()-requestedAt)
         }
       }
       error("Motor Gemini temporariamente indisponível (HTTP ${lastTransientCode ?: 500}). Tente novamente.")
@@ -457,6 +459,7 @@ class MotorBarbaraTransport(private val context: Context) {
     return JSONObject()
       .put("active_profile", state.rulesProfile.wireName)
       .put("player_intent", intentJson)
+      .put("correcao_obrigatoria",intent.correction?.let { "Resposta anterior rejeitada integralmente. Refaça o MESMO turno a partir do estado confirmado. Corrija: $it. Não repita consequências anteriores." }.orEmpty())
       .put("player_visible_state", publicState)
       .put("gm_private", privateJson)
       .put("mechanical_contract", RulesProfiles.mechanicalContract(state.rulesProfile))
@@ -479,7 +482,7 @@ class MotorBarbaraTransport(private val context: Context) {
   }
 
   companion object {
-    private const val DEFAULT_MODEL = "gemini-3.8-flash"
+    private const val DEFAULT_MODEL = MotorTextSettings.FAST_MODEL
     private const val MAX_TRANSIENT_ATTEMPTS = 3
     private const val RETRY_BASE_DELAY_MS = 700L
     private val TRANSIENT_HTTP_CODES = setOf(500, 502, 503, 504)
@@ -503,7 +506,7 @@ REGRAS INEGOCIÁVEIS:
 - Nunca mencione quantidade de segredos, IDs privados ou conteúdo não revelado.
 - Preserve continuidade de NPCs recorrentes, fatos duradouros e ameaças em progresso usando secret_npc_upsert, secret_world_fact_upsert e secret_countdown_upsert. Reutilize o mesmo id para atualizar; essas ações são memória privada e nunca revelam conteúdo por si.
 - Registre NPC recorrente quando ele ganhar nome/papel persistente ou mudar de local/status. Registre fato privado quando ele precisar continuar verdadeiro em cenas futuras. Atualize countdown somente quando a ficção realmente avançar a ameaça.
-- Para revelar pista/local/conexão privada, use apenas reveal_clue/reveal_location/reveal_connection com ID existente em gm_private.
+- Para revelar pista/local/conexão privada, use apenas reveal_clue/reveal_location/reveal_connection com ID existente em gm_private ou cadastrado neste turno. Para deslocamento autorizado, use o nome exato do destino revelado. Se o destino novo foi alcançado, registre @secret_location_add e @reveal_location antes de @world_patch. Não revele locais distantes por mera menção. Se há teste para chegar, mantenha o local até a resolução.
 - scene_visual/world_patch só podem usar os assets de cena enviados em allowed_scene_assets.
 - session_end/mystery_end apenas abrem o fluxo de encerramento; você nunca calcula ou concede XP.
 - Quando player_intent.type for test_result ou extended_test_result, resolva a consequência e inclua test_clear antes de continuar a narrativa, a menos que um novo teste seja solicitado explicitamente.
