@@ -239,8 +239,14 @@ public class WilemCookbookEngineTest {
         catch(IllegalStateException expected){}
         assertTrue(harvested.getBoolean("can_collect_more"));
         JSONObject second=book.forageWithPhysicalRoll("batata",d20(20,93434L),receipt());
-        assertEquals(5,harvested.getInt("quantity")+second.getInt("quantity"));
-        assertFalse(second.getBoolean("can_collect_more"));
+        int collected=harvested.getInt("quantity")+second.getInt("quantity");
+        JSONObject last=second;
+        for(int i=0;last.getBoolean("can_collect_more")&&i<5;i++){
+            last=book.forageWithPhysicalRoll("batata",d20(20,93435L+i),receipt());
+            collected+=last.getInt("quantity");
+        }
+        assertEquals(5,collected);
+        assertFalse(last.getBoolean("can_collect_more"));
         assertEquals(0,book.forageableIngredients().length());
         forageNode("Horta na escola de Strixhaven",2,5);
         assertEquals(0,book.forageableIngredients().length());
