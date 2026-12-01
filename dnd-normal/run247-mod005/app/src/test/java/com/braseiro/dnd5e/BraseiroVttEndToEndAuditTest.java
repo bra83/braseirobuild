@@ -537,6 +537,29 @@ public final class BraseiroVttEndToEndAuditTest {
     }
 
     @Test
+    public void shortRepeatedActionsCrossMidnightWithoutClockDrift() throws Exception {
+        JSONObject scene=db.getSceneState();
+        scene.put("location","Pousada Marco do Percurso");
+        scene.put("day_number",2);
+        scene.put("clock_hour",23d+58d/60d);
+        scene.put("time_of_day","Noite");
+        db.saveSceneStateChecked(scene);
+        WorldStateEngine world=(WorldStateEngine)getField("worldStateEngine");
+        for(int i=1;i<=12;i++){
+            JSONObject tick=world.previewNarrativeTurn("Examino o mural por 1 minuto");
+            assertTrue(tick.toString(),tick.optBoolean("preview_only"));
+            assertEquals(1d/60d,tick.getDouble("hours_advanced"),1e-9d);
+            assertTrue(tick.toString(),world.commit(tick));
+            int expectedDay=i<2?2:3;
+            double expectedHour=i<2?23d+59d/60d:(i-2)/60d;
+            assertEquals("day at step "+i,expectedDay,db.getSceneState().getInt("day_number"));
+            assertEquals("clock at step "+i,expectedHour,db.getSceneState().getDouble("clock_hour"),1e-8d);
+            assertFalse("A tick cannot be committed twice",world.commit(tick));
+            assertEquals(expectedHour,db.getSceneState().getDouble("clock_hour"),1e-8d);
+        }
+    }
+
+    @Test
     public void kokoroAndAndroidTtsPipelineAllChunksUpfrontWithoutDeadAirAndRespectSpeed() throws Exception {
         final List<String> spokenTexts = new ArrayList<>();
         final List<Integer> queueModes = new ArrayList<>();
