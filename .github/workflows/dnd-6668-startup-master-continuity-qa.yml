@@ -65,7 +65,28 @@ jobs:
           set -euo pipefail
           chmod +x gradlew
           run_regression() {
-          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+            # A stalled test must leave usable diagnostics and never hold CI for two hours.
+            mkdir -p /tmp/dnd-qa-diagnostics
+            (
+              for i in $(seq 1 20); do
+                sleep 60
+                date -u
+                tail -n 8 /tmp/dnd-regression.log || true
+                if [ "$i" -ge 10 ] && [ $((i % 5)) -eq 0 ]; then
+                  for pid in $(jcmd -l | awk '/GradleWorkerMain|GradleDaemon/ {print $1}'); do
+                    timeout 15 jcmd "$pid" Thread.print -l > "/tmp/dnd-qa-diagnostics/thread-$i-$pid.txt" 2>&1 || true
+                  done
+                fi
+              done
+            ) > /tmp/dnd-qa-diagnostics/watchdog.txt 2>&1 &
+            WATCHDOG=$!
+            trap 'kill "$WATCHDOG" 2>/dev/null || true' EXIT
+            status=0
+            timeout --signal=TERM --kill-after=30s 22m ./gradlew :app:testDebugUnitTest --no-daemon --console=plain -Pbraseiro.qaTrace=true || status=$?
+            kill "$WATCHDOG" 2>/dev/null || true
+            wait "$WATCHDOG" 2>/dev/null || true
+            trap - EXIT
+            return "$status"
           }
           for attempt in 1 2 3; do
             if run_regression 2>&1 | tee /tmp/dnd-regression.log; then break; fi
@@ -90,7 +111,7 @@ jobs:
               print(f'Test report files: {len(files)}', file=out)
               for key, count in totals.items():
                   print(f'- {key}: {count}', file=out)
-          if not files or not totals['tests'] or totals['failures'] or totals['errors']:
+          if not files or totals['tests'] < 3360 or totals['failures'] or totals['errors'] or totals['skipped']:
               raise SystemExit('Full-suite evidence missing or failed')
           PY
       - name: Show failed regression details
@@ -141,6 +162,8 @@ jobs:
           name: BRASEIRO_DND_NARRATIVE_REBUILD_EVIDENCE
           path: |
             dnd-normal/run247-mod005/app/build/test-results/testDebugUnitTest/TEST-*.xml
+            /tmp/dnd-regression.log
+            /tmp/dnd-qa-diagnostics/
             /tmp/dnd-apk-badging.txt
             /tmp/dnd-apk-signature.txt
             /tmp/dnd-apk-sha256.txt
