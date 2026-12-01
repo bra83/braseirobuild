@@ -32,12 +32,16 @@ public final class WilemCookbookCatalog {
         {"peixe","Peixe fresco","rio,lago,mercado","5","proteina"},
         {"carne_caca","Carne de caca comum","cacada,mercado","7","proteina"},
         {"ervas","Ervas culinarias","horta,prado,floresta,mercado","2","tempero"},
-        {"raiz_forte","Raiz-forte","horta,prado,floresta,mercado","2","raiz"},
-        {"erva_sao_joao","Erva-de-são-joão","prado,floresta,mercado","2","tempero"},
         {"farinha","Farinha","mercado,moinho","3","grao"},
         {"sal","Sal","mercado,mercador","1","tempero"},
         {"agua","Agua potavel","poco,fonte,mercado","0","agua"},
         {"oleo","Oleo de cozinha","mercado,mercador","4","gordura"}
+    };
+    // Field ingredients are independent of the fixed recipe-base index.
+    // Never insert rows into COMMON without matching the existing recipe IDs.
+    private static final String[][] BOTANICAL={
+        {"raiz_forte","Raiz-forte","horta,prado,floresta,mercado","2","raiz"},
+        {"erva_sao_joao","Erva-de-são-joão","prado,floresta,mercado","2","tempero"}
     };
     // Nivel recomendado e tema de efeito sao deliberadamente conservadores.
     private static final String[][] MONSTERS={
@@ -123,6 +127,7 @@ public final class WilemCookbookCatalog {
         JSONArray arr=new JSONArray();
         try{
             for(String[] c:COMMON)arr.put(ingredient(c[0],c[1],c[2],Integer.parseInt(c[3]),c[4],0,"Comum; oferta sujeita a estacao e contexto local."));
+            for(String[] c:BOTANICAL)arr.put(ingredient(c[0],c[1],c[2],Integer.parseInt(c[3]),c[4],0,"Planta de campo; sem efeito medicinal ou mágico atribuído."));
             for(String[] m:MONSTERS){
                 String id="carne_"+m[0];
                 arr.put(ingredient(id,"Parte culinaria de "+m[1],m[2],0,"monstro",
@@ -247,7 +252,8 @@ public final class WilemCookbookCatalog {
             };
             String[] versions={""," com ervas"," com alho"," com cebola"," com queijo"};
             String[] addons={"","ervas","alho","cebola","queijo"};
-            for(int i=0;i<COMMON.length;i++){
+            if(COMMON.length!=bases.length)throw new IllegalStateException("Bases culinárias e IDs de receitas divergentes");
+            for(int i=0;i<bases.length;i++){
                 String[] c=COMMON[i],base=bases[i];
                 for(int j=0;j<5;j++){
                     String name=base[0]+versions[j];

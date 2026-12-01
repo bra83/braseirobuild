@@ -783,4 +783,15 @@ public class WilemCookbookEngineTest {
         assertEquals(notes+1,book.state().getJSONArray("notes").length());
         assertEquals(result.getInt("quantity"),book.pantry().getJSONArray("items").getJSONObject(0).getInt("quantity"));
     }
+
+    @Test public void botanicalIngredientsNeverShiftLegacyRecipeIds()throws Exception{
+        assertEquals(300,WilemCookbookCatalog.recipes().length());
+        assertEquals("farinha:2;agua:1;sal:1".split(";").length,
+            WilemCookbookCatalog.recipeById("com_farinha_0").getJSONObject("ingredients").length());
+        assertEquals(2,WilemCookbookCatalog.recipeById("com_farinha_0").getJSONObject("ingredients").getInt("farinha"));
+        assertEquals(1,WilemCookbookCatalog.recipeById("com_oleo_0").getJSONObject("ingredients").getInt("oleo"));
+        assertEquals("Raiz-forte",WilemCookbookCatalog.ingredientById("raiz_forte").getString("name"));
+        assertEquals("Erva-de-são-joão",WilemCookbookCatalog.ingredientById("erva_sao_joao").getString("name"));
+        assertEquals(0,WilemCookbookCatalog.recipeById("com_raiz_forte_0").length());
+    }
 }
