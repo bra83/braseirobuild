@@ -235,10 +235,15 @@ public class WilemCookbookEngineTest {
             RollIntegrity.signature("d20",faces,0,93433L,20));
         JSONObject harvested=book.forageWithPhysicalRoll("batata",d20,receipt());
         assertTrue(harvested.getBoolean("success"));assertTrue(harvested.getInt("quantity")>0);
-        try{book.forageWithPhysicalRoll("batata",d20,receipt());fail("Duplicate same day resource");}
+        try{book.forageWithPhysicalRoll("batata",d20,receipt());fail("Reused physical roll");}
         catch(IllegalStateException expected){}
+        assertTrue(harvested.getBoolean("can_collect_more"));
+        JSONObject second=book.forageWithPhysicalRoll("batata",d20(20,93434L),receipt());
+        assertEquals(5,harvested.getInt("quantity")+second.getInt("quantity"));
+        assertFalse(second.getBoolean("can_collect_more"));
+        assertEquals(0,book.forageableIngredients().length());
         forageNode("Horta na escola de Strixhaven",2,5);
-        assertTrue(book.forageWithPhysicalRoll("batata",d20,receipt()).getBoolean("success"));
+        assertEquals(0,book.forageableIngredients().length());
         try{book.forageWithPhysicalRoll("sal",d20,receipt());fail("No sal extraction from garden");}
         catch(IllegalStateException expected){}
     }
@@ -779,6 +784,8 @@ public class WilemCookbookEngineTest {
         assertEquals(1,book.pantry().getJSONArray("items").length());
         assertEquals(notes+1,book.state().getJSONArray("notes").length());
         assertEquals(2,book.state().getJSONArray("forage_attempts").length());
+        try{book.forageWithPhysicalRoll("erva_sao_joao",d20(20,12383L),receipt());fail("Failed source remains closed today");}
+        catch(IllegalStateException expected){}
         db.close();db=new AppDb(context,name);db.setActiveMapProfile("dnd");book=new WilemCookbookEngine(db);
         assertEquals(notes+1,book.state().getJSONArray("notes").length());
         assertEquals(result.getInt("quantity"),book.pantry().getJSONArray("items").getJSONObject(0).getInt("quantity"));
