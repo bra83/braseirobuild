@@ -80,6 +80,10 @@ public final class WorldStateEngine {
                 durationSource="confirmed_map_segment";
             }
             double total=currentHour+elapsedHours;
+            // A sequence of fractional-minute ticks must cross midnight exactly once.
+            // Correct floating-point noise at the day boundary, not ordinary durations.
+            double boundary=24d*Math.rint(total/24d);
+            if(Math.abs(total-boundary)<1e-9d)total=boundary;
             int projectedDay=currentDay+(int)Math.floor(total/24d);
             double projectedHour=normalizeHour(total);
             boolean validLongRest=!nonAdvancingInquiry&&!vagueSleep&&SandboxRestPolicy.validLong(isLongRest(playerAction),elapsedHours);
