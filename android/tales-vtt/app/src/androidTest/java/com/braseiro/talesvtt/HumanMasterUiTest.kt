@@ -38,4 +38,10 @@ class HumanMasterUiTest {
    compose.onNodeWithTag("npc_token_eva", useUnmergedTree = true).assertDoesNotExist()
    assertTrue(portraits.containsKey("eva"))
  }
+ @Test fun legacySceneAppearsInJournalDialog() {
+   val s=GameState().let { it.copy(scene=it.scene.copy(narrative=listOf("Anita, você ouve um rádio.")),narrativeJournal=emptyList()) }
+   compose.setContent { TalesVttTheme { SessionJournalDialog(s){} } }
+   compose.onNodeWithText(SessionJournal.RECOVERED).assertIsDisplayed()
+   compose.onNodeWithText("Anita, você ouve um rádio.").assertIsDisplayed()
+ }
 }
