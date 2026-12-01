@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-and-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
         with:
@@ -55,64 +55,41 @@ jobs:
             fi
             mv "$DEST/$FILE.sha512.tmp" "$DEST/$FILE.sha512"
           done
-      - name: Verify startup, imported sidequest, permanent memory and blocked-Master recovery
+      - name: Run full Android unit and Robolectric regression suite
         working-directory: dnd-normal/run247-mod005
         shell: bash
         run: |
           set -euo pipefail
           chmod +x gradlew
           run_regression() {
-          ./gradlew :app:testDebugUnitTest \
-            --tests com.braseiro.dnd5e.GeminiTextModelPriorityTest \
-            --tests com.braseiro.dnd5e.DndStartupContinuityPerformanceRobolectricTest \
-            --tests com.braseiro.dnd5e.AtlasBundledImportRobolectricTest \
-            --tests com.braseiro.dnd5e.DndContinuousCampaignPlayRobolectricTest \
-            --tests com.braseiro.dnd5e.DndRollContinuationTest \
-            --tests com.braseiro.dnd5e.DndTurnEngineTest \
-            --tests com.braseiro.dnd5e.JournalAndSearchRegressionTest \
-            --tests com.braseiro.dnd5e.NarrativeTurnKernelTest \
-            --tests com.braseiro.dnd5e.ScenePresenceTransitionTest \
-            --tests com.braseiro.dnd5e.SceneSessionContinuityTest \
-            --tests com.braseiro.dnd5e.ScenePhysicalCastTest \
-            --tests com.braseiro.dnd5e.WilemNarrativeForageTest \
-            --tests com.braseiro.dnd5e.WilemFieldDiscoveryTest \
-            --tests com.braseiro.dnd5e.WilemCookbookEngineTest \
-            --tests com.braseiro.dnd5e.LiveMaster674RegressionTest \
-            --tests com.braseiro.dnd5e.LiveMasterProseRegressionTest \
-            --tests com.braseiro.dnd5e.AdventureInitialEnvironmentTest \
-            --tests com.braseiro.dnd5e.MasterActionDurabilityRobolectricTest \
-            --tests com.braseiro.dnd5e.MasterPreparationFailureUiRobolectricTest \
-            --tests com.braseiro.dnd5e.PortraitStorageDurabilityRobolectricTest \
-            --tests com.braseiro.dnd5e.NpcPortraitBindingRobolectricTest \
-            --tests com.braseiro.dnd5e.RemoteMasterTransportPolicyTest \
-            --tests com.braseiro.dnd5e.MasterRemoteRecoveryTest \
-            --tests com.braseiro.dnd5e.ActiveSearchAndTableVoiceTest \
-            --tests com.braseiro.dnd5e.JournalSceneCheckpointTest \
-            --tests com.braseiro.dnd5e.FictionTurnAudioTraceRobolectricTest \
-            --tests com.braseiro.dnd5e.CompanionDialogueAndChoiceRecoveryTest \
-            --tests com.braseiro.dnd5e.XmmAttackConditionSafetyTest \
-            --tests com.braseiro.dnd5e.SceneWeatherContinuityTest \
-            --tests com.braseiro.dnd5e.MasterSceneConsultationTest \
-            --tests com.braseiro.dnd5e.WorldTurnRetrievalBudgetTest \
-            --tests com.braseiro.dnd5e.SupplementAndNpcEngineTest \
-            --tests com.braseiro.dnd5e.StrixhavenSceneBoundaryRobolectricTest \
-            --tests com.braseiro.dnd5e.NarrativeDefinitiveLeakRegressionTest \
-            --tests com.braseiro.dnd5e.AtlasBootstrapGateTest \
-            --tests com.braseiro.dnd5e.ImportedPrincipalStartRegressionTest \
-            --tests com.braseiro.dnd5e.CanonicalSceneAudioRegressionTest \
-            --tests com.braseiro.dnd5e.BarbaraStartupLazyTest \
-            --tests com.braseiro.dnd5e.BarbaraColdStartValidationRegressionTest \
-            --tests com.braseiro.dnd5e.BraseiroSideQuestStoreRobolectricTest \
-            --tests com.braseiro.dnd5e.MasterPreparationExecutorRecoveryRobolectricTest \
-            --tests com.braseiro.dnd5e.AdventureContinuityPersistenceTest \
-            --tests com.braseiro.dnd5e.IndependentOfflineRecoveryRobolectricTest \
-            --no-daemon --console=plain
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
           }
           for attempt in 1 2 3; do
             if run_regression 2>&1 | tee /tmp/dnd-regression.log; then break; fi
             if ! grep -Eq 'Received status code (429|502|503|504) from server|Failed to fetch maven artifact|MavenArtifactFetcher.java' /tmp/dnd-regression.log || [ "$attempt" = 3 ]; then exit 1; fi
             sleep $((attempt * 30))
           done
+      - name: Summarize full-suite test evidence
+        if: always()
+        working-directory: dnd-normal/run247-mod005
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          files = glob.glob('app/build/test-results/testDebugUnitTest/TEST-*.xml')
+          totals = dict(tests=0, failures=0, errors=0, skipped=0)
+          for file in files:
+              root = ET.parse(file).getroot()
+              for key in totals:
+                  totals[key] += int(root.get(key, '0'))
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as out:
+              print('### Full regression suite', file=out)
+              print(f'Test report files: {len(files)}', file=out)
+              for key, count in totals.items():
+                  print(f'- {key}: {count}', file=out)
+          if not files or not totals['tests'] or totals['failures'] or totals['errors']:
+              raise SystemExit('Full-suite evidence missing or failed')
+          PY
       - name: Show failed regression details
         if: failure()
         working-directory: dnd-normal/run247-mod005
