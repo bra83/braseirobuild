@@ -45,6 +45,24 @@ final class WilemNarrativeForage {
         }
         return out;
     }
+    /** Only simple availability questions, not multi-action requests or rules questions. */
+    static boolean availabilityQuestion(String raw,String actor){
+        if(!isWilem(actor))return false;
+        String q=SceneSessionContinuity.fold(raw).replaceFirst("^(?:wilem|willem) ","");
+        return q.matches("^(?:(?:eu )?(?:posso|consigo|da para|poderia) (?:colher|coletar|recolher) (?:mais|outras?|outros?) (?:ervas?|plantas?|ingredientes?|folhas?|cogumelos?|raizes|raiz forte|erva de sao joao)?|(?:ainda )?(?:ha|tem|existem|existe|restam) mais (?:ervas?|plantas?|ingredientes?|folhas?|cogumelos?|raizes|raiz forte|erva de sao joao)?)(?: (?:aqui|neste local|nessa fonte|nesta fonte|no local))?$")
+            ||q.matches("^(?:eu )?(?:posso|consigo|da para|poderia) (?:colher|coletar|recolher) mais$");
+    }
+    static String availabilityAnswer(JSONArray offers,String question){
+        JSONArray matches=candidates(offers,question);
+        if(matches.length()==0)return "Wilem, não há porção coletável confirmada para esse pedido no local atual. Você pode procurar outra fonte; não recolheu nada com esta consulta.";
+        StringBuilder answer=new StringBuilder("Wilem, sim. Há recursos coletáveis confirmados: ");
+        for(int i=0;i<matches.length();i++){
+            JSONObject offer=matches.optJSONObject(i);if(offer==null)continue;
+            if(i>0)answer.append("; ");
+            answer.append(offer.optString("name")).append(" (até ").append(offer.optInt("quantity")).append(" un.)");
+        }
+        return answer.append(". Declare a coleta na história para resolver a nova tentativa. A consulta não consome recursos nem exige rolagem.").toString();
+    }
     static String prose(JSONObject offer,JSONObject result){
         String name=offer.optString("name","ingrediente");
         int quantity=result.optInt("quantity",0);
