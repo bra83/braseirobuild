@@ -206,7 +206,7 @@ public class HandleAiResponseAsyncTest {
                     // Resposta A inicia o processamento com genA
                     aStarted.countDown();
                     // Aguarda a resposta B substituir A e terminar o processamento
-                    bFinished.await();
+                    if(!bFinished.await(30,java.util.concurrent.TimeUnit.SECONDS))throw new AssertionError("New response never completed");
                     // Resposta A tenta processar até o fim, terminando POR ÚLTIMO
                     activity.processAiResponseInBackground(envA.toString(), "Observo a carroça", genA);
                 } catch (Exception ignored) {
@@ -216,19 +216,19 @@ public class HandleAiResponseAsyncTest {
             }
         });
 
+        threadA.setDaemon(true);
         threadA.start();
-        aStarted.await();
-
-        // Resposta B substitui A (incrementa geração e processa primeiro)
-        long genB = ++activity.aiRequestGeneration;
-        activity.processAiResponseInBackground(envB.toString(), "Observo o pátio", genB);
-
-        // Notifica thread A que B terminou
-        bFinished.countDown();
-
-        // Aguarda A terminar por último
-        aFinished.await();
-        threadA.join();
+        try {
+            assertTrue("Response A did not start",aStarted.await(10,java.util.concurrent.TimeUnit.SECONDS));
+            // Resposta B substitui A e processa primeiro.
+            long genB=++activity.aiRequestGeneration;
+            activity.processAiResponseInBackground(envB.toString(),"Observo o pátio",genB);
+        } finally {
+            bFinished.countDown();
+        }
+        assertTrue("Stale response A did not terminate",aFinished.await(30,java.util.concurrent.TimeUnit.SECONDS));
+        threadA.join(1000);
+        assertFalse("Stale response thread still alive",threadA.isAlive());
 
         // Processa eventos da fila UI
         Shadows.shadowOf(Looper.getMainLooper()).idle();
