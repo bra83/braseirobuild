@@ -27,6 +27,11 @@ final class LiveMasterProseGate {
         String text=narration==null?"":narration.trim();
         if (hasEnglishSentence(text)) return "trecho em inglês na narração pública; reescreva somente esse trecho em português brasileiro, preservando fatos e nomes próprios";
         String input=action==null?"":action.toLowerCase(Locale.ROOT);
+        String declared=SceneSessionContinuity.fold(action),spoken=SceneSessionContinuity.fold(text);
+        if((declared.matches("^(?:wilem|willem)\\b.*")||spoken.matches("^(?:wilem|willem) voce\\b.*"))
+            &&WilemNarrativeForage.request(action,"Wilem")
+            &&spoken.matches(".*\\b(?:voce (?:colhe|recolhe|coleta|guarda|recolheu|coletou|colheu)|consegue (?:colher|coletar|recolher)|anota cuidadosamente|registra no seu caderno|separa algumas folhas)\\b.*"))
+            return "coleta de Wilem ainda não resolvida pelo Caldeirão; narre somente busca, chegada ou descoberta da fonte, sem aquisição ou anotação antes da rolagem";
         StringBuilder prose=new StringBuilder();
         boolean speech=false;
         for(String line:text.split("\\r?\\n")){

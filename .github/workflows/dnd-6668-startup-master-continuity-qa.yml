@@ -75,6 +75,7 @@ jobs:
             --tests com.braseiro.dnd5e.SceneSessionContinuityTest \
             --tests com.braseiro.dnd5e.ScenePhysicalCastTest \
             --tests com.braseiro.dnd5e.WilemNarrativeForageTest \
+            --tests com.braseiro.dnd5e.WilemFieldDiscoveryTest \
             --tests com.braseiro.dnd5e.WilemCookbookEngineTest \
             --tests com.braseiro.dnd5e.LiveMaster674RegressionTest \
             --tests com.braseiro.dnd5e.LiveMasterProseRegressionTest \

@@ -8222,12 +8222,26 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(safeCombatState().optInt("running",0)==1){toast("Resolva o combate antes de coletar.");return true;}
         final WilemCookbookEngine book=new WilemCookbookEngine(db);
         if(!book.canCook()){toast("Wilem não está disponível para esta coleta.");return true;}
+        // Reconcile legacy scenes whose accepted prose exposed plants but
+        // whose location/source was never committed. No items are granted.
+        try{
+            JSONObject before=db.getSceneState();
+            JSONObject repaired=WilemFieldDiscovery.repair(before,db.getStoryState());
+            if(!before.optString("location").equals(repaired.optString("location"))
+                ||!before.optString("clues_json","[]").equals(repaired.optString("clues_json","[]"))){
+                db.runInTransactionChecked(()->{
+                    db.saveSceneStateChecked(repaired);
+                    JSONObject story=db.getStoryState();
+                    persistScenePhysicalCast(story.optString("last_action"),story.optString("last_narration"));
+                });
+                screenCache.remove("Caldeirão");screenCache.remove("Mestre IA");
+            }
+        }catch(Exception e){AppLog.w("WilemForage","Não foi possível reconciliar a fonte da cena.",e);}
         final JSONArray candidates=WilemNarrativeForage.candidates(book.forageableIngredients(),action);
-        if(candidates.length()==0){
-            new AlertDialog.Builder(this).setTitle("Coleta de Wilem")
-                .setMessage("Não há recurso ambiental confirmado para esta busca no local atual, ou a tentativa do dia já foi realizada. Nenhum ingrediente foi adquirido. Você pode procurar outra fonte ou mudar de local.")
-                .setPositiveButton("VOLTAR",null).show();return true;
-        }
+        // A search is always a valid fictional action. If there is no
+        // harvestable source, let the Master resolve exploration instead of
+        // trapping the player in a modal dialog or granting unearned items.
+        if(candidates.length()==0)return false;
         final long revision=db.getStoryState().optLong("updated_at",0L);
         final String position=db.getSceneState().optString("location","");
         final String hex=db.getSceneState().optString("hex_id","");
