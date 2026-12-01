@@ -479,49 +479,61 @@ public final class BraseiroVttEndToEndAuditTest {
         sceneEngine.apply(acceptedOpening, acceptedOpening.optString("narration"), db.getMapState());
         assertEquals(9.0d, db.getSceneState().optDouble("clock_hour"), 0.001d);
 
-        // 2. Search for pamphlet (with realistic game_bus prompt suffix attached!) -> +3 minutes (9.05h = 09:03)
-        MasterOrchestrator.Plan searchPlan = MasterOrchestrator.Plan.forTest(
-                "Procuro um panfleto sobre teatro no mural\n\nUse game_bus como estado operacional completo, em combate ou iniciativa",
-                "{}", "continuation", "PLAYER_ACTION");
-        JSONObject searchEnv = new JSONObject()
-                .put("protocol_version", MasterProtocolV1.VERSION)
-                .put("narration", "Você vai até o mural de avisos e localiza o panfleto da Guilda de Teatro preso entre os recados estudantis.")
-                .put("options", new JSONArray())
-                .put("pending_test", JSONObject.NULL);
-        JSONObject acceptedSearch = validateAndAccept(orchestrator, searchPlan, searchEnv);
-        assertTrue("Envelope must carry _clock_advanced_on_accept", acceptedSearch.optBoolean("_clock_advanced_on_accept"));
-        assertEquals("Clock must advance immediately on accept by +3 min (0.05h)", 9.05d, db.getSceneState().optDouble("clock_hour"), 0.001d);
+        // Normal D&D has a single clock writer: the committed WorldStateEngine tick.
+        WorldStateEngine world=(WorldStateEngine)getField("worldStateEngine");
+        String search="Procuro um panfleto sobre teatro no mural por 3 minutos";
+        MasterOrchestrator.Plan searchPlan=MasterOrchestrator.Plan.forTest(
+                search,"{}","continuation","PLAYER_ACTION");
+        JSONObject tick=world.previewNarrativeTurn(search);
+        assertTrue(tick.toString(),tick.optBoolean("preview_only"));
+        for(java.util.Iterator<String> keys=tick.keys();keys.hasNext();){
+            String key=keys.next();searchPlan.localTick.put(key,tick.get(key));
+        }
+        orchestrator.setActivePlanForValidation(searchPlan);
+        JSONObject acceptedSearch=orchestrator.validateEnvelope(new JSONObject()
+                .put("protocol_version",MasterProtocolV1.VERSION)
+                .put("narration","Você localiza o panfleto da Guilda de Teatro no mural de avisos.")
+                .put("options",new JSONArray()).put("pending_test",JSONObject.NULL),search);
+        assertTrue(acceptedSearch.toString(),acceptedSearch.getJSONObject("_master_validation").optBoolean("valid"));
+        assertEquals("Validation alone cannot advance time",9d,db.getSceneState().optDouble("clock_hour"),0.001d);
+        db.runInTransactionChecked(()->{
+            orchestrator.commitWorldBeforeScene(acceptedSearch);
+            sceneEngine.apply(acceptedSearch,acceptedSearch.optString("narration"),db.getMapState());
+        });
+        orchestrator.afterAccepted(searchPlan,acceptedSearch.optString("narration"),acceptedSearch,120,120);
+        assertEquals("Exactly one committed three-minute advance",9.05d,db.getSceneState().optDouble("clock_hour"),0.001d);
+        assertFalse("Committed tick cannot be consumed again",world.commit(acceptedSearch.getJSONObject("_local_tick")));
+        assertEquals(9.05d,db.getSceneState().optDouble("clock_hour"),0.001d);
 
-        // Calling sceneEngine.apply afterwards must NOT double-add the 3 minutes!
-        sceneEngine.apply(acceptedSearch, acceptedSearch.optString("narration"), db.getMapState());
-        assertEquals("sceneEngine.apply must NOT double-count the 3 minutes", 9.05d, db.getSceneState().optDouble("clock_hour"), 0.001d);
+        MasterOrchestrator.Plan helpPlan=orchestrator.prepare(
+                "Narrador","Qual perícia uso para saber mais sobre a guilda?","",new JSONObject(),new JSONObject(),"GM_HELP");
+        JSONObject helpEnv=new JSONObject().put("protocol_version",MasterProtocolV1.VERSION)
+                .put("narration","Você pode usar História ou Investigação se pesquisar os registros.")
+                .put("options",new JSONArray()).put("pending_test",JSONObject.NULL);
+        validateAndAccept(orchestrator,helpPlan,helpEnv);
+        assertEquals("GM_HELP never advances the clock",9.05d,db.getSceneState().optDouble("clock_hour"),0.001d);
 
-        // 3. Consultative GM_HELP -> +0 minutes (stays 9.05h)
-        MasterOrchestrator.Plan helpPlan = orchestrator.prepare(
-                "Narrador", "Qual perícia uso para saber mais sobre a guilda?", "", new JSONObject(), new JSONObject(), "GM_HELP");
-        JSONObject helpEnv = new JSONObject()
-                .put("protocol_version", MasterProtocolV1.VERSION)
-                .put("narration", "Você pode usar História ou Investigação caso decida pesquisar registros sobre a guilda.")
-                .put("options", new JSONArray())
-                .put("pending_test", JSONObject.NULL);
-        validateAndAccept(orchestrator, helpPlan, helpEnv);
-        assertEquals("GM_HELP consultation must never advance the fiction clock", 9.05d, db.getSceneState().optDouble("clock_hour"), 0.001d);
-
-        // 4. Dialogue with NPC -> +5 minutes (9.05 + 5/60 = 9.1333h = 09:08)
-        MasterOrchestrator.Plan talkPlan = MasterOrchestrator.Plan.forTest(
-                "Converso com a funcionária no balcão sobre as inscrições\n\nUse game_bus como estado operacional completo",
-                "{}", "continuation", "PLAYER_ACTION");
-        JSONObject talkEnv = new JSONObject()
-                .put("protocol_version", MasterProtocolV1.VERSION)
-                .put("narration", "A funcionária entrega a ficha de inscrição e aponta o auditório lateral para os testes de elenco.")
-                .put("options", new JSONArray())
-                .put("pending_test", JSONObject.NULL);
-        JSONObject acceptedTalk = validateAndAccept(orchestrator, talkPlan, talkEnv);
-        assertEquals("Manhã", db.getSceneState().optString("time_of_day"));
-        sceneEngine.apply(acceptedTalk, acceptedTalk.optString("narration"), db.getMapState());
-        assertEquals(9.0d + (8.0d / 60.0d), db.getSceneState().optDouble("clock_hour"), 0.001d);
-        String latestJournalTitle = db.listJournal().get(0).optString("title");
-        assertTrue("Journal entry title must display 09:08, got: " + latestJournalTitle, latestJournalTitle.contains("09:08"));
+        String next="Examino os avisos do mural por 5 minutos";
+        MasterOrchestrator.Plan nextPlan=MasterOrchestrator.Plan.forTest(next,"{}","continuation","PLAYER_ACTION");
+        JSONObject nextTick=world.previewNarrativeTurn(next);
+        for(java.util.Iterator<String> keys=nextTick.keys();keys.hasNext();){
+            String key=keys.next();nextPlan.localTick.put(key,nextTick.get(key));
+        }
+        orchestrator.setActivePlanForValidation(nextPlan);
+        JSONObject acceptedNext=orchestrator.validateEnvelope(new JSONObject()
+                .put("protocol_version",MasterProtocolV1.VERSION)
+                .put("narration","Você examina os avisos e identifica o horário das inscrições.")
+                .put("options",new JSONArray()).put("pending_test",JSONObject.NULL),next);
+        assertTrue(acceptedNext.toString(),acceptedNext.getJSONObject("_master_validation").optBoolean("valid"));
+        assertEquals(9.05d,db.getSceneState().optDouble("clock_hour"),0.001d);
+        db.runInTransactionChecked(()->{
+            orchestrator.commitWorldBeforeScene(acceptedNext);
+            sceneEngine.apply(acceptedNext,acceptedNext.optString("narration"),db.getMapState());
+        });
+        orchestrator.afterAccepted(nextPlan,acceptedNext.optString("narration"),acceptedNext,120,120);
+        assertEquals(9d+8d/60d,db.getSceneState().optDouble("clock_hour"),0.001d);
+        String latestJournalTitle=db.listJournal().get(0).optString("title");
+        assertTrue("Journal must show 09:08: "+latestJournalTitle,latestJournalTitle.contains("09:08"));
     }
 
     @Test
