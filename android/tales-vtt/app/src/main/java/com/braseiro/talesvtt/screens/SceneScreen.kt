@@ -50,6 +50,7 @@ fun SceneScreen(
   onReject: (com.braseiro.talesvtt.game.CompanionProposal) -> Unit = {},
   onWorldBeat: () -> Unit = {},
   onNpcPortrait: (String,android.net.Uri) -> Unit = {_,_->},
+  onRetryTurn: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val scene = gameState.scene
@@ -180,6 +181,10 @@ fun SceneScreen(
       )
     )
 
+    if(motorStatus.retryAvailable) {
+      if(motorStatus.lastValidation.isNotBlank()) Text(motorStatus.lastValidation,style=AppTheme.typography.bodySmall)
+      androidx.compose.material3.OutlinedButton(onClick=onRetryTurn,enabled=!motorStatus.busy && !motorStatus.questionBusy,modifier=Modifier.fillMaxWidth()){Text("REPETIR O MESMO TURNO")}
+    }
     Spacer(modifier = Modifier.height(Dimens.spacing24))
   }
 }

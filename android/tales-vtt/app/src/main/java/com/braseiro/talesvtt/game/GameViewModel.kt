@@ -40,7 +40,12 @@ data class MotorRuntimeStatus(
   val streamingNarrative: String = "",
   val questionBusy: Boolean = false,
   val questionPreview: String = "",
-  val questionError: String = ""
+  val questionError: String = "",
+  val retryAvailable:Boolean=false,
+  val lastValidation:String="",
+  val servedModel:String="",
+  val firstTextMs:Long=-1,
+  val totalMs:Long=-1
 )
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
@@ -273,13 +278,39 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _motorStatus.value = _motorStatus.value.copy(transportConnected = false, busy = false, lastMessage = message, streamingNarrative = "")
   }
 
+  private var rejectedTurn:Triple<MotorIntent,GameState,GmPrivateState>?=null
+  fun retryRejectedTurn() {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    val saved=rejectedTurn ?: return
+    if(_state.value!=saved.second || gmPrivateState!=saved.third) {
+      rejectedTurn=null
+      _motorStatus.value=_motorStatus.value.copy(retryAvailable=false,lastMessage="A sessão mudou; declare uma nova ação.")
+      return
+    }
+    requestMotor(saved.first)
+  }
+  private fun rejectOrRepair(intent:MotorIntent,state:GameState,gm:GmPrivateState,correction:String,repair:Boolean) {
+    if(_state.value!=state || gmPrivateState!=gm) {
+      markMotorTransportOffline("A sessão mudou; nenhuma consequência foi aplicada.")
+      return
+    }
+    val nextIntent=intent.copy(correction=correction)
+    if(repair) {
+      _motorStatus.value=_motorStatus.value.copy(busy=false,streamingNarrative="",lastMessage="Mestre corrigindo o mesmo turno…",lastValidation=correction)
+      requestMotor(nextIntent,false)
+    } else {
+      rejectedTurn=Triple(nextIntent,state,gm)
+      _motorStatus.value=_motorStatus.value.copy(busy=false,transportConnected=true,streamingNarrative="",retryAvailable=true,lastValidation=correction,lastMessage="Turno não confirmado. Nenhuma consequência aplicada.")
+    }
+  }
   private fun requestMotor(intent: MotorIntent, retryIncomplete: Boolean = true) {
     if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     if (!motorTransport.hasApiKey()) {
       markMotorTransportOffline("Motor Barbara pronto, mas a chave Gemini não está configurada nesta build.")
       return
     }
-    _motorStatus.value = _motorStatus.value.copy(transportConnected = true, busy = true, lastMessage = "Mestre pensando…", streamingNarrative = "")
+    rejectedTurn=null
+    _motorStatus.value = _motorStatus.value.copy(transportConnected = true, busy = true, lastMessage = if(intent.correction!=null) "Mestre corrigindo o mesmo turno…" else "Mestre pensando…", streamingNarrative = "",retryAvailable=false,lastValidation=intent.correction.orEmpty())
     val stateSnapshot = _state.value
     val privateSnapshot = gmPrivateState
     viewModelScope.launch {
@@ -293,13 +324,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           }
           val trial=MotorBarbaraFirewall.apply(stateSnapshot.copy(companionProposals=emptyList()),privateSnapshot,transport.parsed.packet)
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty()) {
-            if(intent.type in setOf("test_result","extended_test_result")) dispatch(GameEvent.SetTestResultReported(false))
-            markMotorTransportOffline("O Mestre propôs uma ação inválida. Nenhuma consequência foi aplicada; tente novamente.")
+            rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions),retryIncomplete)
             return@onSuccess
           }
           val narration=transport.parsed.packet.actions.filterIsInstance<MotorAction.Narration>().lastOrNull()
           val next=if(narration==null) trial.gameState else trial.gameState.copy(actionDraft="")
           commitMotorResult(transport.parsed.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=next),intent)
+          _motorStatus.value=_motorStatus.value.copy(servedModel=transport.servedModel,firstTextMs=transport.firstTextMs,totalMs=transport.totalMs)
           // MASTER uses actual local dice; the narration cannot invent a roll.
           if(HumanMasterTurn.control(_state.value)==CharacterControl.MASTER && _state.value.activeTest!=null && _state.value.testResolution==null && intent.type !in setOf("help_request","item_proposal")) {
             roll()
@@ -307,18 +338,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           }
         }
         .onFailure { error ->
-          if (intent.type in setOf("test_result", "extended_test_result") && _state.value.testResolution?.reportedToGm == true) {
-            dispatch(GameEvent.SetTestResultReported(false))
-          }
           val rawMessage = error.message.orEmpty()
-          if (retryIncomplete && rawMessage.contains("respondeu de forma incompleta", ignoreCase = true)) {
-            _motorStatus.value = _motorStatus.value.copy(busy = false, lastMessage = "O Mestre está reorganizando a resposta…", streamingNarrative = "")
-            requestMotor(intent, retryIncomplete = false)
+          val validation=error as? MotorTurnRejected
+          if(validation!=null || rawMessage.contains("respondeu de forma incompleta",ignoreCase=true) || rawMessage.contains("Formato de narração inválido")) {
+            rejectOrRepair(intent,stateSnapshot,privateSnapshot,validation?.guidance ?: "Revise agência, continuidade, elenco, teste e formato. Use apenas diretivas necessárias.",retryIncomplete)
           } else {
+            if(intent.type in setOf("test_result","extended_test_result") && _state.value==stateSnapshot && _state.value.testResolution?.reportedToGm==true) dispatch(GameEvent.SetTestResultReported(false))
             val safeMessage = if (rawMessage.contains('{') || rawMessage.length > 220 || rawMessage.contains("character ", ignoreCase = true)) {
               "O Mestre não conseguiu concluir a resposta. Tente a ação novamente."
             } else rawMessage.ifBlank { "Falha ao acionar o Motor Barbara." }
             markMotorTransportOffline(safeMessage)
+            if(_state.value==stateSnapshot && gmPrivateState==privateSnapshot) {
+              rejectedTurn=Triple(intent,stateSnapshot,privateSnapshot)
+              _motorStatus.value=_motorStatus.value.copy(retryAvailable=true)
+            }
             _dataStatus.value = safeMessage
           }
         }
