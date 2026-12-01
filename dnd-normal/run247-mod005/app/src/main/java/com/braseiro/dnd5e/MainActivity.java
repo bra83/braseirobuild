@@ -7052,19 +7052,27 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(CampaignContinuityGate.historicalQuestion(question)){
             sendAuditedContinuityQuestion(question);return;
         }
-        if(MasterSceneConsultation.isOtherPeopleCount(question)||SceneWeatherContinuity.isWeatherQuestion(question)){
+        String questionActor=WilemNarrativeForage.explicitActor(question,ScenePhysicalCast.heroes(safeActiveCharacters()),selectedSceneActor());
+        if(questionActor.isEmpty())questionActor=ScenePhysicalCast.actor(lastPrompt,lastNarration,ScenePhysicalCast.heroes(safeActiveCharacters()));
+        boolean forageQuestion=!isMystaraWorld()&&WilemNarrativeForage.availabilityQuestion(question,questionActor);
+        if(forageQuestion||MasterSceneConsultation.isOtherPeopleCount(question)||SceneWeatherContinuity.isWeatherQuestion(question)){
             boolean weatherQuestion=SceneWeatherContinuity.isWeatherQuestion(question);
-            String answer=weatherQuestion?SceneWeatherContinuity.answer(db.getSceneState()):MasterSceneConsultation.answerOtherPeopleCount(db.getSceneState());
+            String answer;
+            if(forageQuestion){
+                try{answer=WilemNarrativeForage.availabilityAnswer(new WilemCookbookEngine(db).forageableIngredients(),question);}
+                catch(Exception failure){AppLog.w("MasterConsultation","Falha ao consultar estoque local.",failure);answer="Wilem, não consegui verificar os recursos disponíveis nesta fonte. Nenhuma coleta foi realizada.";}
+            }else answer=weatherQuestion?SceneWeatherContinuity.answer(db.getSceneState()):MasterSceneConsultation.answerOtherPeopleCount(db.getSceneState());
             try{
                 JSONObject previous=copyJsonObject(lastMasterSupport);
                 JSONObject support=new JSONObject().put("last_question",question).put("last_answer",answer)
                     .put("rules_status","scene_observation").put("rules_searched",false)
-                    .put("rules_explanation",weatherQuestion?"Clima registrado na cena; não exige regra nem perícia.":"Contagem observável do elenco confirmado da cena; não exige regra nem perícia.")
+                    .put("rules_explanation",forageQuestion?"Disponibilidade conferida no estoque local do Caldeirão; nenhuma coleta ou rolagem foi aplicada.":weatherQuestion?"Clima registrado na cena; não exige regra nem perícia.":"Contagem observável do elenco confirmado da cena; não exige regra nem perícia.")
                     .put("evidence_count",0).put("skill_suggestions",new JSONArray()).put("sources",new JSONArray());
                 lastMasterSupport=appendMasterConversationHistory(previous,support,question,answer);
                 prefs.edit().putString("last_master_support_json",lastMasterSupport.toString()).apply();
-                db.addAuditEvent("consulta_auxiliar",weatherQuestion?"Clima local sem avanço":"Contagem local sem avanço",question,"{}",lastMasterSupport.toString(),false);
+                db.addAuditEvent("consulta_auxiliar",forageQuestion?"Disponibilidade de coleta sem avanço":weatherQuestion?"Clima local sem avanço":"Contagem local sem avanço",question,"{}",lastMasterSupport.toString(),false);
             }catch(Exception failure){AppLog.e("MasterConsultation","Falha ao registrar contagem local.",failure);}
+            if(narratorInput!=null&&question.equals(narratorInput.getText().toString().trim()))narratorInput.setText("");
             strixhavenMasterCardHidden=false;strixhavenMasterCardCollapsed=false;masterSupportCardCollapsed=false;
             setStatus("Consulta respondida pelo estado da cena, sem avançar a aventura.");
             if(isStrixhavenAdventure())showStrixhavenSession();
