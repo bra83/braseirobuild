@@ -7,6 +7,9 @@ on:
       - dnd-normal/run247-mod005/**
       - .github/workflows/dnd-6668-startup-master-continuity-qa.yml
   workflow_dispatch:
+concurrency:
+  group: dnd-narrative-qa-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
@@ -147,7 +150,84 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: BRASEIRO_DND_NARRATIVE_REBUILD_INTERNAL_QA
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_CANDIDATE
           path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14
           if-no-files-found: error
+
+  android-emulator-smoke:
+    needs: build-and-regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_CANDIDATE
+          path: candidate
+      - name: Enable hardware acceleration
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod a+rw /dev/kvm
+      - name: Boot Android 35 and verify actual APK launch and recovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)"
+          AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
+          "$SDKMANAGER" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
+          echo no | "$AVDMANAGER" create avd --force -n dndqa -k 'system-images;android-35;google_apis;x86_64'
+          mkdir -p smoke
+          "$ANDROID_HOME/emulator/emulator" -avd dndqa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >smoke/emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          trap '"$ADB" logcat -d > smoke/logcat.txt || true; "$ADB" emu kill || true; kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
+          timeout 300 "$ADB" wait-for-device
+          for i in $(seq 1 120); do
+            if [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+            sleep 3
+          done
+          test "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1
+          "$ADB" shell input keyevent 82
+          APK="$(find candidate -name '*.apk' -type f | head -1)"
+          test -s "$APK"
+          "$ADB" install -r "$APK"
+          "$ADB" logcat -c
+          PACKAGE=com.braseiro.dnd5e
+          ACTIVITY="$("$ADB" shell cmd package resolve-activity --brief "$PACKAGE" | tr -d '\r' | tail -1)"
+          [[ "$ACTIVITY" == "$PACKAGE/"* ]]
+          launch() {
+            timeout 90 "$ADB" shell am start -W -n "$ACTIVITY" | tee -a smoke/launch.txt
+            sleep 15
+            "$ADB" shell pidof "$PACKAGE" | grep -E '[0-9]+'
+          }
+          launch
+          "$ADB" shell input keyevent HOME
+          sleep 3
+          launch
+          "$ADB" shell am force-stop "$PACKAGE"
+          launch
+          "$ADB" shell dumpsys activity activities > smoke/activity.txt
+          "$ADB" exec-out screencap -p > smoke/screen.png
+          "$ADB" logcat -d -b crash > smoke/crash.txt
+          if grep -F "Process: $PACKAGE," smoke/crash.txt; then exit 1; fi
+          if "$ADB" logcat -d -b system | grep -F "ANR in $PACKAGE" > smoke/anr.txt; then exit 1; fi
+          echo 'Android 35: instalação, abertura, retorno do segundo plano e reinício após force-stop verificados.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload device smoke evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRASEIRO_DND_ANDROID_EMULATOR_EVIDENCE
+          path: smoke/
+          if-no-files-found: warn
+      - name: Publish QA APK only after both gates
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_INTERNAL_QA
+          path: candidate/*.apk
+          if-no-files-found: error
+          retention-days: 14
