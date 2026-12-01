@@ -152,6 +152,13 @@ android {
             // large archives while traversing the full regression suite.
             all { testTask ->
                 testTask.maxHeapSize = "1024m"
+                // CI: bound worker lifetime and expose each test start. No tests excluded.
+                if (providers.gradleProperty("braseiro.qaTrace").orNull == "true") {
+                    testTask.forkEvery = 40L
+                    testTask.maxParallelForks = 1
+                    testTask.testLogging.events("started", "failed", "skipped")
+                    testTask.testLogging.exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                }
                 if (qaLiteAssets) {
                     testTask.filter.excludeTestsMatching("com.braseiro.dnd5e.Issue27MapAndOAuthIntegrationTest.testBundledFaerunAssetLocationAndPresence")
                     testTask.filter.excludeTestsMatching("com.braseiro.dnd5e.Issue27MapAndOAuthIntegrationTest.testFaerunManifestGeometryParsing")
