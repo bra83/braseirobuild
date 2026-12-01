@@ -85,7 +85,7 @@ public final class WorldStateEngine {
             boolean validLongRest=!nonAdvancingInquiry&&!vagueSleep&&SandboxRestPolicy.validLong(isLongRest(playerAction),elapsedHours);
             boolean validShortRest=!nonAdvancingInquiry&&SandboxRestPolicy.validShort(isShortRest(playerAction),elapsedHours,validLongRest);
             report.put("world_tick_fingerprint",previewFingerprint).put("world_clocks_fingerprint",clocksFingerprint)
-                    .put("hours_requested",resourcesAlreadyHandled?round2(confirmedHours):requestedHours).put("hours_advanced",round2(elapsedHours))
+                    .put("hours_requested",resourcesAlreadyHandled?confirmedHours:requestedHours).put("hours_advanced",elapsedHours)
                     .put("external_travel_resources_handled",resourcesAlreadyHandled)
                     .put("duration_source",durationSource).put("activity_category",sandbox.category)
                     .put("long_rest",validLongRest).put("short_rest",validShortRest);
@@ -93,7 +93,8 @@ public final class WorldStateEngine {
                 report.put("rest_insufficient_duration",true);
             if(validLongRest)report.put("long_rest_benefits",longRestPreview(currentDay,currentHour));
             report.put("day_before",currentDay).put("day_after",projectedDay)
-                    .put("clock_hour_before",round2(currentHour)).put("clock_hour_after",round2(projectedHour))
+                    // Preserve exact elapsed time in the signed world tick. Round only display values.
+                    .put("clock_hour_before",currentHour).put("clock_hour_after",projectedHour)
                     .put("time_before",scene.optString("time_of_day",labelForHour(currentHour)))
                     .put("time_after",labelForHour(projectedHour)).put("travel_rules",travelPreview);
             JSONObject restLedger=db.getTravelRulesState();
@@ -145,7 +146,7 @@ public final class WorldStateEngine {
                 if(delta!=0||Math.abs(remainder-clock.optDouble("accumulated_hours",0d))>.001d){
                     advanced.put(new JSONObject().put("id",clock.optLong("id")).put("name",clock.optString("name"))
                             .put("before",before).put("after",after).put("max",max).put("delta",delta)
-                            .put("interval_hours",progression.interval).put("rate_multiplier",progression.rate).put("tick_delta",progression.tickDelta).put("accumulated_after",round2(remainder))
+                            .put("interval_hours",progression.interval).put("rate_multiplier",progression.rate).put("tick_delta",progression.tickDelta).put("accumulated_after",remainder)
                             .put("owner_entity",clock.optString("owner_entity")).put("segment_effects",segmentEffects).put("day",projectedDay).put("completed",after>=max));
                 }
             }
@@ -542,7 +543,7 @@ public final class WorldStateEngine {
         String at="dia "+report.optInt("day_after",1)+" • "+clockText(report.optDouble("clock_hour_after",9d));
         JSONObject watch=report.optJSONObject("rest_watch");
         String rest=watch!=null&&watch.optBoolean("rest_overdue",false)?" • descanso atrasado":watch!=null&&watch.optBoolean("rest_recommended",false)?" • descanso recomendado":"";
-        return report.optDouble("hours_advanced",0)+" hora(s) • "+at+rest
+        return round2(report.optDouble("hours_advanced",0))+" hora(s) • "+at+rest
                 +" • "+(report.optJSONArray("events_triggered")==null?0:report.optJSONArray("events_triggered").length())+" evento(s)"
                 +" • "+(report.optJSONArray("clocks_advanced")==null?0:report.optJSONArray("clocks_advanced").length())+" relógio(s)";
     }
