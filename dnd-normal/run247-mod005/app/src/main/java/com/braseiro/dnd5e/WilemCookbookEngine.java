@@ -283,7 +283,7 @@ public final class WilemCookbookEngine {
     /** Only real atlas terrain or an explicitly recorded scene resource can supply food. */
     public JSONArray forageableIngredients(){
         JSONArray out=new JSONArray();if(!canCook())return out;
-        JSONObject st=state();JSONArray tried=st.optJSONArray("forage_attempts");
+        JSONObject st=state();JSONArray tried=st.optJSONArray("forage_failed_attempts");
         int day=db.getSceneState().optInt("day_number",1);
         JSONArray ingredients=WilemCookbookCatalog.ingredients();
         for(int i=0;i<ingredients.length();i++){
@@ -296,7 +296,7 @@ public final class WilemCookbookEngine {
         }
         return out;
     }
-    /** Physical dice, canonical environmental source, finite supply, one attempt/day. */
+    /** Physical dice, finite supply; a successful portion may be followed by another. A failed search closes that source for the day. */
     public synchronized JSONObject forageWithPhysicalRoll(final String ingredientId,
         final Dice3DOverlay.RollResult dice,final String receipt)throws Exception{
         return forageWithPhysicalRoll(ingredientId,null,null,dice,receipt);
@@ -330,7 +330,12 @@ public final class WilemCookbookEngine {
                 offer.optString("stock_revision")+":"+ingredientId;
             JSONArray attempts=st.optJSONArray("forage_attempts");
             if(attempts==null){attempts=new JSONArray();st.put("forage_attempts",attempts);}
-            if(contains(attempts,attempt))throw new IllegalStateException("Este recurso ja foi investigado aqui hoje");
+            JSONArray failures=st.optJSONArray("forage_failed_attempts");
+            if(failures==null){failures=new JSONArray();st.put("forage_failed_attempts",failures);}
+            if(contains(failures,attempt))throw new IllegalStateException("A coleta falhou nesta fonte hoje; procure outra fonte ou retorne em outro dia.");
+            JSONArray rolls=st.optJSONArray("forage_roll_signatures");
+            if(rolls==null){rolls=new JSONArray();st.put("forage_roll_signatures",rolls);}
+            if(contains(rolls,dice.integritySignature))throw new IllegalStateException("Esta rolagem de coleta já foi utilizada; role um novo d20.");
             int total=check.natural+Math.floorDiv(hero().optInt("wis",10)-10,2);
             int dc=offer.optInt("dc",12);
             int quantity=total>=dc?Math.min(offer.optInt("quantity",0),1+Math.min(2,(total-dc)/5)):0;
@@ -361,6 +366,8 @@ public final class WilemCookbookEngine {
                     .put("location",sceneLocation(db)).put("world_hour",worldHour(db))
                     .put("ingredient_id",ingredientId).put("receipt",receipt));
             }
+            if(quantity==0)failures.put(attempt);
+            rolls.put(dice.integritySignature);
             attempts.put(attempt);remember(st,receipt);write(db.getWritableDatabase(),ownerId(),st);
             db.addJournalFact("Coleta de Wilem em "+sceneLocation(db),
                 ing.optString("name")+" x"+quantity+"; "+offer.optString("source_key")+
@@ -368,6 +375,8 @@ public final class WilemCookbookEngine {
                 "culinaria",receipt,"wilem_cookbook");
             result[0]=new JSONObject().put("quantity",quantity).put("success",quantity>0)
                 .put("total",total).put("dc",dc).put("source_key",offer.optString("source_key"))
+                .put("remaining",Math.max(0,offer.optInt("quantity",0)-quantity))
+                .put("can_collect_more",quantity>0&&offer.optInt("quantity",0)>quantity)
                 .put("roll_signature",dice.integritySignature);
         }});
         return result[0];
