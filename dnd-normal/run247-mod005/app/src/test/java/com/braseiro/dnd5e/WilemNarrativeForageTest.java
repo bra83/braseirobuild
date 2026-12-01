@@ -22,4 +22,16 @@ public final class WilemNarrativeForageTest {
         assertEquals("raiz_forte",WilemNarrativeForage.candidates(offers,"colher raiz-forte").getJSONObject(0).getString("ingredient_id"));
         assertEquals(0,WilemNarrativeForage.candidates(offers,"colher erva-de-são-joão").length());
     }
+    @Test public void blueQuestionsNeverInventResourcesOrConsumeTheScene()throws Exception{
+        assertTrue(WilemNarrativeForage.availabilityQuestion("Posso colher mais?","Wilem"));
+        assertTrue(WilemNarrativeForage.availabilityQuestion("Ainda tem mais ervas aqui?","Wilem"));
+        assertFalse(WilemNarrativeForage.availabilityQuestion("Posso colher mais e voltar para a pousada?","Wilem"));
+        assertFalse(WilemNarrativeForage.availabilityQuestion("Posso colher mais?","Auri"));
+        JSONArray offers=new JSONArray().put(new JSONObject().put("ingredient_id","ervas").put("name","Ervas").put("quantity",2));
+        String before=offers.toString();
+        assertTrue(WilemNarrativeForage.availabilityAnswer(offers,"Posso colher mais ervas?").contains("até 2 un."));
+        assertEquals(before,offers.toString());
+        assertTrue(WilemNarrativeForage.availabilityAnswer(new JSONArray(),"Posso colher mais?").contains("não há porção"));
+        assertTrue(WilemNarrativeForage.availabilityAnswer(offers,"Posso colher mais raiz-forte?").contains("não há porção"));
+    }
 }
