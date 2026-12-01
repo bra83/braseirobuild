@@ -165,7 +165,7 @@ public final class WilemWorldSupply {
             want.equals("mercador")||want.equals("moinho")||want.equals("apicultor"))return false;
         String[] aliases;
         switch(want){
-            case "floresta":aliases=new String[]{"floresta","forest","woods","woodland"};break;
+            case "floresta":aliases=new String[]{"floresta","bosque","mata","forest","woods","woodland"};break;
             case "prado":aliases=new String[]{"prado","grassland","meadow","planicie"};break;
             case "rio":aliases=new String[]{"rio","river","stream"};break;
             case "lago":aliases=new String[]{"lago","lake"};break;

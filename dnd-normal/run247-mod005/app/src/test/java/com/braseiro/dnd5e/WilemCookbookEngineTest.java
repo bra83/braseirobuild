@@ -88,10 +88,8 @@ public class WilemCookbookEngineTest {
         }
         assertEquals(10,WilemCookbookCatalog.starterIds().length());
     }
-    @Test public void onlyWilemMayActWhenInPersistedParty()throws Exception{
-        assertTrue(book.ownerExists());assertFalse(book.canCook());
-        try{book.acquire("batata",1,"coleta_confirmada",true,receipt());fail("owner away");}
-        catch(IllegalStateException expected){assertTrue(expected.getMessage().contains("companhia"));}
+    @Test public void activeSheetWorksWithoutLegacyMembershipButExplicitDepartureDoesNot()throws Exception{
+        assertTrue(book.ownerExists());assertTrue(book.canCook());
         join();assertTrue(book.canCook());
         db.updatePartyMembershipStatus(db.findActivePartyHero(wilem).optLong("id"),"away","","Saiu para estudar");
         assertFalse(book.canCook());assertTrue(book.state().optJSONArray("known").length()>0);
@@ -753,5 +751,36 @@ public class WilemCookbookEngineTest {
         assertFalse(book.resolveBait(placed.getString("id"),creature,true,true,false,1,receipt()).optBoolean("effect_applied"));
         try{book.resolveBait(placed.getString("id"),creature,true,true,false,1,receipt());fail("Bait already resolved");}
         catch(IllegalStateException expected){}
+    }
+
+    @Test public void confirmedBotanicalHarvestUpdatesInventoryPantryNotesAndAttemptExactlyOnce()throws Exception{
+        JSONArray nodes=new JSONArray();
+        for(String id:new String[]{"raiz_forte","erva_sao_joao"}){
+            nodes.put(new JSONObject().put("type","wilem_forage_node").put("id","field-"+id)
+                .put("ingredient_id",id).put("location","Bosque").put("quantity",3).put("revision","field-1"));
+        }
+        db.saveSceneState(new JSONObject().put("location","Bosque").put("day_number",1)
+            .put("clock_hour",9d).put("clues_json",nodes.toString()));
+        assertTrue(book.canCook());
+        int notes=book.state().getJSONArray("notes").length();
+        String receipt=receipt();
+        JSONObject result=book.forageWithPhysicalRoll("raiz_forte",d20(20,12381L),receipt);
+        assertTrue(result.getBoolean("success"));
+        assertEquals(1,book.pantry().getJSONArray("items").length());
+        JSONObject item=book.pantry().getJSONArray("items").getJSONObject(0);
+        assertEquals("raiz_forte",item.getString("cookbook_ingredient_id"));
+        assertEquals(result.getInt("quantity"),item.getInt("quantity"));
+        assertEquals(notes+1,book.state().getJSONArray("notes").length());
+        assertEquals(1,book.state().getJSONArray("forage_attempts").length());
+        try{book.forageWithPhysicalRoll("raiz_forte",d20(20,12381L),receipt);fail("Duplicate receipt");}
+        catch(IllegalStateException expected){}
+        JSONObject failed=book.forageWithPhysicalRoll("erva_sao_joao",d20(1,12382L),receipt());
+        assertFalse(failed.getBoolean("success"));
+        assertEquals(1,book.pantry().getJSONArray("items").length());
+        assertEquals(notes+1,book.state().getJSONArray("notes").length());
+        assertEquals(2,book.state().getJSONArray("forage_attempts").length());
+        db.close();db=new AppDb(context,name);db.setActiveMapProfile("dnd");book=new WilemCookbookEngine(db);
+        assertEquals(notes+1,book.state().getJSONArray("notes").length());
+        assertEquals(result.getInt("quantity"),book.pantry().getJSONArray("items").getJSONObject(0).getInt("quantity"));
     }
 }

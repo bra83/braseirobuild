@@ -27,7 +27,7 @@ public final class WilemCookbookEngine {
             if(n.equals("wilem")||n.equals("willem")){
                 long candidate=c.optLong("id",0);
                 if(candidate<=0)continue;
-                if(db.findActivePartyHero(candidate).length()>0){
+                if(inPlay(candidate)){
                     if(active!=0)return 0;active=candidate;
                 }
                 if(fallback==0)fallback=candidate;else fallback=-1;
@@ -39,7 +39,12 @@ public final class WilemCookbookEngine {
     public boolean canCook(){
         long id=ownerId();if(id<=0)return false;
         JSONObject c=db.getCharacter(id);
-        return c.length()>0&&c.optInt("active",0)==1&&db.findActivePartyHero(id).length()>0;
+        return c.length()>0&&inPlay(id);
+    }
+    private boolean inPlay(long id){
+        for(JSONObject hero:PartyDirector.inPlayRoster(db.listActiveCharacters(),db.listPartyMemberships(null,200)))
+            if(hero.optLong("id",0)==id)return true;
+        return false;
     }
     private String profile(){return db.getActiveMapProfile();}
     public static void ensureSchema(SQLiteDatabase sql){
@@ -345,6 +350,16 @@ public final class WilemCookbookEngine {
                 sheet.put("inventory_ledger",items)
                     .put("inventory_load",InventoryLedgerEngine.totals(items,ch.optInt("str",10),false));
                 db.updateCharacterSheetChecked(ownerId(),sheet.toString());
+            }
+            // A field observation is part of the same confirmed harvest, never
+            // a second inventory or an invented botanical property.
+            if(quantity>0){
+                JSONArray notes=st.optJSONArray("notes");
+                if(notes==null){notes=new JSONArray();st.put("notes",notes);}
+                notes.put(new JSONObject().put("title","Coleta: "+ing.optString("name"))
+                    .put("text","Identificação confirmada no jogo: "+ing.optString("name")+"; "+quantity+" unidade(s) coletada(s).")
+                    .put("location",sceneLocation(db)).put("world_hour",worldHour(db))
+                    .put("ingredient_id",ingredientId).put("receipt",receipt));
             }
             attempts.put(attempt);remember(st,receipt);write(db.getWritableDatabase(),ownerId(),st);
             db.addJournalFact("Coleta de Wilem em "+sceneLocation(db),

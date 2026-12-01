@@ -8210,8 +8210,87 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         sendAi(mode,userText,inputChannel);
     }
 
+    /** A declared cookbook harvest is a local mechanical action, not a free
+     * text reward. The same physical die and world stock used in Caldeirão
+     * are used here. Travel is resolved first by the normal scene engine. */
+    private boolean routeWilemNarrativeForage(String mode,String action,String channel){
+        if(isMystaraWorld()||!"Narrador".equals(mode)||!"PLAYER_ACTION".equals(channel)||action==null)return false;
+        String actor=WilemNarrativeForage.explicitActor(action,ScenePhysicalCast.heroes(safeActiveCharacters()),selectedSceneActor());
+        if(!WilemNarrativeForage.request(action,actor)||WilemNarrativeForage.travelFirst(action))return false;
+        if(hasFailedGeminiRequest()){toast("Retome ou descarte a ação pendente antes de coletar.");return true;}
+        if(pendingTest!=null&&pendingTest.length()>0){toast("Resolva o teste pendente antes de coletar.");return true;}
+        if(safeCombatState().optInt("running",0)==1){toast("Resolva o combate antes de coletar.");return true;}
+        final WilemCookbookEngine book=new WilemCookbookEngine(db);
+        if(!book.canCook()){toast("Wilem não está disponível para esta coleta.");return true;}
+        final JSONArray candidates=WilemNarrativeForage.candidates(book.forageableIngredients(),action);
+        if(candidates.length()==0){
+            new AlertDialog.Builder(this).setTitle("Coleta de Wilem")
+                .setMessage("Não há recurso ambiental confirmado para esta busca no local atual, ou a tentativa do dia já foi realizada. Nenhum ingrediente foi adquirido. Você pode procurar outra fonte ou mudar de local.")
+                .setPositiveButton("VOLTAR",null).show();return true;
+        }
+        final long revision=db.getStoryState().optLong("updated_at",0L);
+        final String position=db.getSceneState().optString("location","");
+        final String hex=db.getSceneState().optString("hex_id","");
+        final String[] labels=new String[candidates.length()];
+        for(int i=0;i<candidates.length();i++){JSONObject o=candidates.optJSONObject(i);labels[i]=o.optString("name")+" • CD "+o.optInt("dc")+" • até "+o.optInt("quantity")+" un.";}
+        final int[] selected={0};
+        new AlertDialog.Builder(this).setTitle("Wilem — coleta no ambiente")
+            .setSingleChoiceItems(labels,0,(d,which)->selected[0]=which)
+            .setNegativeButton("CANCELAR",null)
+            .setPositiveButton("ROLAR D20",(d,w)->{
+                final JSONObject offer=candidates.optJSONObject(selected[0]);
+                final String receipt=WilemCookbookEngine.newReceipt();
+                Dice3DOverlay.roll(MainActivity.this,prefs,"d20","Normal",actor,book.ownerId(),new Dice3DOverlay.Callback(){
+                    private boolean done;
+                    public void onResult(Dice3DOverlay.RollResult rolled){
+                        if(done)return;done=true;
+                        try{
+                            if(aiBusy||revision!=db.getStoryState().optLong("updated_at",0L)
+                                ||!position.equals(db.getSceneState().optString("location",""))
+                                ||!hex.equals(db.getSceneState().optString("hex_id","")))
+                                throw new IllegalStateException("A cena mudou antes da rolagem; a coleta não foi aplicada.");
+                            final JSONObject[] outcome={null};
+                            final String[] narration={""};
+                            final JSONArray[] options={new JSONArray()};
+                            db.runInTransactionChecked(()->{
+                                outcome[0]=book.forageWithPhysicalRoll(offer.optString("ingredient_id"),offer.optString("source_key"),offer.optString("stock_revision"),rolled,receipt);
+                                narration[0]=WilemNarrativeForage.prose(offer,outcome[0]);
+                                JSONObject projected=db.getSceneState();
+                                options[0]=SceneOptionDiversifier.ensureAlways(new JSONArray(),SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory()),narration[0],action,projected,db.getMasterRuntimeState().optInt("beat_no",0)+1);
+                                if(!DndTurnEngine.commitDirectStory(db,DndTurnEngine.directCommitId(receipt),action,narration[0],"",options[0].toString(),"",SceneOptionDiversifier.appendHistory(SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory()),options[0]).toString(),()->{
+                                    persistScenePhysicalCast(actor+": "+action,narration[0]);
+                                    JSONObject scene=db.getSceneState();
+                                    double hour=scene.optDouble("clock_hour",9d);
+                                    int minutes=(int)Math.round(hour*60d)%1440;
+                                    String title="Dia "+scene.optInt("day_number",1)+" • "+String.format(Locale.US,"%02d:%02d",minutes/60,minutes%60)+" • "+scene.optString("location");
+                                    db.addJournalChecked(title,"AÇÃO DECLARADA:\n"+action+"\n\nNARRAÇÃO DO MESTRE:\n"+narration[0],"Cena");
+                                }))throw new IllegalStateException("Coleta já registrada.");
+                            });
+                            lastPrompt=action;lastAiMode="Narrador";lastNarration=narration[0];currentOptions=options[0];
+                            pendingTest=new JSONObject();lastVisualPrompt="";lastAudioPlan=new JSONObject();lastMasterSupport=new JSONObject();
+                            lastFictionAnswer="";lastFictionAnswerSceneHash="";
+                            currentSceneCastPreview=ScenePresencePolicy.roster(db.getSceneState());
+                            prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString())
+                                .putString("last_audio_plan","{}").putString("last_master_support_json","{}")
+                                .remove("fiction_observation_"+activeWorldProfile()).apply();
+                            if(narratorInput!=null)narratorInput.setText("");
+                            rememberNarrativeText(lastNarration);
+                            invalidateSceneImageIfContextChanged();screenCache.clear();screenCacheTime.clear();
+                            queueJournalCheckpoint();
+                            if(isStrixhavenAdventure())showStrixhavenSession();else showNarrator();
+                            setStatus(outcome[0].optBoolean("success")?"Coleta confirmada: inventário, despensa, caderno e Diário atualizados.":"Coleta sem sucesso: tentativa registrada, nenhum ingrediente adquirido.");
+                        }catch(Exception e){AppLog.w("WilemForage","Coleta narrativa não aplicada.",e);toast(safeMessage(e));}
+                    }
+                    public void onError(String message){toast(message);}
+                    public void onCancel(){}
+                });
+            }).show();
+        return true;
+    }
+
     private void sendAi(final String mode,String userText,final String inputChannel){
         if(aiBusy){toast("Aguarde a resposta atual.");return;}
+        if(routeWilemNarrativeForage(mode,userText,inputChannel))return;
         if("Narrador".equals(mode)&&"PLAYER_ACTION".equals(inputChannel)
                 &&SceneWeatherContinuity.isWeatherQuestion(userText)
                 &&FictionTurnIntent.classify(userText,db.getSceneState(),inputChannel,safeActiveCharacters())==FictionTurnIntent.Kind.FICTION_OBSERVATION){
