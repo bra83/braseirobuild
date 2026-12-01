@@ -96,7 +96,10 @@ public final class KvotheStrixhavenPartyBridgeTest {
             bridge.recruitAtMarco(wilem,simmon,auri,false,true).optString("reason"));
         assertEquals("meeting_and_consent_not_confirmed",
             bridge.recruitAtMarco(wilem,simmon,auri,true,false).optString("reason"));
-        assertEquals(1,new PartyDirector(db).activeHeroRoster().size());
+        // Checked hero sheets remain playable, independently of legacy recruitment membership.
+        assertEquals(4,new PartyDirector(db).activeHeroRoster().size());
+        for(long id:new long[]{wilem,simmon,auri})
+            assertEquals("Rejected recruitment must not create membership",0,db.findActivePartyHero(id).length());
         db.saveCharacterControl(wilem,"companion","{}");
         JSONObject accepted=bridge.recruitAtMarco(wilem,simmon,auri,true,true);
         assertTrue(accepted.toString(),accepted.optBoolean("joined"));
@@ -121,7 +124,10 @@ public final class KvotheStrixhavenPartyBridgeTest {
         assertEquals(1,rejected.optInt("required_level"));
         assertEquals(2,rejected.optInt("actual_level"));
         assertEquals(2,db.getCharacter(wilem).optInt("level"));
-        assertEquals(1,new PartyDirector(db).activeHeroRoster().size());
+        // Checked hero sheets remain playable, independently of legacy recruitment membership.
+        assertEquals(4,new PartyDirector(db).activeHeroRoster().size());
+        for(long id:new long[]{wilem,simmon,auri})
+            assertEquals("Rejected recruitment must not create membership",0,db.findActivePartyHero(id).length());
     }
 
     @Test public void studentFriendsStayNpcBeforeD040AndBecomeIndependentHeroesAtMeeting()throws Exception{
@@ -449,7 +455,23 @@ public final class KvotheStrixhavenPartyBridgeTest {
         scene("Strixhaven • Campus Central","D040",true);
         assertEquals("academic_prologue_not_exited",
             bridge.recruitAtMarco(wilem,simmon,auri,true,true).optString("reason"));
-        assertEquals(1,new PartyDirector(db).activeHeroRoster().size());
+        // Checked hero sheets remain playable, independently of legacy recruitment membership.
+        assertEquals(4,new PartyDirector(db).activeHeroRoster().size());
+        for(long id:new long[]{wilem,simmon,auri})
+            assertEquals("Rejected recruitment must not create membership",0,db.findActivePartyHero(id).length());
+    }
+
+    @Test public void preformedPartyMustNotBeRecastAsLegacyNpcFriends()throws Exception{
+        threeHeroes();
+        scene("Strixhaven • Campus Central","",true);
+        JSONObject context=bridge.context();
+        assertTrue(context.toString(),context.optBoolean("preformed_party"));
+        assertEquals(4,context.optInt("active_hero_count"));
+        assertFalse(context.has("strixhaven_npc_friends"));
+        assertTrue(context.optString("player_agency").contains("Nao recriar herois como NPCs"));
+        assertEquals(4,new PartyDirector(db).activeHeroRoster().size());
+        scene("Marco do Percurso","DO40",false);
+        assertTrue(bridge.context().optString("marco_rendezvous").contains("Grupo ja formado"));
     }
 
     @Test public void restartAndSeparationPreserveIndividualControl()throws Exception{
