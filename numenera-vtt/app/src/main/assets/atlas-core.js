@@ -29,5 +29,15 @@ function route(map,start,end){
 }
 function travel(map,w,to){fail(w&&map.has(w.pos)&&neighbors(map,w.pos).includes(to),'Travessia não adjacente ou bloqueada');fail(Number.isFinite(w.hours)&&w.hours>=0&&Number.isFinite(w.miles)&&w.miles>=0&&Array.isArray(w.visited),'Estado de viagem inválido');return {...w,pos:to,hours:w.hours+map.get(to).hours,miles:w.miles+25,visited:[...new Set([...w.visited,to])]}}
 function center(q,r,cal){fail(Number.isFinite(cal?.pixelsPer25Miles)&&cal.pixelsPer25Miles>0&&Number.isFinite(cal.x)&&Number.isFinite(cal.y),'Calibração inválida');const d=cal.pixelsPer25Miles;return {x:cal.x+d*(q+r/2),y:cal.y+d*Math.sqrt(3)/2*r}}
-return {load,neighbors,route,travel,center,dist,key};
+function validateWorld(w){
+ if(!w?.atlasData)return null;
+ const map=load(w.atlasData);
+ fail(map.has(w.pos)&&Array.isArray(w.visited)&&w.visited.includes(w.pos)&&w.visited.every(k=>map.has(k)),'Localização ou descobertas incompatíveis');
+ fail(Number.isFinite(w.hours)&&w.hours>=0&&Number.isFinite(w.miles)&&w.miles>=0,'Relógio ou distância inválidos');
+ fail(!w.discoveredPois||Array.isArray(w.discoveredPois)&&w.discoveredPois.every(id=>[...map.values()].some(h=>h.pois.some(p=>p.id===id))),'POIs descobertos inválidos');
+ return map;
+}
+function enter(raw,start){const map=load(raw);fail(map.get(start)?.passable,'Hex inicial inválido ou bloqueado');return {atlasData:JSON.parse(JSON.stringify(raw)),pos:start,visited:[start],discoveredPois:[],hours:16,miles:0}}
+function discover(map,w,poiId){const h=map.get(w.pos),p=h?.pois.find(p=>p.id===poiId);fail(p,'POI não está neste hex');return {...w,discoveredPois:[...new Set([...(w.discoveredPois||[]),poiId])]}}
+return {load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover};
 });
