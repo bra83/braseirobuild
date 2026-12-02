@@ -91,8 +91,9 @@ function render(){tabs.innerHTML=s?['Cena','Combate','Atlas','Grupo','Diário','
  if(!s.present.includes(selected))selected=s.present[0];const w=world();app.innerHTML=({Cena:scene,Combate:combatPage,Atlas:mapPage,Grupo:party,'Diário':journal,Mestre:desk}[tab])(w)}
 function checkpoint(n){
  const {events,checkpoints,...state}=n;
- n.checkpoints={...(checkpoints||{}),[events.at(-1).id]:clone(state)};
- const ids=Object.keys(n.checkpoints);if(ids.length>18)delete n.checkpoints[ids[0]];
+ const snap=clone(state);
+ n.checkpoints={...(checkpoints||{}),[events.at(-1).id]:snap};
+ const ids=Object.keys(n.checkpoints);while(ids.length>18||ids.length>1&&JSON.stringify(n.checkpoints).length>1800000)delete n.checkpoints[ids.shift()];
 }
 function publish(n,line){const w=world(n);w.line=line;w.proposal=null;const event=n.events.at(-1);event.text=line;event.where=place(w);event.hours=w.hours;checkpoint(n);commit(n);if(w.auto)speak(line,w);if(w.volume)ambience(mapFor(w).get(w.pos).terrain,w.volume).catch(()=>status('Toque em Ouvir ambiente para ativar o áudio.'))}
 function narrate(line){return hero().nome+', '+line}
@@ -103,6 +104,7 @@ function resolve(){let p=s.pending;if(!p)return;let a=new Uint32Array(1);do{cryp
  if(kind==='inspect'){if(ok)w.story.discovered=true;line=ok?'você alinha as placas. Uma cifra brilha no encaixe. No metal aparece o desenho da estação, um hex a leste.':'um clarão apaga a imagem. Por um instante, a luz corre para leste, na direção da estação.'}
  else if(kind==='cross'){if(ok)w.side=w.side==='oeste'?'leste':'oeste';line=ok?'você alcança a margem '+w.side+'. '+(npc(w)?'Iria espera junto ao arco.':'Do outro lado do vale, uma antena pisca.'):'você recua quando o piso perde a forma. Ainda está na margem '+w.side+'.'}
  else if(kind==='rescue'){if(ok)w.story.rescued=true;line=ok?'a comporta desliza. Teren cai sentado, ainda abraçado à bobina. “Avise a Iria. Vou desligar o transmissor antes de voltar.”':'o trinco cede só um dedo. Pela abertura, uma voz diz: “A lingueta fica embaixo!”';if(!ok)w.story.latch=true}
+ else if(w.atlasData&&kind==='custom'&&!p.outcomes){let h=mapFor(w).get(w.pos);line=ok?'você reconhece o terreno de '+h.name+' e registra sua posição.':'você não consegue esclarecer o terreno; o grupo permanece no mesmo hex.'}
  else line=p.outcomes?.[ok?'success':'failure']||(ok?'você encontra uma passagem segura até o próximo marco.':'o caminho termina junto a uma fenda. Você retorna ao marco de partida.');
  if(p.task.recursos)w.aid=null; n.scene=!w.atlasData&&w.pos==='0,0'?'margem-'+w.side:s.scene;publish(n,narrate(line))}
 function advice(w){if(w.atlasData)return 'Vou observar o terreno e registrar nosso caminho.';if(w.pos==='1,0'&&!w.story.rescued)return 'As batidas vêm de baixo. Vou escutar junto à dobradiça.';if(w.pos==='0,0')return 'Vou vigiar o intervalo entre as projeções enquanto você cuida do arco.';return 'Vou marcar nossa posição para podermos voltar pelo mesmo caminho.'}
@@ -111,7 +113,7 @@ function opinions(){const actors=s.heroes.filter(h=>h.id!==hero().id&&s.present.
  if(h.controle==='curadoria'&&!w.proposal){w.proposal={id:h.id,text:h.nome+' propõe: “'+t+'”'};lines.push(w.proposal.text);continue}
  if(h.controle==='mestre'){let ev=C.note(n,N.action(n,uid(),h.id),h.nome+' — “'+t+'”').event;ev.where=place(w);n.events.push(ev);w.aid={id:h.id,pos:w.pos,side:w.side};n.rev++;lines.push(ev.text)}else lines.push(h.nome+' aguarda a decisão pendente.')}
  w.line=lines.join('\n');commit(n);if(w.auto)speak(w.line,w)}
-function localChat(q){let w=world();if(/esforço|esforco|margem|edge/i.test(q))return 'O primeiro nível de Esforço custa 3 pontos da Reserva. Cada nível adicional custa 2. Aplique a Margem uma vez ao custo total da ação. Na ficha inicial, Esforço 1 com Margem 1 custa 2. Referência local: roteiro de Numenera, seção 3, Reservas.';
+function localChat(q){let w=world();if(w.atlasData&&/onde|horas|tempo|presentes|objetivo|local|poi/i.test(q)){let h=mapFor(w).get(w.pos);return place(w)+', hex '+w.pos+' · '+time(w)+' · '+weather(w)+'. POIs registrados: '+(h.pois.filter(p=>(w.discoveredPois||[]).includes(p.id)).map(p=>p.name).join(', ')||'nenhum')+'. Objetivo: explorar a região.'}if(/esforço|esforco|margem|edge/i.test(q))return 'O primeiro nível de Esforço custa 3 pontos da Reserva. Cada nível adicional custa 2. Aplique a Margem uma vez ao custo total da ação. Na ficha inicial, Esforço 1 com Margem 1 custa 2. Referência local: roteiro de Numenera, seção 3, Reservas.';
  if(/dificuldade|alvo|rolar/i.test(q))return 'O número-alvo é três vezes a dificuldade final. Treinamento e Esforço podem reduzir a dificuldade antes do d20. Referência local: roteiro, seção 3, Tarefas.';
  if(/onde|horas|tempo|presentes|objetivo/i.test(q))return place(w)+', '+time(w)+', '+weather(w)+'. '+(npc(w)?npc(w)+' está aqui. ':'')+(w.story.closed?'Iria recebeu a notícia.':w.story.rescued?'Teren pediu que avise Iria.':'A pista de Teren leva à estação a leste da ponte.');
  return ''}
@@ -226,7 +228,7 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
  case 'reject':{let n=clone(s);world(n).proposal=null;commit(n);break}
  case 'connect':{let model=get('model').value.trim();if(!/^[\w.-]+$/.test(model))throw Error('Nome de modelo inválido.');apiKey=get('key').value.trim()||apiKey;let n=clone(s);world(n).model=model;commit(n);status('Configuração aplicada.');break}
  case 'chat':{const q=get('question').value.trim();if(!q)throw Error('Escreva a pergunta.');let answer=localChat(q)||await remote(q,true);let n=clone(s);world(n).chat.push({role:'Você',text:q},{role:'Mestre',text:answer});commit(n);break}
- case 'next':{if(!confirm('Iniciar outra expedição no Vale dos Ecos com estas fichas?'))break;let n=C.newMission(s,'vale-'+uid(),'margem-oeste',s.heroes.map(h=>h.id));n.resources.emissor=1;n.world={...initial(),auto:w.auto,rate:w.rate,volume:w.volume,voice:w.voice,profile:w.profile,model:w.model};tab='Cena';let r=C.note(n,N.action(n,uid()),intro(n.world));publish(r.state,intro(n.world));break}
+ case 'next':{if(!confirm('Iniciar outra expedição no cenário demonstrativo Vale dos Ecos com estas fichas?'))break;let n=C.newMission(s,'vale-'+uid(),'margem-oeste',s.heroes.map(h=>h.id));n.resources.emissor=1;n.world={...initial(),auto:w.auto,rate:w.rate,volume:w.volume,voice:w.voice,profile:w.profile,model:w.model};tab='Cena';let r=C.note(n,N.action(n,uid()),intro(n.world));publish(r.state,intro(n.world));break}
  case 'export':{let raw=JSON.stringify(s,null,2);if(window.AndroidBackup){AndroidBackup.exportJson(raw);break}let url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='braseiro-numenera.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);break}
  }}
 function guard(fn){Promise.resolve().then(fn).catch(err=>status(err.message||String(err)))}
