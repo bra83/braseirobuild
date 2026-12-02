@@ -15,13 +15,15 @@ function initial(){return {pos:'0,0',hours:16,miles:0,zoom:1,profile:'Imersivo',
 function world(state=s){return state.world??(state.world=initial())}
 function hero(){return s.heroes.find(h=>h.id===selected)||s.heroes.find(h=>s.present.includes(h.id))}
 function action(id=uid()){return N.action(s,id,hero().id)}
-function commit(n){const validated=C.validate(n);localStorage.setItem(KEY,JSON.stringify(validated));s=validated;generation++;render()}
-function npc(w){if(w.pos==='0,0'&&w.side==='oeste')return 'Iria';if(w.pos==='-1,1')return 'Sela';if(w.pos==='1,0'&&w.story.rescued)return 'Teren';return ''}
+function commit(n){const validated=C.validate(n);AtlasCore.validateWorld(validated.world);localStorage.setItem(KEY,JSON.stringify(validated));s=validated;generation++;render()}
+function npc(w){if(w.atlasData)return '';if(w.pos==='0,0'&&w.side==='oeste')return 'Iria';if(w.pos==='-1,1')return 'Sela';if(w.pos==='1,0'&&w.story.rescued)return 'Teren';return ''}
 function time(w){const m=Math.floor(w.hours*60+1e-6),day=Math.floor(m/1440)+1,h=Math.floor(m%1440/60),min=m%60;return 'Dia '+day+' · '+String(h).padStart(2,'0')+'h'+(min?String(min).padStart(2,'0'):'')}
 function weather(w){return ['céu limpo','névoa baixa','vento seco'][Math.floor(w.hours/12)%3]}
-function place(w){return atlas.get(w.pos).name+(w.pos==='0,0'?' · margem '+w.side:'')}
-function intro(w){if(w.pos==='0,0'&&w.side==='oeste')return 'Iria agarra sua manga e aponta para o homem de luz sob o arco. “É meu irmão. Hoje cedo ele levou uma bobina até a estação. Por que a ponte está mostrando a volta dele?”';return atlas.get(w.pos).intro}
-function available(w){if(w.pos==='0,0')return [...(npc(w)?[['ask','Perguntar quem atravessou']]:[]),['inspect','Examinar o emissor'],['cross','Cruzar a ponte'],...(w.story.discovered&&s.resources.emissor>0?[['collect','Recolher a cifra revelada']]:[]),...(npc(w)&&w.story.rescued&&!w.story.closed?[['finish','Contar a Iria onde está Teren']]:[])];
+const importedMaps=new WeakMap();
+function mapFor(w){if(!w.atlasData)return atlas;let m=importedMaps.get(w.atlasData);if(!m){m=AtlasCore.load(w.atlasData);importedMaps.set(w.atlasData,m)}return m}
+function place(w){if(w.atlasData)return mapFor(w).get(w.pos).name;return atlas.get(w.pos).name+(w.pos==='0,0'?' · margem '+w.side:'')}
+function intro(w){if(w.atlasData){let h=mapFor(w).get(w.pos);return 'Vocês estão em '+h.name+' · terreno: '+h.terrain+'. '+(h.intro||'Que direção desejam explorar?')}if(w.pos==='0,0'&&w.side==='oeste')return 'Iria agarra sua manga e aponta para o homem de luz sob o arco. “É meu irmão. Hoje cedo ele levou uma bobina até a estação. Por que a ponte está mostrando a volta dele?”';return atlas.get(w.pos).intro}
+function available(w){if(w.atlasData)return [['survey','Reconhecer o terreno']];if(w.pos==='0,0')return [...(npc(w)?[['ask','Perguntar quem atravessou']]:[]),['inspect','Examinar o emissor'],['cross','Cruzar a ponte'],...(w.story.discovered&&s.resources.emissor>0?[['collect','Recolher a cifra revelada']]:[]),...(npc(w)&&w.story.rescued&&!w.story.closed?[['finish','Contar a Iria onde está Teren']]:[])];
  if(w.pos==='1,0')return w.story.rescued?[['ask','Conversar com Teren']]:[['rescue','Abrir a comporta'],['listen','Ouvir as batidas']];
  return [...(npc(w)?[['ask','Pedir orientação a Sela']]:[]),['survey','Reconhecer o terreno']]}
 function creationForm(prefix){
@@ -41,8 +43,18 @@ function scene(w){const h=hero(),p=s.pending;
  (p?'<p>'+esc(p.description)+' · '+labels[p.task.stat]+'</p><div class="stats">Dificuldade '+p.quote.base+' → '+p.quote.dificuldade+' · Alvo '+p.quote.alvo+(p.quote.recursos?' · Apoio de companheiro −1 passo':'')+'</div><label>Esforço<select id="effort">'+Array.from({length:s.heroes.find(x=>x.id===p.actor).esforco+1},(_,i)=>option(String(i),i,String(p.task.esforco))).join('')+'</select></label><p>Margem '+p.quote.margem+' · Saldo previsto '+p.quote.saldo+'</p>'+btn('roll','Gastar '+p.quote.custo+' e rolar',false,'primary')+' '+btn('cancel','Cancelar'):
  '<div class="actions">'+available(w).map(([a,b])=>btn(a,b)).join('')+btn('map','Escolher rumo no atlas')+'</div><label>Ação livre<textarea id="free" rows="2" placeholder="O que você faz ou diz?"></textarea></label>'+btn('act','Agir',busy,'primary')+' '+btn('dictate','Ditar ação'))+'</section>'+
  (s.heroes.length>1?'<section><h2>Companheiros</h2>'+btn('opinions','O que os companheiros acham?',!!p)+(w.proposal?'<p>'+esc(w.proposal.text)+'</p>'+btn('approve','Aceitar proposta',!!p)+' '+btn('reject','Recusar proposta',!!p):'')+'</section>':'')}
-function mapPage(w){const h=atlas.get(pick)||atlas.get(w.pos),d=distance(atlas.get(w.pos),h);
- return '<section><div class="eyebrow">Atlas regional</div><h1>Vale dos Ecos</h1><div class="atlas-key"><span>◆ Grupo</span><span>1 hex · 25 milhas</span></div>'+hexMap(w,pick)+'<div class="row">'+btn('zoomout','Reduzir',w.zoom<=1)+btn('zoomin','Ampliar',w.zoom>=2)+'</div><h2>'+esc(h.name)+'</h2><p>'+esc(h.terrain)+' · '+d*25+' milhas em linha hexagonal · '+(w.visited.includes(pick)?'explorado':'inexplorado')+'</p>'+btn('travel',d===0?'Grupo neste hex':d===1?'Viajar 25 milhas · 8h':'Selecione um hex vizinho',d!==1||!!s.pending,'primary')+'<p><small>'+esc(place(w))+' · '+w.miles+' milhas percorridas</small></p></section>'}
+function importedAtlasPage(w){
+ const map=mapFor(w);if(!map.has(pick))pick=w.pos;
+ const h=map.get(pick),here=map.get(w.pos),route=AtlasCore.route(map,w.pos,pick),radius=4/Math.max(1,w.zoom||1);
+ const nodes=[...map].filter(([,v])=>AtlasCore.dist(here,v)<=Math.ceil(radius));
+ const points=nodes.map(([k,v])=>{let p=AtlasCore.center(v.q-here.q,v.r-here.r,{x:0,y:0,pixelsPer25Miles:60});let polygon=Array.from({length:6},(_,i)=>{let a=(i*60-30)*Math.PI/180;return (p.x+33*Math.cos(a))+','+(p.y+33*Math.sin(a))}).join(' ');return '<g tabindex="0" role="button" data-hex="'+esc(k)+'" aria-label="'+esc(v.name)+'"><title>'+esc(v.name)+'</title><polygon points="'+polygon+'" fill="'+(colors[v.terrain]||'#45544d')+'" opacity="'+(v.passable?1:.45)+'" stroke="'+(k===pick?'#ffe1a1':k===w.pos?'#c7ffdf':'#273c37')+'" stroke-width="'+(k===pick||k===w.pos?3:1)+'"/><text x="'+p.x+'" y="'+(p.y+3)+'">'+esc(k===w.pos?'◆':w.visited.includes(k)?'✓':v.pois.length?'•':'')+'</text><text x="'+p.x+'" y="'+(p.y+17)+'">'+esc(k)+'</text></g>'}).join('');
+ const pois=h.pois.map(p=>'<article><strong>'+esc(p.name)+'</strong><p>'+esc(p.kind)+' · '+esc(p.source)+'</p>'+((w.discoveredPois||[]).includes(p.id)?'<p>Descoberto.</p>':pick===w.pos?btn('poi-'+encodeURIComponent(p.id),'Registrar descoberta',!!s.pending):'<p>Visite o hex para explorar.</p>')+'</article>').join('');
+ const locked=!!s.pending||!!s.combat?.active||!!w.recoveryDraft||!!w.intrusionDraft;
+ return '<section><div class="eyebrow">Atlas importado · 25 milhas por hex</div><h1>'+esc(w.atlasData.name)+'</h1><p>Grade esquemática; a calibração visual depende da imagem original.</p><svg class="atlas" viewBox="'+[-radius*65,-radius*65,radius*130,radius*130].join(' ')+'">'+points+'</svg><div class="row">'+btn('zoomout','Reduzir',w.zoom<=1)+btn('zoomin','Ampliar',w.zoom>=2)+'</div>'+field('atlas-destination','Selecionar destino',Array.from(map,([k,v])=>option(k,k+' · '+v.name,pick)).join(''))+'<h2>'+esc(h.name)+'</h2><p>Hex '+esc(pick)+' · '+esc(h.terrain)+' · '+(h.passable?'transitável':'bloqueado')+'</p><p>'+(route?route.miles+' milhas · '+route.hours+' h · '+esc(route.path.join(' → ')):'Sem rota conhecida')+'</p>'+btn('travel',route&&route.path.length>1?'Avançar um hex · '+map.get(route.path[1]).hours+' h':'Sem deslocamento',locked||!route||route.path.length<2,'primary')+'<h3>POIs</h3>'+(pois||'<p>Nenhum POI cadastrado.</p>')+'<p>'+w.miles+' milhas percorridas · '+w.visited.length+' hex visitados</p></section>'+atlasImportPanel();
+}
+function atlasImportPanel(){return '<section><h2>Importar atlas privado</h2><p>JSON braseiro-atlas-v1. Inicia nova expedição com as mesmas fichas; conserva diário e checkpoints.</p><label>Arquivo de dados do atlas<input type="file" id="atlas-import" accept=".json,application/json"></label></section>'}
+function mapPage(w){if(w.atlasData)return importedAtlasPage(w);const h=atlas.get(pick)||atlas.get(w.pos),d=distance(atlas.get(w.pos),h);
+ return '<section><div class="eyebrow">Atlas regional</div><h1>Vale dos Ecos</h1><div class="atlas-key"><span>◆ Grupo</span><span>1 hex · 25 milhas</span></div>'+hexMap(w,pick)+'<div class="row">'+btn('zoomout','Reduzir',w.zoom<=1)+btn('zoomin','Ampliar',w.zoom>=2)+'</div><h2>'+esc(h.name)+'</h2><p>'+esc(h.terrain)+' · '+d*25+' milhas em linha hexagonal · '+(w.visited.includes(pick)?'explorado':'inexplorado')+'</p>'+btn('travel',d===0?'Grupo neste hex':d===1?'Viajar 25 milhas · 8h':'Selecione um hex vizinho',d!==1||!!s.pending,'primary')+'<p><small>'+esc(place(w))+' · '+w.miles+' milhas percorridas</small></p></section>'+atlasImportPanel()}
 function recoveryPanel(h){
  const w=world(),q=C.recoveryQuote(h),draft=w.recoveryDraft;
  const locked=!!s.pending||!!s.combat?.active||C.damageStage(h)===3||!s.present.includes(h.id)||!!w.intrusionDraft;
@@ -82,7 +94,7 @@ function checkpoint(n){
  n.checkpoints={...(checkpoints||{}),[events.at(-1).id]:clone(state)};
  const ids=Object.keys(n.checkpoints);if(ids.length>18)delete n.checkpoints[ids[0]];
 }
-function publish(n,line){const w=world(n);w.line=line;w.proposal=null;const event=n.events.at(-1);event.text=line;event.where=place(w);event.hours=w.hours;checkpoint(n);commit(n);if(w.auto)speak(line,w);if(w.volume)ambience(atlas.get(w.pos).terrain,w.volume).catch(()=>status('Toque em Ouvir ambiente para ativar o áudio.'))}
+function publish(n,line){const w=world(n);w.line=line;w.proposal=null;const event=n.events.at(-1);event.text=line;event.where=place(w);event.hours=w.hours;checkpoint(n);commit(n);if(w.auto)speak(line,w);if(w.volume)ambience(mapFor(w).get(w.pos).terrain,w.volume).catch(()=>status('Toque em Ouvir ambiente para ativar o áudio.'))}
 function narrate(line){return hero().nome+', '+line}
 function note(line,mutate){let n=C.note(s,action(),line).state;if(mutate)mutate(world(n),n);publish(n,line)}
 function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const w=world(),aid=w.aid;const assisted=aid&&aid.id!==hero().id&&s.present.includes(aid.id)&&aid.pos===w.pos&&aid.side===w.side;const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,recursos:assisted?1:0,esforco:0}};commit(C.prepare(s,a))}
@@ -92,8 +104,8 @@ function resolve(){let p=s.pending;if(!p)return;let a=new Uint32Array(1);do{cryp
  else if(kind==='cross'){if(ok)w.side=w.side==='oeste'?'leste':'oeste';line=ok?'você alcança a margem '+w.side+'. '+(npc(w)?'Iria espera junto ao arco.':'Do outro lado do vale, uma antena pisca.'):'você recua quando o piso perde a forma. Ainda está na margem '+w.side+'.'}
  else if(kind==='rescue'){if(ok)w.story.rescued=true;line=ok?'a comporta desliza. Teren cai sentado, ainda abraçado à bobina. “Avise a Iria. Vou desligar o transmissor antes de voltar.”':'o trinco cede só um dedo. Pela abertura, uma voz diz: “A lingueta fica embaixo!”';if(!ok)w.story.latch=true}
  else line=p.outcomes?.[ok?'success':'failure']||(ok?'você encontra uma passagem segura até o próximo marco.':'o caminho termina junto a uma fenda. Você retorna ao marco de partida.');
- if(p.task.recursos)w.aid=null; n.scene=w.pos==='0,0'?'margem-'+w.side:s.scene;publish(n,narrate(line))}
-function advice(w){if(w.pos==='1,0'&&!w.story.rescued)return 'As batidas vêm de baixo. Vou escutar junto à dobradiça.';if(w.pos==='0,0')return 'Vou vigiar o intervalo entre as projeções enquanto você cuida do arco.';return 'Vou marcar nossa posição para podermos voltar pelo mesmo caminho.'}
+ if(p.task.recursos)w.aid=null; n.scene=!w.atlasData&&w.pos==='0,0'?'margem-'+w.side:s.scene;publish(n,narrate(line))}
+function advice(w){if(w.atlasData)return 'Vou observar o terreno e registrar nosso caminho.';if(w.pos==='1,0'&&!w.story.rescued)return 'As batidas vêm de baixo. Vou escutar junto à dobradiça.';if(w.pos==='0,0')return 'Vou vigiar o intervalo entre as projeções enquanto você cuida do arco.';return 'Vou marcar nossa posição para podermos voltar pelo mesmo caminho.'}
 function opinions(){const actors=s.heroes.filter(h=>h.id!==hero().id&&s.present.includes(h.id));if(!actors.length)throw Error('Nenhum companheiro presente.');const n=clone(s),w=world(n);const lines=[];for(const h of actors){
  const t=advice(w);if(h.controle==='jogador'){lines.push(h.nome+' aguarda sua ação.');continue}
  if(h.controle==='curadoria'&&!w.proposal){w.proposal={id:h.id,text:h.nome+' propõe: “'+t+'”'};lines.push(w.proposal.text);continue}
@@ -105,7 +117,7 @@ function localChat(q){let w=world();if(/esforço|esforco|margem|edge/i.test(q))r
  return ''}
 async function remote(input,chat){const w=world(),turn=generation;if(!apiKey)throw Error('Configure a chave Gemini na aba Mestre para interpretar essa entrada livre.');
  const instruction='Você é o Mestre humano de uma mesa de Numenera clássico em português do Brasil. Fale diretamente aos heróis pelo nome, use você ou vocês. Dê voz aos NPCs presentes. Preserve o lugar, tempo, inventário e decisões dos jogadores. Responda ao que acabou de acontecer, sem repetir a abertura. Perfil '+w.profile+(w.profile==='Direto'?': use no máximo duas frases.':': ancore a consequência em algo que se possa ouvir, tocar ou ver.')+(chat?' Responda apenas à dúvida fora da cena, em texto simples.':' Retorne JSON. Para ações sem risco: {"kind":"fala","text":"narração"}. Com incerteza e consequência: {"kind":"teste","description":"tentativa","stat":"potencia|velocidade|intelecto","difficulty":3,"success":"narração do sucesso","failure":"narração da falha"}. Não conceda itens, XP, viagens ou controle de NPCs por texto. As ações próprias da mesa controlam esses efeitos.');
- const payload={place:place(w),hour:time(w),weather:weather(w),npc:npc(w),hero:hero().nome,present:s.heroes.filter(h=>s.present.includes(h.id)).map(h=>h.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>e.text||e.description),input};
+ const payload={atlas:w.atlasData?{name:w.atlasData.name,hex:w.pos,terrain:mapFor(w).get(w.pos).terrain,pois:mapFor(w).get(w.pos).pois.filter(p=>(w.discoveredPois||[]).includes(p.id)),neighbors:AtlasCore.neighbors(mapFor(w),w.pos).map(k=>({hex:k,name:mapFor(w).get(k).name}))}:null,place:place(w),hour:time(w),weather:weather(w),npc:npc(w),hero:hero().nome,present:s.heroes.filter(h=>s.present.includes(h.id)).map(h=>h.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>e.text||e.description),input};
  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);busy=true;render();status('O Mestre está respondendo…');
  try{const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(w.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:instruction}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:{responseMimeType:chat?'text/plain':'application/json'}}),signal:controller.signal});if(!response.ok)throw Error('Gemini respondeu HTTP '+response.status+'. Confira modelo e chave.');let data=await response.json();if(turn!==generation)throw Error('A mesa mudou durante a resposta. A resposta anterior foi descartada.');let words=data.candidates?.[0]?.content?.parts?.filter(x=>!x.thought).map(x=>x.text||'').join('').trim();if(!words)throw Error('O Mestre devolveu uma resposta vazia.');return words}
  finally{clearTimeout(timeout);busy=false;render();status('')}}
@@ -148,6 +160,12 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
   const r=C.advanceHero(s,N.action(s,uid(),id),{kind,points:Object.fromEntries(C.stats.map(k=>[k,Number(get('adv-'+id+'-'+k).value)])),stat:get('adv-edge-'+id).value,skill:get('adv-skill-'+id).value});
   const n=r.state,ev=n.events.at(-1);ev.text='Progressão: '+kind+(ev.promoted?' · Grau '+ev.grau:'');ev.where=place(world(n));ev.hours=world(n).hours;checkpoint(n);commit(n);status(ev.text);return;
  }
+ if(a.startsWith('poi-')){
+ if(!w.atlasData)throw Error('Atlas importado não ativo.');
+ let id=decodeURIComponent(a.slice(4)),map=mapFor(w),p=map.get(w.pos).pois.find(x=>x.id===id);
+ if(!p||(w.discoveredPois||[]).includes(id))throw Error('POI indisponível ou já registrado.');
+ let n=C.note(s,action(),'Descoberta').state;n.world=AtlasCore.discover(map,world(n),id);publish(n,'Descoberta registrada: '+p.name+' · '+p.kind+' · '+p.source);return;
+ }
  if(a.startsWith('recover-start-')){
   const actor=a.slice(14),h=s.heroes.find(h=>h.id===actor);
   if(s.pending||!h||!s.present.includes(actor))throw Error('Recuperação indisponível.');
@@ -188,7 +206,7 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
  switch(a){
  case 'map':tab='Atlas';pick=w.pos;render();break;
  case 'zoomin':case 'zoomout':{let n=clone(s);world(n).zoom=Math.max(1,Math.min(2,w.zoom+(a==='zoomin'?.5:-.5)));commit(n);break}
- case 'travel':{let to=atlas.get(pick);if(distance(atlas.get(w.pos),to)!==1)throw Error('Escolha um hex adjacente.');let n=C.note(s,action(),'Viagem').state,nw=world(n);nw.pos=pick;nw.aid=null;nw.hours+=8;nw.miles+=25;if(!nw.visited.includes(pick))nw.visited.push(pick);nw.side='oeste';n.scene='hex-'+(to.q+2)+'-'+(to.r+2);tab='Cena';publish(n,narrate('vocês chegam a '+to.name+' após 25 milhas. '+(nw.profile==='Imersivo'?intro(nw):'É '+time(nw)+'.')));break}
+ case 'travel':{if(w.atlasData){let map=mapFor(w),route=AtlasCore.route(map,w.pos,pick);if(!route||route.path.length<2)throw Error('Sem rota para o destino.');let to=route.path[1],n=C.note(s,action(),'Viagem').state;n.world=AtlasCore.travel(map,world(n),to);n.world.aid=null;n.scene='atlas-'+to.replace(',','-').replaceAll('--','-n');tab='Atlas';publish(n,narrate('vocês chegam a '+map.get(to).name+' após 25 milhas. '+intro(n.world)));break}let to=atlas.get(pick);if(distance(atlas.get(w.pos),to)!==1)throw Error('Escolha um hex adjacente.');let n=C.note(s,action(),'Viagem').state,nw=world(n);nw.pos=pick;nw.aid=null;nw.hours+=8;nw.miles+=25;if(!nw.visited.includes(pick))nw.visited.push(pick);nw.side='oeste';n.scene='hex-'+(to.q+2)+'-'+(to.r+2);tab='Cena';publish(n,narrate('vocês chegam a '+to.name+' após 25 milhas. '+(nw.profile==='Imersivo'?intro(nw):'É '+time(nw)+'.')));break}
  case 'ask':{let who=npc(w);if(!who)throw Error('Ninguém aqui para responder.');note(who==='Iria'?'Iria abre a mão. A poeira deixou a marca de uma bobina em sua palma. “Meu irmão, Teren. Levou a outra peça para a estação, a leste daqui.”':who==='Sela'?'Sela estende um mapa de pano. “Da ponte, siga um hex a leste. A estação ainda recebe corrente.”':'Teren encosta a bobina na parede. “Vou cortar o sinal. Minha irmã ainda está esperando na ponte?”');break}
  case 'inspect':prepare('Examinar o emissor','intelecto',4,1,'inspect');break;
  case 'cross':prepare('Cruzar a ponte','velocidade',4,0,'cross');break;
@@ -201,7 +219,7 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
  case 'act':await free(get('free').value);break;
  case 'voice':speak(w.line||intro(w),w);break;case 'silence':hush();break;
  case 'dictate':{const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec)throw Error('Use o microfone do teclado para ditar neste aparelho.');let rec=new Rec();rec.lang='pt-BR';rec.onresult=e=>{if(get('free'))get('free').value=e.results[0][0].transcript};rec.onerror=()=>status('Ditado indisponível. Use o microfone do teclado.');rec.start();break}
- case 'sample':if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(atlas.get(w.pos).terrain,w.volume);break;
+ case 'sample':if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(mapFor(w).get(w.pos).terrain,w.volume);break;
  case 'add':{let name=get('companion').value.trim();if(!name)throw Error('Digite o nome do companheiro.');let n=clone(s),h=readCreation('comp',name,'h-'+uid(),'curadoria');n.heroes.push(h);n.present.push(h.id);n.rev++;commit(n);break}
  case 'opinions':opinions();break;
  case 'approve':{let proposal=w.proposal;if(!proposal||!s.present.includes(proposal.id))break;let r=C.note(s,N.action(s,uid(),proposal.id),proposal.text);world(r.state).aid={id:proposal.id,pos:w.pos,side:w.side};publish(r.state,proposal.text.replace('propõe:','age:'));break}
@@ -215,16 +233,27 @@ function guard(fn){Promise.resolve().then(fn).catch(err=>status(err.message||Str
 document.addEventListener('click',e=>{const hex=e.target.closest('[data-hex]'),b=e.target.closest('button[data-act]');if(hex){pick=hex.dataset.hex;render()}else if(b&&!b.disabled)guard(()=>handle(b.dataset.act))});
 document.addEventListener('keydown',e=>{if(e.target.dataset.hex&&['Enter',' '].includes(e.key)){e.preventDefault();pick=e.target.dataset.hex;render()}});
 document.addEventListener('change',event=>guard(async()=>{const el=event.target,k=el.id;
+ if(k==='atlas-destination'){pick=el.value;render();return}
+ if(k==='atlas-import'&&el.files[0]){
+ if(!s||s.pending||s.combat?.active||world().recoveryDraft||world().intrusionDraft||busy)throw Error('Resolva as decisões pendentes.');
+ if(el.files[0].size>500000)throw Error('Atlas acima do limite atual de 500 KB; divida em regiões.');
+ let rev=generation,raw=JSON.parse(await el.files[0].text()),map=AtlasCore.load(raw),start=raw.start||[...map].find(([,h])=>h.passable)?.[0];
+ let entry=AtlasCore.enter(raw,start);if(rev!==generation)throw Error('A campanha mudou durante a importação.');
+ if(!confirm('Iniciar expedição em '+raw.name+' com as mesmas fichas?'))return;
+ let n=C.newMission(s,'atlas-'+uid(),'atlas-inicio',s.heroes.map(h=>h.id)),old=world();
+ n.world={...initial(),auto:old.auto,rate:old.rate,volume:old.volume,voice:old.voice,profile:old.profile,model:old.model,...entry};
+ pick=start;tab='Atlas';let r=C.note(n,N.action(n,uid()),'Nova expedição cartográfica');publish(r.state,intro(n.world));return;
+ }
  if(k==='hero-import'&&el.files[0]){if(!s||s.pending||s.combat?.active||world().recoveryDraft||world().intrusionDraft)throw Error('Resolva as decisões pendentes antes de importar.');const raw=JSON.parse(await el.files[0].text()),h=C.importHero(raw,'h-'+uid());if(!confirm('Adicionar '+h.nome+' à companhia?'))return;let n=clone(s);n.heroes.push(h);n.present.push(h.id);n.rev++;commit(n);return}
- if(k==='backup'&&el.files[0]){const n=C.validate(JSON.parse(await el.files[0].text()));migrate(n);if(n.world&&(!atlas.has(n.world.pos)||!Array.isArray(n.world.chat)||!Array.isArray(n.world.visited)||!n.world.story))throw Error('Atlas do backup inválido.');if(s&&!confirm('Restaurar este backup sobre a campanha atual?'))return;hush();stopAmbience();tab='Cena';commit(n);return}
+ if(k==='backup'&&el.files[0]){const n=C.validate(JSON.parse(await el.files[0].text()));migrate(n);if(n.world&&(!mapFor(n.world).has(n.world.pos)||!Array.isArray(n.world.chat)||!Array.isArray(n.world.visited)||!n.world.story))throw Error('Atlas do backup inválido.');if(s&&!confirm('Restaurar este backup sobre a campanha atual?'))return;hush();stopAmbience();tab='Cena';commit(n);return}
  if(el.dataset.portrait&&el.files[0]){if(s.pending||world().recoveryDraft||world().intrusionDraft)throw Error('Conclua a decisão pendente.');const id=el.dataset.portrait,file=el.files[0],rev=generation,bmp=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=144;const size=Math.min(bmp.width,bmp.height);canvas.getContext('2d').drawImage(bmp,(bmp.width-size)/2,(bmp.height-size)/2,size,size,0,0,144,144);bmp.close();if(rev!==generation)return;let n=clone(s);n.heroes.find(h=>h.id===id).portrait=canvas.toDataURL('image/jpeg',.82);commit(n);return}
  if(k==='effort'){let p=clone(s.pending);p.task.esforco=Number(el.value);commit(C.prepare(C.cancel(s,p.id),p));return}
  if(!s)return;let n=clone(s),w=world(n);if(k.startsWith('mode-')){if(s.pending||s.combat?.active||w.recoveryDraft||w.intrusionDraft)throw Error('Resolva a decisão pendente ou o combate.');n.heroes.find(h=>h.id===k.slice(5)).controle=el.value;w.proposal=null;n.rev++}
  else if(['rate','volume'].includes(k))w[k]=Number(el.value);else if(k==='auto')w.auto=el.value==='on';else if(['profile','voice'].includes(k))w[k]=el.value;else return;
- commit(n);if(k==='volume')await ambience(atlas.get(w.pos).terrain,w.volume)
+ commit(n);if(k==='volume')await ambience(mapFor(w).get(w.pos).terrain,w.volume)
 }));
 function migrate(state){
  if(!state.world){const w=world(state);w.story.discovered=state.events.some(x=>x.mission===state.mission&&x.description==='Examinar o emissor'&&x.success);w.line=state.events.filter(x=>x.mission===state.mission).at(-1)?.text||''}
 }
-if(s)migrate(s);
+if(s){try{migrate(s);AtlasCore.validateWorld(s.world)}catch(e){s=null;status('Campanha inválida. Restaure um backup válido.')}}
 render();
