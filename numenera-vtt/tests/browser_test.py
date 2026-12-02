@@ -40,6 +40,27 @@ with sync_playwright() as p:
     click('tab-Mestre');page.locator('#key').fill('mock-key');click('connect')
     page.route('https://generativelanguage.googleapis.com/**',lambda route:route.fulfill(json={'candidates':[{'content':{'parts':[{'text':'{"kind":"teste","description":"Escalar o pilar","stat":"velocidade","difficulty":3,"success":"O topo está firme.","failure":"Você retorna ao chão."}'}]}}]}))
     click('tab-Cena');page.locator('#free').fill('Escalo o pilar');click('act');page.get_by_text('Teste pendente').wait_for();check('Escalar o pilar');click('cancel')
+    # Recovery draft survives refresh; resolution updates the same hero and journal.
+    click('tab-Grupo')
+    click('recover-start-heroi')
+    page.reload()
+    click('tab-Grupo')
+    draft=read()['world']['recoveryDraft']
+    before=read()['heroes'][0]['reservas']['intelecto']['atual']
+    need=min(draft['die']+read()['heroes'][0]['grau'],10-before)
+    page.locator('#rec-intelecto').fill(str(need))
+    click('recover-confirm')
+    assert read()['heroes'][0]['reservas']['intelecto']['atual']==before+need
+    assert 'recoveryDraft' not in read()['world']
+    click('tab-Mestre')
+    page.locator('#intrusion-reason').fill('Um sinal inesperado desperta a máquina.')
+    click('intrusion-offer')
+    page.reload()
+    click('tab-Mestre')
+    before=[h['xp'] for h in read()['heroes']]
+    click('intrusion-accept')
+    assert [h['xp'] for h in read()['heroes']]==[x+1 for x in before]
+    assert 'intrusionDraft' not in read()['world']
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
     b.close()
