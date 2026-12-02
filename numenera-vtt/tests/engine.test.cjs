@@ -33,3 +33,21 @@ test('decisão de recuperação persistida e validada',()=>{let s=start();s.hero
 test('decisão obsoleta ou dado adulterado no backup é rejeitado',()=>{let s=start();s.world={recoveryDraft:{...a(s),die:7}};A.throws(()=>C.validate(s));s.world.recoveryDraft.die=2;s.world.recoveryDraft.rev++;A.throws(()=>C.validate(s))});
 test('duas decisões persistentes simultâneas são rejeitadas',()=>{let s=start();s.world={recoveryDraft:{...a(s),die:2},intrusionDraft:{...a(s,'i'),reason:'Complicação'}};A.throws(()=>C.validate(s));});
 test('intrusão persistida não paga até confirmação',()=>{let s=start();let h=C.makeHero({id:'other',nome:'Outro',reservas:s.heroes[0].reservas});s.heroes.push(h);s.present.push(h.id);s.world={intrusionDraft:{...a(s,'i'),reason:'Complicação'}};let p=C.validate(s);A.equal(p.heroes[0].xp,0);let r=C.resolveIntrusion(p,a(p,'i'),{accepted:true,recipient:'other',reason:'Complicação'});delete r.state.world.intrusionDraft;A.equal(C.validate(r.state).heroes[1].xp,1)});
+
+const foe={id:'sent',name:'Sentinela',level:2,maxHp:6,armor:1,damage:3,defense:'velocidade'};
+const fight=(s=start(),roll=15)=>C.combatStart(s,a(s,'fight'),{foes:[foe],initiative:Object.fromEntries(s.heroes.map(h=>[h.id,roll]))}).state;
+test('iniciativa e ordem permanecem ao reabrir',()=>{let s=fight();A.equal(s.combat.order[0],'heroi');A.equal(C.validate(JSON.parse(JSON.stringify(s))).combat.order[1],'inimigos')});
+test('iniciativa baixa inimigo primeiro',()=>A.equal(fight(start(),4).combat.order[0],'inimigos'));
+test('ataque e armadura da criatura',()=>{let s=fight(),r=C.combatAttack(s,a(s,'hit'),{foeId:'sent',die:10});A.equal(r.event.damage,3);A.equal(r.state.combat.foes[0].hp,3);A.equal(r.state.combat.order[r.state.combat.index],'inimigos')});
+test('arma leve reduz dificuldade',()=>{let s=fight(),r=C.combatAttack(s,a(s,'light'),{foeId:'sent',die:3,weapon:'leve'});A.equal(r.event.success,true);A.equal(r.event.damage,1)});
+test('defesa falha aplica dano e avança rodada',()=>{let s=fight(start(),2),r=C.combatDefense(s,a(s,'def'),{foeId:'sent',die:2});A.equal(r.state.heroes[0].reservas.potencia.atual,6);A.equal(r.state.combat.order[r.state.combat.index],'heroi')});
+test('não permite atacar fora do turno',()=>{let s=fight(start(),2);A.throws(()=>C.combatAttack(s,a(s,'hit'),{foeId:'sent',die:20}))});
+test('armadura e excesso entre reservas',()=>{let h=start().heroes[0];h.armor=2;h.reservas.potencia.atual=2;let r=C.applyDamage(h,{amount:6});A.equal(r.armor,2);A.equal(h.reservas.potencia.atual,0);A.equal(h.reservas.velocidade.atual,7);A.equal(C.damageStage(h),1)});
+test('dano de velocidade ignora armadura comum',()=>{let h=start().heroes[0];h.armor=10;C.applyDamage(h,{amount:3,stat:'velocidade'});A.equal(h.reservas.velocidade.atual,6)});
+test('enfraquecido paga esforço adicional',()=>{let h=start().heroes[0];h.damageStage=1;A.equal(C.quote(h,t()).custo,3)});
+test('debilitado não realiza ataque',()=>{let s=start();s.heroes[0].damageStage=2;A.throws(()=>C.quote(s.heroes[0],t()))});
+test('recuperação de zero melhora marcador',()=>{let s=start();s.heroes[0].reservas.potencia.atual=0;s.heroes[0].damageStage=1;let r=C.recover(s,a(s),{die:3,distribution:{potencia:4},actions:1});A.equal(C.damageStage(r.state.heroes[0]),0)});
+test('zero por custo também reduz marcador',()=>{let s=start();s.heroes[0].reservas.intelecto.atual=2;let p=prep(s),r=C.confirm(p,a(s),10);A.equal(C.damageStage(r.state.heroes[0]),1)});
+test('enfraquecido não recebe efeito maior e só +1 dano',()=>{let s=start();s.heroes[0].damageStage=1;let p=prep(s,{ataque:true}),r=C.confirm(p,a(s),20);A.equal(r.event.special,null);A.equal(r.event.damageBonus,1)});
+test('vitória encerra combate e não repete dano',()=>{let s=fight();let r=C.combatAttack(s,a(s,'hit'),{foeId:'sent',die:20,weapon:'pesada'});A.equal(r.state.combat.active,false);A.equal(C.combatAttack(r.state,a(s,'hit'),{foeId:'sent',die:20}).reused,true)});
+test('combate impede troca de missão',()=>A.throws(()=>C.newMission(fight(),'outra','entrada',['heroi'])));
