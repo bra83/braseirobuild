@@ -7,7 +7,7 @@ with sync_playwright() as p:
     page=b.new_page(viewport={'width':393,'height':850},accept_downloads=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.on('dialog',lambda d:d.accept())
+    page.on('dialog',lambda d:d.accept('Encontro encerrado por negociação.') if d.type=='prompt' else d.accept())
     page.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
     def click(id): page.locator('[data-act="'+id+'"]').first.click(timeout=4000)
     def check(txt): assert txt in page.locator('#app').inner_text(),txt
@@ -119,6 +119,45 @@ with sync_playwright() as p:
     assert read()['world']['hours']==20
     click('tab-Cena')
     assert 'Iria' not in page.locator('.tokens').inner_text()
+    # Mundo Vivo: agenda, presença, encontro, persistência e desfecho.
+    click('tab-Mundo Vivo')
+    page.locator('summary').filter(has_text='Controles do Mestre').click()
+    page.locator('#wn-name').fill('Guia QA')
+    page.locator('#wn-role').fill('Viajante')
+    page.locator('#wn-desc').fill('Um NPC de teste.')
+    page.locator('#wn-hex').select_option('1,0')
+    click('world-npc')
+    check('Guia QA')
+    click('tab-Cena')
+    assert 'Guia QA' in page.locator('.tokens').inner_text()
+    click('tab-Mundo Vivo')
+    page.locator('summary').filter(has_text='Controles do Mestre').click()
+    page.locator('#we-kind').select_option('encounter')
+    page.locator('#we-title').fill('Encontro QA')
+    page.locator('#we-desc').fill('Uma negociação no caminho.')
+    page.locator('#we-delay').fill('1')
+    click('world-event')
+    click('world-wait-6')
+    assert read()['world']['hours']==21
+    assert len(read()['world']['living']['pending'])==1
+    page.reload()
+    click('tab-Mundo Vivo')
+    check('Encontro QA')
+    assert page.locator('[data-act="world-wait-6"]').is_disabled()
+    page.locator('[data-act^="world-resolve-"]').first.click()
+    assert not read()['world']['living']['pending']
+    check('Encontro encerrado por negociação.')
+    page.locator('summary').filter(has_text='Controles do Mestre').click()
+    page.locator('#we-kind').select_option('move')
+    page.locator('#we-npc').select_option(read()['world']['living']['npcs'][0]['id'])
+    page.locator('#we-dest').select_option('0,0')
+    page.locator('#we-title').fill('Partida QA')
+    page.locator('#we-desc').fill('O guia deixa o local.')
+    click('world-event')
+    click('world-wait-1')
+    click('tab-Cena')
+    assert 'Guia QA' not in page.locator('.tokens').inner_text()
+    assert read()['world']['living']['npcs'][0]['hex']=='0,0'
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
     b.close()
