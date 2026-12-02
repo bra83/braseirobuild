@@ -51,3 +51,7 @@ test('zero por custo também reduz marcador',()=>{let s=start();s.heroes[0].rese
 test('enfraquecido não recebe efeito maior e só +1 dano',()=>{let s=start();s.heroes[0].damageStage=1;let p=prep(s,{ataque:true}),r=C.confirm(p,a(s),20);A.equal(r.event.special,null);A.equal(r.event.damageBonus,1)});
 test('vitória encerra combate e não repete dano',()=>{let s=fight();let r=C.combatAttack(s,a(s,'hit'),{foeId:'sent',die:20,weapon:'pesada'});A.equal(r.state.combat.active,false);A.equal(C.combatAttack(r.state,a(s,'hit'),{foeId:'sent',die:20}).reused,true)});
 test('combate impede troca de missão',()=>A.throws(()=>C.newMission(fight(),'outra','entrada',['heroi'])));
+
+test('combate rejeita iniciativa adulterada',()=>{let s=fight();s.combat.initiative.heroi=21;A.throws(()=>C.validate(s))});
+test('marcador incompatível com reserva zerada é rejeitado',()=>{let s=start();s.heroes[0].reservas.potencia.atual=0;s.heroes[0].damageStage=0;A.throws(()=>C.validate(s))});
+test('derrota encerra encontro imediatamente',()=>{let s=start();s.heroes[0].reservas.potencia.atual=1;s.heroes[0].reservas.velocidade.atual=1;s=fight(s,2);let r=C.combatDefense(s,a(s,'def'),{foeId:'sent',die:2});A.equal(r.state.combat.active,false);A.equal(C.damageStage(r.state.heroes[0]),2)});
