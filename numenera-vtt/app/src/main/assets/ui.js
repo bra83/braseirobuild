@@ -46,7 +46,7 @@ function recoveryPanel(h){
 function intrusionPanel(w){
  const p=w.intrusionDraft;
  if(p){const actor=s.heroes.find(h=>h.id===p.actor);return '<section><h2>Intrusão do Mestre · decisão pendente</h2><p>'+esc(p.reason)+'</p><p>Personagem: '+esc(actor.nome)+'</p>'+field('xp-recipient','Compartilhar 1 XP com',s.heroes.filter(h=>h.id!==actor.id).map(h=>option(h.id,h.nome,'')).join(''))+btn('intrusion-accept','Aceitar e distribuir 2 XP',s.heroes.length<2)+' '+btn('intrusion-refuse','Recusar (1 XP)',actor.xp<1)+'</section>';}
- return '<section><h2>Intrusão do Mestre · adjudicação manual</h2><label>Complicação<textarea id="intrusion-reason" rows="2" maxlength="500" placeholder="Descreva a complicação oferecida pelo Mestre"></textarea></label>'+btn('intrusion-offer','Registrar oferta',!!s.pending||!!w.recoveryDraft||!hero())+'</section>';
+ return '<section><h2>Intrusão do Mestre · adjudicação manual</h2><label>Complicação<textarea id="intrusion-reason" rows="2" maxlength="500" placeholder="Descreva a complicação oferecida pelo Mestre"></textarea></label>'+btn('intrusion-offer','Registrar oferta',!!s.pending||!!w.recoveryDraft||!hero()||s.heroes.length<2)+(s.heroes.length<2?'<p>Adicione outro personagem para distribuir o XP da intrusão.</p>':'')+'</section>';
 }
 function party(){return '<section><h1>Grupo</h1>'+s.heroes.map(h=>'<article>'+token(h)+'<p>'+esc([h.descritor,h.tipo,h.foco].join(' · '))+' · Grau '+h.grau+' · XP '+h.xp+'</p><div class="stats">'+Object.keys(labels).map(k=>labels[k]+' '+h.reservas[k].atual+'/'+h.reservas[k].max).join(' · ')+'</div>'+recoveryPanel(h)+field('mode-'+h.id,'Controle',C.modes.map(m=>option(m,modes[m],h.controle)).join(''))+'<label>Retrato<input type="file" data-portrait="'+esc(h.id)+'" accept="image/*"></label>'+btn('select-'+h.id,selected===h.id?'Em foco':'Assumir foco',!!s.pending||!s.present.includes(h.id))+'<h3>Mochila</h3>'+ (h.inventario.map(i=>'<p>'+esc(i.nome)+' × '+i.quantidade+' '+(i.tipo==='cifra'?btn('use-'+h.id+'~'+i.id,'Usar',!!s.pending||!s.present.includes(h.id)):'')+'</p>').join('')||'Vazia.')+'</article>').join('')+'<label>Nome do companheiro<input id="companion" maxlength="60"></label>'+field('type','Tipo',['Glaive','Nano','Jack'].map(x=>option(x,x,'Jack')).join(''))+btn('add','Adicionar companheiro',!!s.pending)+'</section>'}
 function journal(w){return '<section><h1>Diário</h1>'+s.events.slice().reverse().map(x=>'<div class="entry"><small>'+esc([x.mission,x.where||x.scene,s.heroes.find(h=>h.id===x.actor)?.nome].join(' · '))+'</small><p>'+esc(x.text||x.description||x.nome)+(x.kind==='teste'?' · d20 '+(x.die??'automático')+' · custo '+x.cost:'')+'</p>'+(s.checkpoints?.[x.id]?btn('resume-'+x.id,'Retomar daqui',!!s.pending):'')+'</div>').join('')+'</section>'}
@@ -113,6 +113,7 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
  }
  if(a==='intrusion-offer'){
   if(s.pending)throw Error('Resolva o teste pendente.');
+  if(s.heroes.length<2)throw Error('A oferta com distribuição de XP exige outro personagem. Adicione um companheiro antes de oferecer.');
   const reason=get('intrusion-reason').value.trim();if(!reason)throw Error('Descreva a complicação.');
   const n=clone(s);world(n).intrusionDraft={actor:hero().id,reason,id:uid(),mission:s.mission,scene:s.scene,rev:s.rev};commit(n);return;
  }
