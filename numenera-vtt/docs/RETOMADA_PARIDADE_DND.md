@@ -35,3 +35,13 @@ Data 2026-12-02. Branch numenera/mesa-0.2; módulo numenera-vtt. Base existente 
 4. Expandir matriz por função/classe e manter status com evidência. Atualizar este arquivo a cada bloco e não repetir os blocos.
  
 Acervo privado: https://drive.google.com/drive/folders/1r0UBg2PbqbvnQpgrZqmsX02amMaQM5IC . Escala de atlas: 25 milhas centro a centro de hex adjacente, regra de produto, não regra universal de Numenera. UI toda PT-BR. Meta: APK completo, homologação por suíte e aparelho real, paridade funcional com D&D, sem promessa de 100% sem evidência.
+
+## Bloco 02 — integração de decisões na mesa
+- f69f3f4: validação do contexto de recuperação e intrusão persistidas no save.
+- 190bcce: ficha com recuperação d6 + grau, distribuição limitada às Reservas; avanço do relógio nos descansos; oferta manual de intrusão na aba Mestre, escolha do destinatário e aceite/recusa; bloqueio de ações enquanto a decisão está pendente. Não é ainda intrusão autônoma do narrador.
+- 32ddaeb: quatro regressões adicionais para decisões persistentes, adulteração, simultaneidade e XP.
+- 4066d24: roteiro Playwright de recuperação e intrusão após reload.
+- 5a3a7fd: bloqueio de oferta manual sem outro personagem para distribuição de XP.
+- 40 testes passaram por adaptador JS de node:test/assert em V8; sintaxe da UI verificada. Playwright, Android, CI e APK não executados nesta sessão. Ainda falta validar visualmente as telas, implementar trilha de dano e interrupção de descanso por eventos.
+- Drive: listagem da pasta confirmou 43 PDFs, incluindo Maps of the Ninth World 1/2, Corebook, básico numenera.pdf, Player's Guide, Character Options 1/2, Bestiary 1/2, Guidebook, Technology Compendium, Jade Colossus, suplementos e aventuras. Conteúdo integral, paginação, edição e terminologia ainda não verificados; não publicar PDFs privados no GitHub.
+- Próximo bloco: combate e trilha de dano com regras clássicas conferidas, integração à cena, testes de ataque/defesa/armadura, consulta à biblioteca. Depois criação/evolução de fichas e atlas canônico. Não repetir o bloco 02.
