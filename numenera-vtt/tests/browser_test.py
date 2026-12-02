@@ -72,6 +72,19 @@ with sync_playwright() as p:
     page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
     click('combat-attack')
     assert not read()['combat']['active'] and read()['combat']['foes'][0]['hp']==0
+    # Custom creation on a separate fresh page, preserving prior campaign.
+    fresh=b.new_page(viewport={'width':393,'height':850})
+    fresh.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
+    fresh.locator('#name').fill('Nara')
+    fresh.locator('summary').first.click()
+    fresh.locator('#new-type').select_option('Glaive')
+    fresh.locator('#new-skill').fill('escalar')
+    fresh.locator('[data-act="start-custom"]').click()
+    custom=fresh.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1'))")
+    assert custom['heroes'][0]['reservas']['potencia']['max']==13
+    assert custom['heroes'][0]['skills']['escalar']==1
+    assert custom['heroes'][0]['shins']==5
+    fresh.close()
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
     b.close()
