@@ -1,0 +1,33 @@
+/* Atlas independente: dados privados importáveis, sem cartografia fictícia oficial. */
+(function(root,factory){const api=factory();if(typeof module==='object')module.exports=api;else root.AtlasCore=api})(globalThis,()=>{
+const fail=(ok,msg)=>{if(!ok)throw Error(msg)};
+const dirs=[[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
+const key=(q,r)=>q+','+r;
+const dist=(a,b)=>(Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r))/2;
+const str=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n;
+function load(raw){
+ fail(raw&&raw.format==='braseiro-atlas-v1'&&raw.hexMiles===25&&str(raw.id,80)&&str(raw.name,160),'Formato ou escala inválida');
+ fail(Array.isArray(raw.hexes)&&raw.hexes.length>0&&raw.hexes.length<=20000,'Hexágonos inválidos');
+ const map=new Map(),poiIds=new Set();
+ for(const h of raw.hexes){
+ fail(h&&Number.isInteger(h.q)&&Number.isInteger(h.r)&&Math.abs(h.q)<=10000&&Math.abs(h.r)<=10000,'Coordenada inválida');
+ const k=key(h.q,h.r);fail(!map.has(k)&&str(h.name,160)&&str(h.terrain,80),'Hex duplicado ou inválido');
+ fail(typeof h.passable==='boolean'&&Number.isFinite(h.hours)&&h.hours>0&&h.hours<=240,'Travessia inválida');
+ fail(Array.isArray(h.pois)&&h.pois.length<=100,'POIs inválidos');
+ for(const p of h.pois){fail(p&&str(p.id,100)&&!poiIds.has(p.id)&&str(p.name,160)&&str(p.kind,80)&&str(p.source,300),'POI inválido ou sem fonte');poiIds.add(p.id)}
+ map.set(k,JSON.parse(JSON.stringify(h)));
+ }
+ return map;
+}
+function neighbors(map,k){const h=map.get(k);fail(h,'Hex desconhecido');return dirs.map(([q,r])=>key(h.q+q,h.r+r)).filter(x=>map.get(x)?.passable)}
+function route(map,start,end){
+ fail(map.has(start)&&map.has(end),'Destino desconhecido');if(start===end)return {path:[start],miles:0,hours:0};
+ const costs=new Map([[start,0]]),prev=new Map(),queue=[[0,start]];
+ while(queue.length){queue.sort((a,b)=>b[0]-a[0]);const [cost,k]=queue.pop();if(cost!==costs.get(k))continue;if(k===end){const path=[k];while(path[0]!==start)path.unshift(prev.get(path[0]));return {path,miles:(path.length-1)*25,hours:cost}}
+ for(const next of neighbors(map,k)){const c=cost+map.get(next).hours;if(c<(costs.get(next)??Infinity)){costs.set(next,c);prev.set(next,k);queue.push([c,next])}}
+ }return null;
+}
+function travel(map,w,to){fail(w&&map.has(w.pos)&&neighbors(map,w.pos).includes(to),'Travessia não adjacente ou bloqueada');fail(Number.isFinite(w.hours)&&w.hours>=0&&Number.isFinite(w.miles)&&w.miles>=0&&Array.isArray(w.visited),'Estado de viagem inválido');return {...w,pos:to,hours:w.hours+map.get(to).hours,miles:w.miles+25,visited:[...new Set([...w.visited,to])]}}
+function center(q,r,cal){fail(Number.isFinite(cal?.pixelsPer25Miles)&&cal.pixelsPer25Miles>0&&Number.isFinite(cal.x)&&Number.isFinite(cal.y),'Calibração inválida');const d=cal.pixelsPer25Miles;return {x:cal.x+d*(q+r/2),y:cal.y+d*Math.sqrt(3)/2*r}}
+return {load,neighbors,route,travel,center,dist,key};
+});
