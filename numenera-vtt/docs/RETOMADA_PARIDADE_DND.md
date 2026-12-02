@@ -1,0 +1,37 @@
+# RETOMADA — Braseiro Numenera / paridade D&D
+Data 2026-12-02. Branch numenera/mesa-0.2; módulo numenera-vtt. Base existente 0.2.0, HEAD inicial 87b50e6a2cba524cfcefe3e3e374aa41455e09a5. Matriz D&D: dnd-normal/run247-mod005, commit d635da5330831a1aec2c8623d7efc7942b71ae43, 6.7.05-integral-stabilization-qa. Preservar applicationId br.com.braseiro.cypher, chave de storage, formato de backup e assinatura quando disponível. Não alterar D&D. Não copiar livros privados ao repositório público.
+ 
+## Matriz inicial (P = parcial; N = não comprovado; C = comprovado por teste existente, não homologação)
+| Frente D&D | Numenera atual | Entrega para paridade |
+|---|---|---|
+| Aventura / campanha | P: ponte original, próxima missão | múltiplas aventuras, sandbox, importação, retomada |
+| Mestre IA / MasterOrchestrator / NarrativeTurnKernel | P: ações locais e Gemini | Mestre Humano Imersivo, memória e adjudicação, respostas separadas, fontes, propostas e timeout |
+| Heróis / CharacterSheetGenerator | P: ficha fixa e companheiros | criação por tipo, descritor, foco, habilidades, perícias, progressão, importação JSON |
+| Companhia / PartyDirector | P: controle por ficha e opiniões | autonomia, curadoria, ações validadas, personalidade, presença |
+| Combate / CombatStateMachine | N | turnos, iniciativa, ataque e defesa, armadura, dano, trilha, efeitos, distância |
+| Dados / DndRulesEngine | P: d20 determinístico no motor | recuperação, d6, XP, intrusões, testes manuais, exceções, regras por edição |
+| Mundo Vivo / LivingWorldEngine | P: relógio | calendário Nono Mundo, clima, NPCs, economia, comércio, trabalho, coleta, acampamento |
+| Guildas / relações | N | facções, reputação, relações, contratos |
+| Mapa / viagem | P: 19 hex de cenário original, 25 mi | atlas real licenciado/importado, calibração, zoom, névoa, rotas, POIs, mapas locais |
+| Missões | P: aventura de homologação | objetivos, secundárias, recompensas, continuidade |
+| Diário | P: ramificação 18 registros | busca, crônica, TXT e PDFs, restauração consistente |
+| Manuais / RAG | P: roteiro local | indexação de PDFs, citações página, PT-BR, leitor/importação, regras por edição |
+| Tokens | P: retratos locais | importar/gerar retratos, compartilhamento Android, NPCs, criaturas e cenas |
+| Áudio | P: TTS Android/browser, ambiente | Kokoro, Gemini TTS, vozes, canais, streaming textual sem JSON intermediário, volume/stop |
+| Oficina / caldeirão / bastiões | N | fabricação, reparo, coleta, despensa, assentamentos conforme edição |
+| Config / auditoria / mesa local / Mythic | P: configuração Gemini e backup | segurança, auditoria, oráculo, mesa local, backup e assinatura persistente |
+ 
+## Alterações nesta sessão
+- 13c214661270bc42e74999e74d4e421f1fc72bfc: API de recuperação (1 ação, 10min, 1h, 10h; d6+grau, alocação limitada, transação idempotente), intrusão oferecida (aceite +1 XP para ator e outro herói, recusa -1 XP). Campo opcional recoveryUsed preserva saves antigos.
+- 2872faf645ea968d1fd57b7fc15c4846bede992c: testes de recuperação, intrusão, rejeições e duplicidade.
+- 36 testes do arquivo executados com adaptador JS de node:test/assert em V8, 0 falhas; NÃO equivale a executar node --test real, browser, Android ou CI. Dois smoke tests adicionais passaram. 
+- Referência de recuperação: https://cyphersrd.quest/03-rules/01-rules-of-the-game/ ; confirmar termos e exceções no livro clássico PT-BR privado.
+- APIs ainda não estão ligadas à UI. Tempo de recuperação é pré-condição fornecida pelo chamador, não validado pelo relógio canônico nesta etapa. Trilha de dano, recuperação por condição, intrusão natural 1, avanço de grau e rerolls ainda requerem implementação/validação. Não apresentar como completo.
+ 
+## Próximo bloco grande
+1. Ler HEAD e ui.js, integrar recuperação ao relógio e ficha com seleção de distribuição após d6, intrusão oferecida com aprovação explícita e XP, sem alterar durante consulta; persistir e testar UI. Tratar relógio sem dupla contagem.
+2. Implementar combate e trilha de dano; confirmar regras clássicas nos PDFs. Progredir catálogo por edição, sem inventar traduções oficiais.
+3. Reexecutar toda suíte, verificar GitHub Actions e empacotamento Android. A versão permanece 0.2.0 até atualização consistente de scripts, Gradle e assinatura; debug key gerada em CI não é assinatura estável.
+4. Expandir matriz por função/classe e manter status com evidência. Atualizar este arquivo a cada bloco e não repetir os blocos.
+ 
+Acervo privado: https://drive.google.com/drive/folders/1r0UBg2PbqbvnQpgrZqmsX02amMaQM5IC . Escala de atlas: 25 milhas centro a centro de hex adjacente, regra de produto, não regra universal de Numenera. UI toda PT-BR. Meta: APK completo, homologação por suíte e aparelho real, paridade funcional com D&D, sem promessa de 100% sem evidência.
