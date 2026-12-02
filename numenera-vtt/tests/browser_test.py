@@ -85,6 +85,25 @@ with sync_playwright() as p:
     assert custom['heroes'][0]['skills']['escalar']==1
     assert custom['heroes'][0]['shins']==5
     fresh.close()
+    # Private atlas: fictional fixture only, not official geography.
+    import json
+    def tile(q,r,**extra):
+        return dict(q=q,r=r,name=f'QA {q},{r}',terrain='campo',passable=True,hours=8,pois=[],**{}) | extra
+    fixture=dict(format='braseiro-atlas-v1',id='qa',name='Atlas QA',hexMiles=25,start='0,0',hexes=[tile(0,0),tile(1,0,hours=4,pois=[dict(id='qa',name='Ruína QA',kind='ruína',source='Fixture de teste')])])
+    data=Path(tempfile.mkdtemp())/'atlas.json';data.write_text(json.dumps(fixture),encoding='utf-8')
+    click('tab-Atlas')
+    page.locator('#atlas-import').set_input_files(data)
+    page.wait_for_function("s.world.atlasData?.id==='qa'")
+    page.locator('#atlas-destination').select_option('1,0')
+    click('travel')
+    assert read()['world']['pos']=='1,0' and read()['world']['miles']==25
+    click('poi-qa')
+    page.reload()
+    click('tab-Atlas')
+    assert read()['world']['discoveredPois']==['qa']
+    assert read()['world']['hours']==20
+    click('tab-Cena')
+    assert 'Iria' not in page.locator('.tokens').inner_text()
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
     b.close()
