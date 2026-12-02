@@ -1,0 +1,42 @@
+import os
+from pathlib import Path
+import tempfile
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+    b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+    page=b.new_page(viewport={'width':393,'height':850},accept_downloads=True)
+    errors=[]
+    page.on('pageerror',lambda e:errors.append(str(e)))
+    page.on('dialog',lambda d:d.accept())
+    page.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
+    def click(id): page.locator('[data-act="'+id+'"]').first.click(timeout=4000)
+    def check(txt): assert txt in page.locator('#app').inner_text(),txt
+    def read():return page.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1'))")
+    def hex(key):page.locator('[data-hex="'+key+'"]').click()
+    page.locator('#name').fill('Ada');click('start');click('ask');check('Meu irmão')
+    click('inspect');page.locator('#effort').select_option('1');page.reload();check('Saldo previsto 8')
+    click('tab-Mestre');page.locator('#question').fill('Esforço?');click('chat');check('3 pontos')
+    click('tab-Cena');click('cancel');assert read()['heroes'][0]['reservas']['intelecto']['atual']==10
+    click('inspect');page.locator('#effort').select_option('1')
+    page.evaluate("crypto.getRandomValues=a=>{a[0]=15;return a}")
+    click('roll');click('collect');click('tab-Grupo');check('Cifra de eco');click('use-heroi~cifra-eco')
+    page.locator('#companion').fill('Lua');click('add');click('tab-Cena');click('opinions');click('approve')
+    click('cross');click('roll');assert 'Iria' not in page.locator('.tokens').inner_text()
+    click('map');assert page.locator('[data-hex]').count()==19
+    hex('2,0');assert page.locator('[data-act=travel]').is_disabled()
+    hex('1,0');click('travel');check('Estação de Escuta');click('listen');click('rescue');click('roll');check('Teren')
+    click('map');hex('0,0');click('travel');click('finish');check('última imagem')
+    assert read()['world']['miles']==50
+    click('tab-Mestre');page.locator('#volume').fill('22');page.locator('#volume').dispatch_event('change');click('sample')
+    page.wait_for_function("activeSound==='rio'");click('tab-Diário')
+    page.locator('[data-act^=resume-]').nth(1).click();assert read()['mission'].startswith('ramo-')
+    click('tab-Mestre')
+    with page.expect_download() as d:click('export')
+    dst=Path(tempfile.mkdtemp())/'backup.json';d.value.save_as(dst)
+    click('next');assert len(read()['heroes'])==2 and read()['world']['miles']==0
+    click('tab-Mestre');page.locator('#backup').set_input_files(dst);page.wait_for_function("s.mission.startsWith('ramo-')")
+    assert read()['world']['miles']==50
+    page.reload();assert read()['heroes'][0]['reservas']['intelecto']['atual']==8
+    assert not errors,errors
+    print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
+    b.close()

@@ -1,0 +1,131 @@
+'use strict';
+const C=Cypher,N=Numenera,KEY='braseiro.cypher.save.v1',app=document.querySelector('#app'),tabs=document.querySelector('#tabs');
+const labels={potencia:'Potência',velocidade:'Velocidade',intelecto:'Intelecto'};
+const modes={jogador:'Eu controlo',mestre:'Mestre controla',curadoria:'Mestre propõe, eu decido'};
+const uid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const esc=value=>String(value??'').replace(/[<>&"']/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=value=>JSON.parse(JSON.stringify(value));
+const status=msg=>document.querySelector('#message').textContent=msg;
+const btn=(id,label,off=false,cls='')=>'<button data-act="'+id+'" class="'+cls+'" '+(off?'disabled':'')+'>'+esc(label)+'</button>';
+const option=(v,label,current)=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(label)+'</option>';
+const field=(id,label,body)=>'<label>'+label+'<select id="'+id+'">'+body+'</select></label>';
+let s=null,tab='Cena',pick='0,0',selected='',busy=false,apiKey='',generation=0;
+try{const raw=localStorage.getItem(KEY);if(raw)s=C.validate(JSON.parse(raw))}catch(err){status('Falha ao abrir campanha. Importe seu backup.')}
+function initial(){return {pos:'0,0',hours:16,miles:0,zoom:1,profile:'Imersivo',rate:1,volume:0,auto:false,voice:'',model:'gemini-2.5-flash',side:'oeste',chat:[],visited:['0,0'],story:{},line:'',proposal:null}}
+function world(state=s){return state.world??(state.world=initial())}
+function hero(){return s.heroes.find(h=>h.id===selected)||s.heroes.find(h=>s.present.includes(h.id))}
+function action(id=uid()){return N.action(s,id,hero().id)}
+function commit(n){const validated=C.validate(n);localStorage.setItem(KEY,JSON.stringify(validated));s=validated;generation++;render()}
+function npc(w){if(w.pos==='0,0'&&w.side==='oeste')return 'Iria';if(w.pos==='-1,1')return 'Sela';if(w.pos==='1,0'&&w.story.rescued)return 'Teren';return ''}
+function time(w){return 'Dia '+(Math.floor(w.hours/24)+1)+' · '+String(w.hours%24).padStart(2,'0')+'h'}
+function weather(w){return ['céu limpo','névoa baixa','vento seco'][Math.floor(w.hours/12)%3]}
+function place(w){return atlas.get(w.pos).name+(w.pos==='0,0'?' · margem '+w.side:'')}
+function intro(w){if(w.pos==='0,0'&&w.side==='oeste')return 'Iria agarra sua manga e aponta para o homem de luz sob o arco. “É meu irmão. Hoje cedo ele levou uma bobina até a estação. Por que a ponte está mostrando a volta dele?”';return atlas.get(w.pos).intro}
+function available(w){if(w.pos==='0,0')return [...(npc(w)?[['ask','Perguntar quem atravessou']]:[]),['inspect','Examinar o emissor'],['cross','Cruzar a ponte'],...(w.story.discovered&&s.resources.emissor>0?[['collect','Recolher a cifra revelada']]:[]),...(npc(w)&&w.story.rescued&&!w.story.closed?[['finish','Contar a Iria onde está Teren']]:[])];
+ if(w.pos==='1,0')return w.story.rescued?[['ask','Conversar com Teren']]:[['rescue','Abrir a comporta'],['listen','Ouvir as batidas']];
+ return [...(npc(w)?[['ask','Pedir orientação a Sela']]:[]),['survey','Reconhecer o terreno']]}
+function opening(){return '<section><div class="eyebrow">Expedição ao Nono Mundo</div><h1>A ponte que se lembra</h1><p>Uma imagem atravessa a ponte antes do homem que deveria projetá-la. Na margem, a irmã dele espera uma explicação.</p><label>Nome do herói<input id="name" maxlength="60" placeholder="Explorador"></label>'+btn('start','Entrar na mesa',false,'primary')+'</section>'+backupImport()}
+function backupImport(){return '<label>Restaurar campanha<input type="file" id="backup" accept=".json,application/json"></label>'}
+function token(h){return '<span class="token">'+(h.portrait?'<img alt="" src="'+esc(h.portrait)+'">':'<i>'+esc(h.nome[0])+'</i>')+esc(h.nome)+'</span>'}
+function scene(w){const h=hero(),p=s.pending;
+ return '<section class="scene"><div class="eyebrow">'+esc(time(w)+' · '+weather(w))+'</div><h1>'+esc(place(w))+'</h1><div class="tokens">'+s.heroes.filter(x=>s.present.includes(x.id)).map(token).join('')+(npc(w)?token({nome:npc(w)}):'')+'</div><p id="result">'+esc(w.line||intro(w))+'</p>'+btn('voice','Ouvir Mestre')+' '+btn('silence','Parar voz')+'</section>'+
+ '<section><h2>'+esc(p?'Teste pendente':'Sua vez, '+(h?.nome||'viajante'))+'</h2>'+
+ (p?'<p>'+esc(p.description)+' · '+labels[p.task.stat]+'</p><div class="stats">Dificuldade '+p.quote.base+' → '+p.quote.dificuldade+' · Alvo '+p.quote.alvo+'</div><label>Esforço<select id="effort">'+Array.from({length:s.heroes.find(x=>x.id===p.actor).esforco+1},(_,i)=>option(String(i),i,String(p.task.esforco))).join('')+'</select></label><p>Margem '+p.quote.margem+' · Saldo previsto '+p.quote.saldo+'</p>'+btn('roll','Gastar '+p.quote.custo+' e rolar',false,'primary')+' '+btn('cancel','Cancelar'):
+ '<div class="actions">'+available(w).map(([a,b])=>btn(a,b)).join('')+btn('map','Escolher rumo no atlas')+'</div><label>Ação livre<textarea id="free" rows="2" placeholder="O que você faz ou diz?"></textarea></label>'+btn('act','Agir',busy,'primary')+' '+btn('dictate','Ditar ação'))+'</section>'+
+ (s.heroes.length>1?'<section><h2>Companheiros</h2>'+btn('opinions','O que os companheiros acham?',!!p)+(w.proposal?'<p>'+esc(w.proposal.text)+'</p>'+btn('approve','Aceitar proposta',!!p)+' '+btn('reject','Recusar proposta',!!p):'')+'</section>':'')}
+function mapPage(w){const h=atlas.get(pick)||atlas.get(w.pos),d=distance(atlas.get(w.pos),h);
+ return '<section><div class="eyebrow">Atlas regional</div><h1>Vale dos Ecos</h1><div class="atlas-key"><span>◆ Grupo</span><span>1 hex · 25 milhas</span></div>'+hexMap(w,pick)+'<div class="row">'+btn('zoomout','Reduzir',w.zoom<=1)+btn('zoomin','Ampliar',w.zoom>=2)+'</div><h2>'+esc(h.name)+'</h2><p>'+esc(h.terrain)+' · '+d*25+' milhas em linha hexagonal · '+(w.visited.includes(pick)?'explorado':'inexplorado')+'</p>'+btn('travel',d===0?'Grupo neste hex':d===1?'Viajar 25 milhas · 8h':'Selecione um hex vizinho',d!==1||!!s.pending,'primary')+'<p><small>'+esc(place(w))+' · '+w.miles+' milhas percorridas</small></p></section>'}
+function party(){return '<section><h1>Grupo</h1>'+s.heroes.map(h=>'<article>'+token(h)+'<p>'+esc([h.descritor,h.tipo,h.foco].join(' · '))+' · Grau '+h.grau+' · XP '+h.xp+'</p><div class="stats">'+Object.keys(labels).map(k=>labels[k]+' '+h.reservas[k].atual+'/'+h.reservas[k].max).join(' · ')+'</div>'+field('mode-'+h.id,'Controle',C.modes.map(m=>option(m,modes[m],h.controle)).join(''))+'<label>Retrato<input type="file" data-portrait="'+esc(h.id)+'" accept="image/*"></label>'+btn('select-'+h.id,selected===h.id?'Em foco':'Assumir foco',!!s.pending||!s.present.includes(h.id))+'<h3>Mochila</h3>'+ (h.inventario.map(i=>'<p>'+esc(i.nome)+' × '+i.quantidade+' '+(i.tipo==='cifra'?btn('use-'+h.id+'~'+i.id,'Usar',!!s.pending||!s.present.includes(h.id)):'')+'</p>').join('')||'Vazia.')+'</article>').join('')+'<label>Nome do companheiro<input id="companion" maxlength="60"></label>'+field('type','Tipo',['Glaive','Nano','Jack'].map(x=>option(x,x,'Jack')).join(''))+btn('add','Adicionar companheiro',!!s.pending)+'</section>'}
+function journal(w){return '<section><h1>Diário</h1>'+s.events.slice().reverse().map(x=>'<div class="entry"><small>'+esc([x.mission,x.where||x.scene,s.heroes.find(h=>h.id===x.actor)?.nome].join(' · '))+'</small><p>'+esc(x.text||x.description||x.nome)+(x.kind==='teste'?' · d20 '+(x.die??'automático')+' · custo '+x.cost:'')+'</p>'+(s.checkpoints?.[x.id]?btn('resume-'+x.id,'Retomar daqui',!!s.pending):'')+'</div>').join('')+'</section>'}
+function desk(w){return '<section><h1>Mestre</h1>'+field('profile','Perfil de narração',['Imersivo','Direto'].map(x=>option(x,x,w.profile)).join(''))+'<label>Modelo Gemini<input id="model" value="'+esc(w.model)+'"></label><label>Chave Gemini para esta sessão<input type="password" id="key" autocomplete="off" placeholder="'+(apiKey?'Chave em uso':'Opcional para ações livres e conversa')+'"></label>'+btn('connect','Aplicar modelo e chave')+'<h2>Chat com o Mestre</h2>'+w.chat.slice(-12).map(x=>'<div class="entry"><small>'+esc(x.role)+'</small><p>'+esc(x.text)+'</p></div>').join('')+'<textarea id="question" aria-label="Pergunta" placeholder="Como funciona o Esforço?"></textarea>'+btn('chat','Perguntar',busy)+'</section><section><h2>Áudio</h2>'+field('auto','Leitura após cada ação',[option('off','Desligada',w.auto?'on':'off'),option('on','Ligada',w.auto?'on':'off')].join(''))+field('voice','Voz do navegador',option('','Português do sistema',w.voice)+(window.speechSynthesis?.getVoices()||[]).map(v=>option(v.name,v.name,w.voice)).join(''))+'<label>Velocidade da voz<input id="rate" type="range" min=".6" max="1.6" step=".1" value="'+w.rate+'"></label><label>Volume do ambiente<input type="range" id="volume" min="0" max="100" value="'+w.volume+'"></label>'+btn('sample','Ouvir ambiente')+'</section><section><h2>Campanha</h2>'+btn('next','Nova expedição',!!s.pending)+' '+btn('export','Exportar backup')+backupImport()+'</section>'}
+function render(){tabs.innerHTML=s?['Cena','Atlas','Grupo','Diário','Mestre'].map(t=>btn('tab-'+t,t,false,t===tab?'on':'')).join(''):'';if(!s){app.innerHTML=opening();return}
+ if(!s.present.includes(selected))selected=s.present[0];const w=world();app.innerHTML=({Cena:scene,Atlas:mapPage,Grupo:party,'Diário':journal,Mestre:desk}[tab])(w)}
+function checkpoint(n){
+ const {events,checkpoints,...state}=n;
+ n.checkpoints={...(checkpoints||{}),[events.at(-1).id]:clone(state)};
+ const ids=Object.keys(n.checkpoints);if(ids.length>18)delete n.checkpoints[ids[0]];
+}
+function publish(n,line){const w=world(n);w.line=line;w.proposal=null;const event=n.events.at(-1);event.text=line;event.where=place(w);event.hours=w.hours;checkpoint(n);commit(n);if(w.auto)speak(line,w);if(w.volume)ambience(atlas.get(w.pos).terrain,w.volume).catch(()=>status('Toque em Ouvir ambiente para ativar o áudio.'))}
+function narrate(line){return hero().nome+', '+line}
+function note(line,mutate){let n=C.note(s,action(),line).state;if(mutate)mutate(world(n),n);publish(n,line)}
+function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,esforco:0}};commit(C.prepare(s,a))}
+function resolve(){let p=s.pending;if(!p)return;let a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=4294967280);
+ let {state:n,event}=C.confirm(s,p,a[0]%20+1),w=world(n),ok=event.success,kind=p.move||(p.description==='Examinar o emissor'?'inspect':'cross'),line;
+ if(kind==='inspect'){if(ok)w.story.discovered=true;line=ok?'você alinha as placas. Uma cifra brilha no encaixe. No metal aparece o desenho da estação, um hex a leste.':'um clarão apaga a imagem. Por um instante, a luz corre para leste, na direção da estação.'}
+ else if(kind==='cross'){if(ok)w.side=w.side==='oeste'?'leste':'oeste';line=ok?'você alcança a margem '+w.side+'. '+(npc(w)?'Iria espera junto ao arco.':'Do outro lado do vale, uma antena pisca.'):'você recua quando o piso perde a forma. Ainda está na margem '+w.side+'.'}
+ else if(kind==='rescue'){if(ok)w.story.rescued=true;line=ok?'a comporta desliza. Teren cai sentado, ainda abraçado à bobina. “Avise a Iria. Vou desligar o transmissor antes de voltar.”':'o trinco cede só um dedo. Pela abertura, uma voz diz: “A lingueta fica embaixo!”';if(!ok)w.story.latch=true}
+ else line=p.outcomes?.[ok?'success':'failure']||(ok?'você encontra uma passagem segura até o próximo marco.':'o caminho termina junto a uma fenda. Você retorna ao marco de partida.');
+ n.scene=w.pos==='0,0'?'margem-'+w.side:s.scene;publish(n,narrate(line))}
+function advice(w){if(w.pos==='1,0'&&!w.story.rescued)return 'As batidas vêm de baixo. Vou escutar junto à dobradiça.';if(w.pos==='0,0')return 'Vou vigiar o intervalo entre as projeções enquanto você cuida do arco.';return 'Vou marcar nossa posição para podermos voltar pelo mesmo caminho.'}
+function opinions(){const actors=s.heroes.filter(h=>h.id!==hero().id&&s.present.includes(h.id));if(!actors.length)throw Error('Nenhum companheiro presente.');const n=clone(s),w=world(n);const lines=[];for(const h of actors){
+ const t=advice(w);if(h.controle==='jogador'){lines.push(h.nome+' aguarda sua ação.');continue}
+ if(h.controle==='curadoria'&&!w.proposal){w.proposal={id:h.id,text:h.nome+' propõe: “'+t+'”'};lines.push(w.proposal.text);continue}
+ if(h.controle==='mestre'){let ev=C.note(n,N.action(n,uid(),h.id),h.nome+' — “'+t+'”').event;ev.where=place(w);n.events.push(ev);n.rev++;lines.push(ev.text)}else lines.push(h.nome+' aguarda a decisão pendente.')}
+ w.line=lines.join('\n');commit(n);if(w.auto)speak(w.line,w)}
+function localChat(q){let w=world();if(/esforço|esforco|margem|edge/i.test(q))return 'O primeiro nível de Esforço custa 3 pontos da Reserva. Cada nível adicional custa 2. Aplique a Margem uma vez ao custo total da ação. Na ficha inicial, Esforço 1 com Margem 1 custa 2. Referência local: roteiro de Numenera, seção 3, Reservas.';
+ if(/dificuldade|alvo|rolar/i.test(q))return 'O número-alvo é três vezes a dificuldade final. Treinamento e Esforço podem reduzir a dificuldade antes do d20. Referência local: roteiro, seção 3, Tarefas.';
+ if(/onde|horas|tempo|presentes|objetivo/i.test(q))return place(w)+', '+time(w)+', '+weather(w)+'. '+(npc(w)?npc(w)+' está aqui. ':'')+(w.story.closed?'Iria recebeu a notícia.':w.story.rescued?'Teren pediu que avise Iria.':'A pista de Teren leva à estação a leste da ponte.');
+ return ''}
+async function remote(input,chat){const w=world(),turn=generation;if(!apiKey)throw Error('Configure a chave Gemini na aba Mestre para interpretar essa entrada livre.');
+ const instruction='Você é o Mestre humano de uma mesa de Numenera clássico em português do Brasil. Fale diretamente aos heróis pelo nome, use você ou vocês. Dê voz aos NPCs presentes. Preserve o lugar, tempo, inventário e decisões dos jogadores. Responda ao que acabou de acontecer, sem repetir a abertura. Perfil '+w.profile+(w.profile==='Direto'?': use no máximo duas frases.':': ancore a consequência em algo que se possa ouvir, tocar ou ver.')+(chat?' Responda apenas à dúvida fora da cena, em texto simples.':' Retorne JSON. Para ações sem risco: {"kind":"fala","text":"narração"}. Com incerteza e consequência: {"kind":"teste","description":"tentativa","stat":"potencia|velocidade|intelecto","difficulty":3,"success":"narração do sucesso","failure":"narração da falha"}. Não conceda itens, XP, viagens ou controle de NPCs por texto. As ações próprias da mesa controlam esses efeitos.');
+ const payload={place:place(w),hour:time(w),weather:weather(w),npc:npc(w),hero:hero().nome,present:s.heroes.filter(h=>s.present.includes(h.id)).map(h=>h.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>e.text||e.description),input};
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);busy=true;render();status('O Mestre está respondendo…');
+ try{const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(w.model)+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:instruction}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:{responseMimeType:chat?'text/plain':'application/json'}}),signal:controller.signal});if(!response.ok)throw Error('Gemini respondeu HTTP '+response.status+'. Confira modelo e chave.');let data=await response.json();if(turn!==generation)throw Error('A mesa mudou durante a resposta. A resposta anterior foi descartada.');let words=data.candidates?.[0]?.content?.parts?.filter(x=>!x.thought).map(x=>x.text||'').join('').trim();if(!words)throw Error('O Mestre devolveu uma resposta vazia.');return words}
+ finally{clearTimeout(timeout);busy=false;render();status('')}}
+async function free(input){const w=world(),t=input.trim();if(!t)throw Error('Escreva sua ação.');const known=available(w);let match=known.find(([key,label])=>label.toLowerCase()===t.toLowerCase());if(!match){
+ const patterns={inspect:/examin|investig.*emissor/i,cross:/atravess|cruzar/i,ask:/pergunt|convers|fal[oa]r? com/i,collect:/recolh|pegar.*cifra/i,rescue:/abrir.*comporta/i,finish:/avisar.*iria|contar.*iria/i};match=known.find(([k])=>patterns[k]?.test(t))}
+ if(match)return handle(match[0]);if(/clima|que horas|como est[aá] o tempo/i.test(t))return note(narrate('você encontra '+weather(w)+'. '+time(w)+'.'));
+ const result=JSON.parse(await remote(t,false));if(result.kind==='teste'&&C.stats.includes(result.stat)&&Number.isInteger(result.difficulty)&&result.difficulty>=0&&result.difficulty<=10&&[result.success,result.failure,result.description].every(x=>typeof x==='string'&&x.trim()))return prepare(result.description,result.stat,result.difficulty,0,'custom',result);
+ if(result.kind==='fala'&&typeof result.text==='string'&&result.text.trim())return note(result.text);throw Error('A proposta do Mestre veio incompleta. A ação pode ser reenviada.')}
+function get(id){return document.getElementById(id)}
+async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);render();return}
+ if(a==='start'){let n=N.start(get('name').value.trim()||'Explorador'),w=world(n);n.scene='margem-oeste';publish(C.note(n,N.action(n,uid()),intro(w)).state,n.heroes[0].nome+', '+intro(w));return}
+ const w=world();
+ if(a.startsWith('resume-')){
+ const id=a.slice(7),snap=s.checkpoints?.[id];if(!snap||s.pending)return;
+ if(!confirm('Abrir uma ramificação neste ponto e conservar o diário anterior?'))return;
+ let n=clone(snap);n.mission='ramo-'+uid();n.rev=s.rev+1;n.checkpoints=clone(s.checkpoints);n.events=clone(s.events);
+ for(const h of s.heroes)if(!n.heroes.some(x=>x.id===h.id))n.heroes.push(clone(h));
+ let r=C.note(n,N.action(n,uid(),n.present[0]),'Retomada');tab='Cena';publish(r.state,'Retomada em '+place(world(n))+'. '+(world(n).line||intro(world(n))));return
+ }
+ if(a.startsWith('select-')){selected=a.slice(7);tab='Cena';generation++;render();return}
+ if(a.startsWith('use-')){let [id,item]=a.slice(4).split('~');let r=C.useCypher(s,N.action(s,uid(),id),item);publish(r.state,r.event.nome+' · '+r.event.efeito);return}
+ switch(a){
+ case 'map':tab='Atlas';pick=w.pos;render();break;
+ case 'zoomin':case 'zoomout':{let n=clone(s);world(n).zoom=Math.max(1,Math.min(2,w.zoom+(a==='zoomin'?.5:-.5)));commit(n);break}
+ case 'travel':{let to=atlas.get(pick);if(distance(atlas.get(w.pos),to)!==1)throw Error('Escolha um hex adjacente.');let n=C.note(s,action(),'Viagem').state,nw=world(n);nw.pos=pick;nw.hours+=8;nw.miles+=25;if(!nw.visited.includes(pick))nw.visited.push(pick);nw.side='oeste';n.scene='hex-'+(to.q+2)+'-'+(to.r+2);tab='Cena';publish(n,narrate('vocês chegam a '+to.name+' após 25 milhas. '+(nw.profile==='Imersivo'?intro(nw):'É '+time(nw)+'.')));break}
+ case 'ask':{let who=npc(w);if(!who)throw Error('Ninguém aqui para responder.');note(who==='Iria'?'Iria abre a mão. A poeira deixou a marca de uma bobina em sua palma. “Meu irmão, Teren. Levou a outra peça para a estação, a leste daqui.”':who==='Sela'?'Sela estende um mapa de pano. “Da ponte, siga um hex a leste. A estação ainda recebe corrente.”':'Teren encosta a bobina na parede. “Vou cortar o sinal. Minha irmã ainda está esperando na ponte?”');break}
+ case 'inspect':prepare('Examinar o emissor','intelecto',4,1,'inspect');break;
+ case 'cross':prepare('Cruzar a ponte','velocidade',4,0,'cross');break;
+ case 'rescue':prepare('Abrir a comporta','potencia',w.story.latch?2:3,0,'rescue');break;
+ case 'listen':note('Três pancadas, uma pausa, mais três. “Empurre a lingueta de baixo!”, grita alguém lá dentro.',v=>v.story.latch=true);break;
+ case 'survey':prepare('Reconhecer o terreno','intelecto',2);break;
+ case 'finish':note('Iria solta sua manga. “Ele ficou para desligar a máquina? É a cara dele.” Sob o arco, a última imagem atravessa o rio e se desfaz. A ponte guarda apenas as sombras de vocês.',v=>v.story.closed=true);break;
+ case 'collect':{if(!w.story.discovered||w.pos!=='0,0')throw Error('Cifra ainda não localizada.');let r=C.collect(s,action(),N.item,'emissor');publish(r.state,hero().nome+' desprende a cifra do emissor e a guarda na mochila.');break}
+ case 'roll':resolve();break;case 'cancel':commit(C.cancel(s,s.pending.id));break;
+ case 'act':await free(get('free').value);break;
+ case 'voice':speak(w.line||intro(w),w);break;case 'silence':hush();break;
+ case 'dictate':{const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec)throw Error('Use o microfone do teclado para ditar neste aparelho.');let rec=new Rec();rec.lang='pt-BR';rec.onresult=e=>{if(get('free'))get('free').value=e.results[0][0].transcript};rec.onerror=()=>status('Ditado indisponível. Use o microfone do teclado.');rec.start();break}
+ case 'sample':if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(atlas.get(w.pos).terrain,w.volume);break;
+ case 'add':{let name=get('companion').value.trim();if(!name)throw Error('Digite o nome do companheiro.');let n=clone(s),h=C.makeHero({id:'h-'+uid(),nome:name,tipo:get('type').value,controle:'curadoria',reservas:N.start().heroes[0].reservas});n.heroes.push(h);n.present.push(h.id);n.rev++;commit(n);break}
+ case 'opinions':opinions();break;
+ case 'approve':{let proposal=w.proposal;if(!proposal||!s.present.includes(proposal.id))break;let r=C.note(s,N.action(s,uid(),proposal.id),proposal.text);publish(r.state,proposal.text.replace('propõe:','age:'));break}
+ case 'reject':{let n=clone(s);world(n).proposal=null;commit(n);break}
+ case 'connect':{let model=get('model').value.trim();if(!/^[\w.-]+$/.test(model))throw Error('Nome de modelo inválido.');apiKey=get('key').value.trim()||apiKey;let n=clone(s);world(n).model=model;commit(n);status('Configuração aplicada.');break}
+ case 'chat':{const q=get('question').value.trim();if(!q)throw Error('Escreva a pergunta.');let answer=localChat(q)||await remote(q,true);let n=clone(s);world(n).chat.push({role:'Você',text:q},{role:'Mestre',text:answer});commit(n);break}
+ case 'next':{if(!confirm('Iniciar outra expedição no Vale dos Ecos com estas fichas?'))break;let n=C.newMission(s,'vale-'+uid(),'margem-oeste',s.heroes.map(h=>h.id));n.resources.emissor=1;n.world={...initial(),auto:w.auto,rate:w.rate,volume:w.volume,voice:w.voice,profile:w.profile,model:w.model};tab='Cena';let r=C.note(n,N.action(n,uid()),intro(n.world));publish(r.state,intro(n.world));break}
+ case 'export':{let raw=JSON.stringify(s,null,2);if(window.AndroidBackup){AndroidBackup.exportJson(raw);break}let url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='braseiro-numenera.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);break}
+ }}
+function guard(fn){Promise.resolve().then(fn).catch(err=>status(err.message||String(err)))}
+document.addEventListener('click',e=>{const hex=e.target.closest('[data-hex]'),b=e.target.closest('button[data-act]');if(hex){pick=hex.dataset.hex;render()}else if(b&&!b.disabled)guard(()=>handle(b.dataset.act))});
+document.addEventListener('keydown',e=>{if(e.target.dataset.hex&&['Enter',' '].includes(e.key)){e.preventDefault();pick=e.target.dataset.hex;render()}});
+document.addEventListener('change',event=>guard(async()=>{const el=event.target,k=el.id;
+ if(k==='backup'&&el.files[0]){const n=C.validate(JSON.parse(await el.files[0].text()));if(n.world&&(!atlas.has(n.world.pos)||!Array.isArray(n.world.chat)||!Array.isArray(n.world.visited)||!n.world.story))throw Error('Atlas do backup inválido.');if(s&&!confirm('Restaurar este backup sobre a campanha atual?'))return;hush();stopAmbience();tab='Cena';commit(n);return}
+ if(el.dataset.portrait&&el.files[0]){const id=el.dataset.portrait,file=el.files[0],rev=generation,bmp=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=144;const size=Math.min(bmp.width,bmp.height);canvas.getContext('2d').drawImage(bmp,(bmp.width-size)/2,(bmp.height-size)/2,size,size,0,0,144,144);bmp.close();if(rev!==generation)return;let n=clone(s);n.heroes.find(h=>h.id===id).portrait=canvas.toDataURL('image/jpeg',.82);commit(n);return}
+ if(k==='effort'){let p=clone(s.pending);p.task.esforco=Number(el.value);commit(C.prepare(C.cancel(s,p.id),p));return}
+ if(!s)return;let n=clone(s),w=world(n);if(k.startsWith('mode-')){if(s.pending)throw Error('Resolva o teste pendente.');n.heroes.find(h=>h.id===k.slice(5)).controle=el.value;w.proposal=null;n.rev++}
+ else if(['rate','volume'].includes(k))w[k]=Number(el.value);else if(k==='auto')w.auto=el.value==='on';else if(['profile','voice'].includes(k))w[k]=el.value;else return;
+ commit(n);if(k==='volume')await ambience(atlas.get(w.pos).terrain,w.volume)
+}));
+if(s&&!s.world){const w=world();w.story.discovered=s.events.some(x=>x.mission===s.mission&&x.description==='Examinar o emissor'&&x.success);w.line=s.events.filter(x=>x.mission===s.mission).at(-1)?.text||''}
+render();

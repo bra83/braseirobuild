@@ -1,0 +1,19 @@
+# Braseiro Numenera 0.2.0
+
+Abra o HTML autônomo ou sirva app/src/main/assets. Importe um backup da versão 0.1 na abertura para levar a ficha para a nova mesa. Exporte sua campanha antes de trocar de arquivo ou navegador.
+
+## A ponte que se lembra
+
+Converse com Iria, examine o emissor e escolha quanto Esforço gastar. O atlas do Vale dos Ecos tem 19 hexágonos originais. Cada deslocamento entre centros adjacentes percorre 25 milhas e consome 8 horas nesta aventura. A estação fica um hex a leste da ponte. Retorne a Iria para encerrar o resgate. As duas margens da ponte pertencem ao mesmo hex. A aba Diário permite ramificar a história em um dos últimos 18 registros com estado salvo.
+
+## Mestre e som
+
+As ações da aventura funcionam localmente. Em Mestre, informe sua chave da API do Gemini e o nome de um modelo disponível à sua conta para interpretação de outras ações e dúvidas abertas. A mesa envia contexto do turno ao provedor quando usa essa opção. A chave fica em memória e não integra o backup. A proposta de teste passa pelo motor antes de gastar recursos. A aba Mestre também permite alterar o ritmo de leitura, perfil e volume do ambiente. O navegador fornece as vozes disponíveis. No aplicativo Android a leitura usa o motor padrão do aparelho em português. O ditado depende do navegador ou do teclado do sistema.
+
+## Desenvolvimento
+
+Na raiz deste projeto, execute node --test tests/engine.test.cjs. O teste de interface usa Python, Playwright e Chromium (variável CHROMIUM opcional). Para compilar o Android use JDK 17, Gradle 8.9 e SDK 35, com gradle assembleDebug. O arquivo resultante usa assinatura de desenvolvimento.
+
+## Cobertura
+
+A mesa inclui fichas simplificadas, mochila, cifras, companheiros com controle por ficha, retratos locais, teste de Esforço, relógio, atlas, diário e backup. O atlas e a aventura são originais. A consulta local usa o roteiro do projeto. O catálogo integral dos livros por página, a criação completa, o combate por rodadas e a progressão por grau permanecem pendentes.
