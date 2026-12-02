@@ -16,4 +16,4 @@ function speak(words,w){
  utterance=new SpeechSynthesisUtterance(words);utterance.lang='pt-BR';utterance.rate=w.rate;
  const voice=speechSynthesis.getVoices().find(v=>v.name===w.voice);if(voice)utterance.voice=voice;speechSynthesis.speak(utterance)
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience()}else if(s&&world().volume)ambience(atlas.get(world().pos).terrain,world().volume).catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience()}else if(s&&world().volume)ambience(mapFor(world()).get(world().pos).terrain,world().volume).catch(()=>{})});
