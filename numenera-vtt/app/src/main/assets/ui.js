@@ -17,7 +17,7 @@ function hero(){return s.heroes.find(h=>h.id===selected)||s.heroes.find(h=>s.pre
 function action(id=uid()){return N.action(s,id,hero().id)}
 function commit(n){const validated=C.validate(n);localStorage.setItem(KEY,JSON.stringify(validated));s=validated;generation++;render()}
 function npc(w){if(w.pos==='0,0'&&w.side==='oeste')return 'Iria';if(w.pos==='-1,1')return 'Sela';if(w.pos==='1,0'&&w.story.rescued)return 'Teren';return ''}
-function time(w){return 'Dia '+(Math.floor(w.hours/24)+1)+' · '+String(w.hours%24).padStart(2,'0')+'h'}
+function time(w){const m=Math.floor(w.hours*60+1e-6),day=Math.floor(m/1440)+1,h=Math.floor(m%1440/60),min=m%60;return 'Dia '+day+' · '+String(h).padStart(2,'0')+'h'+(min?String(min).padStart(2,'0'):'')}
 function weather(w){return ['céu limpo','névoa baixa','vento seco'][Math.floor(w.hours/12)%3]}
 function place(w){return atlas.get(w.pos).name+(w.pos==='0,0'?' · margem '+w.side:'')}
 function intro(w){if(w.pos==='0,0'&&w.side==='oeste')return 'Iria agarra sua manga e aponta para o homem de luz sob o arco. “É meu irmão. Hoje cedo ele levou uma bobina até a estação. Por que a ponte está mostrando a volta dele?”';return atlas.get(w.pos).intro}
@@ -35,9 +35,22 @@ function scene(w){const h=hero(),p=s.pending;
  (s.heroes.length>1?'<section><h2>Companheiros</h2>'+btn('opinions','O que os companheiros acham?',!!p)+(w.proposal?'<p>'+esc(w.proposal.text)+'</p>'+btn('approve','Aceitar proposta',!!p)+' '+btn('reject','Recusar proposta',!!p):'')+'</section>':'')}
 function mapPage(w){const h=atlas.get(pick)||atlas.get(w.pos),d=distance(atlas.get(w.pos),h);
  return '<section><div class="eyebrow">Atlas regional</div><h1>Vale dos Ecos</h1><div class="atlas-key"><span>◆ Grupo</span><span>1 hex · 25 milhas</span></div>'+hexMap(w,pick)+'<div class="row">'+btn('zoomout','Reduzir',w.zoom<=1)+btn('zoomin','Ampliar',w.zoom>=2)+'</div><h2>'+esc(h.name)+'</h2><p>'+esc(h.terrain)+' · '+d*25+' milhas em linha hexagonal · '+(w.visited.includes(pick)?'explorado':'inexplorado')+'</p>'+btn('travel',d===0?'Grupo neste hex':d===1?'Viajar 25 milhas · 8h':'Selecione um hex vizinho',d!==1||!!s.pending,'primary')+'<p><small>'+esc(place(w))+' · '+w.miles+' milhas percorridas</small></p></section>'}
-function party(){return '<section><h1>Grupo</h1>'+s.heroes.map(h=>'<article>'+token(h)+'<p>'+esc([h.descritor,h.tipo,h.foco].join(' · '))+' · Grau '+h.grau+' · XP '+h.xp+'</p><div class="stats">'+Object.keys(labels).map(k=>labels[k]+' '+h.reservas[k].atual+'/'+h.reservas[k].max).join(' · ')+'</div>'+field('mode-'+h.id,'Controle',C.modes.map(m=>option(m,modes[m],h.controle)).join(''))+'<label>Retrato<input type="file" data-portrait="'+esc(h.id)+'" accept="image/*"></label>'+btn('select-'+h.id,selected===h.id?'Em foco':'Assumir foco',!!s.pending||!s.present.includes(h.id))+'<h3>Mochila</h3>'+ (h.inventario.map(i=>'<p>'+esc(i.nome)+' × '+i.quantidade+' '+(i.tipo==='cifra'?btn('use-'+h.id+'~'+i.id,'Usar',!!s.pending||!s.present.includes(h.id)):'')+'</p>').join('')||'Vazia.')+'</article>').join('')+'<label>Nome do companheiro<input id="companion" maxlength="60"></label>'+field('type','Tipo',['Glaive','Nano','Jack'].map(x=>option(x,x,'Jack')).join(''))+btn('add','Adicionar companheiro',!!s.pending)+'</section>'}
+function recoveryPanel(h){
+ const w=world(),q=C.recoveryQuote(h),draft=w.recoveryDraft;
+ const locked=!!s.pending||!s.present.includes(h.id)||!!w.intrusionDraft;
+ if(draft&&draft.actor===h.id){
+  return '<div class="entry"><h3>Distribuir recuperação</h3><p>D6 '+draft.die+' + grau '+h.grau+' = '+(draft.die+h.grau)+' pontos. Distribua '+Math.min(draft.die+h.grau,Object.values(q.deficits).reduce((a,b)=>a+b,0))+' pontos.</p>'+C.stats.map(k=>'<label>'+labels[k]+' (faltam '+q.deficits[k]+')<input id="rec-'+k+'" type="number" min="0" max="'+q.deficits[k]+'" value="0"></label>').join('')+btn('recover-confirm','Confirmar recuperação',locked)+'</div>';
+ }
+ return '<p>Recuperação '+q.etapa+'/4 · '+(q.acoes?'1 ação':q.minutos+' min')+'</p>'+btn('recover-start-'+h.id,'Descansar e rolar d6',locked||!!draft||!Object.values(q.deficits).some(Boolean));
+}
+function intrusionPanel(w){
+ const p=w.intrusionDraft;
+ if(p){const actor=s.heroes.find(h=>h.id===p.actor);return '<section><h2>Intrusão do Mestre · decisão pendente</h2><p>'+esc(p.reason)+'</p><p>Personagem: '+esc(actor.nome)+'</p>'+field('xp-recipient','Compartilhar 1 XP com',s.heroes.filter(h=>h.id!==actor.id).map(h=>option(h.id,h.nome,'')).join(''))+btn('intrusion-accept','Aceitar e distribuir 2 XP',s.heroes.length<2)+' '+btn('intrusion-refuse','Recusar (1 XP)',actor.xp<1)+'</section>';}
+ return '<section><h2>Intrusão do Mestre · adjudicação manual</h2><label>Complicação<textarea id="intrusion-reason" rows="2" maxlength="500" placeholder="Descreva a complicação oferecida pelo Mestre"></textarea></label>'+btn('intrusion-offer','Registrar oferta',!!s.pending||!!w.recoveryDraft||!hero())+'</section>';
+}
+function party(){return '<section><h1>Grupo</h1>'+s.heroes.map(h=>'<article>'+token(h)+'<p>'+esc([h.descritor,h.tipo,h.foco].join(' · '))+' · Grau '+h.grau+' · XP '+h.xp+'</p><div class="stats">'+Object.keys(labels).map(k=>labels[k]+' '+h.reservas[k].atual+'/'+h.reservas[k].max).join(' · ')+'</div>'+recoveryPanel(h)+field('mode-'+h.id,'Controle',C.modes.map(m=>option(m,modes[m],h.controle)).join(''))+'<label>Retrato<input type="file" data-portrait="'+esc(h.id)+'" accept="image/*"></label>'+btn('select-'+h.id,selected===h.id?'Em foco':'Assumir foco',!!s.pending||!s.present.includes(h.id))+'<h3>Mochila</h3>'+ (h.inventario.map(i=>'<p>'+esc(i.nome)+' × '+i.quantidade+' '+(i.tipo==='cifra'?btn('use-'+h.id+'~'+i.id,'Usar',!!s.pending||!s.present.includes(h.id)):'')+'</p>').join('')||'Vazia.')+'</article>').join('')+'<label>Nome do companheiro<input id="companion" maxlength="60"></label>'+field('type','Tipo',['Glaive','Nano','Jack'].map(x=>option(x,x,'Jack')).join(''))+btn('add','Adicionar companheiro',!!s.pending)+'</section>'}
 function journal(w){return '<section><h1>Diário</h1>'+s.events.slice().reverse().map(x=>'<div class="entry"><small>'+esc([x.mission,x.where||x.scene,s.heroes.find(h=>h.id===x.actor)?.nome].join(' · '))+'</small><p>'+esc(x.text||x.description||x.nome)+(x.kind==='teste'?' · d20 '+(x.die??'automático')+' · custo '+x.cost:'')+'</p>'+(s.checkpoints?.[x.id]?btn('resume-'+x.id,'Retomar daqui',!!s.pending):'')+'</div>').join('')+'</section>'}
-function desk(w){return '<section><h1>Mestre</h1>'+field('profile','Perfil de narração',['Imersivo','Direto'].map(x=>option(x,x,w.profile)).join(''))+'<label>Modelo Gemini<input id="model" value="'+esc(w.model)+'"></label><label>Chave Gemini para esta sessão<input type="password" id="key" autocomplete="off" placeholder="'+(apiKey?'Chave em uso':'Opcional para ações livres e conversa')+'"></label>'+btn('connect','Aplicar modelo e chave')+'<h2>Chat com o Mestre</h2>'+w.chat.slice(-12).map(x=>'<div class="entry"><small>'+esc(x.role)+'</small><p>'+esc(x.text)+'</p></div>').join('')+'<textarea id="question" aria-label="Pergunta" placeholder="Como funciona o Esforço?"></textarea>'+btn('chat','Perguntar',busy)+'</section><section><h2>Áudio</h2>'+field('auto','Leitura após cada ação',[option('off','Desligada',w.auto?'on':'off'),option('on','Ligada',w.auto?'on':'off')].join(''))+field('voice','Voz do navegador',option('','Português do sistema',w.voice)+(window.speechSynthesis?.getVoices()||[]).map(v=>option(v.name,v.name,w.voice)).join(''))+'<label>Velocidade da voz<input id="rate" type="range" min=".6" max="1.6" step=".1" value="'+w.rate+'"></label><label>Volume do ambiente<input type="range" id="volume" min="0" max="100" value="'+w.volume+'"></label>'+btn('sample','Ouvir ambiente')+'</section><section><h2>Campanha</h2>'+btn('next','Nova expedição',!!s.pending)+' '+btn('export','Exportar backup')+backupImport()+'</section>'}
+function desk(w){return '<section><h1>Mestre</h1>'+field('profile','Perfil de narração',['Imersivo','Direto'].map(x=>option(x,x,w.profile)).join(''))+'<label>Modelo Gemini<input id="model" value="'+esc(w.model)+'"></label><label>Chave Gemini para esta sessão<input type="password" id="key" autocomplete="off" placeholder="'+(apiKey?'Chave em uso':'Opcional para ações livres e conversa')+'"></label>'+btn('connect','Aplicar modelo e chave')+'<h2>Chat com o Mestre</h2>'+w.chat.slice(-12).map(x=>'<div class="entry"><small>'+esc(x.role)+'</small><p>'+esc(x.text)+'</p></div>').join('')+'<textarea id="question" aria-label="Pergunta" placeholder="Como funciona o Esforço?"></textarea>'+btn('chat','Perguntar',busy)+'</section>'+intrusionPanel(w)+'<section><h2>Áudio</h2>'+field('auto','Leitura após cada ação',[option('off','Desligada',w.auto?'on':'off'),option('on','Ligada',w.auto?'on':'off')].join(''))+field('voice','Voz do navegador',option('','Português do sistema',w.voice)+(window.speechSynthesis?.getVoices()||[]).map(v=>option(v.name,v.name,w.voice)).join(''))+'<label>Velocidade da voz<input id="rate" type="range" min=".6" max="1.6" step=".1" value="'+w.rate+'"></label><label>Volume do ambiente<input type="range" id="volume" min="0" max="100" value="'+w.volume+'"></label>'+btn('sample','Ouvir ambiente')+'</section><section><h2>Campanha</h2>'+btn('next','Nova expedição',!!s.pending)+' '+btn('export','Exportar backup')+backupImport()+'</section>'}
 function render(){tabs.innerHTML=s?['Cena','Atlas','Grupo','Diário','Mestre'].map(t=>btn('tab-'+t,t,false,t===tab?'on':'')).join(''):'';if(!s){app.innerHTML=opening();return}
  if(!s.present.includes(selected))selected=s.present[0];const w=world();app.innerHTML=({Cena:scene,Atlas:mapPage,Grupo:party,'Diário':journal,Mestre:desk}[tab])(w)}
 function checkpoint(n){
@@ -81,6 +94,35 @@ function get(id){return document.getElementById(id)}
 async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);render();return}
  if(a==='start'){let n=N.start(get('name').value.trim()||'Explorador'),w=world(n);n.scene='margem-oeste';publish(C.note(n,N.action(n,uid()),intro(w)).state,n.heroes[0].nome+', '+intro(w));return}
  const w=world();
+ const draft=w.recoveryDraft||w.intrusionDraft;
+ if(draft&&!['recover-confirm','intrusion-accept','intrusion-refuse','chat','voice','silence','sample','export'].includes(a))throw Error('Conclua a recuperação ou a intrusão pendente antes de agir.');
+ if(a.startsWith('recover-start-')){
+  const actor=a.slice(14),h=s.heroes.find(h=>h.id===actor);
+  if(s.pending||!h||!s.present.includes(actor))throw Error('Recuperação indisponível.');
+  const q=C.recoveryQuote(h);if(!Object.values(q.deficits).some(Boolean))throw Error('Reservas completas.');
+  const n=clone(s),x=new Uint32Array(1);do{crypto.getRandomValues(x)}while(x[0]>=4294967292);
+  world(n).recoveryDraft={actor,die:x[0]%6+1,id:uid(),mission:s.mission,scene:s.scene,rev:s.rev};commit(n);return;
+ }
+ if(a==='recover-confirm'){
+  const p=w.recoveryDraft;if(!p)throw Error('Nenhuma recuperação pendente.');
+  const h=s.heroes.find(h=>h.id===p.actor),q=C.recoveryQuote(h);
+  const distribution=Object.fromEntries(C.stats.map(k=>[k,Number(get('rec-'+k).value)]));
+  const r=C.recover(s,{...N.action(s,p.id,p.actor),mission:p.mission,scene:p.scene,rev:p.rev},{die:p.die,distribution,elapsedMinutes:q.minutos,actions:q.acoes});
+  const nw=world(r.state);nw.hours+=q.minutos/60;delete nw.recoveryDraft;
+  publish(r.state,h.nome+' recupera '+Object.values(distribution).reduce((a,b)=>a+b,0)+' pontos após '+(q.acoes?'uma ação de descanso':q.minutos+' minutos de descanso')+'.');return;
+ }
+ if(a==='intrusion-offer'){
+  if(s.pending)throw Error('Resolva o teste pendente.');
+  const reason=get('intrusion-reason').value.trim();if(!reason)throw Error('Descreva a complicação.');
+  const n=clone(s);world(n).intrusionDraft={actor:hero().id,reason,id:uid(),mission:s.mission,scene:s.scene,rev:s.rev};commit(n);return;
+ }
+ if(a==='intrusion-accept'||a==='intrusion-refuse'){
+  const p=w.intrusionDraft;if(!p)throw Error('Nenhuma oferta pendente.');
+  const accepted=a==='intrusion-accept',recipient=get('xp-recipient')?.value;
+  const r=C.resolveIntrusion(s,{...N.action(s,p.id,p.actor),mission:p.mission,scene:p.scene,rev:p.rev},{accepted,recipient,reason:p.reason});
+  delete world(r.state).intrusionDraft;
+  publish(r.state,accepted?p.reason+' · Intrusão aceita. XP distribuído.':'Intrusão recusada. 1 XP gasto.');return;
+ }
  if(a.startsWith('resume-')){
  const id=a.slice(7),snap=s.checkpoints?.[id];if(!snap||s.pending)return;
  if(!confirm('Abrir uma ramificação neste ponto e conservar o diário anterior?'))return;
@@ -121,9 +163,9 @@ document.addEventListener('click',e=>{const hex=e.target.closest('[data-hex]'),b
 document.addEventListener('keydown',e=>{if(e.target.dataset.hex&&['Enter',' '].includes(e.key)){e.preventDefault();pick=e.target.dataset.hex;render()}});
 document.addEventListener('change',event=>guard(async()=>{const el=event.target,k=el.id;
  if(k==='backup'&&el.files[0]){const n=C.validate(JSON.parse(await el.files[0].text()));migrate(n);if(n.world&&(!atlas.has(n.world.pos)||!Array.isArray(n.world.chat)||!Array.isArray(n.world.visited)||!n.world.story))throw Error('Atlas do backup inválido.');if(s&&!confirm('Restaurar este backup sobre a campanha atual?'))return;hush();stopAmbience();tab='Cena';commit(n);return}
- if(el.dataset.portrait&&el.files[0]){const id=el.dataset.portrait,file=el.files[0],rev=generation,bmp=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=144;const size=Math.min(bmp.width,bmp.height);canvas.getContext('2d').drawImage(bmp,(bmp.width-size)/2,(bmp.height-size)/2,size,size,0,0,144,144);bmp.close();if(rev!==generation)return;let n=clone(s);n.heroes.find(h=>h.id===id).portrait=canvas.toDataURL('image/jpeg',.82);commit(n);return}
+ if(el.dataset.portrait&&el.files[0]){if(s.pending||world().recoveryDraft||world().intrusionDraft)throw Error('Conclua a decisão pendente.');const id=el.dataset.portrait,file=el.files[0],rev=generation,bmp=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=144;const size=Math.min(bmp.width,bmp.height);canvas.getContext('2d').drawImage(bmp,(bmp.width-size)/2,(bmp.height-size)/2,size,size,0,0,144,144);bmp.close();if(rev!==generation)return;let n=clone(s);n.heroes.find(h=>h.id===id).portrait=canvas.toDataURL('image/jpeg',.82);commit(n);return}
  if(k==='effort'){let p=clone(s.pending);p.task.esforco=Number(el.value);commit(C.prepare(C.cancel(s,p.id),p));return}
- if(!s)return;let n=clone(s),w=world(n);if(k.startsWith('mode-')){if(s.pending)throw Error('Resolva o teste pendente.');n.heroes.find(h=>h.id===k.slice(5)).controle=el.value;w.proposal=null;n.rev++}
+ if(!s)return;let n=clone(s),w=world(n);if(k.startsWith('mode-')){if(s.pending||w.recoveryDraft||w.intrusionDraft)throw Error('Resolva a decisão pendente.');n.heroes.find(h=>h.id===k.slice(5)).controle=el.value;w.proposal=null;n.rev++}
  else if(['rate','volume'].includes(k))w[k]=Number(el.value);else if(k==='auto')w.auto=el.value==='on';else if(['profile','voice'].includes(k))w[k]=el.value;else return;
  commit(n);if(k==='volume')await ambience(atlas.get(w.pos).terrain,w.volume)
 }));
