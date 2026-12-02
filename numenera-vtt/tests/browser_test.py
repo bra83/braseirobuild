@@ -94,7 +94,22 @@ with sync_playwright() as p:
     click('tab-Atlas')
     page.locator('#atlas-import').set_input_files(data)
     page.wait_for_function("s.world.atlasData?.id==='qa'")
+    # Generate a private synthetic map in browser; no published cartography.
+    import base64
+    png=page.evaluate("""() => {const c=document.createElement('canvas');c.width=400;c.height=400;const x=c.getContext('2d');x.fillStyle='#81745f';x.fillRect(0,0,400,400);return c.toDataURL('image/png').split(',')[1]}""")
+    img=data.with_suffix('.png');img.write_bytes(base64.b64decode(png))
+    page.locator('#atlas-image').set_input_files(img)
+    page.locator('#cal-source').fill('Fixture QA, p. 1')
+    for k,v in [('cal-a-x','100'),('cal-a-y','100'),('cal-b-x','200'),('cal-b-y','100')]:
+        page.locator('#'+k).fill(v)
+    click('atlas-calibrate')
+    check('100.00 px / 25 milhas')
+    assert page.locator('svg.atlas image').count()==1
+    page.reload()
+    click('tab-Atlas')
+    assert page.locator('svg.atlas image').count()==1
     page.locator('#atlas-destination').select_option('1,0')
+    assert 'Ruína QA' not in page.locator('#app').inner_text()
     click('travel')
     assert read()['world']['pos']=='1,0' and read()['world']['miles']==25
     click('poi-qa')
