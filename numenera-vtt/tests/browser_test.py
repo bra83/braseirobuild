@@ -27,7 +27,7 @@ with sync_playwright() as p:
     hex('1,0');click('travel');check('Estação de Escuta');click('listen');click('rescue');click('roll');check('Teren')
     click('map');hex('0,0');click('travel');click('finish');check('última imagem')
     assert read()['world']['miles']==50
-    click('tab-Mestre');page.locator('#volume').fill('22');page.locator('#volume').dispatch_event('change');click('sample')
+    click('tab-Mestre');page.locator('#volume').evaluate("el=>el.value='22'");page.locator('#volume').dispatch_event('change');click('sample')
     page.wait_for_function("activeSound==='rio'");click('tab-Diário')
     page.locator('[data-act^=resume-]').nth(1).click();assert read()['mission'].startswith('ramo-')
     click('tab-Mestre')
@@ -37,6 +37,9 @@ with sync_playwright() as p:
     click('tab-Mestre');page.locator('#backup').set_input_files(dst);page.wait_for_function("s.mission.startsWith('ramo-')")
     assert read()['world']['miles']==50
     page.reload();assert read()['heroes'][0]['reservas']['intelecto']['atual']==8
+    click('tab-Mestre');page.locator('#key').fill('mock-key');click('connect')
+    page.route('https://generativelanguage.googleapis.com/**',lambda route:route.fulfill(json={'candidates':[{'content':{'parts':[{'text':'{"kind":"teste","description":"Escalar o pilar","stat":"velocidade","difficulty":3,"success":"O topo está firme.","failure":"Você retorna ao chão."}'}]}}]}))
+    click('tab-Cena');page.locator('#free').fill('Escalo o pilar');click('act');page.get_by_text('Teste pendente').wait_for();check('Escalar o pilar');click('cancel')
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
     b.close()

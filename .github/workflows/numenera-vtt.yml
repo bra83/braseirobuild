@@ -12,6 +12,8 @@ jobs:
         working-directory: numenera-vtt
     steps:
       - uses: actions/checkout@v4
+        with:
+          sparse-checkout: numenera-vtt
       - uses: actions/setup-java@v4
         with:
           distribution: temurin

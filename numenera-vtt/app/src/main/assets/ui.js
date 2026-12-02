@@ -30,7 +30,7 @@ function token(h){return '<span class="token">'+(h.portrait?'<img alt="" src="'+
 function scene(w){const h=hero(),p=s.pending;
  return '<section class="scene"><div class="eyebrow">'+esc(time(w)+' · '+weather(w))+'</div><h1>'+esc(place(w))+'</h1><div class="tokens">'+s.heroes.filter(x=>s.present.includes(x.id)).map(token).join('')+(npc(w)?token({nome:npc(w)}):'')+'</div><p id="result">'+esc(w.line||intro(w))+'</p>'+btn('voice','Ouvir Mestre')+' '+btn('silence','Parar voz')+'</section>'+
  '<section><h2>'+esc(p?'Teste pendente':'Sua vez, '+(h?.nome||'viajante'))+'</h2>'+
- (p?'<p>'+esc(p.description)+' · '+labels[p.task.stat]+'</p><div class="stats">Dificuldade '+p.quote.base+' → '+p.quote.dificuldade+' · Alvo '+p.quote.alvo+'</div><label>Esforço<select id="effort">'+Array.from({length:s.heroes.find(x=>x.id===p.actor).esforco+1},(_,i)=>option(String(i),i,String(p.task.esforco))).join('')+'</select></label><p>Margem '+p.quote.margem+' · Saldo previsto '+p.quote.saldo+'</p>'+btn('roll','Gastar '+p.quote.custo+' e rolar',false,'primary')+' '+btn('cancel','Cancelar'):
+ (p?'<p>'+esc(p.description)+' · '+labels[p.task.stat]+'</p><div class="stats">Dificuldade '+p.quote.base+' → '+p.quote.dificuldade+' · Alvo '+p.quote.alvo+(p.quote.recursos?' · Apoio de companheiro −1 passo':'')+'</div><label>Esforço<select id="effort">'+Array.from({length:s.heroes.find(x=>x.id===p.actor).esforco+1},(_,i)=>option(String(i),i,String(p.task.esforco))).join('')+'</select></label><p>Margem '+p.quote.margem+' · Saldo previsto '+p.quote.saldo+'</p>'+btn('roll','Gastar '+p.quote.custo+' e rolar',false,'primary')+' '+btn('cancel','Cancelar'):
  '<div class="actions">'+available(w).map(([a,b])=>btn(a,b)).join('')+btn('map','Escolher rumo no atlas')+'</div><label>Ação livre<textarea id="free" rows="2" placeholder="O que você faz ou diz?"></textarea></label>'+btn('act','Agir',busy,'primary')+' '+btn('dictate','Ditar ação'))+'</section>'+
  (s.heroes.length>1?'<section><h2>Companheiros</h2>'+btn('opinions','O que os companheiros acham?',!!p)+(w.proposal?'<p>'+esc(w.proposal.text)+'</p>'+btn('approve','Aceitar proposta',!!p)+' '+btn('reject','Recusar proposta',!!p):'')+'</section>':'')}
 function mapPage(w){const h=atlas.get(pick)||atlas.get(w.pos),d=distance(atlas.get(w.pos),h);
@@ -48,19 +48,19 @@ function checkpoint(n){
 function publish(n,line){const w=world(n);w.line=line;w.proposal=null;const event=n.events.at(-1);event.text=line;event.where=place(w);event.hours=w.hours;checkpoint(n);commit(n);if(w.auto)speak(line,w);if(w.volume)ambience(atlas.get(w.pos).terrain,w.volume).catch(()=>status('Toque em Ouvir ambiente para ativar o áudio.'))}
 function narrate(line){return hero().nome+', '+line}
 function note(line,mutate){let n=C.note(s,action(),line).state;if(mutate)mutate(world(n),n);publish(n,line)}
-function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,esforco:0}};commit(C.prepare(s,a))}
+function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const w=world(),aid=w.aid;const assisted=aid&&aid.id!==hero().id&&s.present.includes(aid.id)&&aid.pos===w.pos&&aid.side===w.side;const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,recursos:assisted?1:0,esforco:0}};commit(C.prepare(s,a))}
 function resolve(){let p=s.pending;if(!p)return;let a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=4294967280);
  let {state:n,event}=C.confirm(s,p,a[0]%20+1),w=world(n),ok=event.success,kind=p.move||(p.description==='Examinar o emissor'?'inspect':'cross'),line;
  if(kind==='inspect'){if(ok)w.story.discovered=true;line=ok?'você alinha as placas. Uma cifra brilha no encaixe. No metal aparece o desenho da estação, um hex a leste.':'um clarão apaga a imagem. Por um instante, a luz corre para leste, na direção da estação.'}
  else if(kind==='cross'){if(ok)w.side=w.side==='oeste'?'leste':'oeste';line=ok?'você alcança a margem '+w.side+'. '+(npc(w)?'Iria espera junto ao arco.':'Do outro lado do vale, uma antena pisca.'):'você recua quando o piso perde a forma. Ainda está na margem '+w.side+'.'}
  else if(kind==='rescue'){if(ok)w.story.rescued=true;line=ok?'a comporta desliza. Teren cai sentado, ainda abraçado à bobina. “Avise a Iria. Vou desligar o transmissor antes de voltar.”':'o trinco cede só um dedo. Pela abertura, uma voz diz: “A lingueta fica embaixo!”';if(!ok)w.story.latch=true}
  else line=p.outcomes?.[ok?'success':'failure']||(ok?'você encontra uma passagem segura até o próximo marco.':'o caminho termina junto a uma fenda. Você retorna ao marco de partida.');
- n.scene=w.pos==='0,0'?'margem-'+w.side:s.scene;publish(n,narrate(line))}
+ if(p.task.recursos)w.aid=null; n.scene=w.pos==='0,0'?'margem-'+w.side:s.scene;publish(n,narrate(line))}
 function advice(w){if(w.pos==='1,0'&&!w.story.rescued)return 'As batidas vêm de baixo. Vou escutar junto à dobradiça.';if(w.pos==='0,0')return 'Vou vigiar o intervalo entre as projeções enquanto você cuida do arco.';return 'Vou marcar nossa posição para podermos voltar pelo mesmo caminho.'}
 function opinions(){const actors=s.heroes.filter(h=>h.id!==hero().id&&s.present.includes(h.id));if(!actors.length)throw Error('Nenhum companheiro presente.');const n=clone(s),w=world(n);const lines=[];for(const h of actors){
  const t=advice(w);if(h.controle==='jogador'){lines.push(h.nome+' aguarda sua ação.');continue}
  if(h.controle==='curadoria'&&!w.proposal){w.proposal={id:h.id,text:h.nome+' propõe: “'+t+'”'};lines.push(w.proposal.text);continue}
- if(h.controle==='mestre'){let ev=C.note(n,N.action(n,uid(),h.id),h.nome+' — “'+t+'”').event;ev.where=place(w);n.events.push(ev);n.rev++;lines.push(ev.text)}else lines.push(h.nome+' aguarda a decisão pendente.')}
+ if(h.controle==='mestre'){let ev=C.note(n,N.action(n,uid(),h.id),h.nome+' — “'+t+'”').event;ev.where=place(w);n.events.push(ev);w.aid={id:h.id,pos:w.pos,side:w.side};n.rev++;lines.push(ev.text)}else lines.push(h.nome+' aguarda a decisão pendente.')}
  w.line=lines.join('\n');commit(n);if(w.auto)speak(w.line,w)}
 function localChat(q){let w=world();if(/esforço|esforco|margem|edge/i.test(q))return 'O primeiro nível de Esforço custa 3 pontos da Reserva. Cada nível adicional custa 2. Aplique a Margem uma vez ao custo total da ação. Na ficha inicial, Esforço 1 com Margem 1 custa 2. Referência local: roteiro de Numenera, seção 3, Reservas.';
  if(/dificuldade|alvo|rolar/i.test(q))return 'O número-alvo é três vezes a dificuldade final. Treinamento e Esforço podem reduzir a dificuldade antes do d20. Referência local: roteiro, seção 3, Tarefas.';
@@ -93,7 +93,7 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
  switch(a){
  case 'map':tab='Atlas';pick=w.pos;render();break;
  case 'zoomin':case 'zoomout':{let n=clone(s);world(n).zoom=Math.max(1,Math.min(2,w.zoom+(a==='zoomin'?.5:-.5)));commit(n);break}
- case 'travel':{let to=atlas.get(pick);if(distance(atlas.get(w.pos),to)!==1)throw Error('Escolha um hex adjacente.');let n=C.note(s,action(),'Viagem').state,nw=world(n);nw.pos=pick;nw.hours+=8;nw.miles+=25;if(!nw.visited.includes(pick))nw.visited.push(pick);nw.side='oeste';n.scene='hex-'+(to.q+2)+'-'+(to.r+2);tab='Cena';publish(n,narrate('vocês chegam a '+to.name+' após 25 milhas. '+(nw.profile==='Imersivo'?intro(nw):'É '+time(nw)+'.')));break}
+ case 'travel':{let to=atlas.get(pick);if(distance(atlas.get(w.pos),to)!==1)throw Error('Escolha um hex adjacente.');let n=C.note(s,action(),'Viagem').state,nw=world(n);nw.pos=pick;nw.aid=null;nw.hours+=8;nw.miles+=25;if(!nw.visited.includes(pick))nw.visited.push(pick);nw.side='oeste';n.scene='hex-'+(to.q+2)+'-'+(to.r+2);tab='Cena';publish(n,narrate('vocês chegam a '+to.name+' após 25 milhas. '+(nw.profile==='Imersivo'?intro(nw):'É '+time(nw)+'.')));break}
  case 'ask':{let who=npc(w);if(!who)throw Error('Ninguém aqui para responder.');note(who==='Iria'?'Iria abre a mão. A poeira deixou a marca de uma bobina em sua palma. “Meu irmão, Teren. Levou a outra peça para a estação, a leste daqui.”':who==='Sela'?'Sela estende um mapa de pano. “Da ponte, siga um hex a leste. A estação ainda recebe corrente.”':'Teren encosta a bobina na parede. “Vou cortar o sinal. Minha irmã ainda está esperando na ponte?”');break}
  case 'inspect':prepare('Examinar o emissor','intelecto',4,1,'inspect');break;
  case 'cross':prepare('Cruzar a ponte','velocidade',4,0,'cross');break;
@@ -109,7 +109,7 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
  case 'sample':if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(atlas.get(w.pos).terrain,w.volume);break;
  case 'add':{let name=get('companion').value.trim();if(!name)throw Error('Digite o nome do companheiro.');let n=clone(s),h=C.makeHero({id:'h-'+uid(),nome:name,tipo:get('type').value,controle:'curadoria',reservas:N.start().heroes[0].reservas});n.heroes.push(h);n.present.push(h.id);n.rev++;commit(n);break}
  case 'opinions':opinions();break;
- case 'approve':{let proposal=w.proposal;if(!proposal||!s.present.includes(proposal.id))break;let r=C.note(s,N.action(s,uid(),proposal.id),proposal.text);publish(r.state,proposal.text.replace('propõe:','age:'));break}
+ case 'approve':{let proposal=w.proposal;if(!proposal||!s.present.includes(proposal.id))break;let r=C.note(s,N.action(s,uid(),proposal.id),proposal.text);world(r.state).aid={id:proposal.id,pos:w.pos,side:w.side};publish(r.state,proposal.text.replace('propõe:','age:'));break}
  case 'reject':{let n=clone(s);world(n).proposal=null;commit(n);break}
  case 'connect':{let model=get('model').value.trim();if(!/^[\w.-]+$/.test(model))throw Error('Nome de modelo inválido.');apiKey=get('key').value.trim()||apiKey;let n=clone(s);world(n).model=model;commit(n);status('Configuração aplicada.');break}
  case 'chat':{const q=get('question').value.trim();if(!q)throw Error('Escreva a pergunta.');let answer=localChat(q)||await remote(q,true);let n=clone(s);world(n).chat.push({role:'Você',text:q},{role:'Mestre',text:answer});commit(n);break}
@@ -120,12 +120,15 @@ function guard(fn){Promise.resolve().then(fn).catch(err=>status(err.message||Str
 document.addEventListener('click',e=>{const hex=e.target.closest('[data-hex]'),b=e.target.closest('button[data-act]');if(hex){pick=hex.dataset.hex;render()}else if(b&&!b.disabled)guard(()=>handle(b.dataset.act))});
 document.addEventListener('keydown',e=>{if(e.target.dataset.hex&&['Enter',' '].includes(e.key)){e.preventDefault();pick=e.target.dataset.hex;render()}});
 document.addEventListener('change',event=>guard(async()=>{const el=event.target,k=el.id;
- if(k==='backup'&&el.files[0]){const n=C.validate(JSON.parse(await el.files[0].text()));if(n.world&&(!atlas.has(n.world.pos)||!Array.isArray(n.world.chat)||!Array.isArray(n.world.visited)||!n.world.story))throw Error('Atlas do backup inválido.');if(s&&!confirm('Restaurar este backup sobre a campanha atual?'))return;hush();stopAmbience();tab='Cena';commit(n);return}
+ if(k==='backup'&&el.files[0]){const n=C.validate(JSON.parse(await el.files[0].text()));migrate(n);if(n.world&&(!atlas.has(n.world.pos)||!Array.isArray(n.world.chat)||!Array.isArray(n.world.visited)||!n.world.story))throw Error('Atlas do backup inválido.');if(s&&!confirm('Restaurar este backup sobre a campanha atual?'))return;hush();stopAmbience();tab='Cena';commit(n);return}
  if(el.dataset.portrait&&el.files[0]){const id=el.dataset.portrait,file=el.files[0],rev=generation,bmp=await createImageBitmap(file),canvas=document.createElement('canvas');canvas.width=canvas.height=144;const size=Math.min(bmp.width,bmp.height);canvas.getContext('2d').drawImage(bmp,(bmp.width-size)/2,(bmp.height-size)/2,size,size,0,0,144,144);bmp.close();if(rev!==generation)return;let n=clone(s);n.heroes.find(h=>h.id===id).portrait=canvas.toDataURL('image/jpeg',.82);commit(n);return}
  if(k==='effort'){let p=clone(s.pending);p.task.esforco=Number(el.value);commit(C.prepare(C.cancel(s,p.id),p));return}
  if(!s)return;let n=clone(s),w=world(n);if(k.startsWith('mode-')){if(s.pending)throw Error('Resolva o teste pendente.');n.heroes.find(h=>h.id===k.slice(5)).controle=el.value;w.proposal=null;n.rev++}
  else if(['rate','volume'].includes(k))w[k]=Number(el.value);else if(k==='auto')w.auto=el.value==='on';else if(['profile','voice'].includes(k))w[k]=el.value;else return;
  commit(n);if(k==='volume')await ambience(atlas.get(w.pos).terrain,w.volume)
 }));
-if(s&&!s.world){const w=world();w.story.discovered=s.events.some(x=>x.mission===s.mission&&x.description==='Examinar o emissor'&&x.success);w.line=s.events.filter(x=>x.mission===s.mission).at(-1)?.text||''}
+function migrate(state){
+ if(!state.world){const w=world(state);w.story.discovered=state.events.some(x=>x.mission===state.mission&&x.description==='Examinar o emissor'&&x.success);w.line=state.events.filter(x=>x.mission===state.mission).at(-1)?.text||''}
+}
+if(s)migrate(s);
 render();
