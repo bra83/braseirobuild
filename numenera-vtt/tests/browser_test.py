@@ -61,6 +61,17 @@ with sync_playwright() as p:
     click('intrusion-accept')
     assert [h['xp'] for h in read()['heroes']]==[x+1 for x in before]
     assert 'intrusionDraft' not in read()['world']
+    # Combat: deterministic hero initiative and successful heavy attack.
+    click('tab-Combate')
+    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    click('combat-start')
+    assert read()['combat']['active']
+    page.reload()
+    click('tab-Combate')
+    page.locator('#combat-weapon').select_option('pesada')
+    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    click('combat-attack')
+    assert not read()['combat']['active'] and read()['combat']['foes'][0]['hp']==0
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
     b.close()
