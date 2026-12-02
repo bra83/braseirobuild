@@ -39,5 +39,27 @@ function validateWorld(w){
 }
 function enter(raw,start){const map=load(raw);fail(map.get(start)?.passable,'Hex inicial inválido ou bloqueado');return {atlasData:JSON.parse(JSON.stringify(raw)),pos:start,visited:[start],discoveredPois:[],hours:16,miles:0}}
 function discover(map,w,poiId){const h=map.get(w.pos),p=h?.pois.find(p=>p.id===poiId);fail(p,'POI não está neste hex');return {...w,discoveredPois:[...new Set([...(w.discoveredPois||[]),poiId])]}}
-return {load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover};
+// Similaridade plana: dois centros conhecidos, escala de 25 milhas e rotação.
+function calibrate(a,b,width,height,source){
+ fail(Number.isInteger(width)&&width>0&&width<=12000&&Number.isInteger(height)&&height>0&&height<=12000&&str(source,300),'Dimensão ou fonte inválida');
+ for(const p of [a,b])fail(p&&Number.isInteger(p.q)&&Number.isInteger(p.r)&&Math.abs(p.q)<=10000&&Math.abs(p.r)<=10000&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=width&&p.y>=0&&p.y<=height,'Ponto de controle inválido');
+ const u=center(b.q-a.q,b.r-a.r,{x:0,y:0,pixelsPer25Miles:1}),dx=b.x-a.x,dy=b.y-a.y;
+ const norm=u.x*u.x+u.y*u.y;fail(norm>0&&Math.hypot(dx,dy)>=2,'Use dois centros distintos');
+ const c=(dx*u.x+dy*u.y)/norm,d=(dy*u.x-dx*u.y)/norm,scale=Math.hypot(c,d);
+ fail(scale>=1&&scale<=Math.max(width,height),'Escala de imagem inválida');
+ const origin=center(a.q,a.r,{x:0,y:0,pixelsPer25Miles:1});
+ return {x:a.x-c*origin.x+d*origin.y,y:a.y-d*origin.x-c*origin.y,c,d,pixelsPer25Miles:scale,width,height,source};
+}
+function project(q,r,cal){fail(cal&&[cal.x,cal.y,cal.c,cal.d].every(Number.isFinite)&&Math.hypot(cal.c,cal.d)>0,'Calibração inválida');const p=center(q,r,{x:0,y:0,pixelsPer25Miles:1});return {x:cal.x+cal.c*p.x-cal.d*p.y,y:cal.y+cal.d*p.x+cal.c*p.y}}
+function polygon(q,r,cal){const p=project(q,r,cal),rad=Math.hypot(cal.c,cal.d)/Math.sqrt(3),angle=Math.atan2(cal.d,cal.c);return Array.from({length:6},(_,i)=>({x:p.x+rad*Math.cos(angle+(i*60-30)*Math.PI/180),y:p.y+rad*Math.sin(angle+(i*60-30)*Math.PI/180)}))}
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0}
+function conditions(map,w){
+ const h=map.get(w.pos);fail(h&&Number.isFinite(w.hours)&&w.hours>=0,'Estado regional inválido');
+ const hour=w.hours%24,period=hour<5?'madrugada':hour<12?'manhã':hour<18?'tarde':hour<20?'crepúsculo':'noite';
+ const terrain=h.terrain.toLowerCase(),choices=/desert|areia|sal|árid/.test(terrain)?['céu limpo','vento seco','poeira']: /rio|água|lago|pântano|bosque|floresta/.test(terrain)?['céu limpo','névoa baixa','chuva','nublado']:['céu limpo','nublado','vento','chuva'];
+ const region=h.region||h.terrain,epoch=Math.floor(w.hours/6),seed=w.atlasData?.id||'demo',weather=choices[hash(seed+'|'+region+'|'+epoch)%choices.length];
+ return {period,weather,region,epoch,nextChange:(epoch+1)*6};
+}
+function visiblePois(h,w,reveal=false){return h.pois.filter(p=>reveal||p.public===true||(w.discoveredPois||[]).includes(p.id))}
+return {load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover,calibrate,project,polygon,conditions,visiblePois};
 });
