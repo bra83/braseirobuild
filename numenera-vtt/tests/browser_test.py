@@ -18,7 +18,7 @@ with sync_playwright() as p:
     click('tab-Mestre');page.locator('#question').fill('Esforço?');click('chat');check('3 pontos')
     click('tab-Cena');click('cancel');assert read()['heroes'][0]['reservas']['intelecto']['atual']==10
     click('inspect');page.locator('#effort').select_option('1')
-    page.evaluate("crypto.getRandomValues=a=>{a[0]=15;return a}")
+    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=15;return a}}")
     click('roll');click('collect');click('tab-Grupo');check('Cifra de eco');click('use-heroi~cifra-eco')
     page.locator('#companion').fill('Lua');click('add');click('tab-Cena');click('opinions');click('approve')
     click('cross');click('roll');assert 'Iria' not in page.locator('.tokens').inner_text()

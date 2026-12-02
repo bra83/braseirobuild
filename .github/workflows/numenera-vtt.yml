@@ -18,17 +18,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
       - run: node --test tests/engine.test.cjs
-      - run: gradle --no-daemon assembleDebug
+      - run: bash scripts/build-sdk.sh
       - uses: actions/upload-artifact@v4
         with:
           name: Braseiro-Numenera-0.2.0-APK
-          path: numenera-vtt/app/build/outputs/apk/debug/app-debug.apk
+          path: numenera-vtt/build/sdk/apk/*.apk
       - run: |
           python -m venv /tmp/numenera-venv
           /tmp/numenera-venv/bin/pip install playwright
-          /tmp/numenera-venv/bin/playwright install chromium --with-deps
-          CHROMIUM="$(/tmp/numenera-venv/bin/python -c 'from playwright.sync_api import sync_playwright; print(sync_playwright().start().chromium.executable_path)')" /tmp/numenera-venv/bin/python tests/browser_test.py
+          CHROMIUM="$(which google-chrome)" /tmp/numenera-venv/bin/python tests/browser_test.py
