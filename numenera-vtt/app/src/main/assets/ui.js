@@ -170,8 +170,8 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
   else if(a==='world-npc'){nw.living=LivingWorld.addNpc(l,m,{id:newId(),name:v('wn-name'),role:v('wn-role'),description:v('wn-desc'),hex:v('wn-hex'),faction:v('wn-faction')});line='NPC cadastrado pelo Mestre.'}
   else if(a==='world-event'){const kind=v('we-kind'),delay=Number(v('we-delay'));if(!Number.isFinite(delay)||delay<0.1||delay>720)throw Error('Informe entre 0,1 e 720 horas.');let e={id:newId(),kind,at:w.hours+delay,hex:v('we-hex'),title:v('we-title'),description:v('we-desc'),public:v('we-public')==='yes'};if(kind==='move'){e.npcId=v('we-npc');e.destination=v('we-dest')}if(kind==='faction'){e.factionId=v('we-faction');e.delta=Number(v('we-delta'))}nw.living=LivingWorld.schedule(l,m,e);line='Acontecimento agendado pelo Mestre.'}
   else if(a.startsWith('world-cancel-')){nw.living=LivingWorld.cancel(l,m,a.slice(13));line='Agendamento cancelado pelo Mestre.'}
-  else if(a.startsWith('world-resolve-')){let e=l.history.find(e=>e.id===a.slice(14)&&e.hex===w.pos);if(!e)throw Error('Encontro não está aqui.');const outcome=prompt('Descreva o desfecho do encontro (sem alterar recursos automaticamente):');if(!outcome?.trim())return;nw.living=LivingWorld.resolve(l,m,e.id);line='Encontro resolvido: '+e.title+' — '+outcome.trim().slice(0,600)}
-  else if(['world-wait-1','world-wait-6'].includes(a)){if(l.pending.length)throw Error('Resolva os encontros antes de avançar.');nw.hours+=Number(a.slice(-1));line='Vocês aguardam '+a.slice(-1)+' hora(s).'}
+  else if(a.startsWith('world-resolve-')){let e=l.history.find(e=>e.id===a.slice(14)&&e.hex===w.pos);if(!e)throw Error('Encontro não está aqui.');const outcome=prompt('Descreva o desfecho do encontro (sem alterar recursos automaticamente):');if(!outcome?.trim())return;nw.living=LivingWorld.resolve(l,m,e.id,outcome.trim().slice(0,600));line='Encontro resolvido: '+e.title+' — '+outcome.trim().slice(0,600)}
+  else if(['world-wait-1','world-wait-6'].includes(a)){if(l.pending.length)throw Error('Resolva os encontros antes de avançar.');const stop=LivingWorld.firstEncounter(l,w.pos,w.hours+Number(a.slice(-1)));nw.hours=stop?stop.at:w.hours+Number(a.slice(-1));line=stop?'A espera é interrompida por um encontro.':'Vocês aguardam '+a.slice(-1)+' hora(s).'}
   else throw Error('Ação de Mundo Vivo inválida.');
   tab='Mundo Vivo';publish(n,line);return;
  }
@@ -219,6 +219,7 @@ async function handle(a){status('');if(a.startsWith('tab-')){tab=a.slice(4);rend
   const actor=a.slice(14),h=s.heroes.find(h=>h.id===actor);
   if(s.pending||!h||!s.present.includes(actor))throw Error('Recuperação indisponível.');
   const q=C.recoveryQuote(h);if(!Object.values(q.deficits).some(Boolean))throw Error('Reservas completas.');
+  const stop=LivingWorld.firstEncounter(w.living,w.pos,w.hours+q.minutos/60);if(stop){if(!confirm('Um encontro interromperá o descanso. Avançar até a interrupção sem gastar a recuperação?'))return;let n=C.note(s,action(),'Descanso interrompido').state;world(n).hours=stop.at;tab='Mundo Vivo';publish(n,'O descanso é interrompido. Nenhuma recuperação foi gasta.');return}
   const n=clone(s),x=new Uint32Array(1);do{crypto.getRandomValues(x)}while(x[0]>=4294967292);
   world(n).recoveryDraft={actor,die:x[0]%6+1,id:uid(),mission:s.mission,scene:s.scene,rev:s.rev};commit(n);return;
  }
