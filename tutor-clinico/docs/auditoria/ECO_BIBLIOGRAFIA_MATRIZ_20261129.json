@@ -1247,16 +1247,33 @@
     "author": "Winnicott",
     "title": "Brincar",
     "ref": "Playing and Reality (1971)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2"
+    ],
+    "primary_review": {
+      "title": "Brincar",
+      "ref": "Playing and Reality (1971)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2",
+      "edition": "Playing and Reality (1971), reprodução do capítulo em inglês",
+      "section": "cap. Playing: A Theoretical Statement, pp. 40–41",
+      "assessment": "O brincar é descrito como atividade que ultrapassa a interpretação de conteúdos e que participa da comunicação, inclusive em adultos. Sustenta o foco didático em experiência e criatividade.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Posição esquizoparanoide",
     "ref": "Notes on some schizoid mechanisms (1946)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/"
+      "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1265,6 +1282,19 @@
       "section": "Verbete institucional de especialista; obra original 1946",
       "assessment": "Constelação de ansiedades, defesas e relações objetais, não categoria diagnóstica.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Posição esquizoparanoide",
+      "ref": "Notes on some schizoid mechanisms (1946)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III",
+      "section": "pp. 4–5, Certain Problems of the Early Ego; resumo da autora na republicação de 1996 (PMC3330415)",
+      "assessment": "A autora articula ansiedade persecutória e defesas do eu inicial, como cisão e projeção. A posição é construção teórica do desenvolvimento, não categoria diagnóstica.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1311,7 +1341,23 @@
     "author": "Freud",
     "title": "Formação de compromisso",
     "ref": "Inibições, sintomas e ansiedade (1926)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Freud_Inhibitions_Symptoms_Anxiety.pdf#page=10"
+    ],
+    "primary_review": {
+      "title": "Formação de compromisso",
+      "ref": "Inibições, sintomas e ansiedade (1926)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Freud_Inhibitions_Symptoms_Anxiety.pdf#page=10",
+      "edition": "Standard Edition, vol. XX, Inhibitions, Symptoms and Anxiety (1926)",
+      "section": "p. 91, cap. II; confronto complementar com A interpretação dos sonhos, cap. VII (https://psychclassics.yorku.ca/Freud/Dreams/dreams7b.htm)",
+      "assessment": "A obra de 1926 descreve sintomas como satisfação substitutiva em relação ao recalque e ao conflito entre instâncias. A formulação explícita do compromisso aparece também no texto de 1900. Trata-se de hipótese histórica, não explicação automática para sintomas físicos.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1633,7 +1679,23 @@
     "author": "Winnicott",
     "title": "Espaço potencial",
     "ref": "O brincar e a realidade (1971)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2"
+    ],
+    "primary_review": {
+      "title": "Espaço potencial",
+      "ref": "O brincar e a realidade (1971)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2",
+      "edition": "Playing and Reality (1971), reprodução do capítulo em inglês",
+      "section": "pp. 40–41, Playing in Time and Space",
+      "assessment": "O espaço potencial varia com as experiências de cuidado e é diferenciado do mundo interno e da realidade compartilhada. Não é um espaço físico literal.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1690,21 +1752,69 @@
     "author": "Klein",
     "title": "Identificação projetiva",
     "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=6"
+    ],
+    "primary_review": {
+      "title": "Identificação projetiva",
+      "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=6",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III, versão revista do artigo de 1946",
+      "section": "pp. 8–9, projeção de partes do self e efeitos nas relações de objeto",
+      "assessment": "O texto descreve projeção de partes cindidas do self e relações de identificação com o objeto, incluindo partes valorizadas. Não sustenta identificação de um mecanismo a partir de uma reação isolada do profissional.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Cisão",
     "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4"
+    ],
+    "primary_review": {
+      "title": "Cisão",
+      "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III",
+      "section": "pp. 4–5, Splitting Processes in Relation to the Object",
+      "assessment": "A autora propõe divisão de aspectos do objeto e do próprio eu diante da ansiedade. Uma avaliação negativa ou contradição isolada não confirma cisão.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Inveja",
     "ref": "Inveja e gratidão (1957)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Envy_and_Gratitude.pdf#page=4"
+    ],
+    "primary_review": {
+      "title": "Inveja",
+      "ref": "Inveja e gratidão (1957)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Envy_and_Gratitude.pdf#page=4",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III",
+      "section": "p. 181, distinção entre envy, jealousy e greed",
+      "assessment": "O texto diferencia inveja, ciúme e voracidade por suas relações com o objeto e a satisfação. Trata-se de teoria histórica, não de instrumento para deduzir motivos.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
