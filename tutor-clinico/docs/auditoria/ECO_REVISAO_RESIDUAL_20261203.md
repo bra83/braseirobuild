@@ -1,0 +1,6 @@
+# ECO — revisão residual e integridade de citações (2026-12-03)
+Base: fd86f03e28d10fd82c86f3b78797389a5f1bc373. Acervo v3 inalterado.
+- Revisão técnica adicional das 746 páginas de baixa densidade: 253 renderizações uniformemente brancas sem texto, 456 com camada textual curta, 37 com marcas visuais sem texto. As 37 foram examinadas em miniaturas: predominantemente folhas em branco, marcas de digitalização e elementos de encadernação. Amostras e textos mais extensos das 456 indicam títulos, cabeçalhos, legendas e outros elementos breves; não se certifica revisão teórica individual de todas elas.
+- No SQLite real, 1.364 excertos FTS4 (20 consultas, até 100 páginas por conceito, critérios de tamanho do app) foram confrontados com as páginas. 13 falharam na ordem literal; corrigida a seleção de recorte para um trecho contínuo baseado em offsets UTF-8 de FTS4.
+- O PDF de apresentação do PDM-3 inclui final de editorial da OMS na primeira página; o recorte e a validação excluem esse texto adjacente por limite explícito de artigo. Não representa o manual completo.
+- Novos testes Android de Unicode, recorte e separação editorial. Banco e originais preservados. Sem compilação nesta etapa; teste Android e benchmark neural ainda exigem execução.

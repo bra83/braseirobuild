@@ -96,10 +96,46 @@ final class EcoPrivateLibrary {
         }
         return sum;
     }
+    // Restrict mixed journal pages to the actual article rather than attributing
+    // the adjacent WHO editorial to the PDM authors.
+    static int sourceStart(String file,int page,String text){
+        if("Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf".equals(file)&&page==1){
+            int i=text.indexOf("The Psychodynamic Diagnostic Manual, 3rd edition");
+            return i<0?text.length():i;
+        }
+        return 0;
+    }
+    static String contiguousExcerpt(String file,int page,String text,String offsets){
+        if(text==null||offsets==null)return "";
+        int lower=sourceStart(file,page,text);
+        if(lower>=text.length())return "";
+        byte[] bytes=text.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        String[] parts=offsets.trim().split("\\s+");
+        for(int i=0;i+3<parts.length;i+=4){
+            try{
+                int col=Integer.parseInt(parts[i]),pos=Integer.parseInt(parts[i+2]),len=Integer.parseInt(parts[i+3]);
+                if(col!=3||pos<0||len<=0||pos>bytes.length-len)continue;
+                if((bytes[pos]&0xC0)==0x80)continue;
+                int hit=new String(bytes,0,pos,java.nio.charset.StandardCharsets.UTF_8).length();
+                int endHit=new String(bytes,0,pos+len,java.nio.charset.StandardCharsets.UTF_8).length();
+                if(hit<lower||endHit>text.length()||endHit-hit>700)continue;
+                int start=Math.max(lower,hit-220),end=Math.min(text.length(),start+850);
+                if(end<endHit){start=Math.max(lower,endHit-850);end=Math.min(text.length(),start+850);}
+                if(start>lower&&Character.isLowSurrogate(text.charAt(start)))start++;
+                if(end<text.length()&&Character.isLowSurrogate(text.charAt(end)))end--;
+                // Trim at a whitespace boundary when available; do not remove matched text.
+                if(start>lower)for(int j=start;j<Math.min(hit,start+45);j++)if(Character.isWhitespace(text.charAt(j))){start=j+1;break;}
+                if(end<text.length())for(int j=end-1;j>=Math.max(endHit,end-45);j--)if(Character.isWhitespace(text.charAt(j))){end=j;break;}
+                if(start<=hit&&end>=endHit)return text.substring(start,end).trim();
+            }catch(NumberFormatException ignored){}
+        }
+        return "";
+    }
     // A stored citation must still resolve to the same authenticated PDF and page.
     // FTS snippets can include ellipses; verify each retained literal fragment in order.
     static boolean citationMatches(String page,String snippet){
         if(page==null||snippet==null||snippet.trim().length()<30||snippet.length()>1200)return false;
+        if(page.contains(snippet))return true;
         int at=0,chars=0;
         for(String part:snippet.split(" … ",-1)){
             if(part.isEmpty())continue;
@@ -119,7 +155,9 @@ final class EcoPrivateLibrary {
         EcoPrivateLibraryCatalog.Source meta=EcoPrivateLibraryCatalog.source(m.group(1));
         if(meta==null||!title.equals(meta.title)||!author.equals(meta.authors))return false;
         try(Cursor cur=db.rawQuery("SELECT texto FROM busca WHERE id=? AND arquivo=? AND pagina=?",new String[]{m.group(3),m.group(1),m.group(2)})){
-            return cur.moveToFirst()&&citationMatches(cur.getString(0),quote)&&!cur.moveToNext();
+            if(!cur.moveToFirst())return false;
+            String full=cur.getString(0);int start=sourceStart(m.group(1),Integer.parseInt(m.group(2)),full);
+            return citationMatches(full.substring(start),quote)&&!cur.moveToNext();
         }
     }
     static JSONArray search(Context c,String query)throws Exception{return search(c,query,"");}
@@ -137,7 +175,7 @@ final class EcoPrivateLibrary {
             Map<String,List<JSONObject>> perSource=new HashMap<>();
             Comparator<JSONObject> order=Comparator.<JSONObject>comparingDouble(x->x.optDouble("score")).reversed().thenComparing(x->x.optString("arquivo")).thenComparingInt(x->x.optInt("pagina_pdf"));
             List<String> args=new ArrayList<>();args.add(expr);
-            String sql="SELECT b.arquivo,b.id,b.pagina,f.idioma,snippet(busca,'','',' … ',3,48),matchinfo(busca,'pcx') FROM busca b JOIN fontes f ON b.id=f.id WHERE busca MATCH ?";
+            String sql="SELECT b.arquivo,b.id,b.pagina,f.idioma,b.texto,matchinfo(busca,'pcx'),offsets(busca) FROM busca b JOIN fontes f ON b.id=f.id WHERE busca MATCH ?";
             if(author==null||author.length()>80)return out;
             if(!author.isEmpty()){
                 List<String> files=EcoPrivateLibraryCatalog.filesFor(author);
@@ -146,7 +184,7 @@ final class EcoPrivateLibrary {
             }
             try(Cursor cur=db.rawQuery(sql,args.toArray(new String[0]))){
                 while(cur.moveToNext()){
-                    String s=cur.getString(4);if(s==null||s.trim().length()<30||s.length()>1200)continue;
+                    String s=contiguousExcerpt(cur.getString(0),cur.getInt(2),cur.getString(4),cur.getString(6));if(s.trim().length()<30||s.length()>1200)continue;
                     JSONObject x=new JSONObject().put("arquivo",cur.getString(0)).put("sha256",cur.getString(1)).put("pagina_pdf",cur.getInt(2)).put("idioma",cur.getString(3)).put("trecho_original",s).put("score",score(cur.getBlob(5)));
                     EcoPrivateLibraryCatalog.Source meta=EcoPrivateLibraryCatalog.source(cur.getString(0));
                     if(meta!=null)x.put("titulo_pt",meta.title).put("autoria",meta.authors).put("autores_catalogo",meta.keys);

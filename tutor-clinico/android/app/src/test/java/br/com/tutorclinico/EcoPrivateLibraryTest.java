@@ -22,6 +22,20 @@ public class EcoPrivateLibraryTest {
             assertEquals("\"palavra\"",EcoPrivateLibrary.expression(db,"palavra"));
         }
     }
+    @Test public void contiguousExcerptPreservesUnicodeAndExcludesAdjacentArticle(){
+        String prior="Editorial da OMS sobre saúde mental, texto de outro autor. ";
+        String title="The Psychodynamic Diagnostic Manual, 3rd edition";
+        String article=title+" contém uma passagem fictícia suficientemente extensa.";
+        String page=prior+article;
+        String offsets="3 0 0 9 3 1 "+(prior+title+" ").getBytes(java.nio.charset.StandardCharsets.UTF_8).length+" 7";
+        String snippet=EcoPrivateLibrary.contiguousExcerpt("Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf",1,page,offsets);
+        assertEquals(article,snippet);
+        assertEquals("",EcoPrivateLibrary.contiguousExcerpt("Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf",1,page,"3 0 0 9"));
+        assertTrue(EcoPrivateLibrary.citationMatches(page,snippet));
+        String unicode="A transferência e a emoção são temas deste exemplo sintético de página.";
+        int start="A transferência e a ".getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        assertEquals(unicode,EcoPrivateLibrary.contiguousExcerpt("fixture.pdf",1,unicode,"3 0 "+start+" "+"emoção".getBytes(java.nio.charset.StandardCharsets.UTF_8).length));
+    }
     @Test public void privateCitationRequiresLiteralOrderedFragmentsAndIdentity() {
         assertTrue(EcoPrivateLibrary.citationMatches("Uma frase suficientemente extensa e literal. Trecho omitido. Outra frase da fonte.","Uma frase suficientemente extensa e literal. … Outra frase da fonte."));
         assertFalse(EcoPrivateLibrary.citationMatches("Uma frase suficientemente extensa e literal. Outra frase da fonte.","Outra frase da fonte. … Uma frase suficientemente extensa e literal."));
