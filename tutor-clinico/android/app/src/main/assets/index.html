@@ -4405,7 +4405,7 @@ function ecoTheoryStatus(x){
 function ecoTheoryReviewNote(x,quote=null){
  if(!x||x.privateLibrary||x.personalId||x.studyOnly)return '';
  const direct=ecoPrivateSectionReviewFor(x),hashed=ecoPrivateConceptEvidence(x);
- const candidates=[direct,hashed].filter(Boolean);
+ const candidates=[hashed,direct].filter(Boolean);
  const r=candidates.find(y=>y.kind==='obra citada')||candidates[0];
  if(!r||typeof r.assessment!=='string'||!r.assessment.trim())return '';
  // Public/secondary locator-only notes are never silently promoted into model evidence.
@@ -4640,7 +4640,7 @@ function ecoAiRerank(r){
  ecoAiSend(r,'rerank',{mode:'rerank',query:r.query,rows},r.scope==='integrado'?'3/4 · Reordenando fontes com mMARCO':'2/3 · Reordenando fontes com mMARCO');
 }
 function ecoAiSourcePayload(r,x){
- const u=r.rows[x.i];if(u.sourceScope==='teoria')return {text:ecoTheoryModelPayload(u,'REFERÊNCIA TEÓRICA (não é fato sobre o paciente)',r.scope==='integrado'?r.rows.filter(y=>y.sourceScope!=='teoria').map(y=>y.text).join('\n'):null).text};return {text:r.scope==='integrado'?({manual:'NOTA PROFISSIONAL (não é fala literal)',paciente:'RELATO ATRIBUÍDO AO PACIENTE'}[u.sourceScope]+'\n'+u.text):u.text};
+ const u=r.rows[x.i];if(u.sourceScope==='teoria')return {text:ecoTheoryModelPayload(u,'REFERÊNCIA TEÓRICA (não é fato sobre o paciente)',r.scope==='integrado'?'':null).text};return {text:r.scope==='integrado'?({manual:'NOTA PROFISSIONAL (não é fala literal)',paciente:'RELATO ATRIBUÍDO AO PACIENTE'}[u.sourceScope]+'\n'+u.text):u.text};
 }
 function ecoAiAutomaticSelection(r){
  // Choose both source groups before filling remaining slots. Exact whole passages only.
