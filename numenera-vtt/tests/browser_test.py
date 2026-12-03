@@ -412,6 +412,28 @@ with sync_playwright() as p:
     packpage.wait_for_function("s?.world?.atlasData?.id==='qa'")
     pc('tab-Atlas')
     assert packpage.locator('svg.atlas image').count()==1
+    # A different atlas edition with the same region ID must not replace the original.
+    old_id=packpage.evaluate("s.events.at(-1).id")
+    import copy
+    second=copy.deepcopy(package)
+    second['regions'][0]['atlas']['name']='Região QA revisada'
+    second_file=package_file.with_name('pack-second.json')
+    second_file.write_text(json.dumps(second),encoding='utf-8')
+    packpage.locator('#atlas-import').set_input_files(second_file)
+    pc('atlas-pack-0')
+    assert packpage.evaluate("s.world.atlasData.name")=='Região QA revisada'
+    assert packpage.evaluate("Object.keys(s.atlasArchive).length")==1
+    pc('tab-Mestre')
+    with packpage.expect_download() as pd:pc('export')
+    archive_backup=backup_path.with_name('two-regions.json');pd.value.save_as(archive_backup)
+    packpage.evaluate("sessionStorage.clear()")
+    packpage.reload()
+    packpage.locator('#backup').set_input_files(archive_backup)
+    packpage.wait_for_function("s?.world?.atlasData?.name==='Região QA revisada'")
+    pc('tab-Diário');pc('resume-'+old_id)
+    assert packpage.evaluate("s.world.atlasData.name") == fixture['name']
+    pc('tab-Atlas')
+    assert packpage.locator('svg.atlas image').count()==1
     packpage.close()
     # Same pack preloaded as an APK asset: no import, calibration, or network.
     preloaded=new_page(viewport={'width':393,'height':850})
