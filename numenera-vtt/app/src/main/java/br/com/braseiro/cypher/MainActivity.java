@@ -336,7 +336,24 @@ public final class MainActivity extends Activity {
         handleIncomingIntent(getIntent());
 
         web = new WebView(this);
-        setContentView(web);
+        web.setBackgroundColor(android.graphics.Color.rgb(13, 23, 30));
+        // targetSdk 35 forces edge-to-edge; keep both system bars and IME outside the WebView.
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundColor(android.graphics.Color.rgb(13, 23, 30));
+        root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            getWindow().setDecorFitsSystemWindows(false);
+            root.setOnApplyWindowInsetsListener((view, insets) -> {
+                android.graphics.Insets safe = insets.getInsets(
+                    android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout()
+                    | android.view.WindowInsets.Type.ime());
+                view.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+        }
+        setContentView(root);
+        root.requestApplyInsets();
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
