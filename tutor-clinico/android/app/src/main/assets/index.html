@@ -4879,13 +4879,22 @@ function ecoAiFilterFields(c){
 }
 function ecoAiTaskButtons(){return '<div class="actions">'+ecoAiTasks.map(([label],i)=>btn(label,'ecoAiTask','secondary','data-id="'+i+'"')).join('')+'</div>';}
 function ecoAiTheoryCitationValid(x){
+ // Legacy records without an author remain readable but require renewed source review.
+ if(!x||typeof x.author!=='string'||!x.author.trim()||typeof x.quote!=='string'||!x.quote.trim()||typeof x.title!=='string'||!x.title.trim()||typeof x.ref!=='string'||!x.ref.trim())return false;
  if(x.source==='PDF privado · excerto original'){
   try{return window.NativeVault?.privateLibraryVerifyCitation?.(x.ref,x.title,x.author,x.quote)===true;}catch(e){return false;}
  }
- return ecoLibraryChunks().some(y=>y.text===x.quote&&y.title===x.title&&y.ref===x.ref&&(!x.author||y.author===x.author));
+ return ecoLibraryChunks().some(y=>!y.studyOnly&&y.text===x.quote&&y.title===x.title&&y.ref===x.ref&&y.author===x.author);
+}
+function ecoAiReviewedTextIssues(text,sources,scope){
+ const lines=ecoAiCitations({draft:text,selected:sources});
+ if(!lines.length||lines.some(x=>x.unresolved)||/\[S(?!\d+\])/i.test(text))return 'Cada afirmação revisada deve indicar referências [S1] etc. válidas.';
+ const refs=lines.flatMap(x=>x.valid);
+ if(scope==='integrado'&&(!refs.some(n=>sources[n-1].scope==='teoria')||!refs.some(n=>['paciente','manual'].includes(sources[n-1].scope))))return 'A síntese integrada deve indicar fontes clínicas e teóricas.';
+ return '';
 }
 function ecoAiArchiveValid(c,record){
- return Array.isArray(record.sources)&&record.sources.length>0&&record.sources.every(x=>x.scope==='teoria'?ecoAiTheoryCitationValid(x):['paciente','manual'].includes(x.scope)&&ecoReviewValid(c,x)&&(c.sessoes||[]).some(s=>s.id===x.sessionId&&s.data===x.sessionDate));
+ return Array.isArray(record.sources)&&record.sources.length>0&&!ecoAiReviewedTextIssues(record.text,record.sources,record.scope)&&record.sources.every(x=>x.scope==='teoria'?ecoAiTheoryCitationValid(x):['paciente','manual'].includes(x.scope)&&ecoReviewValid(c,x)&&(c.sessoes||[]).some(s=>s.id===x.sessionId&&s.data===x.sessionDate));
 }
 function ecoAiArchivePanel(c){
  const records=c.ecoAiArchive||[];
@@ -4900,9 +4909,7 @@ function ecoAiArchiveSave(c){
  if(!title||title.length>150||!text||text.length>8000||!document.getElementById('ecoAiArchiveConfirm')?.checked){notify('Informe título, revise o texto e confirme as fontes.','red');return;}
  if(r.scope==='teoria'){notify('O estudo teórico fica separado do prontuário. Não arquive neste caso.','red');return;}
  const sources=r.selected.map(x=>{const u=r.rows[x.i];return u.sourceScope==='teoria'?{scope:'teoria',quote:u.text,title:u.title,ref:u.ref,author:u.author,source:u.source,provenance:ecoTheoryStatus(u)}:{scope:u.sourceScope||r.scope,quote:u.text,sessionId:u.sessionId,sessionDate:u.sessionDate,atMs:u.atMs??null,source:u.source};});
- const refs=[...text.matchAll(/\[S(\d+)\]/g)].map(x=>Number(x[1]));
- if(!refs.length||refs.some(n=>n<1||n>sources.length)){notify('Inclua referências [S1] etc. válidas no texto revisado.','red');return;}
- if(r.scope==='integrado'&&(!refs.some(n=>sources[n-1].scope==='teoria')||!refs.some(n=>sources[n-1].scope!=='teoria'))){notify('A síntese integrada deve indicar fontes clínicas e teóricas.','red');return;}
+ const issue=ecoAiReviewedTextIssues(text,sources,r.scope);if(issue){notify(issue,'red');return;}
  const record={id:uid(),title,text,model:r.model,scope:r.scope,query:r.query,createdAt:new Date().toISOString(),sources,reviewed:true};
  if(!ecoAiArchiveValid(c,record)){notify('Uma fonte foi alterada. Execute a consulta novamente.','red');return;}
  if((c.ecoAiArchive||[]).some(x=>x.title===title&&x.text===text&&JSON.stringify(x.sources)===JSON.stringify(sources))){notify('Síntese já arquivada.');return;}
