@@ -43,6 +43,15 @@
       "result": "núcleo conceitual conferido contra passagem primária",
       "edition": "S. Fischer, 1926, texto alemão disponibilizado pelo Projekt Gutenberg-DE",
       "rag_change": false
+    },
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Freud-Gesammelte-Werke-14.pdf",
+      "section": "Hemmung, Symptom und Angst, pp. 155–156 (paginação impressa)",
+      "assessment": "Freud apresenta a ansiedade-sinal do eu diante de perigo e relaciona a formação fóbica a processos defensivos e substituição. É formulação metapsicológica histórica, não prova de uma etiologia individual.",
+      "kind": "obra citada",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   },
   {
@@ -63,7 +72,17 @@
     "locators": [
       "https://wellcomecollection.org/works/nutzuj9c"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Resenha de Normality and Pathology in Childhood (1965)",
+      "url": "https://stage.pep-web.org/content/AIM.023.0086A",
+      "section": "Resenha contemporânea; linha do desenvolvimento da dependência à autonomia",
+      "assessment": "Corrobora a perspectiva desenvolvimental; não é leitura da obra primária nem justifica extrapolar modelos infantis a adultos.",
+      "kind": "fonte secundária",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -125,6 +144,16 @@
       "assessment": "A fonte institucional associa transferência a relações objetais infantis e à situação total. A síntese do ECO é orientação de escuta, não citação literal.",
       "scope": "Corroboração parcial; não é conferência integral da obra citada.",
       "kind": "secondary"
+    },
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Melanie Klein Trust — Reading list: Kleinian technique",
+      "url": "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
+      "section": "Entrada de 1952, The Origins of Transference",
+      "assessment": "O comentário institucional situa a transferência nas relações objetais infantis e na situação total. O PDF privado retornou sem texto legível; não certifica a obra integral.",
+      "kind": "fonte secundária",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   },
   {
@@ -185,6 +214,15 @@
       "assessment": "A fonte confirma a teoria continente/contido; não confirma especificamente toda a função alfa. A conferência do segundo conceito fica aberta.",
       "scope": "Corroboração parcial; não é conferência integral da obra citada.",
       "kind": "secondary"
+    },
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Bion-1959-Ataques-ao-vinculo.pdf",
+      "section": "Attacks on Linking, passagem clínica sobre medos de morte projetados e modificados na relação analítica",
+      "assessment": "O texto descreve uma hipótese clínica em que experiências emocionais difíceis de suportar são recebidas e modificadas pelo analista. Antecede a formulação de função alfa; não substitui a leitura da obra de 1962 nem permite diagnosticar falhas de continência.",
+      "kind": "obra complementar",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   },
   {
@@ -205,7 +243,16 @@
     "locators": [
       "https://search.worldcat.org/title/1230622"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "EEG-entrevista-estrutural-2022.pdf",
+      "section": "Buchheim et al. (2023), DOI 10.3389/fnhum.2022.1054518; seção sobre entrevista estrutural",
+      "assessment": "A entrevista estrutural inclui funcionamento da personalidade, identidade, história e questões remanescentes. O estudo de caso único em coautoria de Kernberg não comprova a obra de 1975 nem autoriza classificar personalidade a partir de uma frase.",
+      "kind": "obra complementar",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -215,7 +262,16 @@
     "locators": [
       "https://psychiatryonline.org/doi/10.1176/ajp.2006.163.5.944"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "EEG-entrevista-estrutural-2022.pdf",
+      "section": "Buchheim et al. (2023), resumo e descrição das intervenções",
+      "assessment": "Distingue clarificação, confronto e interpretação em entrevista estrutural. Trata-se de caso único com EEG, não demonstra eficácia comparativa, não é o manual TFP de 2006 e não justifica automatizar intervenções.",
+      "kind": "obra complementar",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -235,7 +291,16 @@
     "locators": [
       "https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "1958-07-10.pdf",
+      "section": "La direction de la cure et les principes de son pouvoir, seção I, início; discussão de interpretação e transferência",
+      "assessment": "Lacan distingue conduzir a análise de dirigir a vida do analisando e examina a responsabilidade do analista pelos efeitos das intervenções. A elaboração do desejo no texto é conceitual, não licença para decifrar intenções ocultas.",
+      "kind": "obra citada",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -255,7 +320,16 @@
     "locators": [
       "https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Green_Dead_Mother.pdf",
+      "section": "The Dead Mother, discussão inicial de estados de vazio, luto branco e negativo",
+      "assessment": "Green associa estados de vazio e desinvestimento a uma hipótese metapsicológica. O capítulo é anterior e distinto do livro de 1993; silêncio ou ausência relatada não confirma essa hipótese.",
+      "kind": "obra complementar",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -265,7 +339,17 @@
     "locators": [
       "https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "The Analysis of the Self (1971)",
+      "url": "https://books.google.com/books/about/The_Analysis_of_the_Self.html?id=kgHbAAAAMAAJ",
+      "section": "Sumário; capítulos sobre transferência idealizadora e especular",
+      "assessment": "O sumário permite localizar os tópicos de transferência ligados à psicologia do self. Não confirma todo o conteúdo da síntese nem autoriza diagnóstico de narcisismo.",
+      "kind": "sumário bibliográfico",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -275,7 +359,17 @@
     "locators": [
       "https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "The Restoration of the Self",
+      "url": "https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789.html",
+      "section": "Apresentação da editora",
+      "assessment": "Confirma a autonomia teórica da psicologia do self proposta por Kohut; não demonstra diretamente as afirmações específicas sobre empatia e continuidade. Mantém revisão primária pendente.",
+      "kind": "apresentação editorial",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -285,7 +379,17 @@
     "locators": [
       "https://www.jstor.org/stable/j.ctvk12rmv"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Relational Concepts in Psychoanalysis: An Integration",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Mitchell_IntroCh1.pdf",
+      "section": "Introdução, pp. 8–9",
+      "assessment": "A matriz relacional integra organização do self, relações objetais e transações interpessoais; o autor rejeita reduzir a experiência a apenas um desses domínios. Não implica que toda experiência decorra de infância.",
+      "kind": "trecho primário",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -295,7 +399,17 @@
     "locators": [
       "https://www.routledge.com/Influence-and-Autonomy-in-Psychoanalysis/Mitchell/p/book/9781315803326"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Influence and Autonomy in Psychoanalysis",
+      "url": "https://www.routledge.com/The-Patients-Impact-on-the-Analyst/Kantrowitz/p/book/9780881634495",
+      "section": "Descrição editorial identificada pelo título e autor",
+      "assessment": "A apresentação situa o livro na passagem de um modelo unipessoal para uma perspectiva interativa e relacional. Não confirma a totalidade da síntese nem atribui responsabilidade igual entre participantes.",
+      "kind": "apresentação editorial",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -305,7 +419,17 @@
     "locators": [
       "https://www.penguinrandomhouse.com/books/11358/the-bonds-of-love-by-jessica-benjamin/"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "The Bonds of Love",
+      "url": "https://www.n-c-p.org/_Library/Misc_documents/Benjamin_Jessica_Bonds_of_Love_Ch_1_PP_11-50.pdf",
+      "section": "Capítulo 1, p. 24",
+      "assessment": "A autora distingue reconhecimento de mera confirmação especular e enfatiza a subjetividade independente de ambos, inclusive em relações assimétricas. Não equivale a culpabilização mútua.",
+      "kind": "trecho primário",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -347,7 +471,16 @@
     "locators": [
       "https://www.routledge.com/The-Shadow-of-the-Tsunami-and-the-Growth-of-the-Relational-Mind/Bromberg/p/book/9780203834954"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Bromberg-1996-Standing-in-the-Spaces.pdf",
+      "section": "Standing in the Spaces, discussão clínica sobre segurança, vulnerabilidade e escolha do momento de intervenção",
+      "assessment": "O artigo considera a vulnerabilidade do paciente e o impacto da escolha do analista de falar ou aguardar. Não é o livro de 2011 e não permite supor trauma ou induzir recordações.",
+      "kind": "obra complementar",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -518,7 +651,17 @@
     "locators": [
       "https://www.guilford.com/books/Psychoanalytic-Diagnosis/Nancy-McWilliams/9781462543694"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Psychoanalytic Diagnosis, 2nd ed.",
+      "url": "https://www.guilford.com/excerpts/mcwilliams.pdf?t=1",
+      "section": "Capítulo 1, Why Diagnose?, p. 7",
+      "assessment": "A autora adverte contra a redução de pessoas a rótulos, preconceitos e simplificação prematura. O trecho sustenta individualização e cautela, não classificação automática de personalidade.",
+      "kind": "trecho primário",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -528,7 +671,17 @@
     "locators": [
       "https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Psychoanalytic Case Formulation",
+      "url": "https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents",
+      "section": "Descrição e sumário da editora",
+      "assessment": "A obra visa construir entendimento da psicologia singular do cliente para informar decisões. O sumário e a descrição não equivalem ao exame primário de todas as dimensões da formulação.",
+      "kind": "apresentação editorial",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -631,7 +784,16 @@
     "locators": [
       "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf",
+      "section": "World Psychiatry 24(3), 2025, pp. 442–443, artigo de apresentação do PDM-3; eixos M e S",
+      "assessment": "O artigo apresenta capacidades de funcionamento mental, adaptação e resiliência, e diferenças na experiência subjetiva dos sintomas ao longo do desenvolvimento. Não é o manual integral nem autoriza avaliação diagnóstica automática.",
+      "kind": "artigo de apresentação citado",
+      "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "capítulo",
@@ -2226,6 +2388,16 @@
       "section": "General Aspects of Dream Psychology",
       "assessment": "Sumário editorial confirma existência e localização do capítulo; não certifica o texto integral.",
       "scope": "Atribuição bibliográfica, não validação clínica."
+    },
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Abstracts of the Collected Works of C.G. Jung",
+      "url": "https://www.jungpage.com/learn/resources/jung-s-collected-works-abstracts/854-abstracts-of-the-collected-works-of-cg-jung",
+      "section": "Resumo 000195, General aspects of dream psychology, CW 8, pp. 237–280",
+      "assessment": "O resumo contrasta realização de desejo em Freud com compensação em Jung. É relato secundário de teoria histórica, não valida um significado fixo de sonhos nem substitui a leitura primária.",
+      "kind": "fonte secundária",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   },
   {
@@ -2244,6 +2416,16 @@
       "section": "The Shadow",
       "assessment": "Sumário editorial confirma existência e localização do capítulo; não certifica o texto integral.",
       "scope": "Atribuição bibliográfica, não validação clínica."
+    },
+    "public_document_review": {
+      "date": "2026-12-03",
+      "file": "Aion, CW 9, part II",
+      "url": "https://appliedjung.com/wp-content/uploads/2020/07/Aion-Part-2-The-Shadow-C.G.-Jung.pdf",
+      "section": "The Shadow, §§ 13–16",
+      "assessment": "Jung relaciona reconhecimento de aspectos não reconhecidos de si e dificuldades de reconhecer projeções; admite que qualidades positivas também podem estar reprimidas. Não justifica rótulo moral nem inferência automática.",
+      "kind": "trecho primário",
+      "scope": "Consulta pública pontual da fonte indicada; não implica inclusão no acervo privado, conferência integral ou avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   }
 ]
