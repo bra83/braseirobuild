@@ -416,7 +416,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           val pkg=inst?.let { adventureRepo.getPackage(it.packageId) }
           val localWorld=LocalLivingWorld.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,intent,transport.parsed.packet)
           val projected=com.braseiro.talesvtt.life.NpcAgenda.project(stateSnapshot,privateSnapshot,localWorld.game,localWorld.gm,pkg)
-          val trial=rawTrial.copy(gameState=projected.game,privateState=projected.privateState)
+          val social=SocialWorld.project(stateSnapshot,privateSnapshot,projected.game,projected.privateState,intent,transport.parsed.packet)
+          val trial=rawTrial.copy(gameState=social.game,privateState=social.gm)
           val atFinal=inst?.let { it.copy(currentLocationId=pkg?.locations?.firstOrNull { l -> l.name==trial.gameState.scene.location }?.id ?: it.currentLocationId) }
           val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(projected.invalidCast || localWorld.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty() || progressErrors.isNotEmpty()) {
@@ -706,6 +707,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val targetProfile = if (pkg.isFloodTeens()) RulesProfile.FLOOD_TEENS else RulesProfile.TALES_KIDS
     val keepDirectory = _state.value.rulesProfile==targetProfile && worldIdNow()==pkg.worldId.ifBlank { "malaren-islands" }
     val previousWorld = _state.value
+    val previousGm=gmPrivateState
     if(_state.value.rulesProfile!=targetProfile) {
       prefs.edit().remove(KEY_KID_ROSTER).apply()
       val actor=if(targetProfile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()
@@ -777,6 +779,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
       worldDay=if(keepDirectory) previousWorld.worldDay else 1,
       worldElapsedMinutes=if(keepDirectory) previousWorld.worldElapsedMinutes else 0L,
+      worldRumors=if(keepDirectory) previousWorld.worldRumors else emptyList(),
       scene = SceneState(
         title = pkg.title,
         chapter = if (targetProfile == RulesProfile.FLOOD_TEENS) "MISTÉRIO IMPORTADO • FLOOD" else "MISTÉRIO IMPORTADO • TALES",
@@ -834,8 +837,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     gmPrivateState = GmPrivateState(
       locations = gmLocations,
-      npcs = directoryPrivateNpcs(_state.value.npcDirectory)+gmNpcs,
-      worldFacts = gmFacts
+      npcs = directoryPrivateNpcs(_state.value.npcDirectory)+(if(keepDirectory) previousGm.npcs.filterKeys{it in _state.value.npcDirectory} else emptyMap())+gmNpcs,
+      worldFacts = gmFacts,
+      social=if(keepDirectory) previousGm.social else SocialWorldState()
     )
 
     // Create and save active adventure playthrough instance
@@ -1031,6 +1035,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     val previousWorld=_state.value
+    val previousGm=gmPrivateState
     val keepDirectory=worldIdNow()=="malaren-islands"
     pendingTurn=null; rejectedTurn=null
     currentAdventureInstanceId=null
@@ -1065,6 +1070,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
       worldDay=if(keepDirectory) previousWorld.worldDay else 1,
       worldElapsedMinutes=if(keepDirectory) previousWorld.worldElapsedMinutes else 0L,
+      worldRumors=if(keepDirectory) previousWorld.worldRumors else emptyList(),
       scene = SceneState(
         title = activeSeed.title,
         chapter = if(profile==RulesProfile.FLOOD_TEENS) "NOVO MISTÉRIO • FLOOD" else "NOVA AVENTURA",
@@ -1081,7 +1087,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       routeHistory = listOf(activeSeed.location)
     )
     _state.value=SessionJournal.begin(PartyPosition.initialize(_state.value))
-    gmPrivateState = GmPrivateState(npcs=directoryPrivateNpcs(_state.value.npcDirectory))
+    gmPrivateState = GmPrivateState(npcs=directoryPrivateNpcs(_state.value.npcDirectory)+(if(keepDirectory) previousGm.npcs.filterKeys{it in _state.value.npcDirectory} else emptyMap()),social=if(keepDirectory) previousGm.social else SocialWorldState())
 
     // The player's explicit tap is the authoritative start. Gemini enriches the opening,
     // but a network/model failure can no longer trap the user on MENU.

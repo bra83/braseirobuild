@@ -59,7 +59,8 @@ data class GmPrivateState(
   val npcs: Map<String, PrivateNpc> = emptyMap(),
   val worldFacts: Map<String, PrivateWorldFact> = emptyMap(),
   val countdowns: Map<String, PrivateCountdown> = emptyMap(),
-  val journalCheckpoints:List<JournalCheckpoint> = emptyList()
+  val journalCheckpoints:List<JournalCheckpoint> = emptyList(),
+  val social:SocialWorldState=SocialWorldState()
 )
 
 sealed interface MotorAction {

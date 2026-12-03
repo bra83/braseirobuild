@@ -1,8 +1,14 @@
-name: Tales Flood 1.3.36 final validation and signed upgrade
+name: Tales Flood Mundo Vivo 2.0 - validation only until final release
 on:
   push:
     branches: [fix/tales-1328-human-master]
   workflow_dispatch:
+    inputs:
+      build_final_apk:
+        description: 'Generate final signed APK only after all blocks are complete'
+        type: boolean
+        required: false
+        default: false
 permissions:
   contents: read
 jobs:
@@ -68,6 +74,7 @@ jobs:
           if-no-files-found: warn
 
   signed-upgrade:
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_final_apk == true }}
     needs: [verify, interface-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 45

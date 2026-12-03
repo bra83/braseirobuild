@@ -466,6 +466,8 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("npcs", JSONArray(gm.npcs.values.map { n ->
         JSONObject().put("id",n.id).put("name",n.name).put("role",n.role).put("description",n.description).put("location",n.location).put("status",n.status)
       }))
+      .put("social_world",gm.social.json())
+      .put("npc_goals",JSONArray(state.npcDirectory.values.filter{it.goal.isNotBlank()}.map{n->JSONObject().put("id",n.id).put("goal",n.goal).put("location",n.goalLocation).put("planned_minutes",n.goalMinutes)}))
       .put("worldFacts", JSONArray(gm.worldFacts.values.map { f ->
         JSONObject().put("id",f.id).put("subject",f.subject).put("value",f.value).put("scope",f.scope)
       }))
@@ -537,6 +539,7 @@ REGRAS INEGOCIÁVEIS:
 - Nunca misture perfis. Se active_profile=tales_kid, não use Shame/Scars/Friction nem regras Flood. Se active_profile=flood_teen, não use Luck/Pride nem regras de idade/alvos Tales.
 - Nunca mencione quantidade de segredos, IDs privados ou conteúdo não revelado.
 - Preserve continuidade de NPCs recorrentes, fatos duradouros e ameaças em progresso usando secret_npc_upsert, secret_world_fact_upsert e secret_countdown_upsert. Reutilize o mesmo id para atualizar; essas ações são memória privada e nunca revelam conteúdo por si.
+- social_world é privado: cada NPC conhece somente fatos que testemunhou ou recebeu, com confiança individual. Não revele fatos desconhecidos nem trate rumor como verdade. goalMinutes contabiliza esforço, não autoriza sucesso, recompensa ou evento inventado. Emoção e confiança são parâmetros ficcionais locais.
 - O relógio local_world_clock é canônico: durante teste pendente preserve current; após ação concluída use if_action_completes. Não invente saltos de tempo. directory_agendas contém intervalos executáveis dos NPCs cadastrados; respeite destinos e não revele deslocamentos fora de cena sem fonte de conhecimento.
 - Agendas privadas npc_agendas são rotinas de NPCs importados. Quando o relógio confirmado cruza a rotina, respeite o destino; mudanças por acontecimentos concretos podem ser registradas via @secret_npc_upsert. Não revele automaticamente NPCs desconhecidos. world_life_candidate é uma sugestão opcional do motor local, só use se causal e sem roubar a ação do jogador.\n- Registre NPC recorrente quando ele ganhar nome/papel persistente ou mudar de local/status. Registre fato privado quando ele precisar continuar verdadeiro em cenas futuras. Atualize countdown somente quando a ficção realmente avançar a ameaça.
 - Para revelar pista/local/conexão privada, use apenas reveal_clue/reveal_location/reveal_connection com ID existente em gm_private ou cadastrado neste turno. Para deslocamento autorizado, use o nome exato do destino revelado. Se o destino novo foi alcançado, registre @secret_location_add e @reveal_location antes de @world_patch. Não revele locais distantes por mera menção. Se há teste para chegar, mantenha o local até a resolução.

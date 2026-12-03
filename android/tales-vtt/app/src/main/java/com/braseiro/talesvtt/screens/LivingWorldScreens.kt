@@ -55,6 +55,9 @@ fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,o
       Text("Conexões conhecidas",style=MaterialTheme.typography.titleLarge)
       state.revealed.connections.forEach { Text(it.first+" ↔ "+it.second) }
     }
+    Text("Rumores ouvidos",style=MaterialTheme.typography.titleLarge)
+    if(state.worldRumors.isEmpty()) Text("Nenhum rumor ouvido.")
+    state.worldRumors.asReversed().forEach{Text("• "+it)}
     Text("Cronologia pública",style=MaterialTheme.typography.titleLarge)
     if(state.narrativeJournal.isEmpty() && state.worldArchive.isEmpty()) Text("Nenhum acontecimento registrado.")
     state.narrativeJournal.takeLast(40).asReversed().forEach { beat ->
@@ -133,6 +136,13 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
       OutlinedTextField(n.routine,{draft=n.copy(routine=it)},label={Text("Rotina diária (descrição)")},modifier=Modifier.fillMaxWidth(),minLines=2)
       OutlinedTextField(n.schedule,{draft=n.copy(schedule=it)},label={Text("Agenda automática")},placeholder={Text("08:00-12:00 | Escola")},modifier=Modifier.fillMaxWidth(),minLines=3)
       Text("Um intervalo por linha, sem sobreposição. Ex.: 22:00-06:00 | Casa.",style=MaterialTheme.typography.bodySmall)
+      OutlinedTextField(n.goal,{draft=n.copy(goal=it)},label={Text("Objetivo individual")},modifier=Modifier.fillMaxWidth())
+      OutlinedTextField(n.goalLocation,{draft=n.copy(goalLocation=it)},label={Text("Local do objetivo")},modifier=Modifier.fillMaxWidth())
+      Text("Tempo planejado: ${n.goalMinutes} minutos"); Slider(value=n.goalMinutes.toFloat().coerceIn(15f,480f),onValueChange={draft=n.copy(goalMinutes=it.toInt())},valueRange=15f..480f)
+      Text("Sociabilidade: ${n.sociability}"); Slider(value=n.sociability.toFloat(),onValueChange={draft=n.copy(sociability=it.toInt())},valueRange=0f..100f)
+      Text("Confiança inicial: ${n.initialTrust}"); Slider(value=n.initialTrust.toFloat(),onValueChange={draft=n.copy(initialTrust=it.toInt())},valueRange=0f..100f)
+      Text("Medo inicial: ${n.initialFear}"); Slider(value=n.initialFear.toFloat(),onValueChange={draft=n.copy(initialFear=it.toInt())},valueRange=0f..100f)
+      Text("Suspeita inicial: ${n.initialSuspicion}"); Slider(value=n.initialSuspicion.toFloat(),onValueChange={draft=n.copy(initialSuspicion=it.toInt())},valueRange=0f..100f)
       OutlinedTextField(n.relationships,{draft=n.copy(relationships=it)},label={Text("Relações")},modifier=Modifier.fillMaxWidth(),minLines=2)
       OutlinedTextField(n.specialAttributes,{draft=n.copy(specialAttributes=it)},label={Text("Atributos especiais / capacidades conhecidas")},modifier=Modifier.fillMaxWidth())
       OutlinedTextField(n.lastSeen,{draft=n.copy(lastSeen=it)},label={Text("Último local conhecido")},modifier=Modifier.fillMaxWidth())
