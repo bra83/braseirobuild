@@ -115,7 +115,40 @@ with sync_playwright() as p:
     fclick('combat-move')
     assert fread()['combat']['positions']['heroi']==15
     assert fread()['combat']['order'][fread()['combat']['index']]=='inimigos'
+    # Local reference search and weapon inventory.
+    fclick('combat-end')
+    fclick('tab-Manuais')
+    fresh.locator('#rules-query').fill('armadura')
+    fclick('rules-search')
+    fresh.locator('summary').filter(has_text='Armadura e desgaste').click()
+    assert 'Livro Básico' in fresh.locator('#app').inner_text()
+    fclick('tab-Grupo')
+    fresh.locator('summary').filter(has_text='Equipamentos').first.click()
+    fresh.locator('#gear-buy-heroi').select_option('arco')
+    fclick('grant-gear-heroi')
+    fresh.locator('summary').filter(has_text='Equipamentos').first.click()
+    fresh.locator('#gear-buy-heroi').select_option('flechas')
+    fclick('grant-gear-heroi')
+    fresh.locator('summary').filter(has_text='Equipamentos').first.click()
+    fresh.locator('#weapon-equip-heroi').select_option('arco')
+    fclick('equip-weapon-heroi')
+    assert fread()['heroes'][0]['equippedWeapon']=='arco'
+    fclick('tab-Combate')
+    fresh.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    fclick('combat-start')
+    assert fresh.locator('#combat-equipped').is_checked()
+    fclick('combat-attack')
+    assert next(i for i in fread()['heroes'][0]['inventario'] if i['id']=='flechas')['quantidade']==11
     fresh.close()
+    desc=b.new_page(viewport={'width':393,'height':850})
+    desc.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
+    desc.locator('#name').fill('Lia')
+    desc.locator('summary').first.click()
+    desc.locator('#new-official-desc').select_option('Forte')
+    desc.locator('[data-act="start-custom"]').click()
+    dh=desc.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1')).heroes[0]")
+    assert dh['descriptorApplied']=='Forte' and dh['reservas']['potencia']['max']==16
+    desc.close()
     # Private atlas: fictional fixture only, not official geography.
     import json
     def tile(q,r,**extra):
