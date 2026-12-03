@@ -103,7 +103,7 @@ jobs:
           grep "package: name='com.braseiro.talesvtt' versionCode='41' versionName='1.3.34'" "$OUT/APK_BADGING.txt"
           if grep -q 'application-debuggable' "$OUT/APK_BADGING.txt"; then exit 1; fi
           "$BT/zipalign" -c -v 4 "$APK"
-          (cd "$OUT" && sha256sum braseiro-tales-flood-v1.3.34-rc1.apk > SHA256SUMS.txt)
+          (cd "$OUT" && sha256sum "$(basename "$APK")" > SHA256SUMS.txt)
       - name: Upload signed upgrade (not stable channel)
         if: success()
         uses: actions/upload-artifact@v4
