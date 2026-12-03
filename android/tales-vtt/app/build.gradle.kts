@@ -12,8 +12,8 @@ android {
     applicationId = "com.braseiro.talesvtt"
     minSdk = 24
     targetSdk = 36
-    versionCode = 40
-    versionName = "1.3.33"
+    versionCode = 41
+    versionName = "1.3.34"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
