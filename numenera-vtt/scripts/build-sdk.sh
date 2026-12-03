@@ -26,6 +26,11 @@ if [ -n "${NUMENERA_ATLAS_PACK:-}" ]; then
 elif [ "${NUMENERA_QA_LITE:-0}" != "1" ]; then
  echo "APK bloqueado: informe NUMENERA_ATLAS_PACK com o pacote privado validado." >&2; exit 1
 fi
+if [ -n "${NUMENERA_AUDIO_PACK:-}" ]; then
+ node scripts/prepare-audio.cjs "$NUMENERA_AUDIO_PACK" "$assets"
+elif [ "${NUMENERA_QA_LITE:-0}" != "1" ]; then
+ echo "APK bloqueado: informe NUMENERA_AUDIO_PACK com as gravações privadas." >&2; exit 1
+fi
 sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode="7" android:versionName="0.10.0-dev" @' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
 "$bt/aapt2" link -0 wav -o "$out/base.apk" -I "$jar" --manifest "$out/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 -A "$assets"
 javac --release 8 -classpath "$jar" -d "$out/classes" "$src/java/br/com/braseiro/cypher/MainActivity.java"

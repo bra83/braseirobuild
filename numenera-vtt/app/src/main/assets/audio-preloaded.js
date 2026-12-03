@@ -1,0 +1,1 @@
+globalThis.BRASEIRO_PRIVATE_AUDIO=[];
