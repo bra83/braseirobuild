@@ -154,7 +154,7 @@ final class EcoPrivateLibrary {
         if(!m.matches())return false;
         EcoPrivateLibraryCatalog.Source meta=EcoPrivateLibraryCatalog.source(m.group(1));
         if(meta==null||!title.equals(meta.title)||!author.equals(meta.authors))return false;
-        try(Cursor cur=db.rawQuery("SELECT texto FROM busca WHERE id=? AND arquivo=? AND pagina=?",new String[]{m.group(3),m.group(1),m.group(2)})){
+        try(Cursor cur=db.rawQuery("SELECT texto FROM busca WHERE id=? AND arquivo=? AND CAST(pagina AS INTEGER)=CAST(? AS INTEGER)",new String[]{m.group(3),m.group(1),m.group(2)})){
             if(!cur.moveToFirst())return false;
             String full=cur.getString(0);int start=sourceStart(m.group(1),Integer.parseInt(m.group(2)),full);
             return citationMatches(full.substring(start),quote)&&!cur.moveToNext();

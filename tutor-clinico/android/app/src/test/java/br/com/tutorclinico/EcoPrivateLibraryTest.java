@@ -48,6 +48,9 @@ public class EcoPrivateLibraryTest {
             assertTrue(EcoPrivateLibrary.verifyDatabase(db,ref,"As origens da transferência (1952)","Melanie Klein",quote));
             assertFalse(EcoPrivateLibrary.verifyDatabase(db,ref,"As origens da transferência (1952)","Anna Freud",quote));
             assertFalse(EcoPrivateLibrary.verifyDatabase(db,ref.replace("PDF 1","PDF 2"),"As origens da transferência (1952)","Melanie Klein",quote));
+            db.execSQL("INSERT INTO busca VALUES (?,?,?,?)",new Object[]{hash,"2",file,quote});
+            assertTrue(EcoPrivateLibrary.verifyDatabase(db,ref.replace("PDF 1","PDF 2"),"As origens da transferência (1952)","Melanie Klein",quote));
+            assertFalse(EcoPrivateLibrary.verifyDatabase(db,ref.replace(hash,"b".repeat(64)),"As origens da transferência (1952)","Melanie Klein",quote));
         }
     }
     @Test public void authorCatalogNeverConfusesResearchAboutAuthorWithAuthorship() {
