@@ -30,7 +30,7 @@ function schedule(l,map,e){return change(l,map,x=>x.agenda.push({...e}))}
 function cancel(l,map,id){return change(l,map,x=>{need(x.agenda.some(e=>e.id===id),'Evento não agendado');x.agenda=x.agenda.filter(e=>e.id!==id)})}
 function present(l,hex){return l?.npcs.filter(n=>n.active&&n.hex===hex)||[]}
 function advance(l,map,to,position){
- validate(l,map);need(hour(to)&&to>=l.clock&&map.has(position),'Avanço temporal inválido');
+ validate(l,map);need(hour(to)&&to>=l.clock&&(position===null||map.has(position)),'Avanço temporal inválido');
  let n=clone(l),due=n.agenda.filter(e=>e.at<=to).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id)),seen=[];
  n.agenda=n.agenda.filter(e=>e.at>to);
  for(const e of due){

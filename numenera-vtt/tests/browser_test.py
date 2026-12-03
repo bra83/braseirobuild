@@ -180,6 +180,7 @@ with sync_playwright() as p:
     click('tab-Atlas')
     page.locator('#atlas-import').set_input_files(data)
     page.wait_for_function("s.world.atlasData?.id==='qa'")
+    atlas_start_hour=read()['world']['hours']
     # Generate a private synthetic map in browser; no published cartography.
     import base64
     png=page.evaluate("""() => {const c=document.createElement('canvas');c.width=400;c.height=400;const x=c.getContext('2d');x.fillStyle='#81745f';x.fillRect(0,0,400,400);return c.toDataURL('image/png').split(',')[1]}""")
@@ -202,7 +203,7 @@ with sync_playwright() as p:
     page.reload()
     click('tab-Atlas')
     assert read()['world']['discoveredPois']==['qa']
-    assert read()['world']['hours']==20
+    assert read()['world']['hours']==atlas_start_hour+4
     assert page.locator('#atlas-destination').input_value()=='1,0'
     page.locator('summary').filter(has_text='Revisão cartográfica do Mestre').click()
     page.locator('#hex-terrain').fill('floresta')
@@ -237,7 +238,7 @@ with sync_playwright() as p:
     page.locator('#we-delay').fill('1')
     click('world-event')
     click('world-wait-6')
-    assert read()['world']['hours']==21
+    assert read()['world']['hours']==atlas_start_hour+5
     assert len(read()['world']['living']['pending'])==1
     page.reload()
     click('tab-Mundo Vivo')
@@ -413,7 +414,14 @@ with sync_playwright() as p:
     pc('tab-Atlas')
     assert packpage.locator('svg.atlas image').count()==1
     # A different atlas edition with the same region ID must not replace the original.
+    pc('tab-Mundo Vivo')
+    packpage.locator('summary').filter(has_text='Controles do Mestre').click()
+    packpage.locator('#wn-name').fill('Guia regional')
+    packpage.locator('#wn-role').fill('Guia')
+    packpage.locator('#wn-desc').fill('NPC persistente.')
+    pc('world-npc')
     old_id=packpage.evaluate("s.events.at(-1).id")
+    pc('tab-Atlas')
     import copy
     second=copy.deepcopy(package)
     second['regions'][0]['atlas']['name']='Região QA revisada'
@@ -423,6 +431,12 @@ with sync_playwright() as p:
     pc('atlas-pack-0')
     assert packpage.evaluate("s.world.atlasData.name")=='Região QA revisada'
     assert packpage.evaluate("Object.keys(s.atlasArchive).length")==1
+    pc('tab-Mundo Vivo');pc('world-wait-6')
+    current_hour=packpage.evaluate('s.world.hours')
+    pc('tab-Atlas');pc('atlas-return-'+packpage.evaluate('Object.keys(s.atlasArchive)[0]'))
+    assert packpage.evaluate('s.world.hours')==current_hour
+    assert packpage.evaluate("s.world.living.npcs.some(n=>n.name==='Guia regional')")
+    pc('atlas-return-'+packpage.evaluate("Object.keys(s.atlasArchive).find(k=>s.atlasArchive[k].atlas.name==='Região QA revisada')"))
     pc('tab-Mestre')
     with packpage.expect_download() as pd:pc('export')
     archive_backup=backup_path.with_name('two-regions.json');pd.value.save_as(archive_backup)
