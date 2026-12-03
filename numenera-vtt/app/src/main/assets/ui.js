@@ -64,8 +64,12 @@ function readCreation(prefix,name,id,control){
 const CAMPAIGNS_KEY='braseiro.cypher.campaigns.v1';
 function loadCampaignSlots(){const data=JSON.parse(storage.getItem(CAMPAIGNS_KEY)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Arquivo de campanhas inválido.');return data}
 function saveCampaignSlot(state){const all=loadCampaignSlots();all[state.id]={id:state.id,mission:state.mission,updatedAt:Date.now(),data:state};storage.setItem(CAMPAIGNS_KEY,JSON.stringify(all))}
+function bundledRegions(){return globalThis.BRASEIRO_PRELOADED_ATLAS?.regions||[]}
+function bundledRegion(id){return bundledRegions().find(r=>r.atlas.id===id)}
+function bundledImage(w){const r=bundledRegion(w.atlasData?.id),meta=w.atlasData?.imageCalibration;if(!r||!meta||r.atlas.imageCalibration.sha256!==meta.sha256)return null;return {data:r.dataUrl,cal:AtlasCore.calibrate(meta.a,meta.b,meta.width,meta.height,meta.source),bundled:true}}
 function opening(){
- const advOpts=(globalThis.Adventures?Adventures.CATALOG.map(a=>option(a.id,a.title+(a.kind==='demo'?' · demonstração':a.kind==='sandbox'?' · exploração':' · adaptação em revisão'),'ponte')).join(''):'');
+ const built=bundledRegions(),preferred=built.length?'atlas-builtin-0':'ponte';
+ const advOpts=built.map((r,i)=>option('atlas-builtin-'+i,r.atlas.name+' · atlas incluído',preferred)).join('')+(globalThis.Adventures?Adventures.CATALOG.map(a=>option(a.id,a.title+(a.kind==='demo'?' · demonstração':a.kind==='sandbox'?' · exploração':' · adaptação em revisão'),preferred)).join(''):'');
  const slots=Object.values(loadCampaignSlots());
  const savedHtml=slots.length?'<section><h2>Campanhas salvas</h2>'+slots.map(c=>'<p>'+esc(c.mission)+' · '+esc(c.data?.heroes?.[0]?.nome||'Grupo')+' '+btn('camp-load-'+c.id,'Abrir')+' '+btn('camp-del-'+c.id,'Arquivar')+'</p>').join('')+'</section>':'';
  return '<section><div class="eyebrow">Expedição ao Nono Mundo</div><h1>Braseiro Numenera</h1><p>Escolha uma aventura ou campanha. Esta versão candidata ainda não contém o atlas integral nem todas as regras automatizadas.</p>'+(advOpts?field('adventure-pick','Aventura / Campanha',advOpts):'')+'<label>Nome do herói<input id="name" maxlength="60" placeholder="Explorador"></label>'+btn('start','Entrar com ficha de demonstração',false,'primary')+creationForm('new')+btn('start-custom','Criar herói e iniciar campanha')+'</section>'+savedHtml+backupImport();
@@ -87,7 +91,7 @@ function scene(w){const h=hero(),p=s.pending;
  (s.heroes.length>1?'<section><details class="companion-panel"'+(w.proposal?' open':'')+'><summary>Companheiros · '+(s.present.length-1)+' presentes</summary>'+btn('opinions','O que os companheiros acham?',!!p)+(w.proposal?'<p>'+esc(w.proposal.text)+'</p>'+btn('approve','Aceitar proposta',!!p)+' '+btn('reject','Recusar proposta',!!p):'')+'</details></section>':'')}
 let mapDraft=null;
 function imageKey(w,campaignId=s.id){return 'braseiro.atlas.image.v1.'+encodeURIComponent(campaignId)+'/'+encodeURIComponent(w.atlasData.id)}
-function mapImage(w){try{const a=JSON.parse(storage.getItem(imageKey(w))||'null');return a&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a.data)&&a.cal&&Number.isFinite(a.cal.width)&&Number.isFinite(a.cal.height)&&a.cal.source?a:null}catch(_){return null}}
+function mapImage(w){try{const a=JSON.parse(storage.getItem(imageKey(w))||'null');return a&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(a.data)&&a.cal&&Number.isFinite(a.cal.width)&&Number.isFinite(a.cal.height)&&a.cal.source?a:bundledImage(w)}catch(_){return bundledImage(w)}}
 function controlInputs(prefix,label,defaultHex){return '<fieldset><legend>'+label+'</legend><label>Hex q,r<input id="'+prefix+'-hex" value="'+esc(defaultHex)+'"></label><label>X em pixels<input id="'+prefix+'-x" type="number" min="0"></label><label>Y em pixels<input id="'+prefix+'-y" type="number" min="0"></label></fieldset>'}
 function mapImagePanel(w,img){let draft=mapDraft?.key===imageKey(w)?mapDraft:null;return '<section><h2>Mapa de referência privado</h2><p>Importe uma imagem PNG, JPEG ou WebP (até 6 MB). Calibre dois centros conhecidos da grade e opcionalmente um 3º ponto independente para conferência de escala.</p><label>Imagem local<input type="file" id="atlas-image" accept="image/png,image/jpeg,image/webp"></label>'+(draft?'<p>'+draft.width+' × '+draft.height+' px</p><img alt="Prévia cartográfica" style="width:100%;height:auto" src="'+esc(draft.data)+'"><label>Fonte e página<input id="cal-source" maxlength="300" placeholder="Volume, página, edição"></label>'+controlInputs('cal-a','Centro A',w.pos)+controlInputs('cal-b','Centro B',AtlasCore.neighbors(mapFor(w),w.pos)[0]||'')+controlInputs('cal-c','3º Ponto de verificação (opcional)','')+btn('atlas-calibrate','Calibrar e salvar imagem',false,'primary'):'')+(img?'<p>Calibração local: '+esc(img.cal.source)+' · '+img.cal.pixelsPer25Miles.toFixed(2)+' px / 25 milhas'+(img.cal.residualMiles!==undefined?' · resíduo '+img.cal.residualMiles+' mi':'')+'</p>'+btn('atlas-image-remove','Remover imagem local'):'')+'<p><small>Imagem e calibração ficam neste dispositivo; não integram o backup JSON da campanha. Guarde a imagem original.</small></p></section>'}
 function importedAtlasPage(w){
@@ -102,7 +106,7 @@ function importedAtlasPage(w){
  const locked=!!s.pending||!!s.combat?.active||!!w.recoveryDraft||!!w.intrusionDraft;
  return '<section><div class="eyebrow">Atlas importado · 25 milhas por hex</div><h1>'+esc(w.atlasData.name)+'</h1><p><small>'+esc(w.atlasData.provenance||'Dados importados: origem e precisão dependem de verificação.')+'</small></p><p>'+ (img?'Imagem local calibrada · '+esc(cal.source):'Grade esquemática; importe uma imagem para calibrar.')+'</p><p>'+esc(climate.period)+' · '+esc(climate.weather)+' · '+esc(climate.region)+'</p><svg class="atlas" viewBox="'+[origin.x-extent,origin.y-extent,extent*2,extent*2].join(' ')+'">'+backdrop+points+'</svg><div class="row">'+btn('zoomout','Reduzir',w.zoom<=1)+btn('zoomin','Ampliar',w.zoom>=2)+btn('atlas-toggle-fog',w.fogOfWar?'Névoa: Ligada':'Névoa: Desligada')+'</div>'+field('atlas-destination','Selecionar destino',Array.from(map,([k,v])=>option(k,k+' · '+v.name,pick)).join(''))+'<h2>'+esc(h.name)+'</h2><p>Hex '+esc(pick)+' · '+esc(h.terrain)+' · '+(h.passable?'transitável':'bloqueado')+'</p><p>'+(route?route.miles+' milhas · '+route.hours+' h · '+esc(route.path.join(' → ')):'Sem rota conhecida')+'</p>'+btn('travel',route&&route.path.length>1?'Avançar um hex · '+map.get(route.path[1]).hours+' h':'Sem deslocamento',locked||!route||route.path.length<2,'primary')+'<h3>POIs</h3>'+(pois||'<p>Nenhum POI cadastrado.</p>')+'<p>'+w.miles+' milhas percorridas · '+w.visited.length+' hex visitados</p></section>'+mapImagePanel(w,img)+atlasImportPanel();
 }
-function atlasImportPanel(){return '<section><h2>Atlas do Nono Mundo</h2><p>Importe o pacote privado com dados, imagem e calibração já unidos, ou um JSON regional. A expedição mantém as fichas e o diário.</p><label>Pacote ou região<input type="file" id="atlas-import" accept=".json,application/json"></label>'+(atlasPackage?'<h3>Regiões conferidas</h3>'+atlasPackage.regions.map((r,i)=>'<article><strong>'+esc(r.atlas.name)+'</strong><p>'+r.atlas.hexes.length+' hexágonos · imagem calibrada</p>'+btn('atlas-pack-'+i,'Iniciar nesta região')+'</article>').join(''):'')+'</section>'}
+function atlasImportPanel(){return '<section><h2>Atlas do Nono Mundo</h2>'+ (bundledRegions().length?'<p>Regiões incluídas no APK · prontas para jogar</p>'+bundledRegions().map((r,i)=>'<article><strong>'+esc(r.atlas.name)+'</strong><p>'+r.atlas.hexes.length+' hexágonos de 25 milhas</p>'+btn('atlas-builtin-'+i,'Explorar região')+'</article>').join(''):'<p>Esta compilação pública não inclui imagens licenciadas.</p>')+'<p>Importe o pacote privado com dados, imagem e calibração já unidos, ou um JSON regional. A expedição mantém as fichas e o diário.</p><label>Pacote ou região<input type="file" id="atlas-import" accept=".json,application/json"></label>'+(atlasPackage?'<h3>Regiões conferidas</h3>'+atlasPackage.regions.map((r,i)=>'<article><strong>'+esc(r.atlas.name)+'</strong><p>'+r.atlas.hexes.length+' hexágonos · imagem calibrada</p>'+btn('atlas-pack-'+i,'Iniciar nesta região')+'</article>').join(''):'')+'</section>'}
 async function readAtlasPackage(raw){
  if(!raw||raw.format!=='braseiro-atlas-pack-v1'||!Array.isArray(raw.regions)||!raw.regions.length||raw.regions.length>8)throw Error('Pacote cartográfico inválido.');
  const regions=[];for(const r of raw.regions){
@@ -126,7 +130,7 @@ function startAtlas(raw,img=null){
  if(!confirm('Iniciar expedição em '+raw.name+' com as mesmas fichas?'))return;
  let n=C.newMission(s,'atlas-'+uid(),'atlas-inicio',s.heroes.map(h=>h.id)),old=world();
  n.world={...initial(),auto:old.auto,rate:old.rate,volume:old.volume,voice:old.voice,profile:old.profile,model:old.model,stream:old.stream,...entry};
- if(img)storage.setItem(imageKey(n.world),JSON.stringify({data:img.dataUrl,cal:img.cal}));
+ if(img)storage.setItem(imageKey(n.world,n.id),JSON.stringify({data:img.dataUrl,cal:img.cal}));
  pick=start;tab='Atlas';atlasPackage=null;let r=C.note(n,N.action(n,uid()),'Nova expedição cartográfica');publish(r.state,intro(n.world,n));
 }
 function mapPage(w){if(w.atlasData)return importedAtlasPage(w);const h=atlas.get(pick)||atlas.get(w.pos),d=distance(atlas.get(w.pos),h);
@@ -379,7 +383,8 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
   let n=N.start(get('name').value.trim()||'Explorador');
   if(a==='start-custom')n.heroes[0]=readCreation('new',get('name').value.trim()||'Explorador','heroi','jogador');
   let w=world(n);
-  if(advId==='nave-semeadora'){n.mission='nave-semeadora';n.scene='druissi-praca';w.story={}}
+  if(advId.startsWith('atlas-builtin-')){const r=bundledRegions()[Number(advId.slice(14))];if(!r)throw Error('Região não incluída.');const entry=AtlasCore.enter(r.atlas,r.atlas.start);entry.living=LivingWorld.start(entry.hours);n.mission='atlas-'+uid();n.scene='atlas-inicio';n.world=w={...initial(),...entry};pick=w.pos;tab='Cena';}
+  else if(advId==='nave-semeadora'){n.mission='nave-semeadora';n.scene='druissi-praca';w.story={}}
   else if(advId==='sandbox-baluarte'){n.mission='sandbox-baluarte';n.scene='qi-portao';w.story={}}
   else n.scene='margem-oeste';
   const openingLine=intro(w,n);publish(C.note(n,N.action(n,uid()),openingLine).state,n.heroes[0].nome+', '+openingLine);return;
@@ -511,6 +516,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
   const n=r.state,ev=n.events.at(-1);ev.text='Progressão: '+kind+(ev.promoted?' · Grau '+ev.grau:'');ev.where=place(world(n));ev.hours=world(n).hours;checkpoint(n);commit(n);status(ev.text);return;
  }
  if(a==='atlas-toggle-fog'){let n=clone(s);world(n).fogOfWar=!w.fogOfWar;commit(n);status(world(n).fogOfWar?'Névoa de guerra ativada.':'Névoa de guerra desativada.');return}
+ if(a.startsWith('atlas-builtin-')){const r=bundledRegions()[Number(a.slice(14))];if(!r)throw Error('Região não incluída.');startAtlas(r.atlas);return}
  if(a.startsWith('atlas-pack-')){const region=atlasPackage?.regions[Number(a.slice(11))];if(!region)throw Error('Região não selecionada.');startAtlas(region.atlas,region);return}
  if(a==='atlas-calibrate'){
  if(!w.atlasData||!mapDraft||mapDraft.key!==imageKey(w)||s.pending||busy)throw Error('Imagem ou mesa indisponível.');
