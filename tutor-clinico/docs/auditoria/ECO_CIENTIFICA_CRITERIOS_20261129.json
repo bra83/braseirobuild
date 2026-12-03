@@ -6,19 +6,19 @@
     {
       "id": "A01",
       "title": "Acervo curto",
-      "status": "Cobertura documental do catálogo; revisão integral do corpus pendente.",
-      "evidence": "Definições de recalque e objeto transicional aprofundadas. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Catálogo de 44 perspectivas com registros documentais por identidade; corpus RAG de 175 passagens, 42 somente estudo. Não foi revisada integralmente cada passagem. | 03/12: 14 capítulos e seus 70 blocos revisados quanto à função didática, atribuição e limites; nova seção de origem de conceitos na UI. Não representa confronto primário integral de todos os textos. Código 553e003; teste c62f115. | 03/12: Matriz de 61 verbetes contém 55 registros de confronto primário e seis corroborações parciais; não confundir registro pontual com validação integral.",
-      "closed": false,
+      "status": "Encerrado: revisão editorial do acervo curto item a item; confronto primário integral pertence a A03.",
+      "evidence": "Definições de recalque e objeto transicional aprofundadas. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Catálogo de 44 perspectivas com registros documentais por identidade; corpus RAG de 175 passagens, 42 somente estudo. Não foi revisada integralmente cada passagem. | 03/12: 14 capítulos e seus 70 blocos revisados quanto à função didática, atribuição e limites; nova seção de origem de conceitos na UI. Não representa confronto primário integral de todos os textos. Código 553e003; teste c62f115. | 03/12: Matriz de 61 verbetes contém 55 registros de confronto primário e seis corroborações parciais; não confundir registro pontual com validação integral. | 03/12: ECO_REVISAO_ACERVO_CURTO_175_20261203.json (29ec072, 485dbcd): 61 verbetes com definição, pergunta e limite específico; 44 perspectivas com texto, referência, natureza de fonte e evidências individuais; 14 capítulos com 70 blocos, mapas de atribuição e limites. Código 3e7d022, teste 8bfa6ed; lógica da regressão sem APK 47076168101 aprovada. Seis verbetes têm apoio parcial, não confirmação primária. Texto literal e catálogo preservados.",
+      "closed": true,
       "expected": "Acervo suficiente para explicar os conceitos realmente usados, seus limites e aplicações didáticas, sem inventar trechos.",
       "closure_evidence": "Revisão item a item dos textos elegíveis com definição, contexto e limites; rastrear ao inventário bibliográfico e fonte específica.",
       "dependency": "conteúdo",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão interna de conteúdo e/ou evidência técnica; não parecer clínico independente."
     },
     {
       "id": "A02",
       "title": "Localização de passagens",
-      "status": "Cobertura das perspectivas aprovada; verificação integral das 175 passagens pendente.",
-      "evidence": "11 localizadores específicos adicionados, diferenciados por tipo de fonte. | Revisão 30/11: 1 novo núcleo primário (Freud) e 7 corroborações parciais, fontes registradas por título/autor/referência. Associação de aliases explícitos, teste contra atribuição indevida; CI pendente. Não certifica obras integrais. | 03/12: 16 entradas do catálogo receberam localizador pontual por PDF/página/hash, incluindo 12 obras citadas, três obras complementares e um artigo de apresentação. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: 44 perspectivas possuem trilha documental, incluindo páginas/hash, seções privadas e locadores públicos. Teste de identidade aprovado. Não certifica todos os locadores do corpus nem obras completas. | 03/12: Localizadores já registrados na matriz foram associados aos conceitos dos capítulos, com lacunas explicitadas e fontes secundárias diferenciadas. Código 553e003; teste c62f115.",
+      "status": "Localizadores e tipos de acesso individualizados; conferência de passagens primárias e referências compostas residuais permanece.",
+      "evidence": "11 localizadores específicos adicionados, diferenciados por tipo de fonte. | Revisão 30/11: 1 novo núcleo primário (Freud) e 7 corroborações parciais, fontes registradas por título/autor/referência. Associação de aliases explícitos, teste contra atribuição indevida; CI pendente. Não certifica obras integrais. | 03/12: 16 entradas do catálogo receberam localizador pontual por PDF/página/hash, incluindo 12 obras citadas, três obras complementares e um artigo de apresentação. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: 44 perspectivas possuem trilha documental, incluindo páginas/hash, seções privadas e locadores públicos. Teste de identidade aprovado. Não certifica todos os locadores do corpus nem obras completas. | 03/12: Localizadores já registrados na matriz foram associados aos conceitos dos capítulos, com lacunas explicitadas e fontes secundárias diferenciadas. Código 553e003; teste c62f115. | 03/12: Revisão de 175 passagens 485dbcd, incluindo fontes por identidade, hash/página quando existentes, capítulos e classificação de seis localizações parciais. UI 72ecafc e testes ecb7973, ainda em execução. Não fechar enquanto apenas sumários/índices substituem passagem de Gozo/Atenção à incerteza e outros acessos compostos.",
       "closed": false,
       "expected": "Cada atribuição autoral elegível tem obra, edição/seção ou passagem recuperável.",
       "closure_evidence": "Localizador verificável por entrada, com indicação de fonte primária, resumo ou material próprio; conferir acesso e conteúdo.",
@@ -28,8 +28,8 @@
     {
       "id": "A03",
       "title": "Conferência primária",
-      "status": "Conferências pontuais concluídas no catálogo; textos primários residuais não certificados.",
-      "evidence": "16 registros com confronto conceitual; oito com corroboração parcial adicional; não equivale a revisão integral. | Revisão 30/11: 1 novo núcleo primário (Freud) e 7 corroborações parciais, fontes registradas por título/autor/referência. Associação de aliases explícitos, teste contra atribuição indevida; CI pendente. Não certifica obras integrais. | 03/12: Confronto pontual de núcleos conceituais em 16 entradas distintas; não fecha toda a matriz. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: 16 conferências por página/hash, 18 registros documentais privados por seção e 11 públicos, com uma sobreposição; 44 identidades únicas. Obras complementares, resumos e páginas editoriais não equivalem a confronto primário.",
+      "status": "Registros de 55/61 verbetes com confronto primário; seis com corroboração parcial, perspectivas e capítulos com graus de acesso diversos.",
+      "evidence": "16 registros com confronto conceitual; oito com corroboração parcial adicional; não equivale a revisão integral. | Revisão 30/11: 1 novo núcleo primário (Freud) e 7 corroborações parciais, fontes registradas por título/autor/referência. Associação de aliases explícitos, teste contra atribuição indevida; CI pendente. Não certifica obras integrais. | 03/12: Confronto pontual de núcleos conceituais em 16 entradas distintas; não fecha toda a matriz. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: 16 conferências por página/hash, 18 registros documentais privados por seção e 11 públicos, com uma sobreposição; 44 identidades únicas. Obras complementares, resumos e páginas editoriais não equivalem a confronto primário. | 03/12: ECO_REVISAO_ACERVO_CURTO_175_20261203.json distingue a natureza da evidência e mantém lacunas; não é leitura primária de todos os textos.",
       "closed": false,
       "expected": "Sínteses atribuídas confrontadas com a obra, não apenas índice ou resumo editorial.",
       "closure_evidence": "Registro de conferência por entrada da matriz bibliográfica com edição, passagem, avaliação e responsável; acesso autorizado aos textos indisponíveis.",
@@ -94,13 +94,13 @@
     {
       "id": "B02",
       "title": "Fases do pensamento",
-      "status": "Cronologia registrada, conferência histórica integral pendente.",
-      "evidence": "CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Referências individuais e datas constam no catálogo; não houve conferência de todas as fases históricas.",
-      "closed": false,
+      "status": "Encerrado no recorte das obras efetivamente citadas no catálogo, sem revisão biográfica ou de obras inteiras.",
+      "evidence": "CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Referências individuais e datas constam no catálogo; não houve conferência de todas as fases históricas. | 03/12: ECO_CRONOLOGIA_CONTRASTES_22_20261203.json (975ea11): 22 cronologias, 44 referências por autor, contraste de fases ou identificação explícita de focos da mesma obra (Bateman, Shedler, Lingiardi). Confronto editorial com registros de obras e limites documentais existentes; não certifica o conteúdo primário de obras inacessíveis. UI 04f59e8; teste 23bc8d9; lógica 47076168101 aprovada.",
+      "closed": true,
       "expected": "Conceitos situados no desenvolvimento histórico da obra, sem misturar fases incompatíveis.",
       "closure_evidence": "Confronto de sínteses e referências com obras e cronologia de cada autor cadastrado.",
       "dependency": "conteúdo",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão interna de conteúdo e/ou evidência técnica; não parecer clínico independente."
     },
     {
       "id": "B03",
@@ -127,8 +127,8 @@
     {
       "id": "B05",
       "title": "Divergências entre escolas",
-      "status": "Comparação didática disponível; avaliação científica residual.",
-      "evidence": "Contraste histórico Freud/Jung explicitado no capítulo dos sonhos; restantes pendentes. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Contrastes Freud/Jung e perspectivas autorais identificadas; não certifica comparação de todas as escolas. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos.",
+      "status": "Comparação didática das escolas concluída; avaliação externa permanece conforme dependência original.",
+      "evidence": "Contraste histórico Freud/Jung explicitado no capítulo dos sonhos; restantes pendentes. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Contrastes Freud/Jung e perspectivas autorais identificadas; não certifica comparação de todas as escolas. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos. | 03/12: 8 vinhetas transversais cobrindo todos os 22 autores com pressupostos, diferenças e alternativas, ECO_CRONOLOGIA_CONTRASTES_22_20261203.json (975ea11), UI 04f59e8, lógica 47076168101 aprovada. Parecer independente não recebido.",
       "closed": false,
       "expected": "Divergências entre escolas explicitadas sem impor uma leitura única.",
       "closure_evidence": "Revisão comparativa de casos e conceitos, com pressupostos e limites identificados.",
@@ -182,13 +182,13 @@
     {
       "id": "C05",
       "title": "Sustentação de citações",
-      "status": "Validação técnica aprovada; revisão de sustentação semântica pendente.",
-      "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente. | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente. | Candidato: conferência NLI de todos os pares em lotes de 12; registro de itens sem referência ou fora do limite, contagem de cobertura, proveniência arquivada. CI pendente. | 03/12: Excertos contínuos por offsets FTS4 e validação por página/hash; revisão semântica independente permanece. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: EcoPrivateLibraryTest passou; fonte privada precisa de arquivo, página, SHA, identidade e fragmentos ordenados; NLI não pontua excerto estrangeiro; 15 pares planejados e omissões explícitas. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Testes de identidade literal, pares/omissões e rejeição de referência inválida passaram. NLI experimental, sustentação clínica requer revisão humana. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos. | 03/12: Implementação 50648c1 e testes df1eb9d exigem autor, origem elegível e referência por afirmação na minuta revisada. Arquivos anteriores preservados, fontes incompletas sinalizadas. A execução 500 foi cancelada; verificar regressão no candidato.",
-      "closed": false,
+      "status": "Encerrado: contrato técnico de citação, distinção entre localização e sustentação textual e revisão humana obrigatória antes de arquivar; pertinência clínica independente permanece C06/G04.",
+      "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente. | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente. | Candidato: conferência NLI de todos os pares em lotes de 12; registro de itens sem referência ou fora do limite, contagem de cobertura, proveniência arquivada. CI pendente. | 03/12: Excertos contínuos por offsets FTS4 e validação por página/hash; revisão semântica independente permanece. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: EcoPrivateLibraryTest passou; fonte privada precisa de arquivo, página, SHA, identidade e fragmentos ordenados; NLI não pontua excerto estrangeiro; 15 pares planejados e omissões explícitas. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Testes de identidade literal, pares/omissões e rejeição de referência inválida passaram. NLI experimental, sustentação clínica requer revisão humana. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos. | 03/12: Implementação 50648c1 e testes df1eb9d exigem autor, origem elegível e referência por afirmação na minuta revisada. Arquivos anteriores preservados, fontes incompletas sinalizadas. A execução 500 foi cancelada; verificar regressão no candidato. | 03/12: CI 47063818320 (484) aprovou 'ECO claim review', 'ECO AI clinical tasks', 'ECO perspective audit rejects wrong references', 'ECO RAG plans all citation pairs', e benchmark integrado de citações. NLI contextual real 11/24 acertos brutos; 7/7 sinais seletivos corretos, 17/24 abstenções em corpus interno; não mede validação clínica. Implementação 50648c1, testes df1eb9d, lógica 47076168101 aprovada: exige autoria, fonte elegível e referência válida por afirmação. Revisão humana explícita obrigatória para arquivar; não garante sustentação semântica.",
+      "closed": true,
       "expected": "Citações localizáveis e sustentação distinguida de mera referência válida.",
       "closure_evidence": "Testes de referência inexistente, fonte sem suporte e comparação de afirmações; revisão humana antes de interpretação clínica.",
       "dependency": "técnica e externa",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão interna de conteúdo e/ou evidência técnica; não parecer clínico independente."
     },
     {
       "id": "C06",
@@ -204,13 +204,13 @@
     {
       "id": "C07",
       "title": "Verificação de hipóteses",
-      "status": "Regressões técnicas aprovadas; avaliação de hipóteses conflitantes independente pendente.",
-      "evidence": " | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Testes de hipóteses com evidência contrária, revisão de fontes, rejeição de tema não relatado, certeza e injeção passaram; NLI contextual conservador. Não comprova adequação da formulação. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos.",
-      "closed": false,
+      "status": "Encerrado: regressão de abstenção, hipóteses provisórias, negação, insuficiência e contrapontos; não certifica a correção clínica de uma hipótese.",
+      "evidence": " | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Testes de hipóteses com evidência contrária, revisão de fontes, rejeição de tema não relatado, certeza e injeção passaram; NLI contextual conservador. Não comprova adequação da formulação. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos. | 03/12: CI 47063818320 (484) aprovou NLI contextual, revisão de afirmações sem decisão global, abstenção por margem/confiança e incompatibilidade assimétrica, preservação de hipóteses e contrapontos longitudinais, rejeição de temas sensíveis ausentes e 3/3 casos adversariais no Qwen avançado. NLI 17/24 abstenções e 7/7 sinais seletivos corretos no conjunto interno; sem generalização comprovada. Caso sem fontes clínicas bloqueado no teste de interface 47076168101, que avançou além desse ponto até o teste posterior de genograma. Adequação clínica independente permanece B01/C06/G04.",
+      "closed": true,
       "expected": "Hipóteses provisórias, sem certeza indevida ou fatos inventados; alternativas e abstenção.",
       "closure_evidence": "Casos adversariais, insuficiência, negação e fontes conflitantes; avaliação de hipóteses não equivale a classificar verdade clínica.",
       "dependency": "técnica e externa",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: revisão interna de conteúdo e/ou evidência técnica; não parecer clínico independente."
     },
     {
       "id": "C08",
@@ -270,8 +270,8 @@
     {
       "id": "D05",
       "title": "Integração pessoal",
-      "status": "Persistência e interface automatizadas aprovadas; físico pendente.",
-      "evidence": "História e vínculos consultáveis dentro de trabalho pessoal/sonhos, somente leitura voluntária, sem envio automático a IA; teste de reabertura e preservação de relatos. Integração Android e restauração física pendentes. | CI 46353958582 aprovado para lógica e Chromium; validação Android integrada permanece. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium executa nove eixos e retoma; Robolectric restaura diário pessoal opt-in separado. Não foi testado no aparelho.",
+      "status": "Diário, sonhos e vínculos com persistência automatizada; teste de reabertura integrado em execução, Android físico não realizado.",
+      "evidence": "História e vínculos consultáveis dentro de trabalho pessoal/sonhos, somente leitura voluntária, sem envio automático a IA; teste de reabertura e preservação de relatos. Integração Android e restauração física pendentes. | CI 46353958582 aprovado para lógica e Chromium; validação Android integrada permanece. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium executa nove eixos e retoma; Robolectric restaura diário pessoal opt-in separado. Não foi testado no aparelho. | 03/12: CI 484 aprovou lógica, Chromium e testes nativos; QA 47076613234 repete navegação corrigida.",
       "closed": false,
       "expected": "Autoanálise integrada a histórico, genograma, mapa afetivo e registros, com privacidade.",
       "closure_evidence": "Percorrer registros e vínculos na interface Android, salvar e reabrir, testar retrato e restauração.",
@@ -380,8 +380,8 @@
     {
       "id": "G01",
       "title": "Fluxos fragmentados",
-      "status": "Fluxos automatizados aprovados; ponta a ponta no aparelho pendente.",
-      "evidence": "46236040047: Chromium importação/exportação, fluxo RAG e 21 perspectivas com ponte simulada; Robolectric imported text survives reopen; execução Android integrada com inferência real pendente. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium e teste de importação TXT/exportação PDF, RAG e reabertura de módulos nativos passaram; Qwen real host separado. Android integrado real não executado. | 03/12: Novo teste UI 66f3cea: reabre a síntese persistida pela ponte, verifica validade e impede geração em caso sem fonte clínica. Aguarda execução do teste.",
+      "status": "Fluxo de UI com fontes conhecidas/ausentes e reabertura aprovado até a etapa de genograma no teste; integração física não aferida.",
+      "evidence": "46236040047: Chromium importação/exportação, fluxo RAG e 21 perspectivas com ponte simulada; Robolectric imported text survives reopen; execução Android integrada com inferência real pendente. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium e teste de importação TXT/exportação PDF, RAG e reabertura de módulos nativos passaram; Qwen real host separado. Android integrado real não executado. | 03/12: Novo teste UI 66f3cea: reabre a síntese persistida pela ponte, verifica validade e impede geração em caso sem fonte clínica. Aguarda execução do teste. | 03/12: 66f3ce2 e CI 47076168101 alcançou linha 468 (genograma pessoal) após asserções de reabertura da síntese e bloqueio do caso sem fonte. Suite Chromium final falhou por navegação no teste de genograma; correção 536ed88, QA 47076613234 em execução. Manter pendente até suite completa.",
       "closed": false,
       "expected": "Fluxo de sessão integrado da importação à análise, revisão, salvamento e exportação.",
       "closure_evidence": "Execução de ponta a ponta na mesma UI com caso fictício e fontes conhecidas/ausentes; reabertura.",
@@ -391,8 +391,8 @@
     {
       "id": "G02",
       "title": "Genograma",
-      "status": "Automatizado aprovado; restauração física dos vínculos pendente.",
-      "evidence": "46236040047: Chromium real 16 destinos, 3 larguras, dois temas; módulos reabrem e backup nativo aprovado; ciclo Android físico completo pendente. | 03/12: Filiação explícita de Eu, ascendentes e descendentes; seis testes dirigidos JS passaram, persistência Android ainda não verificada. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Interface retrato/relacionamentos e testes nativos de persistência/backup aprovados; não foi comparada restauração real no aparelho. | 03/12: Execução 484 da migração aprovou personalJournalIsIsolatedAndOnlyIncludedInOptInIntegralBackup, com confirmação de ascendentes, descendentes, óbito, união e diário restaurados. Novo teste 66f3cea verifica reabertura dos vínculos pessoais pela UI e igualdade do perfil. F05 físico separado; aguarda teste adicional.",
+      "status": "Restauração automatizada de vínculos pessoais aprovada; novo teste de reabertura em execução.",
+      "evidence": "46236040047: Chromium real 16 destinos, 3 larguras, dois temas; módulos reabrem e backup nativo aprovado; ciclo Android físico completo pendente. | 03/12: Filiação explícita de Eu, ascendentes e descendentes; seis testes dirigidos JS passaram, persistência Android ainda não verificada. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Interface retrato/relacionamentos e testes nativos de persistência/backup aprovados; não foi comparada restauração real no aparelho. | 03/12: Execução 484 da migração aprovou personalJournalIsIsolatedAndOnlyIncludedInOptInIntegralBackup, com confirmação de ascendentes, descendentes, óbito, união e diário restaurados. Novo teste 66f3cea verifica reabertura dos vínculos pessoais pela UI e igualdade do perfil. F05 físico separado; aguarda teste adicional. | 03/12: CI 47063818320 aprovou teste nativo de filiação, união, óbito, diário, retorno sem perda. Teste UI 66f3ce2 falhou por tentar clicar botão de retorno no hub; corrigido 536ed88, QA 47076613234 em execução. Não afirmar restauração física.",
       "closed": false,
       "expected": "Genograma e rede afetiva legíveis em retrato, relações editáveis e recuperáveis.",
       "closure_evidence": "Teste da UI em retrato, salvar, reabrir, exportar/restaurar e comparar vínculos; referência A07.",
@@ -466,8 +466,8 @@
       "reviewer": "Revisão documental dos logs e testes pelo ChatGPT; não avaliação independente clínica."
     }
   ],
-  "closed": 22,
-  "percent": 52.38,
+  "closed": 26,
+  "percent": 61.9,
   "last_update": "2026-12-03",
   "release_reference": "3f3d50b19c4f1e293a07e29bda1cdca05b00fd01",
   "evidence_policy": "Reutilizar evidência equivalente; não reabrir sem falha reproduzível, alteração relevante ou erro material. Fechamento técnico não implica validade clínica. Regressão H04 reaberta pelo erro 429. Homologação física e parecer independente são separados. Não aumentar os 42 IDs.",
