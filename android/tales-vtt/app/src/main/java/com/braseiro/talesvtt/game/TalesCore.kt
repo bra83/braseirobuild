@@ -279,7 +279,8 @@ data class GameState(
   val npcPortraits: Map<String,String> = emptyMap(),
   val characterSheets: Map<String,String> = emptyMap(),
   val mapPositions:Map<String,MapPosition> = emptyMap(),
-  val journalRestorePoints:Set<Int> = emptySet()
+  val journalRestorePoints:Set<Int> = emptySet(),
+  val companionRound:CompanionRound?=null
 ) {
   fun finalPool(): Int {
     val test = activeTest ?: return 0

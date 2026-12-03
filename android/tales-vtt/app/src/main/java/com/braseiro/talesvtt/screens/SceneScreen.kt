@@ -53,6 +53,8 @@ fun SceneScreen(
   onRetryTurn: () -> Unit = {},
   onNamedCompanionTurn:(String)->Unit={},
   onRestoreJournal:(Int)->Unit={},
+  onStartCompanionRound:()->Unit={},
+  onCancelCompanionRound:()->Unit={},
   modifier: Modifier = Modifier
 ) {
   val scene = gameState.scene
@@ -116,6 +118,11 @@ fun SceneScreen(
     com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,gameState.npcPortraits,onNpcPortrait)
     var companionsOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.material3.OutlinedButton(onClick={companionsOpen=!companionsOpen},modifier=Modifier.fillMaxWidth()){Text("COMPANHEIROS • POSIÇÕES E TURNOS")}
+    if(companionsOpen || gameState.companionRound!=null) {
+      val round=gameState.companionRound
+      androidx.compose.material3.OutlinedButton(onClick=onStartCompanionRound,enabled=!locked,modifier=Modifier.fillMaxWidth()){Text(if(round==null) "RODADA DOS COMPANHEIROS" else "RETOMAR RODADA • ${round.remaining.size} restante(s)")}
+      if(round!=null) androidx.compose.material3.TextButton(onClick=onCancelCompanionRound,enabled=!locked){Text("Encerrar rodada")}
+    }
     if(companionsOpen) gameState.group.members.forEach { member ->
       Text("${member.name} • ${com.braseiro.talesvtt.game.PartyPosition.location(gameState,member)} • ${member.control.label}",style=AppTheme.typography.bodySmall)
       if(member.control!=com.braseiro.talesvtt.game.CharacterControl.MANUAL && !member.name.equals(gameState.kid.name,true)) androidx.compose.material3.TextButton(onClick={onNamedCompanionTurn(member.name)},enabled=!locked){Text(if(member.control==com.braseiro.talesvtt.game.CharacterControl.CURATED) "Pedir proposta" else "Executar turno do Mestre")}

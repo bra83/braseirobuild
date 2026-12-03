@@ -123,7 +123,9 @@ fun AppNavGraph(
         onNpcPortrait=gameViewModel::setNpcPortrait,
         onRetryTurn=gameViewModel::retryRejectedTurn,
         onNamedCompanionTurn=gameViewModel::requestNamedCompanionTurn,
-        onRestoreJournal=gameViewModel::restoreJournalScene
+        onRestoreJournal=gameViewModel::restoreJournalScene,
+        onStartCompanionRound=gameViewModel::startCompanionRound,
+        onCancelCompanionRound=gameViewModel::cancelCompanionRound
       )
     }
     composable(AppDestination.KID.route) {

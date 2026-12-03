@@ -135,7 +135,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun declareAction(text: String) = dispatch(GameEvent.PlayerActionDeclared(text))
 
   fun submitPlayerIntent(text: String) {
-    if(text.isBlank() || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if(archiveBusy || text.isBlank() || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if(_state.value.companionRound!=null){_dataStatus.value="Conclua ou encerre a rodada dos companheiros.";return}
     val s=_state.value
     if(HumanMasterTurn.readOnly(text)) { requestReadOnly("observation",text); return }
     if(s.activeTest!=null) { _dataStatus.value="Resolva o teste pendente antes de outra ação."; return }
@@ -170,22 +171,63 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val snapshot=_state.value
     _motorStatus.value=_motorStatus.value.copy(questionBusy=true,questionPreview="",questionError="")
     viewModelScope.launch {
+      var completed=false
       motorTransport.request(MotorIntent(kind,text),snapshot,GmPrivateState()) { preview ->
         _motorStatus.value=_motorStatus.value.copy(questionPreview=preview)
       }.onSuccess { result ->
         val answer=(result.parsed.packet.actions.singleOrNull() as? MotorAction.Message)?.text
         if(answer!=null && _state.value==snapshot) {
           val next=runCatching { HumanMasterTurn.consultation(snapshot,kind,text,answer) }.getOrNull()
-          if(next!=null) { _state.value=next; persistAutosave() }
+          if(next!=null) {
+            val round=next.companionRound
+            completed=kind=="curated_plan" && round?.remaining?.firstOrNull()?.equals(snapshot.kid.name,true)==true
+            _state.value=if(completed)next.copy(companionRound=round!!.complete(snapshot.kid.name)) else next
+            persistAutosave()
+          }
           else _motorStatus.value=_motorStatus.value.copy(questionError="Resposta incompatível com o modo solicitado.")
         } else _motorStatus.value=_motorStatus.value.copy(questionError="A sessão mudou; consulta não aplicada.")
       }.onFailure { _motorStatus.value=_motorStatus.value.copy(questionError="Não foi possível responder. Tente novamente.") }
       _motorStatus.value=_motorStatus.value.copy(questionBusy=false,questionPreview="")
+      if(completed)continueCompanionRound()
     }
   }
 
+  fun startCompanionRound() {
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy || pendingTurn!=null || _state.value.activeTest!=null || !motorTransport.hasApiKey())return
+    if(_state.value.companionRound==null) {
+      val plan=CompanionRound.plan(_state.value)?:return
+      _state.value=_state.value.copy(companionRound=plan)
+      persistAutosave()
+    }
+    continueCompanionRound()
+  }
+  fun cancelCompanionRound() {
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy || pendingTurn!=null || _state.value.activeTest!=null)return
+    val round=_state.value.companionRound?:return
+    _state.value=_state.value.copy(companionRound=null)
+    selectGroupKid(round.origin)
+    persistAutosave()
+  }
+  private fun continueCompanionRound() {
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy || pendingTurn!=null || _state.value.activeTest!=null || !motorTransport.hasApiKey())return
+    val round=_state.value.companionRound?:return
+    if(round.remaining.isEmpty() || _state.value.extended.active || _state.value.endingMode!=EndingMode.NONE) {
+      cancelCompanionRound();return
+    }
+    val name=round.remaining.first()
+    val member=_state.value.group.members.firstOrNull{it.name.equals(name,true)}
+    if(member==null || member.broken || member.control==CharacterControl.MANUAL) {
+      _state.value=_state.value.copy(companionRound=round.complete(name));persistAutosave();continueCompanionRound();return
+    }
+    selectGroupKid(name)
+    if(!_state.value.kid.name.equals(name,true)) {
+      _dataStatus.value="Rodada pausada: ficha de $name indisponível.";return
+    }
+    requestCompanionTurn()
+  }
+
   fun requestNamedCompanionTurn(name:String) {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
+    if(_state.value.companionRound!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
     val member=_state.value.group.members.firstOrNull { it.name.equals(name,true) } ?: return
     if(member.control==CharacterControl.MANUAL) return
     selectGroupKid(member.name)
@@ -203,7 +245,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun acceptCompanionProposal(proposal:CompanionProposal) {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || proposal !in _state.value.companionProposals) return
+    if(_state.value.companionRound!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || proposal !in _state.value.companionProposals) return
     selectGroupKid(proposal.actor)
     if(!_state.value.kid.name.equals(proposal.actor,true) || HumanMasterTurn.control(_state.value)!=CharacterControl.CURATED) return
     executePlayerIntent(proposal.action,"curated_approved")
@@ -376,7 +418,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return@onSuccess
           }
           val narration=transport.parsed.packet.actions.filterIsInstance<MotorAction.Narration>().lastOrNull()
-          val next=if(narration==null) trial.gameState else trial.gameState.copy(actionDraft="",companionProposals=trial.gameState.companionProposals.filterNot { intent.type=="curated_approved" && it.actor.equals(stateSnapshot.kid.name,true) && it.action==intent.text })
+          var next=if(narration==null) trial.gameState else trial.gameState.copy(actionDraft="",companionProposals=trial.gameState.companionProposals.filterNot { intent.type=="curated_approved" && it.actor.equals(stateSnapshot.kid.name,true) && it.action==intent.text })
+          val round=next.companionRound
+          if(narration!=null && next.activeTest==null && round?.remaining?.firstOrNull()?.equals(stateSnapshot.kid.name,true)==true && intent.type in setOf("master_turn","test_result","extended_test_result")) next=next.copy(companionRound=round.complete(stateSnapshot.kid.name))
           pendingTurn=null; rejectedTurn=null
           commitMotorResult(transport.parsed.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=next),intent)
           _motorStatus.value=_motorStatus.value.copy(servedModel=transport.servedModel,firstTextMs=transport.firstTextMs,totalMs=transport.totalMs)
@@ -384,6 +428,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           if(HumanMasterTurn.control(_state.value)==CharacterControl.MASTER && _state.value.activeTest!=null && _state.value.testResolution==null && intent.type !in setOf("help_request","item_proposal")) {
             roll()
             if(_state.value.testResolution!=null) submitTestResultToMotor()
+          } else if(narration!=null && _state.value.activeTest==null && _state.value.endingMode==EndingMode.NONE && !_state.value.extended.active) {
+            if(_state.value.companionRound!=null)continueCompanionRound()
+            else if(intent.type in setOf("free_action","travel_request","test_result","extended_test_result") && HumanMasterTurn.control(_state.value)==CharacterControl.MANUAL) startCompanionRound()
           }
         }
         .onFailure { error ->

@@ -454,7 +454,8 @@ class MotorBarbaraTransport(private val context: Context) {
       append(state.scene.location).append(' ')
       state.activeTest?.let { append(it.skillName.orEmpty()).append(' ').append(it.reason) }
     }.trim()
-    val ragHits = if (ragQuery.isBlank()) emptyList() else manualLibrary.search(ragQuery, 5)
+    val retrieve=intent.type in setOf("adventure_start","world_beat","travel_request") || HumanMasterTurn.mandatoryTrouble(intent)!=null || Regex("(?i)regra|perícia|pericia|teste|bônus|bonus|recuperação|recuperacao").containsMatchIn(intent.text.orEmpty())
+    val ragHits = if (!retrieve || ragQuery.isBlank()) emptyList() else manualLibrary.search(ragQuery, 4)
     val ragContext = JSONArray(ragHits.map { hit ->
       JSONObject().put("manual", hit.title).put("page", hit.page).put("snippet", hit.snippet)
     })
@@ -468,7 +469,7 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("npc_agendas",JSONArray(agenda.filter { it.schedule.isNotEmpty() }.map { n -> JSONObject().put("id",n.id).put("schedule",JSONArray(n.schedule.map { entry -> JSONObject().put("period",entry.period).put("location_id",entry.locationId) })) }))
       .put("mechanical_contract", RulesProfiles.mechanicalContract(state.rulesProfile))
       .put("reference_context", ragContext)
-      .put("reference_instruction", "Contexto opcional somente para ambientação, nomes, lore e conteúdo narrativo. NUNCA use estes trechos para decidir ou alterar regras, pools, bônus, condições, XP, recuperação, Itens ou Problema Estendido. A autoridade mecânica é mechanical_contract + engine local; se houver conflito, ignore o contexto de referência.")
+      .put("reference_instruction", "Contexto de ambientação e consulta de regras. Use trechos pertinentes para identificar a situação ficcional e explicar lacunas; não altere pools, bônus, condições, XP ou outros efeitos fora do contrato local. Em conflito prevalece mechanical_contract + engine local. Se uma regra necessária não estiver implementada, informe a limitação sem inventar efeito.")
       .put("allowed_scene_assets", JSONArray(MotorBarbaraFirewall.allowedSceneAssets.toList()))
       .put("host_required_skill",HumanMasterTurn.mandatoryTrouble(intent) ?: "")
       .put("world_life_candidate",if(intent.type=="world_beat" || (intent.type in setOf("free_action","curated_approved","travel_request","master_turn") && state.narrativeJournal.size>0 && state.narrativeJournal.size%4==0)) runCatching { lifeEngine.sampleLifeEvent(state.rulesProfile.name,state.narrativeJournal.size,state.scene.location,capabilities=if(state.scene.presentNpcs.isNotEmpty()) setOf("related_person") else emptySet()) }.getOrNull()?.takeIf { it.passedCoherenceFilter }?.manifestation?.description.orEmpty() else "")
