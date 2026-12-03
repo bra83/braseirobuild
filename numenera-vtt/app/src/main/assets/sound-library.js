@@ -3,8 +3,22 @@ const catalog={"A Walk in Nature.wav":["walk","nature"],"Ambience Day (Gj).wav":
 const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const aliases={rio:['river','water','rio'],agua:['river','water','rio'],floresta:['forest','woods'],bosque:['forest','woods'],ruina:['cave','drone','ruin','dungeon'],deserto:['desert','wind'],montanha:['mountain','wind'],cidade:['city','town'],vila:['village'],chuva:['rain','chuva'],planicie:['nature','day','wind'],estrada:['nature','wind'],mar:['ocean','sea','waves'],combate:['battle','combat']};
 function search(q,available=Object.keys(catalog)){const words=norm(q).split(/\s+/).filter(Boolean);return available.filter(n=>words.every(w=>norm(n+' '+(catalog[n]||[]).join(' ')).includes(w)))}
-function match(terrain,available){const words=aliases[norm(terrain)]||[norm(terrain)];return available.map(n=>({n,score:words.reduce((a,w)=>a+(w&&norm(n+' '+(catalog[n]||[]).join(' ')).includes(w)?1:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.n.localeCompare(b.n))[0]?.n||null}
+function profile(terrain,weather='',period='',place=''){
+ const t=norm(terrain),w=norm(weather),p=norm(period),loc=norm(place);
+ const base=/chuva|rain/.test(w)?'chuva':/cidade|povoado|capital|vila/.test(t+' '+loc)?'cidade':/rio|river/.test(t)?'rio':/mar|ocean/.test(t)?'mar':/agua|lago/.test(t)?'agua':/floresta|bosque|forest/.test(t)?'floresta':/ruina|caverna|dungeon/.test(t)?'ruina':/deserto|areia/.test(t)?'deserto':/montanha/.test(t)?'montanha':/vento/.test(w)?'estrada':'planicie';
+ return {base,night:/noite|madrugada/.test(p),rain:base==='chuva'}
+}
+function match(terrain,available){
+ const p=typeof terrain==='object'?terrain:{base:norm(terrain),night:false,rain:norm(terrain)==='chuva'},words=aliases[p.base]||[p.base];
+ return available.map(n=>{const tags=norm(n+' '+(catalog[n]||[]).join(' '));if(/footsteps?|running|walk(?:ing)?|impact|attack|shot|swing|pickup|equip|knock|door|hurt|spell|block|flush|batidas|passos|corrida|espada|soco|hit|roar|growl|splash|thunderclap/.test(tags))return {n,score:0};
+ if(!p.rain&&/rain|chuva|thunder|trovao|storm|tempestade/.test(tags))return {n,score:0};
+ if(!p.night&&/night|noite|madrugada/.test(tags))return {n,score:0};
+ const hit=words.filter(w=>w&&tags.includes(w)).length;
+ if(!hit&&!(p.night&&/night|noite/.test(tags)&&/ambien|loop/.test(tags)))return {n,score:0};
+ return {n,score:hit*4+(/ambien|loop|nature|calm|rushing|waves|passaros/.test(tags)?3:0)+(p.night&&/night|noite/.test(tags)?5:0)};
+ }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score||a.n.localeCompare(b.n))[0]?.n||null
+}
 let db;function open(){return db??=new Promise((resolve,reject)=>{const r=indexedDB.open('braseiro-numenera-audio-v1',1);r.onupgradeneeded=()=>r.result.createObjectStore('tracks');r.onsuccess=()=>resolve(r.result);r.onerror=()=>{db=null;reject(r.error)}})}
 async function transact(mode,op){const d=await open();return new Promise((resolve,reject)=>{const t=d.transaction('tracks',mode),r=op(t.objectStore('tracks'));t.oncomplete=()=>resolve(r.result);t.onerror=()=>reject(t.error);t.onabort=()=>reject(t.error)})}
 async function importFiles(files){let count=0;for(const file of files){if(!/\.(mp3|wav|m4a|ogg|flac|aac|webm)$/i.test(file.name)||!file.size||file.size>100*1024*1024)continue;await transact('readwrite',s=>s.put(file,file.name));count++}return count}
-const list=()=>transact('readonly',s=>s.getAllKeys()),get=name=>transact('readonly',s=>s.get(name)),remove=name=>transact('readwrite',s=>s.delete(name));const api={catalog,search,match,importFiles,list,get,remove};if(typeof module==='object'&&module.exports)module.exports=api;else root.SoundLibrary=api})(globalThis);
+const list=()=>transact('readonly',s=>s.getAllKeys()),get=name=>transact('readonly',s=>s.get(name)),remove=name=>transact('readwrite',s=>s.delete(name));const api={catalog,search,match,profile,importFiles,list,get,remove};if(typeof module==='object'&&module.exports)module.exports=api;else root.SoundLibrary=api})(globalThis);

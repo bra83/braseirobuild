@@ -9,9 +9,9 @@ async function ambience(kind,volume){
  if(nativeAmbience)return;
  if(!volume){stopAmbience();return}
  context??=new AudioContext();await context.resume();
- const profile=String(kind||'').toLowerCase();
+ const sceneProfile=typeof kind==='object'?kind:SoundLibrary.profile(kind),profile=JSON.stringify(sceneProfile),base=sceneProfile.base;
  if(profile===activeSound&&realTrack){realTrack.volume=volume/100;return}
- const rev=++audioRevision;let track=null;try{track=SoundLibrary.match(profile,await SoundLibrary.list())}catch(_){}if(rev!==audioRevision)return;
+ const rev=++audioRevision;let track=null;try{track=SoundLibrary.match(sceneProfile,await SoundLibrary.list())}catch(_){}if(rev!==audioRevision)return;
  if(track){stopAmbience();const started=await playRecording(track,volume,true);if(started)activeSound=profile;return}
  if(profile!==activeSound){
   stopAmbience();
@@ -19,9 +19,9 @@ async function ambience(kind,volume){
   let slow=0;
   for(let i=0;i<samples.length;i++){
    slow=(slow+(Math.random()*2-1)*0.035)/1.035;
-   if(profile==='ruína'||profile==='ruina')samples[i]=Math.sin(i*2*Math.PI*75/context.sampleRate)*0.14+slow*0.25;
-   else if(profile==='chuva')samples[i]=slow*2.2+(Math.random()*2-1)*0.06;
-   else samples[i]=slow*(profile==='rio'||profile==='água'?2.7:1.3);
+   if(base==='ruina')samples[i]=Math.sin(i*2*Math.PI*75/context.sampleRate)*0.14+slow*0.25;
+   else if(base==='chuva')samples[i]=slow*2.2+(Math.random()*2-1)*0.06;
+   else samples[i]=slow*(['rio','agua','mar'].includes(base)?2.7:1.3);
   }
   source=context.createBufferSource();source.buffer=buffer;source.loop=true;gain=context.createGain();source.connect(gain);gain.connect(context.destination);source.start();activeSound=profile;
  }
@@ -53,4 +53,4 @@ function speakStreamChunk(chunk,w,speaker){
  const u=new SpeechSynthesisUtterance(clean);u.lang='pt-BR';u.rate=w.rate||1;
  const voice=speechSynthesis.getVoices().find(v=>v.name===name);if(voice)u.voice=voice;speechSynthesis.speak(u);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience();nativeAmbience=false}else if(typeof s!=='undefined'&&s&&world().volume)ambience(mapFor(world()).get(world().pos).terrain,world().volume).catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience();nativeAmbience=false}else if(typeof s!=='undefined'&&s&&world().volume)ambience(ambientProfile(world()),world().volume).catch(()=>{})});
