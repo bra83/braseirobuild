@@ -1,0 +1,4 @@
+const test=require('node:test'),assert=require('node:assert/strict'),A=require('../app/src/main/assets/atlas-core.js');
+const map=new Map([['0,0',{q:0,r:0,terrain:'campo',hours:8,passable:true}],['1,0',{q:1,r:0,terrain:'campo',hours:8,passable:true}]]);
+test('terrain correction changes travel without mutating original map',()=>{const m=A.applyTerrain(map,{'1,0':{terrain:'floresta',hours:12,passable:true,source:'Convenção da mesa'}},'0,0');assert.equal(A.route(m,'0,0','1,0').hours,12);assert.equal(A.route(map,'0,0','1,0').hours,8);assert.equal(m.get('1,0').terrainSource,'Convenção da mesa')});
+test('rejects unreferenced or out-of-map revisions and occupied hex blocking',()=>{const o={terrain:'água',hours:8,passable:false,source:'Mapa'};assert.throws(()=>A.applyTerrain(map,{'0,0':o},'0,0'),/ocupado/);assert.throws(()=>A.applyTerrain(map,{'3,3':o},'0,0'),/inválida/);assert.throws(()=>A.applyTerrain(map,{'1,0':{...o,source:''}},'0,0'),/inválida/)});

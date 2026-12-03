@@ -8,11 +8,11 @@ function stopAmbience(){audioRevision++;stopRecording();if(source){source.stop()
 async function ambience(kind,volume){
  if(nativeAmbience)return;
  if(!volume){stopAmbience();return}
- context??=new AudioContext();await context.resume();
+ const rev=++audioRevision;context??=new AudioContext();await context.resume();if(rev!==audioRevision||nativeAmbience)return;
  const sceneProfile=typeof kind==='object'?kind:SoundLibrary.profile(kind),profile=JSON.stringify(sceneProfile),base=sceneProfile.base;
- if(profile===activeSound&&realTrack){realTrack.volume=volume/100;return}
- const rev=++audioRevision;let track=null;try{track=SoundLibrary.match(sceneProfile,await SoundLibrary.list())}catch(_){}if(rev!==audioRevision)return;
- if(track){stopAmbience();const started=await playRecording(track,volume,true);if(started)activeSound=profile;return}
+ if(profile===activeSound&&realTrack?.loop){realTrack.volume=volume/100;return}
+ let track=null;try{track=SoundLibrary.match(sceneProfile,await SoundLibrary.list())}catch(_){}if(rev!==audioRevision)return;
+ if(track){stopAmbience();const playback=++audioRevision;try{const started=await playRecording(track,volume,true,playback);if(started)activeSound=profile;return}catch(e){if(playback!==audioRevision)return;stopRecording()}}
  if(profile!==activeSound){
   stopAmbience();
   const buffer=context.createBuffer(1,context.sampleRate*4,context.sampleRate),samples=buffer.getChannelData(0);

@@ -42,7 +42,7 @@ with sync_playwright() as p:
     click('map');hex('0,0');click('travel');click('finish');check('última imagem')
     assert read()['world']['miles']==50
     click('tab-Mestre');page.locator('#volume').evaluate("el=>el.value='22'");page.locator('#volume').dispatch_event('change');click('sample')
-    page.wait_for_function("activeSound==='rio'");click('tab-Diário')
+    page.wait_for_function("activeSound===JSON.stringify(ambientProfile(world())) && !!(source || realTrack)");click('tab-Diário')
     page.locator('[data-act^=resume-]').nth(1).click();assert read()['mission'].startswith('ramo-')
     click('tab-Mestre')
     with page.expect_download() as d:click('export')
@@ -203,6 +203,18 @@ with sync_playwright() as p:
     click('tab-Atlas')
     assert read()['world']['discoveredPois']==['qa']
     assert read()['world']['hours']==20
+    page.locator('summary').filter(has_text='Revisão cartográfica do Mestre').click()
+    page.locator('#hex-terrain').fill('floresta')
+    page.locator('#hex-hours').fill('12')
+    page.locator('#hex-source').fill('Convenção QA')
+    click('atlas-terrain-save')
+    assert read()['world']['terrainOverrides']['1,0']['hours']==12
+    assert page.evaluate("mapFor(world()).get('1,0').terrain")=='floresta'
+    page.reload();click('tab-Atlas')
+    assert page.evaluate("mapFor(world()).get('1,0').hours")==12
+    page.locator('summary').filter(has_text='Revisão cartográfica do Mestre').click()
+    click('atlas-terrain-reset')
+    assert page.evaluate("mapFor(world()).get('1,0').hours")==4
     click('tab-Cena')
     assert 'Iria' not in page.locator('.tokens').inner_text()
     # Mundo Vivo: agenda, presença, encontro, persistência e desfecho.
@@ -257,6 +269,7 @@ with sync_playwright() as p:
     click('tab-Atlas')
     click('atlas-toggle-fog')
     assert read()['world']['fogOfWar'] is True
+    assert page.locator('svg.atlas image[clip-path]').count()==1
     click('atlas-toggle-fog')
     assert read()['world']['fogOfWar'] is False
     # Busca no Diário

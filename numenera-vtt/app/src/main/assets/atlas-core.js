@@ -31,9 +31,15 @@ function route(map,start,end){
 function searchDestinations(map,w,query='',limit=100){const q=String(query).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const here=map.get(w.pos);return [...map].filter(([k,h])=>fogVisible(map,w,k)&&(!q||norm(k+' '+h.name+' '+visiblePois(h,w).map(p=>p.name).join(' ')).includes(q))).sort((a,b)=>q?Number(b[0]===q)-Number(a[0]===q)||dist(here,a[1])-dist(here,b[1]):Number(b[1].pois.some(p=>p.public))-Number(a[1].pois.some(p=>p.public))||dist(here,a[1])-dist(here,b[1])).slice(0,limit)}
 function travel(map,w,to){fail(w&&map.has(w.pos)&&neighbors(map,w.pos).includes(to),'Travessia não adjacente ou bloqueada');fail(Number.isFinite(w.hours)&&w.hours>=0&&Number.isFinite(w.miles)&&w.miles>=0&&Array.isArray(w.visited),'Estado de viagem inválido');return {...w,pos:to,hours:w.hours+map.get(to).hours,miles:w.miles+25,visited:[...new Set([...w.visited,to])]}}
 function center(q,r,cal){fail(Number.isFinite(cal?.pixelsPer25Miles)&&cal.pixelsPer25Miles>0&&Number.isFinite(cal.x)&&Number.isFinite(cal.y),'Calibração inválida');const d=cal.pixelsPer25Miles;return {x:cal.x+d*(q+r/2),y:cal.y+d*Math.sqrt(3)/2*r}}
+function applyTerrain(map,overrides,current){
+ if(overrides===undefined)return map;
+ fail(overrides&&typeof overrides==='object'&&!Array.isArray(overrides)&&Object.keys(overrides).length<=map.size,'Revisões de terreno inválidas');
+ for(const [k,o] of Object.entries(overrides)){fail(map.has(k)&&o&&str(o.terrain,80)&&str(o.source,300)&&typeof o.passable==='boolean'&&Number.isFinite(o.hours)&&o.hours>0&&o.hours<=240,'Revisão de hex inválida');fail(k!==current||o.passable,'Não bloqueie o hex ocupado pelo grupo');}
+ const result=new Map(map);for(const [k,o] of Object.entries(overrides))result.set(k,{...map.get(k),terrain:o.terrain,hours:o.hours,passable:o.passable,terrainSource:o.source});return result;
+}
 function validateWorld(w){
  if(!w?.atlasData)return null;
- const map=load(w.atlasData);
+ const map=applyTerrain(load(w.atlasData),w.terrainOverrides,w.pos);
  fail(map.has(w.pos)&&Array.isArray(w.visited)&&w.visited.includes(w.pos)&&w.visited.every(k=>map.has(k)),'Localização ou descobertas incompatíveis');
  fail(Number.isFinite(w.hours)&&w.hours>=0&&Number.isFinite(w.miles)&&w.miles>=0,'Relógio ou distância inválidos');
  fail(!w.discoveredPois||Array.isArray(w.discoveredPois)&&w.discoveredPois.every(id=>[...map.values()].some(h=>h.pois.some(p=>p.id===id))),'POIs descobertos inválidos');
@@ -93,5 +99,5 @@ const NINTH_WORLD_GAZETTEER=[
  {id:'alem-bordas',name:'Terras do Além',region:'O Além',kind:'Região',source:'Cap. 12, p. 174'},
  {id:'alem-do-alem',name:'Além do Além',region:'Além do Além',kind:'Região',source:'Cap. 13, p. 213'}
 ];
-return {searchDestinations,load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover,calibrate,calibrateAndVerify,project,polygon,conditions,visiblePois,fogVisible,NINTH_WORLD_GAZETTEER};
+return {applyTerrain,searchDestinations,load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover,calibrate,calibrateAndVerify,project,polygon,conditions,visiblePois,fogVisible,NINTH_WORLD_GAZETTEER};
 });
