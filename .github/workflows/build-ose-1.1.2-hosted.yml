@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['ose/1.1.2-final-ci-20261203']
-    paths: ['.github/workflows/build-ose-1.1.2-hosted.yml']
+    paths: ['.github/workflows/build-ose-1.1.2-hosted.yml', 'ose-ci/1.1.2-trigger.txt']
 permissions:
   contents: read
 concurrency:
