@@ -140,8 +140,7 @@ public final class MainActivity extends Activity {
             if (vs != null) {
                 for (android.speech.tts.Voice v : vs) {
                     if (v != null && name.equals(v.getName())) {
-                        tts.setVoice(v);
-                        return true;
+                        return tts.setVoice(v)==TextToSpeech.SUCCESS;
                     }
                 }
             }
@@ -387,7 +386,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); stopTracks(); if (tts != null) tts.stop(); }
-    @Override protected void onDestroy() { if(impactPool!=null){impactPool.release();impactPool=null;} if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
+    @Override protected void onDestroy() { stopTracks(); if(impactPool!=null){impactPool.release();impactPool=null;} if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); handleIncomingIntent(intent); }
 
     private static final int PICK_AUDIO = 40;
@@ -421,7 +420,7 @@ public final class MainActivity extends Activity {
     private final java.util.Map<String,Integer> impactSamples = new java.util.HashMap<>();
     private void loadImpactSounds() {
         impactPool=new android.media.SoundPool.Builder().setMaxStreams(5).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
-        String[][] materials={{"metal","metal"},{"madeira","wood"},{"osso","bone"},{"pedra","stone"},{"cristal","crystal"},{"vidro","glass"},{"couro","leather"}};
+        String[][] materials={{"metal","metal"},{"madeira","wood"},{"osso","bone"},{"marfim","bone"},{"pedra","stone"},{"obsidiana","stone"},{"cristal","crystal"},{"vidro","glass"},{"couro","leather"}};
         for(String[] m:materials){
             try(android.content.res.AssetFileDescriptor audio=getAssets().openFd("audio/dados/"+m[1]+".wav")){
                 impactSamples.put(m[0],impactPool.load(audio,1));

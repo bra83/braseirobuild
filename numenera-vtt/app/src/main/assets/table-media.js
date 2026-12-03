@@ -9,5 +9,5 @@ function recordedAudio(){
 }
 function castVoicePanel(w,voices){
  if(!voices.length)return '';
- return '<section><h2>Voz dos personagens</h2>'+s.heroes.map(h=>field('cast-voice-'+h.id,h.nome,option('','Usar voz da narração','')+voices.map(n=>option(n,n,w.castVoices?.[h.id])).join(''))+btn('cast-sample-'+h.id,'Ouvir amostra')).join('')+'</section>';
+ return '<section><h2>Voz dos personagens</h2>'+[...s.heroes.map(h=>({id:h.id,name:h.nome})),...MasterKernel.presentNpcs(s,w).map(n=>({id:n.id,name:n.name}))].map(h=>field('cast-voice-'+h.id,esc(h.name),option('','Usar voz da narração',w.castVoices?.[h.id]||'')+voices.map(n=>option(n,n,w.castVoices?.[h.id])).join(''))+btn('cast-sample-'+h.id,'Ouvir amostra')).join('')+'</section>';
 }

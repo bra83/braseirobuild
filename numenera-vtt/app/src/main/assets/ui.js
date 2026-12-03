@@ -133,7 +133,7 @@ function startAtlas(raw,img=null){
  const map=AtlasCore.load(raw),start=raw.start||[...map].find(([,h])=>h.passable)?.[0],entry=AtlasCore.enter(raw,start);entry.living=LivingWorld.start(entry.hours);
  if(!confirm('Iniciar expedição em '+raw.name+' com as mesmas fichas?'))return;
  let n=C.newMission(s,'atlas-'+uid(),'atlas-inicio',s.heroes.map(h=>h.id)),old=world();
- n.world={...initial(),auto:old.auto,rate:old.rate,volume:old.volume,voice:old.voice,profile:old.profile,model:old.model,stream:old.stream,theme:old.theme,...entry};
+ n.world={...initial(),auto:old.auto,rate:old.rate,volume:old.volume,voice:old.voice,profile:old.profile,model:old.model,stream:old.stream,theme:old.theme,castVoices:old.castVoices,dicePalette:old.dicePalette,diceMaterial:old.diceMaterial,diceSound:old.diceSound,...entry};
  if(img)storage.setItem(imageKey(n.world,n.id),JSON.stringify({data:img.dataUrl,cal:img.cal}));
  pick=start;tab='Atlas';atlasPackage=null;let r=C.note(n,N.action(n,uid()),'Nova expedição cartográfica');publish(r.state,intro(n.world,n));
 }
@@ -308,7 +308,7 @@ async function remote(input,chat,{narrative=false}={}){
  const presentNpcsList=MasterKernel.presentNpcs(s,w).map(x=>x.name).join(', ')||'nenhum';
  const h=hero();
  const baseGuard=globalThis.MasterKernel?MasterKernel.NarrativeGuardService.buildSystemInstruction(w.profile,{presentHeroes:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome).join(', '),armor:C.armorProfile(h).item||'roupas de viagem',presentNpcs:presentNpcsList}):'';
- const instruction=baseGuard+'\n'+(narrative?'Narre em texto simples exclusivamente a ação e o resultado mecânico já confirmados. Dirija-se aos heróis presentes; não altere inventário, posição, XP ou resultados. Não escreva JSON, cabeçalhos, instruções, cálculos ou comentários técnicos. ':chat?'Responda apenas à dúvida fora da cena, em texto simples, sem avançar o jogo.':'Retorne JSON válido. Para ações sem risco: {"kind":"fala","text":"narração"}. Com incerteza e consequência: {"kind":"teste","description":"tentativa","stat":"potencia|velocidade|intelecto","difficulty":3,"success":"narração do sucesso","failure":"narração da falha"}. Nunca conceda itens, XP, viagens ou controle de PNJs por texto.');
+ const instruction=baseGuard+'\n'+(narrative?'Narre em texto simples exclusivamente a ação e o resultado mecânico já confirmados. Dirija-se aos heróis presentes; não altere inventário, posição, XP ou resultados. Não escreva JSON, cabeçalhos, instruções, cálculos ou comentários técnicos. Para fala direta de personagem presente use Nome: “Fala.” em parágrafo separado, sem misturar narrador dentro das aspas. ':chat?'Responda apenas à dúvida fora da cena, em texto simples, sem avançar o jogo.':'Retorne JSON válido. Para ações sem risco: {"kind":"fala","text":"narração"}. Com incerteza e consequência: {"kind":"teste","description":"tentativa","stat":"potencia|velocidade|intelecto","difficulty":3,"success":"narração do sucesso","failure":"narração da falha"}. Nunca conceda itens, XP, viagens ou controle de PNJs por texto.');
  const payload={rules:RulesLibrary.search(input,4).map(e=>({title:e.title,summary:e.summary,source:RulesLibrary.cite(e)})),livingWorld:worldContext(w),atlas:w.atlasData?{name:w.atlasData.name,hex:w.pos,terrain:mapFor(w).get(w.pos).terrain,pois:AtlasCore.visiblePois(mapFor(w).get(w.pos),w),neighbors:AtlasCore.neighbors(mapFor(w),w.pos).map(k=>({hex:k,name:mapFor(w).get(k).name}))}:null,place:place(w),hour:time(w),weather:weather(w),presentNpcs:MasterKernel.presentNpcs(s,w).map(({id,name,role,description})=>({id,name,role,description})),hero:h.nome,present:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>e.text||e.description),input};
  const modelId=String(w.model||'gemini-3.5-flash').replace(/^models\//,'').trim();
  const genConfig={responseMimeType:chat||narrative?'text/plain':'application/json'};
@@ -326,7 +326,7 @@ async function remote(input,chat,{narrative=false}={}){
   if(useStream&&isSse&&response.body&&typeof response.body.getReader==='function'){
    const reader=response.body.getReader(),dec=new TextDecoder();let speechBuf='';
    const current=()=>{if(turn!==generation||!s||s.rev!==rev){controller.abort('stale');throw Error('A mesa mudou durante a resposta.')}if(controller.signal.aborted)throw Error('Resposta interrompida.')};
-   const safeSentence=sentence=>{const clean=MasterKernel.NarrativeGuardService.sanitize(sentence);if(clean&&MasterKernel.NarrativeGuardService.validate(clean).valid)speakStreamChunk(clean,w)};
+   const router=CastSpeech.createRouter(currentCast(s,w));const safeSentence=sentence=>{const clean=MasterKernel.NarrativeGuardService.sanitize(sentence);if(clean&&MasterKernel.NarrativeGuardService.validate(clean).valid){const speech=router.route(clean);speakStreamChunk(speech.text,w,speech.speaker)}};
    const parser=StreamText.createSseParser(chunk=>{
     current();if(chunk.error)throw Error(String(chunk.error.message||'Erro do provedor'));
     const candidate=chunk.candidates?.[0],piece=(candidate?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
@@ -384,8 +384,8 @@ async function free(input){
 }
 function get(id){return document.getElementById(id)}
 async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele a rolagem física.');status('');if(a==='master-cancel'){cancelMaster();return}if(busy&&!a.startsWith('tab-')&&!['silence','camp-exit'].includes(a))throw Error('O Mestre está respondendo. Aguarde ou saia da campanha.');if(a.startsWith('tab-')){const next=a.slice(4);if(next!==tab){tabHistory.push(tab);if(tabHistory.length>30)tabHistory.shift();tab=next}render();return}if(a==='rules-search'){ruleQuery=get('rules-query').value;render();return}
- if(a==='camp-exit'){cancelMaster();window.TableAudio?.stopAll?.();hush();stopAmbience();storage.removeItem(KEY);generation++;s=null;tab='Cena';tabHistory=[];mediaDraft=null;atlasPackage=null;render();return}
- if(a.startsWith('camp-load-')){const slots=loadCampaignSlots(),slot=slots[a.slice(10)];if(!slot?.data)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';commit(slot.data);status('Campanha carregada.');return}
+ if(a==='camp-exit'){cancelMaster();nativeAmbience=false;window.TableAudio?.stopAll?.();hush();stopAmbience();storage.removeItem(KEY);generation++;s=null;tab='Cena';tabHistory=[];mediaDraft=null;atlasPackage=null;render();return}
+ if(a.startsWith('camp-load-')){nativeAmbience=false;window.TableAudio?.stopAll?.();const slots=loadCampaignSlots(),slot=slots[a.slice(10)];if(!slot?.data)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';commit(slot.data);status('Campanha carregada.');return}
  if(a.startsWith('camp-del-')){const slots=loadCampaignSlots();const id=a.slice(9);if(!confirm('Arquivar esta campanha? Exporte um backup antes se deseja recuperá-la.'))return;delete slots[id];storage.setItem(CAMPAIGNS_KEY,JSON.stringify(slots));render();status('Campanha arquivada.');return}
  if(a==='start'||a==='start-custom'){
   const advId=get('adventure-pick')?.value||'ponte';
@@ -401,7 +401,7 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
  const w=world();
  if(a.startsWith('quest-')){rosterLock();updateQuest(a);return}
  if(a.startsWith('cast-sample-')){const id=a.slice(12);hush();speakStreamChunk('Vamos observar de onde vem esse sinal.',w,id);return}
- if(a.startsWith('native-audio-')){const [, ,op,id]=a.split('-');if(!window.TableAudio||!Object.hasOwn(mediaChannels,id)||!['choose','play','stop'].includes(op))throw Error('Canal de áudio indisponível.');if(id==='ambience'&&op==='play')stopAmbience();TableAudio[op](id);return}
+ if(a.startsWith('native-audio-')){const [, ,op,id]=a.split('-');if(!window.TableAudio||!Object.hasOwn(mediaChannels,id)||!['choose','play','stop'].includes(op))throw Error('Canal de áudio indisponível.');if(id==='ambience'){stopAmbience();nativeAmbience=op==='play';}TableAudio[op](id);return}
  if((/^(nav-|talk-)/.test(a)||['ask','inspect','cross','rescue','listen','survey','finish','collect'].includes(a))&&!available(w).some(([key])=>key===a))throw Error('A ação não está disponível nesta cena.');
  if(a.startsWith('export-hero-')){let h=s.heroes.find(x=>x.id===a.slice(12));if(!h)throw Error('Ficha inexistente.');let raw=JSON.stringify({format:'braseiro-hero-v1',edition:s.edition,hero:h},null,2);if(window.AndroidBackup){AndroidBackup.exportJson(raw);return}let url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='ficha-'+h.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);return}
  const draft=w.recoveryDraft||w.intrusionDraft;
@@ -671,10 +671,10 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
   mediaDraft=null;commit(n);status('Imagem da cena confirmada.');return;
  }
  if(a==='media-discard'){mediaDraft=null;render();return}
- if(a.startsWith('audio-play-')){stopAmbience();await playRecording(decodeURIComponent(a.slice(11)),w.volume||60);return}
+ if(a.startsWith('audio-play-')){nativeAmbience=false;window.TableAudio?.stop?.('ambience');stopAmbience();await playRecording(decodeURIComponent(a.slice(11)),w.volume||60);return}
  if(a.startsWith('audio-remove-')){stopAmbience();await SoundLibrary.remove(decodeURIComponent(a.slice(13)));get('audio-results').textContent='Gravação removida. Atualize a lista.';return}
  switch(a){
- case 'ambient-stop':stopAmbience();break;
+ case 'ambient-stop':stopAmbience();nativeAmbience=false;window.TableAudio?.stop?.('ambience');break;
  case 'audio-refresh':{const names=await SoundLibrary.list();const hits=SoundLibrary.search(get('audio-query').value,names);get('audio-results').innerHTML=hits.length?hits.map(name=>'<div class="row">'+esc(name)+' '+btn('audio-play-'+encodeURIComponent(name),'Ouvir')+' '+btn('audio-remove-'+encodeURIComponent(name),'Remover')+'</div>').join(''):'<p>Nenhuma gravação local corresponde à busca.</p>';break}
  case 'map':tab='Atlas';pick=w.pos;render();break;
  case 'zoomin':case 'zoomout':{let n=clone(s);world(n).zoom=Math.max(1,Math.min(2,w.zoom+(a==='zoomin'?.5:-.5)));commit(n);break}
@@ -691,14 +691,14 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
  case 'act':{const draft=get('free').value;masterDraft=draft;try{await free(draft);masterDraft='';if(get('free'))get('free').value=''}catch(err){if(get('free'))get('free').value=draft;throw err}break}
  case 'voice':speak(w.line||intro(w),w);break;case 'silence':hush();break;
  case 'dictate':{const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec)throw Error('Use o microfone do teclado para ditar neste aparelho.');let rec=new Rec();rec.lang='pt-BR';rec.onresult=e=>{if(get('free'))get('free').value=e.results[0][0].transcript};rec.onerror=()=>status('Ditado indisponível. Use o microfone do teclado.');rec.start();break}
- case 'sample':if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(mapFor(w).get(w.pos).terrain,w.volume);break;
+ case 'sample':nativeAmbience=false;window.TableAudio?.stop?.('ambience');if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(mapFor(w).get(w.pos).terrain,w.volume);break;
  case 'add':{let name=get('companion').value.trim();if(!name)throw Error('Digite o nome do companheiro.');let n=clone(s),h=readCreation('comp',name,'h-'+uid(),'curadoria');n.heroes.push(h);n.present.push(h.id);n.rev++;commit(n);break}
  case 'opinions':opinions();break;
  case 'approve':{let proposal=w.proposal;if(!MasterKernel.validAid(s,w,proposal,hero().id,'curadoria')){let n=clone(s);world(n).proposal=null;commit(n);throw Error('Proposta não está mais disponível nesta cena.')}if(MasterKernel.validAid(s,w,w.aid,hero().id))throw Error('Já existe apoio disponível.');let r=C.note(s,N.action(s,uid(),proposal.id),proposal.text);world(r.state).aid=MasterKernel.aidStamp(r.state,world(r.state),proposal.id,hero().id);publish(r.state,proposal.text.replace('propõe:','age:'));break}
  case 'reject':{let n=clone(s);world(n).proposal=null;commit(n);break}
  case 'connect':{let model=get('model').value.trim();if(!/^[\w./-]+$/.test(model))throw Error('Nome de modelo inválido.');apiKey=get('key').value.trim()||apiKey;let n=clone(s);world(n).model=model;world(n).stream=!!get('stream-sse')?.checked;commit(n);status('Configuração aplicada: '+model+(world(n).stream?' (SSE)':''));break}
  case 'chat':{const q=get('question').value.trim();if(!q)throw Error('Escreva a pergunta.');let answer=localChat(q)||await remote(q,true);let n=clone(s);world(n).chat.push({role:'Você',text:q},{role:'Mestre',text:answer});commit(n);break}
- case 'next':{if(!confirm('Iniciar outra expedição no cenário demonstrativo Vale dos Ecos com estas fichas?'))break;let n=C.newMission(s,'vale-'+uid(),'margem-oeste',s.heroes.map(h=>h.id));n.resources.emissor=1;n.world={...initial(),auto:w.auto,rate:w.rate,volume:w.volume,voice:w.voice,profile:w.profile,model:w.model,theme:w.theme};tab='Cena';let r=C.note(n,N.action(n,uid()),intro(n.world));publish(r.state,intro(n.world));break}
+ case 'next':{if(!confirm('Iniciar outra expedição no cenário demonstrativo Vale dos Ecos com estas fichas?'))break;let n=C.newMission(s,'vale-'+uid(),'margem-oeste',s.heroes.map(h=>h.id));n.resources.emissor=1;n.world={...initial(),auto:w.auto,rate:w.rate,volume:w.volume,voice:w.voice,profile:w.profile,model:w.model,stream:w.stream,theme:w.theme,castVoices:w.castVoices,dicePalette:w.dicePalette,diceMaterial:w.diceMaterial,diceSound:w.diceSound};tab='Cena';let r=C.note(n,N.action(n,uid()),intro(n.world));publish(r.state,intro(n.world));break}
  case 'export':{let backup=clone(s);if(w.atlasData){const img=mapImage(w);if(img)backup.backupMapImage=img}let raw=JSON.stringify(backup,null,2);if(window.AndroidBackup){AndroidBackup.exportJson(raw);break}let url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='braseiro-numenera.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);break}
  }}
 window.braseiroBack=function(){if(PhysicalDice.cancel())return true;if(!s)return false;if(tabHistory.length){tab=tabHistory.pop();render();return true}if(tab!=='Cena'){tab='Cena';render();return true}return false};

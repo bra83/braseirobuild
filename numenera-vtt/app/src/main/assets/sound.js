@@ -1,10 +1,12 @@
 'use strict';
-let context,source,gain,activeSound='',utterance,voiceEpoch=0,realTrack=null,realUrl=null,audioRevision=0;
+let context,source,gain,activeSound='',utterance,voiceEpoch=0,realTrack=null,realUrl=null,audioRevision=0,nativeAmbience=false;
+function currentCast(state,w){return [...state.heroes.filter(h=>state.present.includes(h.id)).map(h=>({id:h.id,name:h.nome})),...MasterKernel.presentNpcs(state,w).map(n=>({id:n.id,name:n.name}))]}
 function stopRecording(){if(realTrack){realTrack.pause();realTrack.removeAttribute('src');realTrack.load();realTrack=null}if(realUrl){URL.revokeObjectURL(realUrl);realUrl=null}}
 async function playRecording(name,volume,loop=false,revision=++audioRevision){const blob=await SoundLibrary.get(name);if(revision!==audioRevision)return false;if(!blob)throw Error('Gravação não instalada.');stopRecording();realUrl=URL.createObjectURL(blob);const audio=new Audio(realUrl);realTrack=audio;audio.loop=loop;audio.volume=Math.min(1,Math.max(0,volume/100));try{await audio.play()}catch(e){if(realTrack===audio)stopRecording();throw e}return revision===audioRevision}
 
 function stopAmbience(){audioRevision++;stopRecording();if(source){source.stop();source.disconnect();gain.disconnect();source=null}activeSound=''}
 async function ambience(kind,volume){
+ if(nativeAmbience)return;
  if(!volume){stopAmbience();return}
  context??=new AudioContext();await context.resume();
  const profile=String(kind||'').toLowerCase();
@@ -35,6 +37,7 @@ function sanitizeForSpeech(words){
 function hush(){voiceEpoch++;window.speechSynthesis?.cancel();window.AndroidVoice?.stop()}
 function speak(words,w){
  hush();
+ if(typeof s!=='undefined'&&s&&w.castVoices&&Object.keys(w.castVoices).length){const router=CastSpeech.createRouter(currentCast(s,w));for(const line of String(words||'').split(/\n+/)){const pieces=StreamText.takeSentences(line+' ');for(const part of [...pieces.sentences,pieces.rest].filter(Boolean)){const speech=router.route(part);speakStreamChunk(speech.text,w,speech.speaker)}router.reset()}return}
  const clean=sanitizeForSpeech(words);if(!clean)return;
  if(window.AndroidVoice){AndroidVoice.say(clean,w.rate||1);return}
  if(!window.speechSynthesis)throw Error('Este navegador não disponibiliza voz.');
@@ -50,4 +53,4 @@ function speakStreamChunk(chunk,w,speaker){
  const u=new SpeechSynthesisUtterance(clean);u.lang='pt-BR';u.rate=w.rate||1;
  const voice=speechSynthesis.getVoices().find(v=>v.name===name);if(voice)u.voice=voice;speechSynthesis.speak(u);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience()}else if(typeof s!=='undefined'&&s&&world().volume)ambience(mapFor(world()).get(world().pos).terrain,world().volume).catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience();nativeAmbience=false}else if(typeof s!=='undefined'&&s&&world().volume)ambience(mapFor(world()).get(world().pos).terrain,world().volume).catch(()=>{})});
