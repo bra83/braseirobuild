@@ -1286,16 +1286,16 @@
     "ref": "Textos sobre sonhos, Obras completas, vols. 8 e 16",
     "status": "conferência primária pendente",
     "locators": [
-      "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche"
+      "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
+      "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/"
     ],
     "supporting_review": {
       "date": "2026-12-03",
-      "url": "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
-      "edition": "Collected Works 8, On the Nature of the Psyche, transcrição pública",
-      "section": "§404",
-      "assessment": "A amplificação é associada à exploração das imagens para além de uma redução a causa simples. Esta conferência cobre a formulação no vol. 8; não cobre o vol. 16 citado conjuntamente.",
-      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica. Referência composta parcialmente conferida.",
-      "result": "corroboração parcial; conferência integral da referência pendente"
+      "url": "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/",
+      "section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP",
+      "assessment": "Localiza discussão da compreensão do sonho por reflexão conjunta. Não é confirmação direta da técnica de amplificação no vol. 16.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
     }
   },
   {
@@ -1477,9 +1477,10 @@
     "author": "Bion",
     "title": "Continente-conteúdo",
     "ref": "Learning from Experience (1962)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/"
+      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05"
     ],
     "supporting_review": {
       "date": "2026-12-03",
@@ -1488,6 +1489,19 @@
       "assessment": "O conceito está identificado na obra; a passagem primária específica permanece a conferir.",
       "scope": "Localização ou corroboração documental parcial; não conferência primária.",
       "result": "corroboração parcial"
+    },
+    "primary_review": {
+      "title": "Continente-conteúdo",
+      "ref": "Learning from Experience (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05",
+      "edition": "Learning from Experience (1962), reprodução textual de edição Taylor & Francis",
+      "section": "cap. 27, §§5–6, p. 356 da reprodução",
+      "assessment": "O autor abstrai da identificação projetiva um modelo de relação entre continente e conteúdo, no qual a experiência projetada pode tornar-se tolerável. Não é uma propriedade mensurável da pessoa a partir de uma fala.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; reprodução textual consultada.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1785,9 +1799,9 @@
     "supporting_review": {
       "date": "2026-12-03",
       "url": "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan",
-      "section": "Seminário II, aula de 25/05/1955",
-      "assessment": "A sessão é identificada como introdução do grande Outro; a edição primária integral não foi confrontada.",
-      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "section": "Seminário II, 25/05/1955, pp. 243–244, tradução Tomaselli, excerto e comentário",
+      "assessment": "O excerto distingue o plano especular e o da linguagem; a definição integral do grande Outro permanece a conferir.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
     }
   },
@@ -1842,21 +1856,59 @@
     "author": "Lacan",
     "title": "Real",
     "ref": "O seminário, livro 11 (1964)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/",
+      "section": "Seminário XI, Seuil 1973, pp. 53–54, citação em comentário NLS",
+      "assessment": "A passagem citada distingue encontro com o real e repetição; o comentário não substitui o capítulo integral.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Objeto a",
     "ref": "O seminário, livro 10: A angústia (1962–1963)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://practices.digital/assets/pdf/anxiety-lacan.pdf#page=109"
+    ],
+    "primary_review": {
+      "title": "Objeto a",
+      "ref": "O seminário, livro 10: A angústia (1962–1963)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://practices.digital/assets/pdf/anxiety-lacan.pdf#page=109",
+      "edition": "The Seminar of Jacques Lacan, Book X: Anxiety, tradução A. R. Price, edição J.-A. Miller",
+      "section": "cap. VIII, The Cause of Desire, p. 101 impressa",
+      "assessment": "O objeto a é situado como causa, e não como alvo intencional do desejo. A definição é formal e histórica; não se pode identificar o objeto a de uma pessoa a partir de uma transcrição.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; camada textual consultada; imagem indisponível.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Gozo",
     "ref": "O seminário, livro 7: A ética da psicanálise (1959–1960)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.lacan.com/seminars1b.htm"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.lacan.com/seminars1b.htm",
+      "section": "Seminário VII, 1959–1960, índice de sessões, incluindo Jouissance and debt",
+      "assessment": "Localização bibliográfica do conceito; sem leitura da passagem primária nesta rodada.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
@@ -2085,14 +2137,15 @@
     "ref": "Preocupação materna primária (1956)",
     "status": "conferência primária pendente",
     "locators": [
-      "https://academic.oup.com/book/1054/chapter-abstract/138187249"
+      "https://academic.oup.com/book/1054/chapter-abstract/138187249",
+      "https://stage.pep-web.org/content/IPL.100.0300A"
     ],
     "supporting_review": {
       "date": "2026-12-03",
-      "url": "https://academic.oup.com/book/1054/chapter-abstract/138187249",
-      "section": "Collected Works, vol. 5, capítulo Primary Maternal Preoccupation",
-      "assessment": "Resumo editorial localiza o conceito histórico associado ao período perinatal; não prova universalidade nem permite avaliar cuidadores.",
-      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "url": "https://stage.pep-web.org/content/IPL.100.0300A",
+      "section": "Primary Maternal Preoccupation, p. 300, abertura acessível",
+      "assessment": "O início descreve a orientação para as necessidades do bebê; restante restrito. Não sustenta universalidade biológica.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
     }
   },
@@ -2101,7 +2154,23 @@
     "author": "Klein",
     "title": "Reparação",
     "ref": "Amor, culpa e reparação (1937)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://assets.bcpc.org.uk/production/files/Love-Guilt-and-Reparation-Extract-Klein.pdf?dm=1784553756#page=3"
+    ],
+    "primary_review": {
+      "title": "Reparação",
+      "ref": "Amor, culpa e reparação (1937)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://assets.bcpc.org.uk/production/files/Love-Guilt-and-Reparation-Extract-Klein.pdf?dm=1784553756#page=3",
+      "edition": "Writings of Melanie Klein 1921–1945, Love, Guilt and Reparation (1937), reprodução BCPC",
+      "section": "p. 311 impressa, Love, Guilt and Reparation e Identification and Making Reparation",
+      "assessment": "A autora relaciona preocupação com o objeto amado, culpa e desejo de reparar dano fantasiado. Não implica obrigatoriedade de reconciliação nem comprova que um dano ocorreu. As teses históricas do texto sobre orientação sexual não são evidência clínica atual.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; imagem da página conferida.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -2200,9 +2269,10 @@
     "author": "Bion",
     "title": "Vínculo K",
     "ref": "Aprendendo com a experiência (1962)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/"
+      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05"
     ],
     "supporting_review": {
       "date": "2026-12-03",
@@ -2211,6 +2281,19 @@
       "assessment": "A apresentação distingue vínculos L, H, K e -K; não substitui leitura primária das definições.",
       "scope": "Localização ou corroboração documental parcial; não conferência primária.",
       "result": "corroboração parcial"
+    },
+    "primary_review": {
+      "title": "Vínculo K",
+      "ref": "Aprendendo com a experiência (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05",
+      "edition": "Learning from Experience (1962), reprodução textual de edição Taylor & Francis",
+      "section": "cap. 16, §1, passagem que define a relação x K y",
+      "assessment": "K designa uma relação de conhecer progressivamente, não a posse de conhecimento definitivo. Não equivale a nota de inteligência nem prova de qualidade de um vínculo.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; reprodução textual consultada.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -2248,9 +2331,9 @@
     "supporting_review": {
       "date": "2026-12-03",
       "url": "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
-      "section": "Attention and Interpretation, 1970, índice: Opacity of Memory and Desire",
-      "assessment": "Localizador editorial da discussão de memória e desejo; índice não equivale a conferência de conteúdo.",
-      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire",
+      "assessment": "Índice editorial localizado; passagem primária indisponível.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
     }
   },
