@@ -1,4 +1,4 @@
-import os,base64
+import os,struct,zlib
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
@@ -10,8 +10,11 @@ with sync_playwright() as p:
  page.locator('#name').fill('Ada');click('start');click('tab-Mundo Vivo')
  page.locator('summary',has_text='Cadastrar NPC para esta cena').click()
  page.locator('#scene-npc-name').fill('Vara');page.locator('#scene-npc-role').fill('Guia');click('npc-scene-add')
- page.locator('[data-npc-portrait]').last.set_input_files({'name':'token.png','mimeType':'image/png','buffer':base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII=')})
- page.wait_for_function("document.querySelector('.token.npc img')!==null")
+ def chunk(tag,data):return struct.pack('>I',len(data))+tag+data+struct.pack('>I',zlib.crc32(tag+data)&0xffffffff)
+ png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',16,16,8,2,0,0,0))+chunk(b'IDAT',zlib.compress((b'\x00'+b'\x77\xa0\x66'*16)*16))+chunk(b'IEND',b'')
+ page.locator('[data-npc-portrait]').last.set_input_files({'name':'token.png','mimeType':'image/png','buffer':png})
+ try:page.wait_for_function("document.querySelector('.token.npc img')!==null",timeout=5000)
+ except Exception as e:raise AssertionError(page.locator('#message').inner_text()) from e
  click('tab-Cena');assert page.locator('.tokens .token',has_text='Vara').count()==1
  page.reload();assert page.locator('.tokens .token',has_text='Vara').locator('img').count()==1
  click('tab-Mundo Vivo');page.locator('[data-act^=npc-scene-hide-]').click();click('tab-Cena');assert page.locator('.tokens .token',has_text='Vara').count()==0

@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test tests/engine.test.cjs tests/physical_dice.test.cjs tests/media_parity.test.cjs tests/presence_parity.test.cjs
+      - run: node --test tests/engine.test.cjs tests/physical_dice.test.cjs tests/media_parity.test.cjs tests/presence_parity.test.cjs tests/master_transport.test.cjs
       - run: |
           python -m venv /tmp/numenera-parity
           /tmp/numenera-parity/bin/pip install playwright
@@ -37,3 +37,7 @@ jobs:
       - name: Tokens e presença de cena
         if: ${{ !cancelled() }}
         run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/presence_parity_browser.py
+
+      - name: Mestre cancelamento e continuidade
+        if: ${{ !cancelled() }}
+        run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/master_transport_browser.py

@@ -88,10 +88,10 @@ function sceneMediaPanel(w){
 }
 function scenePools(h){return '<div class="scene-status" aria-label="Reservas do herói">'+C.stats.map(k=>{const p=h.reservas[k];return '<div class="scene-pool"><span>'+esc(labels[k])+'</span><strong>'+p.atual+'/'+p.max+'</strong><meter min="0" max="'+p.max+'" value="'+p.atual+'"></meter></div>'}).join('')+'</div>'}
 function scene(w){const h=hero(),p=s.pending;
- return '<section class="scene"><div class="eyebrow">'+esc(time(w)+' · '+weather(w))+'</div><h1>'+esc(place(w))+'</h1><div class="tokens">'+s.heroes.filter(x=>s.present.includes(x.id)).map(token).join('') +npcTokens(w)+'</div>'+sceneMediaPanel(w)+scenePools(h)+'<p id="result">'+esc(w.line||intro(w))+'</p>'+ '<div class="scene-tools">'+btn('voice','Ouvir Mestre')+' '+btn('silence','Parar voz')+' '+btn('tab-Mestre','Chat e áudio')+'</div></section>'+
+ return '<section class="scene"><div class="eyebrow">'+esc(time(w)+' · '+weather(w))+'</div><h1>'+esc(place(w))+'</h1><div class="tokens">'+s.heroes.filter(x=>s.present.includes(x.id)).map(token).join('') +npcTokens(w)+'</div>'+sceneMediaPanel(w)+scenePools(h)+'<p id="result">'+esc(liveNarration||w.line||intro(w))+'</p>'+ '<div class="scene-tools">'+(activeMasterRequest?btn('master-cancel','Cancelar resposta')+' ':'')+btn('voice','Ouvir Mestre')+' '+btn('silence','Parar voz')+' '+btn('tab-Mestre','Chat e áudio')+'</div></section>'+
  '<section class="turn-panel"><div class="turn-heading"><h2>'+esc(p?'Teste pendente':'Sua vez, '+(h?.nome||'viajante'))+'</h2><small>'+esc(h.tipo)+' · Grau '+h.grau+'</small></div>'+
  (p?'<p>'+esc(p.description)+' · '+labels[p.task.stat]+'</p><div class="stats">Dificuldade '+p.quote.base+' → '+p.quote.dificuldade+' · Alvo '+p.quote.alvo+(p.quote.recursos?' · Apoio de companheiro −1 passo':'')+'</div><label>Esforço<select id="effort">'+Array.from({length:s.heroes.find(x=>x.id===p.actor).esforco+1},(_,i)=>option(String(i),i,String(p.task.esforco))).join('')+'</select></label><p>Margem '+p.quote.margem+' · Saldo previsto '+p.quote.saldo+'</p>'+btn('roll','Gastar '+p.quote.custo+' e rolar',false,'primary')+' '+btn('cancel','Cancelar'):
- '<div class="action-input"><textarea id="free" aria-label="Ação livre" rows="2" placeholder="O que você faz ou diz?"></textarea>'+btn('act','Agir',busy,'primary')+'</div>'+btn('dictate','Ditar ação')+'<h3>Ações sugeridas</h3><div class="actions">'+available(w).map(([a,b])=>btn(a,b,busy)).join('')+'</div>')+'</section>'+
+ '<div class="action-input"><textarea id="free" aria-label="Ação livre" rows="2" placeholder="O que você faz ou diz?">'+esc(masterDraft)+'</textarea>'+btn('act','Agir',busy,'primary')+'</div>'+btn('dictate','Ditar ação')+'<h3>Ações sugeridas</h3><div class="actions">'+available(w).map(([a,b])=>btn(a,b,busy)).join('')+'</div>')+'</section>'+
  (s.heroes.length>1?'<section><details class="companion-panel"'+(w.proposal?' open':'')+'><summary>Companheiros · '+(s.present.length-1)+' presentes</summary>'+btn('opinions','O que os companheiros acham?',!!p)+(w.proposal?'<p>'+esc(w.proposal.text)+'</p>'+btn('approve','Aceitar proposta',!!p)+' '+btn('reject','Recusar proposta',!!p):'')+'</details></section>':'')}
 let mapDraft=null;
 function imageKey(w,campaignId=s.id){return 'braseiro.atlas.image.v1.'+encodeURIComponent(campaignId)+'/'+encodeURIComponent(w.atlasData.id)}
@@ -296,20 +296,22 @@ function localChat(q){const w=world(),ctx=MasterKernel.sceneContext(s,w);
  return RulesLibrary.answer(q)||'';
 }
 function isModel38Text(m){const x=String(m||'').toLowerCase().replace(/^models\//,'').trim();return x.includes('3.8')&&!x.includes('tts')&&!x.includes('audio')&&!x.includes('image')}
-let lastStreamMetrics=null;
+let lastStreamMetrics=null,activeMasterRequest=null,liveNarration='',masterDraft='';
+function cancelMaster(){if(activeMasterRequest){activeMasterRequest.abort('cancelled');hush();return true}return false}
 async function remote(input,chat,{narrative=false}={}){
  const w=world(),turn=generation,rev=s.rev;if(!apiKey)throw Error('Configure a chave Gemini na aba Mestre para interpretar essa entrada livre.');
- const presentNpcsList=globalThis.MasterKernel?MasterKernel.presentNpcs(s,w).map(x=>x.name).join(', '):(npc(w)||'nenhum');
+ const presentNpcsList=MasterKernel.presentNpcs(s,w).map(x=>x.name).join(', ')||'nenhum';
  const h=hero();
  const baseGuard=globalThis.MasterKernel?MasterKernel.NarrativeGuardService.buildSystemInstruction(w.profile,{presentHeroes:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome).join(', '),armor:C.armorProfile(h).item||'roupas de viagem',presentNpcs:presentNpcsList}):'';
  const instruction=baseGuard+'\n'+(narrative?'Narre em texto simples exclusivamente a ação e o resultado mecânico já confirmados. Dirija-se aos heróis presentes; não altere inventário, posição, XP ou resultados. Não escreva JSON, cabeçalhos, instruções, cálculos ou comentários técnicos. ':chat?'Responda apenas à dúvida fora da cena, em texto simples, sem avançar o jogo.':'Retorne JSON válido. Para ações sem risco: {"kind":"fala","text":"narração"}. Com incerteza e consequência: {"kind":"teste","description":"tentativa","stat":"potencia|velocidade|intelecto","difficulty":3,"success":"narração do sucesso","failure":"narração da falha"}. Nunca conceda itens, XP, viagens ou controle de PNJs por texto.');
- const payload={rules:RulesLibrary.search(input,4).map(e=>({title:e.title,summary:e.summary,source:RulesLibrary.cite(e)})),livingWorld:worldContext(w),atlas:w.atlasData?{name:w.atlasData.name,hex:w.pos,terrain:mapFor(w).get(w.pos).terrain,pois:AtlasCore.visiblePois(mapFor(w).get(w.pos),w),neighbors:AtlasCore.neighbors(mapFor(w),w.pos).map(k=>({hex:k,name:mapFor(w).get(k).name}))}:null,place:place(w),hour:time(w),weather:weather(w),presentNpcs:presentNpcsList,hero:h.nome,present:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>e.text||e.description),input};
+ const payload={rules:RulesLibrary.search(input,4).map(e=>({title:e.title,summary:e.summary,source:RulesLibrary.cite(e)})),livingWorld:worldContext(w),atlas:w.atlasData?{name:w.atlasData.name,hex:w.pos,terrain:mapFor(w).get(w.pos).terrain,pois:AtlasCore.visiblePois(mapFor(w).get(w.pos),w),neighbors:AtlasCore.neighbors(mapFor(w),w.pos).map(k=>({hex:k,name:mapFor(w).get(k).name}))}:null,place:place(w),hour:time(w),weather:weather(w),presentNpcs:MasterKernel.presentNpcs(s,w).map(({id,name,role,description})=>({id,name,role,description})),hero:h.nome,present:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>e.text||e.description),input};
  const modelId=String(w.model||'gemini-3.5-flash').replace(/^models\//,'').trim();
  const genConfig={responseMimeType:chat||narrative?'text/plain':'application/json'};
  if(isModel38Text(modelId))genConfig.thinkingConfig={thinkingLevel:'LOW'};
  const useStream=w.stream!==false;
  const endpoint='https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(modelId)+':'+(useStream?'streamGenerateContent?alt=sse':'generateContent');
- const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);busy=true;render();if(narrative&&w.auto)hush();const speechToken=voiceEpoch;status('O Mestre está respondendo…');
+ if(activeMasterRequest)throw Error('Já existe uma resposta em andamento.');
+ const controller=new AbortController();activeMasterRequest=controller;let idleTimer;const resetIdle=()=>{clearTimeout(idleTimer);idleTimer=setTimeout(()=>controller.abort('idle'),60000)};const hardTimer=setTimeout(()=>controller.abort('total'),240000);resetIdle();busy=true;liveNarration='';render();if(narrative&&w.auto)hush();const speechToken=voiceEpoch;status('O Mestre está respondendo…');
  const t0=performance.now();let firstChunkMs=null;
  try{
   const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json','Accept':useStream?'text/event-stream':'application/json','x-goog-api-key':apiKey},body:JSON.stringify({systemInstruction:{parts:[{text:instruction}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:genConfig}),signal:controller.signal});
@@ -317,29 +319,22 @@ async function remote(input,chat,{narrative=false}={}){
   let words='';
   const isSse=(response.headers.get('content-type')||'').includes('text/event-stream');
   if(useStream&&isSse&&response.body&&typeof response.body.getReader==='function'){
-   const reader=response.body.getReader(),dec=new TextDecoder();let buf='',speechBuf='';
-   while(true){
-    const {done,value}=await reader.read();if(done)break;
-    if(turn!==generation||!s||s.rev!==rev){controller.abort();throw Error('A mesa mudou durante a resposta. A resposta anterior foi descartada.')}
-    buf+=dec.decode(value,{stream:true});
-    const lines=buf.split('\n');buf=lines.pop()||'';
-    for(const line of lines){
-     if(!line.startsWith('data:'))continue;
-     const raw=line.slice(5).trim();if(!raw||raw==='[DONE]')continue;
-     try{
-      const chunk=JSON.parse(raw);
-      const piece=(chunk.candidates?.[0]?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
-      if(piece){
-       if(firstChunkMs===null)firstChunkMs=Math.round(performance.now()-t0);
-       words+=piece;
-       if(narrative&&/^\s*[\[{]/.test(words)){controller.abort();throw Error('O Mestre devolveu dados estruturados em vez de narração.')}
-       if(narrative&&tab==='Cena'&&get('result'))get('result').textContent=words;
-       if(narrative&&w.auto&&speechToken===voiceEpoch){speechBuf+=piece;const chunks=StreamText.takeSentences(speechBuf);speechBuf=chunks.rest;for(const sentence of chunks.sentences)speakStreamChunk(sentence,w);}
-      }
-     }catch(err){if(controller.signal.aborted)throw err;}
-    }
-   }
-   if(narrative&&w.auto&&speechToken===voiceEpoch&&speechBuf.trim())speakStreamChunk(speechBuf,w);
+   const reader=response.body.getReader(),dec=new TextDecoder();let speechBuf='';
+   const current=()=>{if(turn!==generation||!s||s.rev!==rev){controller.abort('stale');throw Error('A mesa mudou durante a resposta.')}if(controller.signal.aborted)throw Error('Resposta interrompida.')};
+   const safeSentence=sentence=>{const clean=MasterKernel.NarrativeGuardService.sanitize(sentence);if(clean&&MasterKernel.NarrativeGuardService.validate(clean).valid)speakStreamChunk(clean,w)};
+   const parser=StreamText.createSseParser(chunk=>{
+    current();if(chunk.error)throw Error(String(chunk.error.message||'Erro do provedor'));
+    const candidate=chunk.candidates?.[0],piece=(candidate?.content?.parts||[]).filter(x=>!x.thought).map(x=>x.text||'').join('');
+    if(candidate?.finishReason&&!['STOP','MAX_TOKENS'].includes(candidate.finishReason))throw Error('Resposta interrompida pelo provedor: '+candidate.finishReason);
+    if(!piece)return;if(firstChunkMs===null)firstChunkMs=Math.round(performance.now()-t0);words+=piece;
+    if(words.length>60000)throw Error('Resposta do Mestre excede o limite.');
+    if(narrative&&/^\s*[\[{]/.test(words))throw Error('O Mestre devolveu dados estruturados em vez de narração.');
+    if(narrative){liveNarration=MasterKernel.NarrativeGuardService.sanitize(words);if(tab==='Cena'&&get('result'))get('result').textContent=liveNarration}
+    if(narrative&&w.auto&&speechToken===voiceEpoch){speechBuf+=piece;const chunks=StreamText.takeSentences(speechBuf);speechBuf=chunks.rest;for(const sentence of chunks.sentences)safeSentence(sentence)}
+   });
+   try{while(true){const {done,value}=await reader.read();current();if(done)break;resetIdle();parser.push(dec.decode(value,{stream:true}))}parser.push(dec.decode());parser.end();
+    if(narrative&&w.auto&&speechToken===voiceEpoch&&speechBuf.trim())safeSentence(speechBuf);
+   }finally{await reader.cancel().catch(()=>{});reader.releaseLock()}
   }else{
    if(useStream)throw Error('O provedor não retornou um fluxo SSE. Confira o modelo e a configuração.');
    const data=await response.json();
@@ -352,7 +347,7 @@ async function remote(input,chat,{narrative=false}={}){
   lastStreamMetrics={model:modelId,thinkingLevel:isModel38Text(modelId)?'LOW':'default',stream:useStream,firstChunkMs,totalMs:Math.round(performance.now()-t0)};
   if(!words)throw Error('O Mestre devolveu uma resposta vazia.');
   return words;
- }catch(err){if(narrative)hush();throw err}finally{clearTimeout(timeout);busy=false;render();status('')}
+ }catch(err){if(narrative)hush();if(controller.signal.aborted)throw Error(controller.signal.reason==='cancelled'?'Resposta cancelada.':controller.signal.reason==='idle'?'O provedor ficou 60 segundos sem enviar dados.':controller.signal.reason==='total'?'Tempo máximo de resposta excedido.':'Resposta anterior descartada.');throw err}finally{clearTimeout(idleTimer);clearTimeout(hardTimer);if(activeMasterRequest===controller){activeMasterRequest=null;busy=false;liveNarration='';render();status('')}}
 }
 async function narrateConfirmed(n,fallback,confirmed){
  const eventId=n.events.at(-1).id;world(n).pendingNarration={eventId,fallback};publish(n,'Ação confirmada. O Mestre prepara a narração.',{silent:true});
@@ -369,7 +364,7 @@ async function free(input){
   const cls=MasterKernel.classifyIntent(t);
   if(cls.channel==='CONSULTA_REGRA'){
    const ans=localChat(t)||RulesLibrary.answer(t)||'Consulte a aba Manuais para detalhes da regra.';
-   w.chat.push({role:'Jogador',text:t},{role:'Mestre (regra)',text:ans});commit(s);status('Consulta de regra respondida sem avançar o turno.');return;
+   const n=clone(s);world(n).chat.push({role:'Jogador',text:t},{role:'Mestre (regra)',text:ans});tab='Mestre';commit(n);status('Consulta de regra respondida sem avançar o turno.');return;
   }
  }
  const known=available(w);let match=known.find(([key,label])=>label.toLowerCase()===t.toLowerCase());
@@ -383,8 +378,8 @@ async function free(input){
  throw Error('A proposta do Mestre veio incompleta. A ação pode ser reenviada.');
 }
 function get(id){return document.getElementById(id)}
-async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele a rolagem física.');status('');if(busy&&!a.startsWith('tab-')&&!['silence','camp-exit'].includes(a))throw Error('O Mestre está respondendo. Aguarde ou saia da campanha.');if(a.startsWith('tab-')){const next=a.slice(4);if(next!==tab){tabHistory.push(tab);if(tabHistory.length>30)tabHistory.shift();tab=next}render();return}if(a==='rules-search'){ruleQuery=get('rules-query').value;render();return}
- if(a==='camp-exit'){hush();stopAmbience();storage.removeItem(KEY);generation++;s=null;tab='Cena';tabHistory=[];mediaDraft=null;atlasPackage=null;render();return}
+async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele a rolagem física.');status('');if(a==='master-cancel'){cancelMaster();return}if(busy&&!a.startsWith('tab-')&&!['silence','camp-exit'].includes(a))throw Error('O Mestre está respondendo. Aguarde ou saia da campanha.');if(a.startsWith('tab-')){const next=a.slice(4);if(next!==tab){tabHistory.push(tab);if(tabHistory.length>30)tabHistory.shift();tab=next}render();return}if(a==='rules-search'){ruleQuery=get('rules-query').value;render();return}
+ if(a==='camp-exit'){cancelMaster();hush();stopAmbience();storage.removeItem(KEY);generation++;s=null;tab='Cena';tabHistory=[];mediaDraft=null;atlasPackage=null;render();return}
  if(a.startsWith('camp-load-')){const slots=loadCampaignSlots(),slot=slots[a.slice(10)];if(!slot?.data)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';commit(slot.data);status('Campanha carregada.');return}
  if(a.startsWith('camp-del-')){const slots=loadCampaignSlots();const id=a.slice(9);if(!confirm('Arquivar esta campanha? Exporte um backup antes se deseja recuperá-la.'))return;delete slots[id];storage.setItem(CAMPAIGNS_KEY,JSON.stringify(slots));render();status('Campanha arquivada.');return}
  if(a==='start'||a==='start-custom'){
@@ -685,7 +680,7 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
  case 'finish':note('Iria solta sua manga. “Ele ficou para desligar a máquina? É a cara dele.” Sob o arco, a última imagem atravessa o rio e se desfaz. A ponte guarda apenas as sombras de vocês.',v=>v.story.closed=true);break;
  case 'collect':{if(!w.story.discovered||w.pos!=='0,0')throw Error('Cifra ainda não localizada.');let r=C.collect(s,action(),N.item,'emissor');publish(r.state,hero().nome+' desprende a cifra do emissor e a guarda na mochila.');break}
  case 'roll':await resolve();break;case 'cancel':commit(C.cancel(s,s.pending.id));break;
- case 'act':await free(get('free').value);break;
+ case 'act':{const draft=get('free').value;masterDraft=draft;try{await free(draft);masterDraft='';if(get('free'))get('free').value=''}catch(err){if(get('free'))get('free').value=draft;throw err}break}
  case 'voice':speak(w.line||intro(w),w);break;case 'silence':hush();break;
  case 'dictate':{const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;if(!Rec)throw Error('Use o microfone do teclado para ditar neste aparelho.');let rec=new Rec();rec.lang='pt-BR';rec.onresult=e=>{if(get('free'))get('free').value=e.results[0][0].transcript};rec.onerror=()=>status('Ditado indisponível. Use o microfone do teclado.');rec.start();break}
  case 'sample':if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(mapFor(w).get(w.pos).terrain,w.volume);break;
@@ -703,6 +698,7 @@ function guard(fn){Promise.resolve().then(fn).catch(err=>status(err.message||Str
 document.addEventListener('click',e=>{const hex=e.target.closest('[data-hex]'),b=e.target.closest('button[data-act]');if(hex){pick=hex.dataset.hex;render()}else if(b&&!b.disabled)guard(()=>handle(b.dataset.act))});
 document.addEventListener('keydown',e=>{if(e.target.dataset.hex&&['Enter',' '].includes(e.key)){e.preventDefault();pick=e.target.dataset.hex;render()}});
 document.addEventListener('change',event=>guard(async()=>{const el=event.target,k=el.id;
+ if(busy)throw Error('Conclua ou cancele a resposta do Mestre antes de alterar configurações.');
  if(k==='audio-files'){const count=await SoundLibrary.importFiles(Array.from(el.files));status(count+' gravações importadas. Toque em Buscar / atualizar biblioteca.');return}
  if(/^(new|comp)-type$/.test(k)){const choice=get(k.replace(/-type$/,'-type-ab'));if(choice)choice.innerHTML=option('','Manual / nenhuma','')+(RulesCatalog.TYPES[el.value]||[]).filter(ab=>ab.tier===1).map(ab=>option(ab.id,ab.name,'')).join('');return}
  if(k==='atlas-image'&&el.files[0]){const w=world(),file=el.files[0],rev=generation;if(!w.atlasData||busy||s.pending||s.combat?.active||w.recoveryDraft||w.intrusionDraft)throw Error('Conclua as decisões pendentes.');if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>6*1024*1024)throw Error('Use PNG, JPEG ou WebP de até 6 MB.');let bmp=await createImageBitmap(file),width=bmp.width,height=bmp.height;bmp.close();if(width>12000||height>12000)throw Error('Dimensão máxima: 12000 px por eixo.');const data=await new Promise((resolve,reject)=>{let f=new FileReader();f.onload=()=>resolve(f.result);f.onerror=reject;f.readAsDataURL(file)});if(rev!==generation)throw Error('A campanha mudou durante a importação.');mapDraft={key:imageKey(w),width,height,data};const meta=w.atlasData.imageCalibration;if(meta&&meta.width===width&&meta.height===height&&crypto.subtle){const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await file.arrayBuffer()))).map(x=>x.toString(16).padStart(2,'0')).join('');if(rev!==generation)return;if(digest===meta.sha256){const cal=AtlasCore.calibrate(meta.a,meta.b,width,height,meta.source);storage.setItem(imageKey(w),JSON.stringify({data,cal}));mapDraft=null;render();status('Imagem do pacote conferida por SHA-256 e calibrada automaticamente.');return}}render();return}
@@ -727,7 +723,7 @@ document.addEventListener('change',event=>guard(async()=>{const el=event.target,
 window.onAndroidMediaImported=function(kind,rawJson){
  try{
   const obj=typeof rawJson==='string'?JSON.parse(rawJson):rawJson;
-  if(!obj?.dataUrl||!s)return;
+  if(!obj?.dataUrl||!s||busy||physicalRollPending)return;
   if(kind&&kind.startsWith('portrait-')){
    const hid=kind.slice(9),n=clone(s),h=n.heroes.find(x=>x.id===hid);
    if(!h)return;
@@ -742,6 +738,6 @@ function migrate(state){
  if(state.world?.pendingNarration){const pending=state.world.pendingNarration,ev=state.events.find(e=>e.id===pending.eventId);if(ev&&typeof pending.fallback==='string'){ev.text=pending.fallback;state.world.line=pending.fallback}delete state.world.pendingNarration}
  if(!state.world){const w=world(state);w.story.discovered=state.events.some(x=>x.mission===state.mission&&x.description==='Examinar o emissor'&&x.success);w.line=state.events.filter(x=>x.mission===state.mission).at(-1)?.text||''}
 }
-if(s){try{migrate(s);AtlasCore.validateWorld(s.world);validateLiving(s.world)}catch(e){s=null;status('Campanha inválida. Restaure um backup válido.')}}
+if(s){try{const recovering=!!s.world?.pendingNarration;migrate(s);AtlasCore.validateWorld(s.world);validateLiving(s.world);if(recovering){saveCampaignSlot(s);storage.setItem(KEY,JSON.stringify(s))}}catch(e){s=null;status('Campanha inválida. Restaure um backup válido.')}}
 if(window.AndroidMedia?.consumePendingSharedImage){const shared=AndroidMedia.consumePendingSharedImage();if(shared)window.onAndroidMediaImported('shared',shared)}
 render();
