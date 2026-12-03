@@ -263,9 +263,28 @@ with sync_playwright() as p:
     click('world-load-factions')
     assert len(read()['world']['living']['factions'])==6
     click('world-gen-encounter')
+    if read()['world']['living']['pending']:
+        click('world-resolve-'+read()['world']['living']['pending'][0])
+    before=read()['heroes'][0]['inventario']
     click('world-forage')
-    click('workshop-salvage')
+    assert read()['pending']['move']=='world-forage'
+    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=0;return a}}")
+    click('roll')
+    assert read()['events'][-1]['success'] is False
+    assert read()['heroes'][0]['inventario']==before
+    click('tab-Mundo Vivo')
+    click('world-forage')
+    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=18;return a}}")
+    click('roll')
+    assert any(i['id']=='comp-sucata' for i in read()['heroes'][0]['inventario'])
+    click('tab-Mundo Vivo')
+    if page.locator('[data-act="workshop-salvage"]').count():
+        click('workshop-salvage')
+        click('roll')
+        click('tab-Mundo Vivo')
     click('workshop-craft')
+    click('roll')
+    assert any(i['id']=='tocha' for i in read()['heroes'][0]['inventario'])
     # Névoa de guerra no Atlas
     click('tab-Atlas')
     click('atlas-toggle-fog')

@@ -135,6 +135,16 @@ function forageResource(node,hero,success){
  if(found)found.quantidade++;else nh.inventario.push({id:nn.itemId,nome:nn.itemName,tipo:nn.itemType||'componente',quantidade:1});
  return {node:nn,hero:nh,collected:1,depleted:nn.remaining===0};
 }
+function salvageItem(hero,itemId,success){
+ const item=hero.inventario.find(i=>i.id===itemId);
+ need(item&&item.quantidade>0&&['equipamento','arma','armadura','escudo'].includes(item.tipo),'Selecione equipamento desmontável');
+ need(![hero.equippedArmor,hero.equippedWeapon,hero.equippedShield].includes(itemId)&&hero.loadedAmmo?.[itemId]===undefined,'Desequipe o item antes de desmontar');
+ const nh=clone(hero);if(!success)return {hero:nh,collected:0};
+ const slot=nh.inventario.find(i=>i.id===itemId);if(--slot.quantidade===0)nh.inventario=nh.inventario.filter(i=>i.id!==itemId);
+ const scrap=nh.inventario.find(i=>i.id==='comp-sucata');
+ if(scrap)scrap.quantidade++;else nh.inventario.push({id:'comp-sucata',nome:'Sucata Numenera',tipo:'componente',quantidade:1});
+ return {hero:nh,collected:1};
+}
 function craftOrRepair(hero,{mode,outputItem,componentId,componentCost=1,hours=2,success=true}){
  need(['fabricar','reparar','desmontar'].includes(mode),'Operação de oficina inválida');
  const nh=clone(hero);
@@ -151,5 +161,5 @@ function craftOrRepair(hero,{mode,outputItem,componentId,componentCost=1,hours=2
  }
  return {hero:nh,mode,hours,success,output:success?outputItem:null};
 }
-return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,immediate,economyKey,localEconomy,validateEconomy,firstEncounter,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,craftOrRepair};
+return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,immediate,economyKey,localEconomy,validateEconomy,firstEncounter,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,salvageItem,craftOrRepair};
 });
