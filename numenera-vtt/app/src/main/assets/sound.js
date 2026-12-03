@@ -1,10 +1,16 @@
 'use strict';
-let context,source,gain,activeSound='',utterance,voiceEpoch=0;
-function stopAmbience(){if(source){source.stop();source.disconnect();gain.disconnect();source=null}activeSound=''}
+let context,source,gain,activeSound='',utterance,voiceEpoch=0,realTrack=null,realUrl=null,audioRevision=0;
+function stopRecording(){if(realTrack){realTrack.pause();realTrack.removeAttribute('src');realTrack.load();realTrack=null}if(realUrl){URL.revokeObjectURL(realUrl);realUrl=null}}
+async function playRecording(name,volume,loop=false,revision=++audioRevision){const blob=await SoundLibrary.get(name);if(revision!==audioRevision)return false;if(!blob)throw Error('Gravação não instalada.');stopRecording();realUrl=URL.createObjectURL(blob);const audio=new Audio(realUrl);realTrack=audio;audio.loop=loop;audio.volume=Math.min(1,Math.max(0,volume/100));try{await audio.play()}catch(e){if(realTrack===audio)stopRecording();throw e}return revision===audioRevision}
+
+function stopAmbience(){audioRevision++;stopRecording();if(source){source.stop();source.disconnect();gain.disconnect();source=null}activeSound=''}
 async function ambience(kind,volume){
  if(!volume){stopAmbience();return}
  context??=new AudioContext();await context.resume();
  const profile=String(kind||'').toLowerCase();
+ if(profile===activeSound&&realTrack){realTrack.volume=volume/100;return}
+ const rev=++audioRevision;let track=null;try{track=SoundLibrary.match(profile,await SoundLibrary.list())}catch(_){}if(rev!==audioRevision)return;
+ if(track){stopAmbience();const started=await playRecording(track,volume,true);if(started)activeSound=profile;return}
  if(profile!==activeSound){
   stopAmbience();
   const buffer=context.createBuffer(1,context.sampleRate*4,context.sampleRate),samples=buffer.getChannelData(0);
@@ -17,7 +23,7 @@ async function ambience(kind,volume){
   }
   source=context.createBufferSource();source.buffer=buffer;source.loop=true;gain=context.createGain();source.connect(gain);gain.connect(context.destination);source.start();activeSound=profile;
  }
- gain.gain.value=volume/100;
+ if(gain)gain.gain.value=volume/100;
 }
 function sanitizeForSpeech(words){
  let s=String(words||'').trim();

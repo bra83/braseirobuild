@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test tests/engine.test.cjs tests/physical_dice.test.cjs
+      - run: node --test tests/engine.test.cjs tests/physical_dice.test.cjs tests/media_parity.test.cjs
       - run: |
           python -m venv /tmp/numenera-parity
           /tmp/numenera-parity/bin/pip install playwright
@@ -29,3 +29,7 @@ jobs:
       - name: Regressão de narração
         if: ${{ !cancelled() }}
         run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/browser_audit_smoke.py
+
+      - name: Temas e reprodução de áudio local
+        if: ${{ !cancelled() }}
+        run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/media_parity_browser.py
