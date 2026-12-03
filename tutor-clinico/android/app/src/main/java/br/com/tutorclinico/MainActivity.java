@@ -42,6 +42,9 @@ public final class MainActivity extends Activity {
             new java.util.concurrent.atomic.AtomicBoolean(false);
     private static final int MIC_PERMISSION = 903;
     private static final int PRIVATE_LIBRARY_CODE=915;
+    private static final int DIVA_STUDY_CODE=916;
+    private boolean divaStudyPickerPending=false;
+    private final java.util.concurrent.atomic.AtomicBoolean divaStudyBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
     private boolean privateLibraryPickerPending=false;
     private final java.util.concurrent.atomic.AtomicBoolean privateLibraryBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
     private static final int AUDIO_FILE_CODE = 904;
@@ -399,6 +402,17 @@ public final class MainActivity extends Activity {
                 if(!unlocked||accessEpoch!=epoch)return "{\"error\":\"ECO bloqueado\"}";
                 return new JSONObject().put("rows",hits).toString();
             }catch(Exception e){return "{\"error\":\"Pesquisa bibliográfica indisponível\"}";}
+        }
+        @JavascriptInterface public void importDivaStudy(){
+            if(!unlocked)return;
+            main.post(()->reauthenticate("Importar cartão educacional do Divã",()->{
+                if(!privateOperationAuthorized()||divaStudyPickerPending||divaStudyBusy.get()||archiveBusy.get()||semanticBusy.get()||ml.isRecording()||ml.isTranscribing()||ml.isPaused()||ml.hasPendingAudio()){
+                    showToast("Finalize o processamento atual.");return;
+                }
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try{divaStudyPickerPending=true;startActivityForResult(picker,DIVA_STUDY_CODE);}
+                catch(Exception e){divaStudyPickerPending=false;showToast("Seletor indisponível.");}
+            }));
         }
         @JavascriptInterface public void importPrivateLibrary(){
             if(!unlocked)return;
@@ -1230,6 +1244,30 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==DIVA_STUDY_CODE){
+            boolean expected=divaStudyPickerPending;divaStudyPickerPending=false;
+            if(!expected||result!=RESULT_OK||data==null||data.getData()==null||!privateOperationAuthorized()||!divaStudyBusy.compareAndSet(false,true))return;
+            final Uri uri=data.getData();final long epoch=accessEpoch;
+            new Thread(()->{
+                String payload=null;byte[] bytes=null;
+                try(InputStream in=getContentResolver().openInputStream(uri)){
+                    if(in==null)throw new java.io.IOException("Arquivo indisponível");
+                    bytes=readLimited(in,1_000_004);
+                    String raw=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+                    if(raw.startsWith("\uFEFF"))raw=raw.substring(1);
+                    if(raw.length()>250000||raw.indexOf(0)>=0)throw new java.io.IOException("Arquivo inválido");
+                    JSONObject p=new JSONObject(raw);
+                    if(!"do-zero-ao-diva.educacional.v1".equals(p.optString("schema")))throw new java.io.IOException("Esquema inválido");
+                    payload=raw;
+                }catch(Exception ignored){}finally{if(bytes!=null)java.util.Arrays.fill(bytes,(byte)0);divaStudyBusy.set(false);}
+                final String selected=payload;
+                main.post(()->{
+                    if(!privateOperationAuthorized()||accessEpoch!=epoch||web==null)return;
+                    if(selected==null){showToast("Selecione um JSON educacional válido do Divã.");return;}
+                    web.evaluateJavascript("window.nativeDivaStudyImport("+JSONObject.quote(selected)+")",null);
+                });
+            },"eco-diva-study-import").start();return;
+        }
         if(code==PRIVATE_LIBRARY_CODE){
             boolean expected=privateLibraryPickerPending;privateLibraryPickerPending=false;
             if(!expected||result!=RESULT_OK||data==null||data.getData()==null||!privateOperationAuthorized()||!privateLibraryBusy.compareAndSet(false,true))return;
