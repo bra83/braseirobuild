@@ -27,8 +27,8 @@ function time(w){const m=Math.floor(w.hours*60+1e-6),day=Math.floor(m/1440)+1,h=
 function weather(w){return AtlasCore.conditions(mapFor(w),w).weather}
 const importedMaps=new WeakMap();
 function mapFor(w){if(!w.atlasData)return atlas;let m=importedMaps.get(w.atlasData);if(!m){m=AtlasCore.load(w.atlasData);importedMaps.set(w.atlasData,m)}return m}
-function validateLiving(w){MasterKernel.validateSceneRoster(w);if(w?.quests){if(!Array.isArray(w.quests)||w.quests.length>100||new Set(w.quests.map(q=>q.id)).size!==w.quests.length||w.quests.some(q=>!q||typeof q.id!=='string'||typeof q.title!=='string'||!q.title.trim()||q.title.length>100||typeof q.objective!=='string'||!q.objective.trim()||q.objective.length>500||typeof q.done!=='boolean'))throw Error('Missões secundárias inválidas.');}if(!w?.atlasData)return;if(!w.living)w.living=LivingWorld.start(w.hours);LivingWorld.validate(w.living,mapFor(w));if(w.living.clock!==w.hours)throw Error('Relógio do Mundo Vivo incompatível.')}
-function worldContext(w){return LivingWorld.context(w.living,w.pos)}
+function validateLiving(w){MasterKernel.validateSceneRoster(w);LivingWorld.validateEconomy(w?.economy);if(w?.quests){if(!Array.isArray(w.quests)||w.quests.length>100||new Set(w.quests.map(q=>q.id)).size!==w.quests.length||w.quests.some(q=>!q||typeof q.id!=='string'||typeof q.title!=='string'||!q.title.trim()||q.title.length>100||typeof q.objective!=='string'||!q.objective.trim()||q.objective.length>500||typeof q.done!=='boolean'))throw Error('Missões secundárias inválidas.');}if(!w?.atlasData)return;if(!w.living)w.living=LivingWorld.start(w.hours);LivingWorld.validate(w.living,mapFor(w));if(w.living.clock!==w.hours)throw Error('Relógio do Mundo Vivo incompatível.')}
+function worldContext(w){const ctx=LivingWorld.context(w.living,w.pos);const eco=LivingWorld.localEconomy(s,w,C.allCatalogGear()||[]);return {...ctx,localResources:{scrapRemaining:eco.node.remaining},merchant:{name:eco.merchant.name,stock:eco.merchant.stock.map(({nome,quantity,price})=>({nome,quantity,price}))},quests:(w.quests||[]).map(({title,objective,done})=>({title,objective,done}))}}
 function npcTokens(w){return MasterKernel.presentNpcs(s,w).map(n=>token({nome:n.name,portrait:n.portrait,id:n.id},'npc')).join('')}
 function place(w,state=s){
  if(w.atlasData)return mapFor(w).get(w.pos).name;
@@ -212,10 +212,10 @@ function party(){
 }
 function economyAndWorkshopPanel(w,locked){
  const h=hero();if(!h)return '';
- const buyOpts=(C.allCatalogGear()||[]).slice(0,25).map(g=>option(g.id,(g.nome||g.name)+' · '+(g.price||1)+' shins','')).join('');
+ const eco=LivingWorld.localEconomy(s,w,C.allCatalogGear()||[]),buyOpts=eco.merchant.stock.map(g=>option(g.id,g.nome+' · '+g.price+' shins (×'+g.quantity+')','')).join('');
  const sellOpts=h.inventario.map(i=>option(i.id,i.nome+' (×'+i.quantidade+')','')).join('');
  const hasComp=h.inventario.some(i=>i.id==='comp-sucata'&&i.quantidade>0);
- return '<section><h2>Comércio, Coleta e Oficina</h2><p>Shins de '+esc(h.nome)+': '+(h.shins??0)+' · Data: '+esc(LivingWorld.formatNinthWorldDate(w.hours))+'</p>'+field('trade-buy-id','Comprar suprimento',buyOpts)+btn('trade-buy','Comprar no mercado',locked||h.shins===undefined)+(sellOpts?field('trade-sell-id','Vender item (1 shin)',sellOpts)+btn('trade-sell','Vender 1 unidade',locked):'')+'<div class="row">'+btn('world-forage','Coletar componentes locais',locked)+btn('workshop-salvage','Desmontar / Obter sucata',locked)+btn('workshop-craft','Oficina: Fabricar Tochas (1 sucata)',locked||!hasComp)+'</div></section>';
+ return '<section><h2>Comércio, Coleta e Oficina</h2><p>Shins de '+esc(h.nome)+': '+(h.shins??0)+' · Mercador: '+eco.merchant.shins+' shins · Sucata disponível: '+eco.node.remaining+' · Data: '+esc(LivingWorld.formatNinthWorldDate(w.hours))+'</p>'+field('trade-buy-id','Comprar suprimento',buyOpts)+btn('trade-buy','Comprar no mercado',locked||h.shins===undefined||!eco.merchant.stock.length)+(sellOpts?field('trade-sell-id','Vender item (1 shin)',sellOpts)+btn('trade-sell','Vender 1 unidade',locked):'')+'<div class="row">'+btn('world-forage','Coletar componentes locais',locked||!eco.node.remaining)+btn('workshop-salvage','Desmontar / Obter sucata',locked||!eco.node.remaining)+btn('workshop-craft','Oficina: Fabricar Tochas (1 sucata)',locked||!hasComp)+'</div></section>';
 }
 function livingPage(w){
  const locked=!!s.pending||!!s.combat?.active||!!w.recoveryDraft||!!w.intrusionDraft||busy;
@@ -238,7 +238,7 @@ let journalQuery='';
 function journal(w){
  const q=journalQuery.trim().toLowerCase();
  const list=s.events.slice().reverse().filter(x=>!q||[x.text,x.description,x.nome,x.mission,x.where,x.scene].some(f=>String(f||'').toLowerCase().includes(q)));
- return '<section><h1>Diário</h1><label>Buscar no diário<input id="journal-query" value="'+esc(journalQuery)+'" placeholder="filtrar por cena, NPC, item…"></label><div class="row">'+btn('journal-search','Filtrar')+' '+btn('journal-export-md','Exportar Markdown')+' '+btn('journal-export-txt','Exportar TXT')+'</div>'+list.map(x=>'<div class="entry"><small>'+esc([x.mission,x.where||x.scene,s.heroes.find(h=>h.id===x.actor)?.nome].join(' · '))+'</small><p>'+esc(x.text||x.description||x.nome)+(x.kind==='teste'?' · d20 '+(x.die??'automático')+' · custo '+x.cost:'')+'</p>'+(s.checkpoints?.[x.id]?btn('resume-'+x.id,'Retomar daqui',!!s.pending):'')+'</div>').join('')+'</section>';
+ return '<section><details><summary>Despensa e inventário do grupo</summary>'+s.heroes.map(h=>'<article><strong>'+esc(h.nome)+'</strong> · '+h.shins+' shins'+h.inventario.map(i=>'<p>'+esc(i.nome)+' × '+i.quantidade+'</p>').join('')+'</article>').join('')+'</details></section><section><h1>Diário</h1><label>Buscar no diário<input id="journal-query" value="'+esc(journalQuery)+'" placeholder="filtrar por cena, NPC, item…"></label><div class="row">'+btn('journal-search','Filtrar')+' '+btn('journal-export-md','Exportar Markdown')+' '+btn('journal-export-txt','Exportar TXT')+'</div>'+list.map(x=>'<div class="entry"><small>'+esc([x.mission,x.where||x.scene,s.heroes.find(h=>h.id===x.actor)?.nome].join(' · '))+'</small><p>'+esc(x.text||x.description||x.nome)+(x.kind==='teste'?' · d20 '+(x.die??'automático')+' · custo '+x.cost:'')+'</p>'+(s.checkpoints?.[x.id]?btn('resume-'+x.id,'Retomar daqui',!!s.pending):'')+'</div>').join('')+'</section>';
 }
 function settingsPage(w){ const presetOpts=[['','Personalizado (digite abaixo)'],['gemini-3.8-flash','Gemini 3.8 Low (streaming SSE)'],['gemini-3.5-flash','Gemini 3.5 Flash'],['gemini-2.5-flash','Gemini 2.5 Flash']].map(([v,l])=>option(v,l,v===w.model?v:'')).join('');
 return '<section><h1>Mestre</h1>'+field('profile','Perfil de narração',['Imersivo','Direto'].map(x=>option(x,x,w.profile)).join(''))+field('model-preset','Configuração rápida de modelo',presetOpts)+'<label>Modelo Gemini<input id="model" value="'+esc(w.model)+'"></label><label><input id="stream-sse" type="checkbox"'+(w.stream!==false?' checked':'')+'> Streaming SSE em tempo real</label><label>Chave Gemini para esta sessão<input type="password" id="key" autocomplete="off" placeholder="'+(apiKey?'Chave em uso':'Opcional para ações livres e conversa')+'"></label>'+btn('connect','Aplicar modelo e chave')+(lastStreamMetrics?'<p><small>Última chamada: '+esc(lastStreamMetrics.model)+' · thinking='+esc(lastStreamMetrics.thinkingLevel)+' · 1º trecho '+lastStreamMetrics.firstChunkMs+' ms / total '+lastStreamMetrics.totalMs+' ms</small></p>':'')+'</section>'+appearancePage(w)+'<section><h2>Campanha</h2>'+btn('next','Nova expedição',!!s.pending)+' '+btn('camp-exit','Trocar campanha')+' '+btn('export','Exportar backup')+backupImport()+'</section>';}
@@ -411,20 +411,21 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
   if(s.pending||draft||s.combat?.active||busy)throw Error('Resolva as decisões pendentes.');
   const h=hero();if(!h)throw Error('Herói indisponível.');
   let n=C.note(s,action(),'Economia e Oficina').state,nw=world(n),nh=n.heroes.find(x=>x.id===h.id),idx=n.heroes.indexOf(nh),line='';
+  const key=LivingWorld.economyKey(s,w),eco=clone(LivingWorld.localEconomy(s,w,C.allCatalogGear()||[]));nw.economy??={};nw.economy[key]=eco;
   if(a==='trade-buy'){
-   const gid=get('trade-buy-id')?.value,g=(C.allCatalogGear()||[]).find(x=>x.id===gid);if(!g)throw Error('Item inválido.');
-   const res=LivingWorld.tradeBuy(nh,{name:'Mercador do Nono Mundo',shins:500,stock:[{id:g.id,nome:g.nome||g.name,tipo:g.tipo||'equipamento',price:g.price||1,quantity:5}]},gid,1);
-   n.heroes[idx]=res.hero;line=nh.nome+' compra '+(g.nome||g.name)+' por '+res.total+' shin(s).';
+   const gid=get('trade-buy-id')?.value,g=eco.merchant.stock.find(x=>x.id===gid);if(!g)throw Error('Item indisponível.');
+   const res=LivingWorld.tradeBuy(nh,eco.merchant,gid,1);
+   eco.merchant=res.merchant;n.heroes[idx]=res.hero;line=nh.nome+' compra '+(g.nome||g.name)+' por '+res.total+' shin(s).';
   }else if(a==='trade-sell'){
    const sid=get('trade-sell-id')?.value;
-   const res=LivingWorld.tradeSell(nh,{name:'Mercador do Nono Mundo',shins:500,stock:[]},sid,1,1);
-   n.heroes[idx]=res.hero;line=nh.nome+' vende 1 unidade por '+res.total+' shin(s).';
+   const res=LivingWorld.tradeSell(nh,eco.merchant,sid,1,1);
+   eco.merchant=res.merchant;n.heroes[idx]=res.hero;line=nh.nome+' vende 1 unidade por '+res.total+' shin(s).';
   }else if(a==='world-forage'){
-   const res=LivingWorld.forageResource({remaining:1,itemId:'comp-sucata',itemName:'Sucata Numenera',itemType:'componente'},nh,true);
-   n.heroes[idx]=res.hero;line=nh.nome+' coleta 1× Sucata Numenera no terreno.';
+   const res=LivingWorld.forageResource(eco.node,nh,true);
+   eco.node=res.node;n.heroes[idx]=res.hero;line=nh.nome+' coleta 1× Sucata Numenera no terreno.';
   }else if(a==='workshop-salvage'){
-   const res=LivingWorld.craftOrRepair(nh,{mode:'desmontar',outputItem:{id:'comp-sucata',nome:'Sucata Numenera',tipo:'componente',quantidade:1},hours:1,success:true});
-   n.heroes[idx]=res.hero;nw.hours+=1;line=nh.nome+' desmonta peças e obtém 1× Sucata Numenera (1h).';
+   const res=LivingWorld.forageResource(eco.node,nh,true);
+   eco.node=res.node;n.heroes[idx]=res.hero;nw.hours+=1;line=nh.nome+' desmonta peças e obtém 1× Sucata Numenera (1h).';
   }else{
    const res=LivingWorld.craftOrRepair(nh,{mode:'fabricar',outputItem:{id:'tocha',nome:'Tochas (pacote)',tipo:'equipamento',quantidade:1},componentId:'comp-sucata',componentCost:1,hours:2,success:true});
    n.heroes[idx]=res.hero;nw.hours+=2;line=nh.nome+' fabrica Tochas (pacote) na oficina (2h).';
@@ -437,7 +438,7 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
   const v=k=>get(k).value.trim(),newId=()=> 'w-'+uid();
   if(a==='world-faction'){nw.living=LivingWorld.addFaction(l,m,{id:newId(),name:v('wf-name'),goal:v('wf-goal'),influence:0});line='Facção cadastrada pelo Mestre.'}
   else if(a==='world-load-factions'){let cur=l;for(const f of LivingWorld.CANONICAL_FACTIONS){if(!cur.factions.some(x=>x.id===f.id))cur=LivingWorld.addFaction(cur,m,{...f,influence:1})}nw.living=cur;line='Facções canônicas do Nono Mundo carregadas.'}
-  else if(a==='world-gen-encounter'){const h=m.get(w.pos),enc=LivingWorld.generateBiomeEncounter(h.terrain,w.atlasData.id,w.hours);nw.living=LivingWorld.schedule(l,m,{id:newId(),kind:enc.kind==='meeting'?'meeting':'encounter',at:w.hours,hex:w.pos,title:enc.title,description:enc.description,public:true});const adv=LivingWorld.advance(nw.living,m,w.hours,w.pos);nw.living=adv.state;line='Encontro de bioma gerado: '+enc.title+' — '+enc.description}
+  else if(a==='world-gen-encounter'){const h=m.get(w.pos),enc=LivingWorld.generateBiomeEncounter(h.terrain,w.atlasData.id,w.hours);nw.living=LivingWorld.immediate(l,m,{id:newId(),kind:enc.kind,at:w.hours,hex:w.pos,title:enc.title,description:enc.description,public:true},w.pos);line='Encontro de bioma gerado: '+enc.title+' — '+enc.description}
   else if(a==='world-npc'){nw.living=LivingWorld.addNpc(l,m,{id:newId(),name:v('wn-name'),role:v('wn-role'),description:v('wn-desc'),hex:v('wn-hex'),faction:v('wn-faction')});line='NPC cadastrado pelo Mestre.'}
   else if(a==='world-event'){const kind=v('we-kind'),delay=Number(v('we-delay'));if(!Number.isFinite(delay)||delay<0.1||delay>720)throw Error('Informe entre 0,1 e 720 horas.');let e={id:newId(),kind,at:w.hours+delay,hex:v('we-hex'),title:v('we-title'),description:v('we-desc'),public:v('we-public')==='yes'};if(kind==='move'){e.npcId=v('we-npc');e.destination=v('we-dest')}if(kind==='faction'){e.factionId=v('we-faction');e.delta=Number(v('we-delta'))}nw.living=LivingWorld.schedule(l,m,e);line='Acontecimento agendado pelo Mestre.'}
   else if(a.startsWith('world-cancel-')){nw.living=LivingWorld.cancel(l,m,a.slice(13));line='Agendamento cancelado pelo Mestre.'}

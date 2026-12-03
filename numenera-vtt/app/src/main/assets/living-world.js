@@ -53,6 +53,7 @@ function advance(l,map,to,position){
 }
 function adjacent(a,b){return (Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+a.r-b.q-b.r))===2}
 function resolve(l,map,eventId,outcome){return change(l,map,x=>{need(x.pending.includes(eventId)&&text(outcome,600),'Encontro ou desfecho inválido');x.pending=x.pending.filter(id=>id!==eventId);let e=x.history.find(e=>e.id===eventId);e.outcome=outcome;e.closedAt=x.clock})}
+function immediate(l,map,e,position){validate(l,map);need(e.at===l.clock&&map.has(position)&&e.hex===position&&['rumor','meeting','notice','encounter'].includes(e.kind),'Ocorrência imediata inválida');const n=clone(l);need(![...n.agenda,...n.history,...n.npcs,...n.factions].some(x=>x.id===e.id),'Evento duplicado');n.history.push({...e,resolvedAt:e.at,outcome:e.description});if(e.kind==='encounter'){need(n.pending.length<50,'Resolva os encontros pendentes.');n.pending.push(e.id)}while(n.history.length>200){const i=n.history.findIndex(x=>!n.pending.includes(x.id));need(i>=0,'Histórico cheio');n.history.splice(i,1)}return validate(n,map)}
 function firstEncounter(l,hex,until){return l?.agenda.filter(e=>e.kind==='encounter'&&e.hex===hex&&e.at<=until).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))[0]||null}
 function context(l,hex){if(!l)return {npcs:[],events:[],encounters:[]};return {npcs:present(l,hex).map(({id,name,role,description})=>({id,name,role,description})),events:l.history.filter(e=>e.public&&e.hex===hex).slice(-6).map(({title,outcome,at})=>({title,outcome,at})),encounters:l.history.filter(e=>l.pending.includes(e.id)&&e.hex===hex).map(({id,title,description})=>({id,title,description}))}}
 const CANONICAL_FACTIONS=[
@@ -90,6 +91,9 @@ function generateBiomeEncounter(terrain,seed,hours){
  const pick=table[(h>>>0)%table.length];
  return {...pick,tableSource:'tabela-mesa-nono-mundo',official:false};
 }
+function economyKey(s,w){return JSON.stringify([w.atlasData?.id||s.mission,w.atlasData?'hex':s.scene,w.pos,w.atlasData?'':w.side||''])}
+function localEconomy(s,w,catalog){const key=economyKey(s,w);return w.economy?.[key]||{merchant:{name:'Mercador do Nono Mundo',shins:500,stock:catalog.slice(0,25).map(g=>({id:g.id,nome:g.nome||g.name,tipo:g.tipo||'equipamento',price:g.price??1,quantity:5}))},node:{remaining:3,itemId:'comp-sucata',itemName:'Sucata Numenera',itemType:'componente'}}}
+function validateEconomy(e){if(e===undefined)return;need(e&&typeof e==='object'&&!Array.isArray(e)&&Object.keys(e).length<=500,'Economia regional inválida');for(const [key,v] of Object.entries(e)){need(key.length<=400&&v&&v.merchant&&v.node,'Registro econômico inválido');const m=v.merchant;need(text(m.name,100)&&Number.isSafeInteger(m.shins)&&m.shins>=0&&Array.isArray(m.stock)&&m.stock.length<=500,'Mercador inválido');const ids=new Set();for(const x of m.stock){need(id(x.id)&&!ids.has(x.id)&&text(x.nome,160)&&text(x.tipo,80)&&Number.isSafeInteger(x.price)&&x.price>=0&&Number.isSafeInteger(x.quantity)&&x.quantity>0,'Estoque inválido');ids.add(x.id)}need(Number.isInteger(v.node.remaining)&&v.node.remaining>=0&&v.node.remaining<=3&&v.node.itemId==='comp-sucata'&&v.node.itemName==='Sucata Numenera'&&v.node.itemType==='componente','Recurso local inválido')}}
 function tradeBuy(hero,merchant,itemId,qty=1,negotiatedPrice=null){
  need(hero&&merchant&&Array.isArray(merchant.stock),'Comerciante inválido');
  need(Number.isInteger(qty)&&qty>0,'Quantidade inválida');
@@ -112,6 +116,7 @@ function tradeSell(hero,merchant,itemId,qty=1,unitPrice=1){
  need(Number.isInteger(qty)&&qty>0&&Number.isInteger(unitPrice)&&unitPrice>=0,'Valor inválido');
  const hSlot=hero.inventario.find(i=>i.id===itemId);
  need(hSlot&&hSlot.quantidade>=qty,'Item insuficiente na mochila');
+ need(![hero.equippedArmor,hero.equippedWeapon,hero.equippedShield].includes(itemId)||hSlot.quantidade>qty,'Desequipe o item antes de vender a última unidade');need(!(hero.loadedAmmo?.[itemId]!==undefined&&hSlot.quantidade===qty),'Retire a arma carregada antes de vender');
  const total=unitPrice*qty;
  need((merchant.shins??0)>=total,'Comerciante sem shins suficientes');
  const nh=clone(hero),nm=clone(merchant);
@@ -146,5 +151,5 @@ function craftOrRepair(hero,{mode,outputItem,componentId,componentCost=1,hours=2
  }
  return {hero:nh,mode,hours,success,output:success?outputItem:null};
 }
-return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,firstEncounter,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,craftOrRepair};
+return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,immediate,economyKey,localEconomy,validateEconomy,firstEncounter,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,craftOrRepair};
 });
