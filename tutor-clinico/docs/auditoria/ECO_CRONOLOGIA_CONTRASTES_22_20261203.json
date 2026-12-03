@@ -560,7 +560,12 @@
             "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "kernberg",
+        "mbt"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     },
     {
       "case": "Gosto da minha irmã e fico irritado quando ela me procura.",
@@ -593,7 +598,11 @@
             "Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, Clarkin, Yeomans e Kernberg)"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "kernberg"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     },
     {
       "case": "No trabalho uso sempre a expressão 'dar conta'; também a digo em casa.",
@@ -626,7 +635,12 @@
             "Influence and Autonomy in Psychoanalysis (1997)"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "kernberg",
+        "plural"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     },
     {
       "case": "Sonhei com uma porta fechada e senti curiosidade.",
@@ -651,7 +665,12 @@
             "Aion (1951), Collected Works 9, parte 2, capítulo II: The Shadow"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "jung",
+        "plural"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     },
     {
       "case": "Quando o outro não responde, suponho que fiz algo errado.",
@@ -692,7 +711,11 @@
             "The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "mbt"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     },
     {
       "case": "Sinto vergonha quando minha ideia é ignorada, e me afasto da conversa.",
@@ -725,7 +748,12 @@
             "The Shadow of the Tsunami and the Growth of the Relational Mind (2011)"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "kernberg",
+        "plural"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     },
     {
       "case": "Sinto-me vazio desde que uma relação acabou.",
@@ -766,7 +794,11 @@
             "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "plural"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     },
     {
       "case": "Não consigo nomear o que sinto antes de desistir de algo importante.",
@@ -807,9 +839,44 @@
             "Ego Distortion in Terms of True and False Self (1960)"
           ]
         }
-      ]
+      ],
+      "external_context": [
+        "plural",
+        "mbt"
+      ],
+      "review_scope": "Comparação editorial com obras já registradas por autor; as fontes externas corroboram aspectos metodológicos ou o pluralismo, não cada afirmação nem resultado clínico."
     }
   ],
   "contrasting_cases_reference": "ECO_B01_CASOS_CONTRASTANTES_44.json; resultados reais e parecer independente continuam pendentes.",
-  "reviewer": "ChatGPT, revisão editorial interna baseada nos registros documentais; não profissional independente"
+  "reviewer": "ChatGPT, revisão editorial interna baseada nos registros documentais; não profissional independente",
+  "external_comparison_review": {
+    "date": "2026-12-03",
+    "scope": "Corroboração bibliográfica externa da distinção entre modelos e limites; não é parecer independente sobre o ECO, nem avaliação das respostas geradas.",
+    "sources": [
+      {
+        "id": "kernberg",
+        "url": "https://doi.org/10.1002/wps.20368",
+        "reference": "Kernberg, World Psychiatry 15(3), 287–288 (2016)",
+        "assessment": "Diferencia clarificação, confrontação e interpretação; reconhece que reações reais não são necessariamente transferenciais e discute divergências históricas de técnica."
+      },
+      {
+        "id": "mbt",
+        "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC4467231/",
+        "reference": "Bateman e Fonagy, Mentalization-Based Treatment",
+        "assessment": "Postura de não saber, exploração de estados mentais e sensibilidade ao contexto e à ativação emocional; distingue-se da interpretação autoritativa."
+      },
+      {
+        "id": "plural",
+        "url": "https://doi.org/10.3389/fpsyg.2015.01466",
+        "reference": "Theoretical pluralism in psychoanalytic case studies (2015)",
+        "assessment": "Mostra coexistência de referências teóricas na prática descrita; não demonstra superioridade de escolas nem valida o ECO."
+      },
+      {
+        "id": "jung",
+        "url": "https://www.jungpage.org/learn/articles/analytical-psychology/86-on-the-nature-of-dreams",
+        "reference": "Jung, On the Nature of Dreams, trecho publicado em Dreams (1974)",
+        "assessment": "Distingue contexto individual e material coletivo; sustenta a necessidade de associação pessoal, não um dicionário simbólico universal."
+      }
+    ]
+  }
 }
