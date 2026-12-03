@@ -66,10 +66,12 @@ object HumanMasterTurn {
     MotorTurnRecovery.requireValid(tests.size<=1 && (!opening || tests.isEmpty()),"test_count","Solicite no máximo um teste e nenhum antes da primeira ação.")
     val required=mandatoryTrouble(intent)
     if(required!=null) MotorTurnRecovery.requireValid(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true,"required_test","Solicite Trouble de Investigação antes do resultado.")
-    if(s.activeTest!=null && s.testResolution==null) MotorTurnRecovery.requireValid(a.none { it is MotorAction.TestClear },"pending_test","Não encerre um teste ainda não rolado.")
+    if(s.activeTest!=null && s.testResolution==null) MotorTurnRecovery.requireValid(a.none { it is MotorAction.TestClear || it is MotorAction.TestRequest },"pending_test","Não encerre um teste ainda não rolado.")
     if(a.any { it is MotorAction.Narration } && intent.type in setOf("free_action","curated_approved","adventure_start","travel_request","test_result","extended_test_result","master_turn","world_beat")) MotorTurnRecovery.requireValid(a.any { it is MotorAction.PresentNpcs },"missing_cast","Inclua @present_npcs com IDs de NPCs presentes, ou sem IDs se não houver nenhum.")
     val changed=a.filterIsInstance<MotorAction.WorldPatch>().any { it.location!=null && !it.location.equals(s.scene.location,true) }
-    MotorTurnRecovery.requireValid(!changed || (movement(intent) && tests.isEmpty() && !opening),"movement","Mantenha o local atual se não houve deslocamento autorizado ou se há teste antes da chegada.")
+    val resolving=intent.type in setOf("test_result","extended_test_result")
+    val permittedMove=if(resolving) s.testResolution!=null && s.activeTest!=null && s.testResolution.successes>=s.activeTest.requiredSuccesses && movement(MotorIntent("free_action",s.lastPlayerAction.orEmpty()+" "+s.activeTest.reason)) else movement(intent)
+    MotorTurnRecovery.requireValid(!changed || (permittedMove && tests.isEmpty() && !opening),"movement","Mantenha o local atual se não houve deslocamento autorizado ou se há teste antes da chegada.")
     require(a.none { it is MotorAction.ExtendedSceneResult }) { "O Mestre respondeu de forma incompleta." }
     if(opening || (tests.isNotEmpty() && intent.type !in setOf("test_result","extended_test_result"))) require(a.none { it is MotorAction.ApplyCondition || it is MotorAction.BreakKid || it is MotorAction.GiveItem || it is MotorAction.RemoveItem || it is MotorAction.ObjectiveComplete || it is MotorAction.RevealClue }) { "O Mestre respondeu de forma incompleta." }
     val updates=a.filterIsInstance<MotorAction.SecretNpcUpsert>()
@@ -79,7 +81,7 @@ object HumanMasterTurn {
     MotorTurnRecovery.requireValid(cast.size<=1,"cast_count","Envie uma única lista completa @present_npcs.")
     val ids=cast.firstOrNull()?.ids ?: if(changed) emptyList() else s.scene.presentNpcs.map { it.id }
     val loc=a.filterIsInstance<MotorAction.WorldPatch>().lastOrNull { it.location!=null }?.location ?: s.scene.location
-    val locId=gm.locations.values.firstOrNull { it.name.equals(loc,true) }?.id
+    val locId=(gm.locations.values+a.filterIsInstance<MotorAction.SecretLocationAdd>().map { it.location }).firstOrNull { it.name.equals(loc,true) }?.id
     val present=ids.distinct().map { id ->
       val npc=known[id] ?: throw MotorTurnRejected("unknown_npc","Use IDs cadastrados de NPCs presentes, não nomes nem personagens jogadores.")
       MotorTurnRecovery.requireValid(npc.name.isNotBlank() && s.group.members.none { it.name.equals(npc.name,true) } && (npc.location.equals(loc,true) || npc.location==locId) && fold(npc.status) !in setOf("absent","departed","ausente","saiu","partiu"),"cast_location","Liste somente NPCs presentes no local final, com localização atualizada; nunca Kids/Teens.")

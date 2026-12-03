@@ -114,6 +114,7 @@ fun SceneScreen(
     com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,gameState.npcPortraits,onNpcPortrait)
     androidx.compose.material3.OutlinedButton(onClick={journalOpen=true},modifier=Modifier.fillMaxWidth()){Text("DIÁRIO DA SESSÃO")}
     if(journalOpen) com.braseiro.talesvtt.components.SessionJournalDialog(gameState){journalOpen=false}
+    if(motorStatus.busy && motorStatus.streamingNarrative.isNotBlank()) Text("PRÉVIA DO MESTRE • aguardando validação",style=AppTheme.typography.bodySmall)
     NarrativePanel(
       title = "Narrativa do Mestre",
       paragraphs = if (motorStatus.busy && motorStatus.streamingNarrative.isNotBlank()) motorStatus.streamingNarrative.split("\n\n") else scene.narrative,

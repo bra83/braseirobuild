@@ -89,6 +89,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   val adventureStarted: StateFlow<Boolean> = _adventureStarted.asStateFlow()
   private var currentAdventureInstanceId: String? = prefs.getString(KEY_ACTIVE_INSTANCE_ID, null)
 
+  private var pendingTurn:PendingMotorTurn?=PendingMotorTurn.decode(prefs.getString(KEY_PENDING_TURN,null))
+  private var rejectedTurn:Triple<MotorIntent,GameState,GmPrivateState>?=null
+
   init {
     _motorConfig.value = motorTransport.currentConfig()
     if(restoredAutosave!=null && _state.value.narrativeJournal!=restoredAutosave.narrativeJournal) {
@@ -96,6 +99,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     if (_motorConfig.value.apiKeyConfigured) {
       _motorStatus.value = _motorStatus.value.copy(lastMessage = "Firewall pronto; configuração do Motor disponível.")
+    }
+    val pending=pendingTurn
+    if(pending!=null && pending.matches(_state.value,gmPrivateState,currentAdventureInstanceId)) {
+      rejectedTurn=Triple(pending.intent,_state.value,gmPrivateState)
+      _motorStatus.value=_motorStatus.value.copy(retryAvailable=true,lastValidation=pending.intent.correction.orEmpty(),lastMessage="Turno interrompido recuperado. Repita o mesmo turno; nenhuma nova rolagem é necessária.")
+    } else if(pending!=null) { pendingTurn=null; prefs.edit().remove(KEY_PENDING_TURN).apply() }
+    if(restoredAutosave==null) {
+      _state.value=newRoster(_state.value.rulesProfile,_state.value.kid)
+      persistAutosave()
     }
   }
 
@@ -111,6 +123,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun dispatch(event: GameEvent) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) { _dataStatus.value="Finalize o turno do Mestre antes de alterar o jogo."; return }
     _state.value = TalesReducer.reduce(_state.value, event)
     persistAutosave()
   }
@@ -235,8 +248,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
    * Single entry point for every authoritative response produced by Motor Barbara.
    * Transport/network code must call this method rather than dispatching GameEvents itself.
    */
-  fun applyMotorPacket(packet:MotorPacket,wireRejected:List<String> = emptyList()):MotorApplyResult =
-    commitMotorResult(packet,wireRejected,MotorBarbaraFirewall.apply(_state.value,gmPrivateState,packet))
+  fun applyMotorPacket(packet:MotorPacket,wireRejected:List<String> = emptyList()):MotorApplyResult {
+    val result=MotorBarbaraFirewall.apply(_state.value,gmPrivateState,packet)
+    if(result.rejected.isNotEmpty() || wireRejected.isNotEmpty()) return result.copy(gameState=_state.value,privateState=gmPrivateState,routeHint=MotorRouteHint.NONE,acceptedActions=0,rejected=result.rejected+wireRejected)
+    return commitMotorResult(packet,wireRejected,result)
+  }
 
   private fun commitMotorResult(packet:MotorPacket,wireRejected:List<String>,rawResult:MotorApplyResult,intent:MotorIntent?=null):MotorApplyResult {
     val result=if(rawResult.acceptedActions>0) rawResult.copy(gameState=SessionJournal.commit(_state.value,rawResult.gameState,packet,intent)) else rawResult
@@ -278,12 +294,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _motorStatus.value = _motorStatus.value.copy(transportConnected = false, busy = false, lastMessage = message, streamingNarrative = "")
   }
 
-  private var rejectedTurn:Triple<MotorIntent,GameState,GmPrivateState>?=null
   fun retryRejectedTurn() {
     if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     val saved=rejectedTurn ?: return
-    if(_state.value!=saved.second || gmPrivateState!=saved.third) {
-      rejectedTurn=null
+    if(pendingTurn?.matches(_state.value,gmPrivateState,currentAdventureInstanceId)!=true) {
+      rejectedTurn=null; pendingTurn=null; prefs.edit().remove(KEY_PENDING_TURN).apply()
       _motorStatus.value=_motorStatus.value.copy(retryAvailable=false,lastMessage="A sessão mudou; declare uma nova ação.")
       return
     }
@@ -295,6 +310,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     val nextIntent=intent.copy(correction=correction)
+    pendingTurn=PendingMotorTurn.create(nextIntent,state,gm,currentAdventureInstanceId)
+    prefs.edit().putString(KEY_PENDING_TURN,pendingTurn!!.encode()).apply()
     if(repair) {
       _motorStatus.value=_motorStatus.value.copy(busy=false,streamingNarrative="",lastMessage="Mestre corrigindo o mesmo turno…",lastValidation=correction)
       requestMotor(nextIntent,false)
@@ -313,6 +330,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _motorStatus.value = _motorStatus.value.copy(transportConnected = true, busy = true, lastMessage = if(intent.correction!=null) "Mestre corrigindo o mesmo turno…" else "Mestre pensando…", streamingNarrative = "",retryAvailable=false,lastValidation=intent.correction.orEmpty())
     val stateSnapshot = _state.value
     val privateSnapshot = gmPrivateState
+    pendingTurn=PendingMotorTurn.create(intent,stateSnapshot,privateSnapshot,currentAdventureInstanceId)
+    // Commit the replay ticket with its exact state before sending the network request.
+    prefs.edit().putString(KEY_AUTOSAVE,GameSnapshotCodec.encode(stateSnapshot)).putString(KEY_GM_AUTOSAVE,GmPrivateSnapshotCodec.encode(privateSnapshot)).putString(KEY_PENDING_TURN,pendingTurn!!.encode()).apply()
     viewModelScope.launch {
       motorTransport.request(intent, stateSnapshot, privateSnapshot) { preview ->
         _motorStatus.value = _motorStatus.value.copy(streamingNarrative = preview, lastMessage = "Mestre narrando…")
@@ -322,13 +342,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             markMotorTransportOffline("A sessão mudou; nenhuma consequência foi aplicada.")
             return@onSuccess
           }
-          val trial=MotorBarbaraFirewall.apply(stateSnapshot.copy(companionProposals=emptyList()),privateSnapshot,transport.parsed.packet)
+          val trial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty()) {
             rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions),retryIncomplete)
             return@onSuccess
           }
           val narration=transport.parsed.packet.actions.filterIsInstance<MotorAction.Narration>().lastOrNull()
-          val next=if(narration==null) trial.gameState else trial.gameState.copy(actionDraft="")
+          val next=if(narration==null) trial.gameState else trial.gameState.copy(actionDraft="",companionProposals=trial.gameState.companionProposals.filterNot { intent.type=="curated_approved" && it.actor.equals(stateSnapshot.kid.name,true) && it.action==intent.text })
+          pendingTurn=null; rejectedTurn=null
           commitMotorResult(transport.parsed.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=next),intent)
           _motorStatus.value=_motorStatus.value.copy(servedModel=transport.servedModel,firstTextMs=transport.firstTextMs,totalMs=transport.totalMs)
           // MASTER uses actual local dice; the narration cannot invent a roll.
@@ -396,10 +417,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val roster = runCatching { JSONObject(prefs.getString(KEY_KID_ROSTER, "{}") ?: "{}") }.getOrDefault(JSONObject())
     val stored = current.characterSheets[member.name] ?: roster.optString(current.rulesProfile.name + "|" + member.name)
     val selected = stored.takeIf { it.isNotBlank() }?.let { runCatching { KidJsonCodec.decodeForProfile(it, current.rulesProfile) }.getOrNull() }
-      ?: (if (current.rulesProfile == RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()).copy(
-        name = member.name, archetype = member.archetype, portraitAssetKey = member.portraitAssetKey,
-        conditions = member.conditions, broken = member.broken
-      )
+    if(selected==null || !selected.name.equals(member.name,true)) { _dataStatus.value="Ficha de ${member.name} indisponível ou inválida. Restaure a ficha original; nenhuma ficha aleatória foi criada."; return }
     _state.value = current.copy(kid = selected, lastError = null)
     persistAutosave()
     _dataStatus.value = "Ficha individual selecionada: ${selected.name}."
@@ -532,16 +550,24 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun startNextSession() = dispatch(GameEvent.StartNextSession)
 
 
-  private fun groupForProfile(profile:RulesProfile,primary:KidState):GroupState {
-    val others=List(3){ if(profile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create() }
-    val members=(listOf(primary)+others).map { GroupMemberState(it.name,it.archetype,it.portraitAssetKey,it.conditions,it.broken) }
-    return GroupState(
+  private fun newRoster(profile:RulesProfile,primary:KidState):GameState {
+    val used=mutableSetOf(primary.name.lowercase())
+    val others=List(3){ index ->
+      val raw=if(profile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()
+      var name=raw.name; var suffix=2
+      while(!used.add(name.lowercase())) { name=raw.name+" "+suffix; suffix++ }
+      raw.copy(name=name)
+    }
+    val characters=listOf(primary)+others
+    val members=characters.map { GroupMemberState(it.name,it.archetype,it.portraitAssetKey,it.conditions,it.broken) }
+    val group=GroupState(
       members=members,
       relationships=emptyList(),
       hideoutName=if(profile==RulesProfile.FLOOD_TEENS) "Ponto de encontro" else "Cabana no bosque",
       hideoutDescription=if(profile==RulesProfile.FLOOD_TEENS) "Um lugar recorrente onde os Teens se encontram; Friction continua sendo uma regra separada." else "O esconderijo do grupo: um lugar seguro que os Kids mantêm em segredo.",
       notes=emptyList()
     )
+    return GameState(rulesProfile=profile,kid=primary,group=group,characterSheets=characters.associate { it.name to KidJsonCodec.encode(profile,it) })
   }
 
   fun selectRulesProfile(profile:RulesProfile) {
@@ -552,13 +578,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     if (_state.value.rulesProfile==profile) return
     prefs.edit().remove(KEY_KID_ROSTER).apply() // Separate incompatible Tales/Flood rosters.
     val character=if(profile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()
-    _state.value=GameState(rulesProfile=profile,kid=character,group=groupForProfile(profile,character))
+    _state.value=newRoster(profile,character)
     gmPrivateState=GmPrivateState()
     persistAutosave()
     _dataStatus.value=if(profile==RulesProfile.FLOOD_TEENS) "Things from the Flood / Teens selecionado." else "Tales from the Loop / Kids selecionado."
   }
 
   fun createRandomKid() {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
     val profile=_state.value.rulesProfile
     val kid=if(profile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()
     check(if(profile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.validateCreation(kid) else RandomKidFactory.validateCreation(kid)) { "Factory de personagem gerou ficha fora das regras do perfil ativo." }
@@ -588,12 +615,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
 
   fun startAdventureFromPackage(pkg: AdventurePackage) {
-    if (_motorStatus.value.busy) return
+    if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    pendingTurn=null; rejectedTurn=null
     val targetProfile = if (pkg.isFloodTeens()) RulesProfile.FLOOD_TEENS else RulesProfile.TALES_KIDS
     if(_state.value.rulesProfile!=targetProfile) {
       prefs.edit().remove(KEY_KID_ROSTER).apply()
       val actor=if(targetProfile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()
-      _state.value=GameState(rulesProfile=targetProfile,kid=actor,group=groupForProfile(targetProfile,actor))
+      _state.value=newRoster(targetProfile,actor)
     }
 
     val systemId = if (targetProfile == RulesProfile.FLOOD_TEENS) "flood-teens" else "tales-kids"
@@ -865,7 +893,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val currentTimeline = adventureRepo.loadTimeline(worldId, timelineId) ?: WorldTimelineState(
       worldId = worldId,
       timelineId = timelineId,
-      seasonYear = _state.value.scene.weather.ifBlank { "Outono de 1986" },
+      seasonYear = _state.value.scene.seasonYear.ifBlank { if(_state.value.rulesProfile==RulesProfile.FLOOD_TEENS) "Outono de 1995" else "Outono de 1986" },
       currentWeather = _state.value.scene.weather
     )
     val offSceneEvent = OffSceneEvent(
@@ -901,8 +929,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun startRandomAdventure() {
     if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
-    currentAdventureInstanceId=null
-    prefs.edit().remove(KEY_ACTIVE_INSTANCE_ID).apply()
     val history = prefs.getString(KEY_ADVENTURE_HISTORY, "").orEmpty()
       .split("\n").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     val profile=_state.value.rulesProfile
@@ -910,6 +936,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       _dataStatus.value="Este Teen deixou o jogo. Crie um novo Teen antes de iniciar outro Mistério."
       return
     }
+    pendingTurn=null; rejectedTurn=null
+    currentAdventureInstanceId=null
+    prefs.edit().remove(KEY_ACTIVE_INSTANCE_ID).apply()
     val seed = AdventureFactory.create(history)
     val activeSeed = if(profile==RulesProfile.FLOOD_TEENS) seed.copy(seasonYear="Outono, 1995") else seed
     val nextHistory = (history + "${profile.wireName}|${seed.signature}").joinToString("\n")
@@ -973,6 +1002,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun saveMotorConfig(apiKey: String?, model: String, ttsModel: String, ttsVoice: String, ttsMode: String) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     motorTransport.saveConfig(apiKey, model, ttsModel, ttsVoice, ttsMode)
     _motorConfig.value = motorTransport.currentConfig()
     _motorStatus.value = _motorStatus.value.copy(
@@ -987,6 +1017,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun clearMotorLocalApiKey() {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     motorTransport.clearLocalApiKey()
     _motorConfig.value = motorTransport.currentConfig()
     _motorStatus.value = _motorStatus.value.copy(
@@ -1215,6 +1246,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets)
     rememberCurrentKid()
     prefs.edit()
+      .apply { if(pendingTurn!=null && pendingTurn!!.matches(_state.value,gmPrivateState,currentAdventureInstanceId)) putString(KEY_PENDING_TURN,pendingTurn!!.encode()) else remove(KEY_PENDING_TURN) }
       .putString(KEY_DRAFT,_state.value.actionDraft)
       .putString(KEY_AUTOSAVE, GameSnapshotCodec.encode(_state.value))
       .putString(KEY_GM_AUTOSAVE, GmPrivateSnapshotCodec.encode(gmPrivateState))
@@ -1231,6 +1263,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   companion object {
+    private const val KEY_PENDING_TURN = "pending_motor_turn_v1"
     private const val KEY_DRAFT = "action_draft_v1"
     private const val KEY_AUTOSAVE = "autosave_v2"
     private const val KEY_MANUAL_SAVE = "manual_save_v2"

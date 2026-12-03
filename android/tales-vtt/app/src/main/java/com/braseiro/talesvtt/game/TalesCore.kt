@@ -603,6 +603,7 @@ object TalesReducer {
 
       is GameEvent.RollResult -> {
         state.activeTest ?: return fail("Não há teste ativo.")
+        if(state.testResolution!=null) return fail("Teste já rolado; use os recursos de repetição autorizados.")
         if (state.kid.broken) {
           ok(state.copy(testResolution = TestResolution(emptyList(), 0)))
         } else {
