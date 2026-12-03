@@ -1,0 +1,48 @@
+name: ECO - B01 44 casos com Qwen real
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths:
+      - '.github/workflows/eco-b01-real.yml'
+      - 'tutor-clinico/docs/auditoria/eco_b01_real_44.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  b01:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tutor-clinico/android
+            tutor-clinico/docs/auditoria/ECO_B01_CASOS_CONTRASTANTES_44.json
+            tutor-clinico/docs/auditoria/eco_b01_real_44.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Conferir fontes e fixtures
+        run: node ../docs/auditoria/eco_b01_real_44.mjs --self-test
+      - name: Preparar runtime e modelo originais
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch b5046 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/eco-llama"
+          cmake -S qa/native -B "$RUNNER_TEMP/eco-host" -DLLAMA_SOURCE="$RUNNER_TEMP/eco-llama" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/eco-host" -j 2 --target eco_generate
+          curl --fail --location --retry 3 --max-time 900 https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/dd26da4/qwen2.5-1.5b-instruct-q4_k_m.gguf -o "$RUNNER_TEMP/eco-qwen.gguf"
+          echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $RUNNER_TEMP/eco-qwen.gguf" | sha256sum -c -
+      - name: Executar dois casos por autor
+        run: node ../docs/auditoria/eco_b01_real_44.mjs "$RUNNER_TEMP/eco-host/eco_generate" "$RUNNER_TEMP/eco-qwen.gguf"
+      - name: Publicar saídas, falhas e fontes para revisão independente
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECO-B01-44-real
+          path: tutor-clinico/android/build/eco-b01/b01-results.json
+          if-no-files-found: ignore
+          retention-days: 30
