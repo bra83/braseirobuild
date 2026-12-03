@@ -122,16 +122,26 @@ jobs:
           apk="${apks[0]}"
           tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
           "$tools/aapt" dump badging "$apk" > "$out/badging.txt"
-          grep -q "package: name='com.braseiro.oumanel' versionCode='49228' versionName='4.9.228'" "$out/badging.txt"
-          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$out/new-signature.txt"
+          head -n 1 "$out/badging.txt"
+          grep -Fq "package: name='com.braseiro.oumanel' versionCode='49228' versionName='4.9.228'" "$out/badging.txt" || { echo '::error::APK identity or version mismatch'; exit 1; }
+          echo 'APK identity: PASS'
+          if ! "$tools/apksigner" verify --verbose --print-certs "$apk" > "$out/new-signature.txt" 2>&1; then
+            cat "$out/new-signature.txt"
+            echo '::error::New APK signature verification failed'; exit 1
+          fi
           mkdir -p "$RUNNER_TEMP/oua-baseline"
-          gh release download OUA-v4.9.204 --repo "$GITHUB_REPOSITORY" --pattern 'BRASEIRO_O_UM_ANEL_4.9.204_UPDATE.apk' --dir "$RUNNER_TEMP/oua-baseline"
-          "$tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/oua-baseline/BRASEIRO_O_UM_ANEL_4.9.204_UPDATE.apk" > "$out/base-signature.txt"
-          digest() { grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' "$1" | sed 's/.*digest: //' | sort; }
-          old="$(digest "$out/base-signature.txt")"
-          new="$(digest "$out/new-signature.txt")"
-          test -n "$old"
-          test -n "$new"
+          gh release download OUA-v4.9.204 --repo "$GITHUB_REPOSITORY" --pattern 'BRASEIRO_O_UM_ANEL_4.9.204_UPDATE.apk' --dir "$RUNNER_TEMP/oua-baseline" || { echo '::error::Baseline download failed'; exit 1; }
+          if ! "$tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/oua-baseline/BRASEIRO_O_UM_ANEL_4.9.204_UPDATE.apk" > "$out/base-signature.txt" 2>&1; then
+            cat "$out/base-signature.txt"
+            echo '::error::Baseline signature verification failed'; exit 1
+          fi
+          cat "$out/base-signature.txt" "$out/new-signature.txt"
+          digest() {
+            python -c 'import re,sys; s=open(sys.argv[1]).read(); d=re.findall(r"(?im)^\s*Signer\s+#?\d+\s+certificate\s+SHA-256\s+digest:\s*([0-9a-f]{64})\s*$",s); print("\n".join(sorted(x.lower() for x in d))); sys.exit(0 if d else 1)' "$1"
+          }
+          old="$(digest "$out/base-signature.txt")" || { echo '::error::Cannot identify original signer digest'; exit 1; }
+          new="$(digest "$out/new-signature.txt")" || { echo '::error::Cannot identify new signer digest'; exit 1; }
+          printf 'Original SHA256: %s\nNew SHA256: %s\n' "$old" "$new" | tee "$out/certificate-comparison.txt"
           if [[ "$old" == "$new" ]]; then
             mkdir -p "$RUNNER_TEMP/oua-compatible"
             cp "$apk" "$RUNNER_TEMP/oua-compatible/BRASEIRO_O_UM_ANEL_4.9.228_UPDATE.apk"
