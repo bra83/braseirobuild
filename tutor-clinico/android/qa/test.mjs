@@ -2012,6 +2012,19 @@ test('ECO conferência primária é por entrada, não pelo livro inteiro ou auto
  const reviewed=JSON.parse(js('JSON.stringify(ecoPrimaryReview)'));assert.ok(reviewed.length>=17);assert.equal(new Set(reviewed.map(x=>JSON.stringify([x.author,x.title,x.ref]))).size,reviewed.length);for(const x of reviewed){assert.ok(x.author&&x.title&&x.ref&&x.section&&/^https:\/\//.test(x.url));context.reviewedIdentity={title:x.title,author:x.author,ref:x.ref};assert.ok(js('ecoPrimaryReviewFor(reviewedIdentity)'));}for(const title of ['Inconsciente','Compulsão à repetição','Identificação','Ideal do eu','Supereu'])assert.ok(reviewed.some(x=>x.author==='Freud'&&x.title===title),title);assert.ok(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"));assert.equal(js("ecoPrimaryReviewFor({title:'Outro conceito',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"),null);assert.equal(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)',personalId:'x'})"),null);
 });
 
+test('ECO capítulos separam cada bloco conceitual, exemplo e orientação editorial',()=>{
+ assert.equal(js('Object.keys(ecoChapterAttribution).length'),14);
+ assert.ok(js('ecoClinicalChapters.every(r=>ecoChapterAttribution[r[0]]&&ecoChapterAttributionMarkup(r).includes("não falas do autor"))'));
+ assert.ok(js('ecoLibraryChunks().filter(x=>x.chapter&&Number.isInteger(x.part)).every(x=>!!ecoChapterProvenance(x))'));
+ const example=js('ecoLibraryChunks().find(x=>x.chapter==="sonhos"&&x.part===2)');
+ context.chapterFixture=example;
+ assert.match(js('ecoEvidenceClass(chapterFixture).kind'),/exemplo fictício editorial/);
+ assert.match(js('ecoTheoryModelPayload(chapterFixture,"REFERÊNCIA").text'),/não é relato real/);
+ assert.equal(js('ecoChapterProvenance({...chapterFixture,author:"Outro"})'),null);
+ assert.equal(js('ecoChapterProvenance({...chapterFixture,text:"Outro texto"})'),null);
+ assert.equal(js('ecoChapterProvenance({...chapterFixture,privateLibrary:true})'),null);
+ assert.match(js('ecoChapterPanel("sonhos")'),/Origem dos conceitos e limites da revisão/);
+});
 test('ECO classificação científica separa teoria, fonte pessoal, roteiro e estudo empírico',()=>{assert.equal(js("ecoEvidenceClass({personalId:'x'}).kind"),'fonte pessoal declarada');assert.equal(js('ecoEvidenceClass({studyOnly:true}).kind'),'roteiro editorial');assert.equal(js('ecoEvidenceStudies.length'),3);const panel=js('ecoEvidencePanel()');assert.match(panel,/alta em depressão e sintomas somáticos/);assert.match(panel,/moderada em ansiedade e transtornos de personalidade/);assert.match(panel,/não uma nova avaliação GRADE pelo ECO/);assert.match(panel,/29 estudos e 3.124 participantes/);assert.match(panel,/impediu metanálise formal/);assert.match(panel,/Não é ensaio de eficácia/);assert.match(panel,/Não extrapolar.*eficácia do ECO/);});
 test('ECO atribuição de clarificação e confronto não é escola freudiana',()=>{assert.ok(js("ecoSchoolsLibrary.find(x=>x.escola.includes('TFP')).tecnicas.some(t=>t.nome==='Clarificação e Confronto')"));assert.ok(js("!ecoSchoolsLibrary.find(x=>x.escola.includes('Sigmund Freud')).tecnicas.some(t=>t.nome==='Clarificação e Confronto')"));});
 test('ECO perguntas pessoais rejeitam pressupostos e duplicação',()=>{assert.equal(js("ecoDreamWorkQuestionGate('Quando você percebeu que a porta escondia algo?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?\\nQue lembrança a porta lhe traz?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?',['Vi uma porta.'])").length,1);});
