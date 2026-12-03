@@ -29,3 +29,13 @@ jobs:
         with:
           name: Braseiro-Numenera-0.9.0-rc2-APK
           path: numenera-vtt/build/sdk/apk/*.apk
+      # Public Android SDK utilities only: supports private post-build atlas packaging.
+      - name: Prepare private packaging tools (no maps or keys)
+        run: |
+          mkdir -p build/private-tools
+          cp "$ANDROID_HOME/build-tools/35.0.0/zipalign" build/private-tools/
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" build/private-tools/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Numenera-private-packaging-tools
+          path: numenera-vtt/build/private-tools/
