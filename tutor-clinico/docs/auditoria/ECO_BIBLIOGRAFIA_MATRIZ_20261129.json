@@ -1318,7 +1318,23 @@
     "author": "Freud",
     "title": "Sublimação",
     "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/"
+    ],
+    "primary_review": {
+      "title": "Sublimação",
+      "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/",
+      "edition": "Edição alemã S. Fischer, 1972, com revisões posteriores ao texto inicial de 1905",
+      "section": "Segundo ensaio, Reaktionsbildung und Sublimierung, pp. 85–86",
+      "assessment": "O texto formula redirecionamento de forças pulsionais para outros fins, incluindo realizações culturais, e distingue o conceito da formação reativa. Não identifica a motivação de uma atividade concreta.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1414,35 +1430,115 @@
     "author": "Freud",
     "title": "Angústia-sinal",
     "ref": "Inibições, sintomas e ansiedade (1926)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/chapter/8/"
+    ],
+    "primary_review": {
+      "title": "Angústia-sinal",
+      "ref": "Inibições, sintomas e ansiedade (1926)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/chapter/8/",
+      "edition": "Texto alemão, S. Fischer, 1926",
+      "section": "Capítulo digital 8, adendo sobre angústia, pp. 299–300",
+      "assessment": "Distingue reação automática diante do perigo e angústia produzida pelo eu como advertência. A formulação metapsicológica não substitui avaliação de causas clínicas ou situacionais.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Contratransferência",
     "ref": "As perspectivas futuras da terapêutica psicanalítica (1910)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/vorlesungen/fortschritt-des-analytischen-wissens-und-der-analytischen-technik"
+    ],
+    "primary_review": {
+      "title": "Contratransferência",
+      "ref": "As perspectivas futuras da terapêutica psicanalítica (1910)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/vorlesungen/fortschritt-des-analytischen-wissens-und-der-analytischen-technik",
+      "edition": "Texto alemão, transcrição Textlog, obra de 1910",
+      "section": "Seção 1b, parágrafo sobre Gegenübertragung",
+      "assessment": "Freud descreve a influência do paciente sobre os afetos inconscientes do analista e a necessidade de reconhecê-la e trabalhá-la. O verbete distingue essa formulação histórica das ampliações posteriores; supervisão é orientação editorial, não citação.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Ato falho",
     "ref": "Psicopatologia da vida cotidiana (1901)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/zur-psychopathologie-des-alltagslebens/chapter/5/"
+    ],
+    "primary_review": {
+      "title": "Ato falho",
+      "ref": "Psicopatologia da vida cotidiana (1901)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/zur-psychopathologie-des-alltagslebens/chapter/5/",
+      "edition": "Edição alemã de 1904, Verlag von S. Karger; obra publicada inicialmente em 1901",
+      "section": "Seção IV, Das Versprechen, discussão dos lapsos verbais e mecanismos linguísticos",
+      "assessment": "Freud considera lapsos como material interpretável e discute mecanismos de produção de erros. A síntese preserva a possibilidade de investigação sem atribuir significado obrigatório a cada lapso.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Desmentido",
     "ref": "Fetichismo (1927)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/fetischismus"
+    ],
+    "primary_review": {
+      "title": "Desmentido",
+      "ref": "Fetichismo (1927)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/aufsaetze/fetischismus",
+      "edition": "Texto alemão publicado em 1927; GW XIV, pp. 311–317",
+      "section": "Parágrafos sobre coexistência de atitudes que reconhecem e recusam um aspecto da realidade",
+      "assessment": "Descreve coexistência de reconhecimento e recusa, diferente de mentira deliberada. O conceito é histórico; a teoria sexual e diagnóstica da obra não constitui evidência atual nem autoriza classificação de uma pessoa.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Formação reativa",
     "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/"
+    ],
+    "primary_review": {
+      "title": "Formação reativa",
+      "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/",
+      "edition": "Edição alemã S. Fischer, 1972, com revisões posteriores ao texto inicial de 1905",
+      "section": "Segundo ensaio, Reaktionsbildung und Sublimierung, pp. 85–86",
+      "assessment": "O autor descreve forças psíquicas contrárias a tendências conflitivas e distingue formação reativa de sublimação. Não permite deduzir uma defesa de conduta socialmente adequada.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
