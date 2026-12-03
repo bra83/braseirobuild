@@ -2321,11 +2321,12 @@
       "title": "Empatia e continuidade do self",
       "reference": "The Restoration of the Self (1977)",
       "summary": "Usar compreensão empática como modo de investigação da experiência subjetiva, não como concordância automática ou reconstrução de causas.",
-      "classification": "apresentação editorial",
+      "classification": "trecho primário — confronto pontual, limites explícitos",
       "locators": [
-        "https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789"
+        "https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789",
+        "https://psptraining.com/wp-content/uploads/Kohut-H.-1977.-The-psychology-of-the-self-and-the-psychoanalytic-situation.pdf"
       ],
-      "review_section": "Apresentação da editora · The Restoration of the Self",
+      "review_section": "Apresentação da editora · The Restoration of the Self | The Restoration of the Self (1977), cap. 6, The Psychology of the Self and the Psychoanalytic Situation, pp. 252–253",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2337,6 +2338,17 @@
           "sha": null,
           "url": "https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789.html",
           "assessment": "Confirma a autonomia teórica da psicologia do self proposta por Kohut; não demonstra diretamente as afirmações específicas sobre empatia e continuidade. Mantém revisão primária pendente."
+        },
+        {
+          "type": "confronto primário público pontual, 03/12/2026",
+          "kind": "obra citada — trecho primário",
+          "section": "The Restoration of the Self (1977), cap. 6, The Psychology of the Self and the Psychoanalytic Situation, pp. 252–253",
+          "file": "The Restoration of the Self (1977)",
+          "page": 252,
+          "sha": null,
+          "url": "https://psptraining.com/wp-content/uploads/Kohut-H.-1977.-The-psychology-of-the-self-and-the-psychoanalytic-situation.pdf",
+          "assessment": "Kohut distingue neutralidade de ausência de resposta e descreve a compreensão empática como participação humana; contrapõe explicitamente a relação analítica a um computador que emite interpretações. Sustenta o núcleo de investigação empática, mas não demonstra toda a teoria da continuidade do self. A aplicação didática não autoriza o ECO a assumir função de analista.",
+          "access": "Passagem textual e imagem das páginas conferidas; não é validação integral da obra nem parecer independente."
         }
       ]
     },
@@ -2813,11 +2825,12 @@
       "title": "Formulação de caso",
       "reference": "Psychoanalytic Case Formulation (1999)",
       "summary": "Formular perguntas sobre história, contexto, forças e dificuldades sem substituir avaliação longitudinal ou transformar rótulos em identidade.",
-      "classification": "apresentação editorial",
+      "classification": "trecho primário — confronto pontual, limites explícitos",
       "locators": [
-        "https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents"
+        "https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents",
+        "https://www.guilford.com/excerpts/mcwilli2.pdf?t=1"
       ],
-      "review_section": "Descrição e sumário da editora · Psychoanalytic Case Formulation",
+      "review_section": "Descrição e sumário da editora · Psychoanalytic Case Formulation | Psychoanalytic Case Formulation (1999), Introduction, pp. 5 e 7–8, seção Organization",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2829,6 +2842,17 @@
           "sha": null,
           "url": "https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents",
           "assessment": "A obra visa construir entendimento da psicologia singular do cliente para informar decisões. O sumário e a descrição não equivalem ao exame primário de todas as dimensões da formulação."
+        },
+        {
+          "type": "confronto primário público pontual, 03/12/2026",
+          "kind": "obra citada — trecho primário",
+          "section": "Psychoanalytic Case Formulation (1999), Introduction, pp. 5 e 7–8, seção Organization",
+          "file": "Psychoanalytic Case Formulation (1999)",
+          "page": 7,
+          "sha": null,
+          "url": "https://www.guilford.com/excerpts/mcwilli2.pdf?t=1",
+          "assessment": "A autora vincula formulação individualizada às escolhas de tratamento, enumerando dimensões de história, defesas, afetos, identificações, relações e regulação da autoestima. Sustenta a necessidade de investigar dimensões distintas e não reduzir a pessoa a sintomas; forças e acompanhamento longitudinal são aplicações editoriais, não afirmações textuais verificadas neste excerto.",
+          "access": "Passagem textual e imagem das páginas conferidas; não é validação integral da obra nem parecer independente."
         }
       ]
     },
