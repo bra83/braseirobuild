@@ -153,7 +153,11 @@ jobs:
               if d==base.parent or not d.is_dir(): continue
               for x in d.glob('*.xml'):
                   existing={s.get('name') for s in ET.parse(x).getroot().findall('style')}
-                  assert not (existing & style_names), 'Existing theme variant needs explicit merge: '+str(x)
+                  if not (existing & style_names): continue
+                  # Higher API version-only resources take precedence.
+                  version=re.fullmatch(r'values-v(\d+)',d.name)
+                  assert version and int(version.group(1))>28, 'Existing theme variant needs explicit merge: '+str(x)
+                  print('Preserving higher API theme unchanged:',x)
           for api,content in [(27,remove(before,cutout)),(28,before)]:
               target=res/('values-v'+str(api))/'themes.xml'
               assert not target.exists(),str(target)
@@ -161,6 +165,7 @@ jobs:
           save(base,before,remove(remove(before,nav),cutout))
           PY
       - name: Install application dependencies and validate integrated runtime
+        id: runtime
         shell: bash
         run: |
           set -euo pipefail
@@ -192,6 +197,7 @@ jobs:
           assert p['summary']['pass']>=84 and not any(p['summary'][k] for k in ('fail','blocked','timeout'))
           PY
       - name: Validate repaired native code without issuing a new APK
+        if: ${{ !cancelled() && steps.runtime.outcome == 'success' }}
         shell: bash
         run: |
           set -o pipefail
