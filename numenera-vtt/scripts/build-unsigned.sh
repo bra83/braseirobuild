@@ -9,7 +9,7 @@ out=build/unsigned-public
 rm -rf "$out"
 mkdir -p "$out/classes" "$out/dex" "$out/handoff/scripts" "$out/handoff/app/src/main/assets"
 # Only public assets. No private map, audio recordings or signer are used here.
-sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode="7" android:versionName="0.10.0-rc1" @' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
+sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode="8" android:versionName="0.10.0-rc2" @' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
 "$bt/aapt2" link -0 wav -o "$out/base.apk" -I "$jar" --manifest "$out/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 -A "$src/assets"
 javac --release 8 -classpath "$jar" -d "$out/classes" "$src/java/br/com/braseiro/cypher/MainActivity.java"
 jar cf "$out/classes.jar" -C "$out/classes" .

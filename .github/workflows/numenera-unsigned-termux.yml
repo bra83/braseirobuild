@@ -1,4 +1,4 @@
-name: Numenera base publica para assinatura no Termux
+name: Numenera base publica para assinatura privada
 on:
   push:
     branches: [numenera/paridade-dnd-20261203]
