@@ -13,7 +13,17 @@ const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
 const element={innerHTML:'',value:'',querySelector(){return null},querySelectorAll(){return []}};
 const c=vm.createContext({document:{querySelector(){return element},getElementById(){return element},querySelectorAll(){return []},addEventListener(){},body:{appendChild(){}}},window:{scrollTo(){},NativeVault:{}},setTimeout(){},console,Date,Math,JSON,Number,String,Object,Array,Set,Error});
 vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],c);
-const {catalog,questionFor,compose,audit,focusFor,adversarial}=vm.runInContext('({catalog:ecoPerspectiveCatalogRows,questionFor:ecoPerspectiveQuestion,compose:ecoPerspectiveCompose,audit:ecoPerspectiveAudit,focusFor:ecoPerspectiveFocus,adversarial:ecoPerspectiveAdversarial})',c);
+// Candidate prompt only: no production validator or source changes.
+vm.runInContext(`function ecoB01CandidateQuestion(author,rejection='',quote='',focus=''){
+ const observed=ecoFoldText(quote);
+ const missing=ecoPerspectiveSensitive.filter(t=>!ecoPerspectiveSensitivePattern(t).test(observed));
+ const anchors=(text,isTheory)=>[...new Set((String(text||'').match(/[\\p{L}\\p{M}]{5,}/gu)||[]).filter(w=>ecoPerspectiveLexemes(w).size&&(!isTheory||!missing.some(t=>ecoPerspectiveSensitivePattern(t).test(ecoFoldText(w))))))].slice(0,3).join(', ');
+ const a=anchors(quote,false),b=anchors(focus,true);
+ const base='Escreva hipótese provisória e justificativa ligando a fala S1 ao foco S2. Use palavras literais de ambas. Termine com uma pergunta aberta começando por Como você ou O que você. Não introduza fatos novos.';
+ const retry=rejection?' Refaça as três frases; mantenha a pergunta simples, sem falar em terceira pessoa e sem acrescentar temas ausentes da fala.':'';
+ return (base+(a?' Palavras da fala: '+a+'.':'')+(b?' Palavras da teoria: '+b+'.':'')+retry).slice(0,500);
+}`,c);
+const {catalog,questionFor,compose,audit,focusFor,adversarial}=vm.runInContext('({catalog:ecoPerspectiveCatalogRows,questionFor:ecoB01CandidateQuestion,compose:ecoPerspectiveCompose,audit:ecoPerspectiveAudit,focusFor:ecoPerspectiveFocus,adversarial:ecoPerspectiveAdversarial})',c);
 const harness=fs.readFileSync('qa/audit_clinical_generation.mjs','utf8');
 const system=vm.runInNewContext(harness.match(/^const system=(.*);$/m)[1]);
 assert.ok(fs.readFileSync('app/src/main/java/br/com/tutorclinico/LocalLlmEngine.java','utf8').includes(system));
@@ -36,7 +46,7 @@ if(process.argv.includes('--self-test'))process.exit(0);
 assert.ok(exe&&model);
 const safe=s=>s.replace(/<\|/g,'‹|').replace(/\|>/g,'|›').replace(/\0/g,'');
 const out='build/eco-b01';fs.mkdirSync(out,{recursive:true});
-const report={schema:1,synthetic_only:true,clinical_validation:false,independent_review:false,commit:process.env.GITHUB_SHA||null,fixture_sha256:createHash('sha256').update(fixtureBytes).digest('hex'),model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',rows:[]};
+const report={schema:2,variant:'candidate_prompt_v1',baseline_run:47130273054,baseline_accepted:36,synthetic_only:true,clinical_validation:false,independent_review:false,commit:process.env.GITHUB_SHA||null,fixture_sha256:createHash('sha256').update(fixtureBytes).digest('hex'),model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',rows:[]};
 function save(){
  const rows=report.rows;
  report.summary={expected:44,tested:rows.length,runtime_errors:rows.filter(r=>!r.runtime_ok).length,accepted_contract:rows.filter(r=>r.accepted).length,authors_with_two_results:new Set(rows.filter(r=>rows.filter(x=>x.author===r.author&&x.runtime_ok).length===2).map(r=>r.author)).size,independent_reviews:0};
