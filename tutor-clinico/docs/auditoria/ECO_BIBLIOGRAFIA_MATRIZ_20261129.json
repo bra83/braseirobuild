@@ -1022,7 +1022,23 @@
     "author": "Freud",
     "title": "Inconsciente",
     "ref": "O inconsciente (1915)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/abhandlungen/das-unbewusste"
+    ],
+    "primary_review": {
+      "title": "Inconsciente",
+      "ref": "O inconsciente (1915)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/abhandlungen/das-unbewusste",
+      "edition": "Texto alemão de 1915, transcrição Textlog; Gesammelte Werke, vol. 10, pp. 264–303",
+      "section": "Introdução, parágrafos iniciais sobre Verdrängung e Unbewußtes",
+      "assessment": "Freud distingue inconsciente de recalcado: o recalcado é uma parte do inconsciente e representações inconscientes podem produzir efeitos. A definição do ECO é compatível; esquecimento isolado não identifica esse mecanismo.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1130,58 +1146,167 @@
     "author": "Freud",
     "title": "Compulsão à repetição",
     "ref": "Além do princípio do prazer (1920)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/abhandlungen/iii-wiederholungszwang-und-uebertragungsneurosen"
+    ],
+    "primary_review": {
+      "title": "Compulsão à repetição",
+      "ref": "Além do princípio do prazer (1920)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/abhandlungen/iii-wiederholungszwang-und-uebertragungsneurosen",
+      "edition": "Texto alemão de 1920, transcrição Textlog; Gesammelte Werke, vol. 13",
+      "section": "Capítulo III, Wiederholungszwang und Übertragungsneurosen",
+      "assessment": "O capítulo formula repetição de experiências sem satisfação anterior e admite outras motivações concorrentes. A definição hipotética do ECO é compatível; padrões documentados não provam compulsão nem causa infantil.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Significante",
     "ref": "A instância da letra no inconsciente (1957)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-linstance-de-la-lettre-dans-linconscient-ou-la-raison-depuis-freud-1957/"
+    ],
+    "primary_review": {
+      "title": "Significante",
+      "ref": "A instância da letra no inconsciente (1957)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-linstance-de-la-lettre-dans-linconscient-ou-la-raison-depuis-freud-1957/",
+      "edition": "Écrits, Seuil, 1966; texto de 1957, transcrição francesa",
+      "section": "pp. 501–502, estrutura da cadeia significante",
+      "assessment": "A significação depende das relações entre elementos da cadeia, e não de correspondência fixa entre palavra e sentido. A pergunta clínica é editorial.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Estádio do espelho",
     "ref": "O estádio do espelho como formador da função do eu (1949)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/"
+    ],
+    "primary_review": {
+      "title": "Estádio do espelho",
+      "ref": "O estádio do espelho como formador da função do eu (1949)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/",
+      "edition": "Écrits, Seuil, 1966; texto de 1949, transcrição francesa",
+      "section": "pp. 93–95, identificação à imagem especular",
+      "assessment": "O texto formula a constituição do eu pela identificação à imagem antecipada de unidade corporal. Trata-se de construção teórica, não teste de desenvolvimento.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Demanda e desejo",
     "ref": "A direção do tratamento e os princípios de seu poder (1958)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-la-direction-de-la-cure-et-les-principes-de-son-pouvoir-1958/"
+    ],
+    "primary_review": {
+      "title": "Demanda e desejo",
+      "ref": "A direção do tratamento e os princípios de seu poder (1958)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-la-direction-de-la-cure-et-les-principes-de-son-pouvoir-1958/",
+      "edition": "Écrits, Seuil, 1966; texto de 1958, transcrição francesa",
+      "section": "seção V, §14, pp. 633–636",
+      "assessment": "Distingue satisfação da necessidade, efeitos da demanda e lugar do desejo na direção da análise. Não permite deduzir desejo inconsciente específico de uma frase.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Sombra",
     "ref": "Aion (1951)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.jstor.org/stable/j.ctt5hhqh6.8"
+    ],
+    "primary_review": {
+      "title": "Sombra",
+      "ref": "Aion (1951)",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.jstor.org/stable/j.ctt5hhqh6.8",
+      "edition": "Aion, CW 9 parte 2, Princeton, 1959; original 1951",
+      "section": "pp. 8–10, The Shadow, abertura acessível",
+      "assessment": "O autor vincula a sombra a conteúdos do inconsciente pessoal e ao efeito sobre o eu; a descrição do ECO é compatível como síntese histórica, não identificação de conteúdo oculto em uma fala.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; trecho de abertura acessível no JSTOR, restante restrito. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Individuação",
     "ref": "Dois ensaios sobre psicologia analítica",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.jstor.org/stable/j.ctt5hhr7s.20"
+    ],
+    "primary_review": {
+      "title": "Individuação",
+      "ref": "Dois ensaios sobre psicologia analítica",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.jstor.org/stable/j.ctt5hhr7s.20",
+      "edition": "Collected Works 7, Princeton, 1966",
+      "section": "pp. 173–187, The Function of the Unconscious, abertura acessível",
+      "assessment": "O autor apresenta individuação como tornar-se si mesmo e diferencia esse processo da alienação em um papel externo. Não é escala de progresso nem sinônimo de individualismo.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; trecho de abertura acessível no JSTOR, restante restrito. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Amplificação",
     "ref": "Textos sobre sonhos, Obras completas, vols. 8 e 16",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
+      "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/",
+      "section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP",
+      "assessment": "Localiza discussão da compreensão do sonho por reflexão conjunta. Não é confirmação direta da técnica de amplificação no vol. 16.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Winnicott",
     "title": "Holding",
     "ref": "The theory of the parent-infant relationship (1960)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1192/chapter-abstract/140028276"
+      "https://academic.oup.com/book/1192/chapter-abstract/140028276",
+      "https://tcf-website-media-library.s3.eu-west-2.amazonaws.com/wp-content/uploads/2021/09/21095241/Winnicott-D.-1960.-The-Theory-of-the-Parent-Infant-Relationship.-International-Journal-of-Psycho-Analysis.-411.-pp.585-595-1.pdf#page=4"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1190,6 +1315,19 @@
       "section": "Resumo editorial de The Theory of the Parent-Infant Relationship",
       "assessment": "Sustentação e dependência no desenvolvimento; aplicação ao enquadre exige contexto.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Holding",
+      "ref": "The theory of the parent-infant relationship (1960)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://tcf-website-media-library.s3.eu-west-2.amazonaws.com/wp-content/uploads/2021/09/21095241/Winnicott-D.-1960.-The-Theory-of-the-Parent-Infant-Relationship.-International-Journal-of-Psycho-Analysis.-411.-pp.585-595-1.pdf#page=4",
+      "edition": "IJP 41 (1960), 585–595",
+      "section": "p. 588, definição de holding",
+      "assessment": "Inclui cuidados ambientais amplos, não apenas sustentar fisicamente o bebê. Aplicação ao enquadre adulto é uma extensão clínica, não inferência sobre a infância.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1197,9 +1335,10 @@
     "author": "Winnicott",
     "title": "Objeto transicional",
     "ref": "Transitional objects and transitional phenomena (1953)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1054/chapter-abstract/138204120"
+      "https://academic.oup.com/book/1054/chapter-abstract/138204120",
+      "https://terapia.co.uk/wp-content/uploads/2021/01/Winnicott-Transitional-Objects-Phenomena.pdf#page=1"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1208,6 +1347,19 @@
       "section": "Resumo editorial de Transitional Objects and Transitional Phenomena",
       "assessment": "Primeira possessão não-eu e paradoxo de criação/reconhecimento do objeto.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Objeto transicional",
+      "ref": "Transitional objects and transitional phenomena (1953)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://terapia.co.uk/wp-content/uploads/2021/01/Winnicott-Transitional-Objects-Phenomena.pdf#page=1",
+      "edition": "Playing and Reality, Tavistock 1971, cap. 1, republicação da hipótese original de 1951 publicada em 1953",
+      "section": "p. 1 da reprodução, The First Possession",
+      "assessment": "O objeto é estudado na área intermediária entre experiência subjetiva e reconhecimento do exterior. Não é qualquer objeto de conforto por definição.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1215,16 +1367,33 @@
     "author": "Winnicott",
     "title": "Brincar",
     "ref": "Playing and Reality (1971)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2"
+    ],
+    "primary_review": {
+      "title": "Brincar",
+      "ref": "Playing and Reality (1971)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2",
+      "edition": "Playing and Reality (1971), reprodução do capítulo em inglês",
+      "section": "cap. Playing: A Theoretical Statement, pp. 40–41",
+      "assessment": "O brincar é descrito como atividade que ultrapassa a interpretação de conteúdos e que participa da comunicação, inclusive em adultos. Sustenta o foco didático em experiência e criatividade.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Posição esquizoparanoide",
     "ref": "Notes on some schizoid mechanisms (1946)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/"
+      "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1233,6 +1402,19 @@
       "section": "Verbete institucional de especialista; obra original 1946",
       "assessment": "Constelação de ansiedades, defesas e relações objetais, não categoria diagnóstica.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Posição esquizoparanoide",
+      "ref": "Notes on some schizoid mechanisms (1946)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III",
+      "section": "pp. 4–5, Certain Problems of the Early Ego; resumo da autora na republicação de 1996 (PMC3330415)",
+      "assessment": "A autora articula ansiedade persecutória e defesas do eu inicial, como cisão e projeção. A posição é construção teórica do desenvolvimento, não categoria diagnóstica.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1240,9 +1422,10 @@
     "author": "Klein",
     "title": "Posição depressiva",
     "ref": "A contribution to the psychogenesis of manic-depressive states (1935)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://melanie-klein-trust.org.uk/theory/depressive-position/"
+      "https://melanie-klein-trust.org.uk/theory/depressive-position/",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Contribution.pdf#page=7"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1251,6 +1434,19 @@
       "section": "Verbete institucional; discussão das ansiedades depressivas, culpa e reparação",
       "assessment": "Integração de aspectos do objeto, preocupação e reparação; não equivale a depressão clínica.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Posição depressiva",
+      "ref": "A contribution to the psychogenesis of manic-depressive states (1935)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Contribution.pdf#page=7",
+      "edition": "Writings of Melanie Klein 1921–1945, Free Press, 1975",
+      "section": "pp. 272–273, contraste entre ansiedades depressivas e persecutórias",
+      "assessment": "A discussão da preocupação com o objeto amado e sua integridade distingue a ansiedade depressiva da persecutória. Posição teórica não é diagnóstico de depressão.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1258,56 +1454,203 @@
     "author": "Bion",
     "title": "Função alfa",
     "ref": "Learning from Experience (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1"
+    ],
+    "primary_review": {
+      "title": "Função alfa",
+      "ref": "Learning from Experience (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1",
+      "edition": "Learning from Experience, Tavistock, 1962",
+      "section": "Cap. III, §§1–3, reprodução p. 1",
+      "assessment": "Modelo de transformação da experiência sensorial e emocional em material disponível para pensamento. Não corresponde a função cerebral mensurável por transcrição.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Bion",
     "title": "Continente-conteúdo",
     "ref": "Learning from Experience (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "section": "Learning from Experience, 1962, apresentação institucional",
+      "assessment": "O conceito está identificado na obra; a passagem primária específica permanece a conferir.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    },
+    "primary_review": {
+      "title": "Continente-conteúdo",
+      "ref": "Learning from Experience (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05",
+      "edition": "Learning from Experience (1962), reprodução textual de edição Taylor & Francis",
+      "section": "cap. 27, §§5–6, p. 356 da reprodução",
+      "assessment": "O autor abstrai da identificação projetiva um modelo de relação entre continente e conteúdo, no qual a experiência projetada pode tornar-se tolerável. Não é uma propriedade mensurável da pessoa a partir de uma fala.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; reprodução textual consultada.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Realidade psíquica",
     "ref": "Conferências introdutórias à psicanálise (1916–1917)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.cyberlibrary.org/en/books/introductory-lectures-on-psycho-analysis-75810/chapters/33/",
+      "https://redlectern.com/read/introductory-lectures-on-psycho-analysis-b-a-course-of-twent"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.cyberlibrary.org/en/books/introductory-lectures-on-psycho-analysis-75810/chapters/33/",
+      "edition": "Introductory Lectures on Psycho-Analysis, versão digital inglesa",
+      "section": "Conferência XXIII, The Paths to the Formation of Symptoms, trecho indexado",
+      "assessment": "A distinção entre realidade psíquica e material aparece no exame das fantasias e dos sintomas. Não converte relatos ou lembranças em fatos históricos comprovados.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica. A página integral não abriu nesta rodada: apenas trecho indexado da passagem.",
+      "result": "corroboração parcial; conferência integral da referência pendente"
+    },
+    "primary_review": {
+      "title": "Realidade psíquica",
+      "ref": "Conferências introdutórias à psicanálise (1916–1917)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://redlectern.com/read/introductory-lectures-on-psycho-analysis-b-a-course-of-twent",
+      "edition": "Introductory Lectures on Psycho-Analysis, tradução Joan Riviere, 1922, versão digital",
+      "section": "Conferência XXIII, parágrafos que distinguem psychical reality e material reality",
+      "assessment": "A fantasia tem realidade psíquica na formulação freudiana, distinta da comprovação histórica do acontecimento. A definição do ECO preserva essa distinção; não deve ser usada para desqualificar relatos de violência.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Formação de compromisso",
     "ref": "Inibições, sintomas e ansiedade (1926)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Freud_Inhibitions_Symptoms_Anxiety.pdf#page=10"
+    ],
+    "primary_review": {
+      "title": "Formação de compromisso",
+      "ref": "Inibições, sintomas e ansiedade (1926)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Freud_Inhibitions_Symptoms_Anxiety.pdf#page=10",
+      "edition": "Standard Edition, vol. XX, Inhibitions, Symptoms and Anxiety (1926)",
+      "section": "p. 91, cap. II; confronto complementar com A interpretação dos sonhos, cap. VII (https://psychclassics.yorku.ca/Freud/Dreams/dreams7b.htm)",
+      "assessment": "A obra de 1926 descreve sintomas como satisfação substitutiva em relação ao recalque e ao conflito entre instâncias. A formulação explícita do compromisso aparece também no texto de 1900. Trata-se de hipótese histórica, não explicação automática para sintomas físicos.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Sublimação",
     "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/"
+    ],
+    "primary_review": {
+      "title": "Sublimação",
+      "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/",
+      "edition": "Edição alemã S. Fischer, 1972, com revisões posteriores ao texto inicial de 1905",
+      "section": "Segundo ensaio, Reaktionsbildung und Sublimierung, pp. 85–86",
+      "assessment": "O texto formula redirecionamento de forças pulsionais para outros fins, incluindo realizações culturais, e distingue o conceito da formação reativa. Não identifica a motivação de uma atividade concreta.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Identificação",
     "ref": "Psicologia das massas e análise do eu (1921)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://en.wikisource.org/wiki/Group_Psychology_and_the_Analysis_of_the_Ego/Chapter_7"
+    ],
+    "primary_review": {
+      "title": "Identificação",
+      "ref": "Psicologia das massas e análise do eu (1921)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://en.wikisource.org/wiki/Group_Psychology_and_the_Analysis_of_the_Ego/Chapter_7",
+      "edition": "Tradução inglesa de James Strachey, 1922, transcrição Wikisource",
+      "section": "Capítulo VII, Identification, síntese das três modalidades ao final da discussão dos sintomas",
+      "assessment": "O texto distingue vínculo inicial, substituição de vínculo objetal e identificação parcial por qualidade comum. Sustenta a pluralidade de modalidades no verbete; não autoriza deduzir identificação de imitação observada, nem aplicar especulações históricas sobre orientação sexual.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Ideal do eu",
     "ref": "Introdução ao narcisismo (1914)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-ii/chapter/9/"
+    ],
+    "primary_review": {
+      "title": "Ideal do eu",
+      "ref": "Introdução ao narcisismo (1914)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-ii/chapter/9/",
+      "edition": "Texto alemão de 1914, Kleine Schriften II, transcrição Projekt Gutenberg-DE",
+      "section": "Seção III, formação do ideal, comparação com o eu atual e distinção de idealização e sublimação",
+      "assessment": "O ideal funciona como referência diante da qual o eu se avalia; é distinto de uma medida psicométrica de autoestima. A síntese do ECO é compatível e não deve ser confundida com a formulação estrutural posterior de 1923.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Supereu",
     "ref": "O eu e o id (1923)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/abhandlungen/iii-das-ich-und-das-ueber-ich-ichideal"
+    ],
+    "primary_review": {
+      "title": "Supereu",
+      "ref": "O eu e o id (1923)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/abhandlungen/iii-das-ich-und-das-ueber-ich-ichideal",
+      "edition": "Texto alemão de 1923, transcrição Textlog",
+      "section": "Capítulo III, Das Ich und das Über-Ich (Ichideal), parágrafos sobre exigência, proibição e consciência moral",
+      "assessment": "O texto associa o supereu a exigências e interdições e discute a relação com o ideal do eu. A formulação do ECO é compatível como hipótese histórica, não entidade medida por frequência de palavras.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1334,107 +1677,326 @@
     "author": "Freud",
     "title": "Angústia-sinal",
     "ref": "Inibições, sintomas e ansiedade (1926)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/chapter/8/"
+    ],
+    "primary_review": {
+      "title": "Angústia-sinal",
+      "ref": "Inibições, sintomas e ansiedade (1926)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/chapter/8/",
+      "edition": "Texto alemão, S. Fischer, 1926",
+      "section": "Capítulo digital 8, adendo sobre angústia, pp. 299–300",
+      "assessment": "Distingue reação automática diante do perigo e angústia produzida pelo eu como advertência. A formulação metapsicológica não substitui avaliação de causas clínicas ou situacionais.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Contratransferência",
     "ref": "As perspectivas futuras da terapêutica psicanalítica (1910)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/vorlesungen/fortschritt-des-analytischen-wissens-und-der-analytischen-technik"
+    ],
+    "primary_review": {
+      "title": "Contratransferência",
+      "ref": "As perspectivas futuras da terapêutica psicanalítica (1910)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/vorlesungen/fortschritt-des-analytischen-wissens-und-der-analytischen-technik",
+      "edition": "Texto alemão, transcrição Textlog, obra de 1910",
+      "section": "Seção 1b, parágrafo sobre Gegenübertragung",
+      "assessment": "Freud descreve a influência do paciente sobre os afetos inconscientes do analista e a necessidade de reconhecê-la e trabalhá-la. O verbete distingue essa formulação histórica das ampliações posteriores; supervisão é orientação editorial, não citação.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Ato falho",
     "ref": "Psicopatologia da vida cotidiana (1901)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/zur-psychopathologie-des-alltagslebens/chapter/5/"
+    ],
+    "primary_review": {
+      "title": "Ato falho",
+      "ref": "Psicopatologia da vida cotidiana (1901)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/zur-psychopathologie-des-alltagslebens/chapter/5/",
+      "edition": "Edição alemã de 1904, Verlag von S. Karger; obra publicada inicialmente em 1901",
+      "section": "Seção IV, Das Versprechen, discussão dos lapsos verbais e mecanismos linguísticos",
+      "assessment": "Freud considera lapsos como material interpretável e discute mecanismos de produção de erros. A síntese preserva a possibilidade de investigação sem atribuir significado obrigatório a cada lapso.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Desmentido",
     "ref": "Fetichismo (1927)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/aufsaetze/fetischismus"
+    ],
+    "primary_review": {
+      "title": "Desmentido",
+      "ref": "Fetichismo (1927)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/aufsaetze/fetischismus",
+      "edition": "Texto alemão publicado em 1927; GW XIV, pp. 311–317",
+      "section": "Parágrafos sobre coexistência de atitudes que reconhecem e recusam um aspecto da realidade",
+      "assessment": "Descreve coexistência de reconhecimento e recusa, diferente de mentira deliberada. O conceito é histórico; a teoria sexual e diagnóstica da obra não constitui evidência atual nem autoriza classificação de uma pessoa.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Formação reativa",
     "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/"
+    ],
+    "primary_review": {
+      "title": "Formação reativa",
+      "ref": "Três ensaios sobre a teoria da sexualidade (1905)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/",
+      "edition": "Edição alemã S. Fischer, 1972, com revisões posteriores ao texto inicial de 1905",
+      "section": "Segundo ensaio, Reaktionsbildung und Sublimierung, pp. 85–86",
+      "assessment": "O autor descreve forças psíquicas contrárias a tendências conflitivas e distingue formação reativa de sublimação. Não permite deduzir uma defesa de conduta socialmente adequada.",
+      "scope": "Conferência pontual de definição teórica histórica, não da obra integral, tradução, eficácia ou pertinência clínica. Pergunta e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Outro",
     "ref": "O seminário, livro 2 (1954–1955)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan",
+      "section": "Seminário II, 25/05/1955, pp. 243–244, tradução Tomaselli, excerto e comentário",
+      "assessment": "O excerto distingue o plano especular e o da linguagem; a definição integral do grande Outro permanece a conferir.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Simbólico",
     "ref": "O simbólico, o imaginário e o real (1953)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.apdeba.org/wp-content/uploads/conferencia-Lacan-SIR.pdf#page=11"
+    ],
+    "primary_review": {
+      "title": "Simbólico",
+      "ref": "O simbólico, o imaginário e o real (1953)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://www.apdeba.org/wp-content/uploads/conferencia-Lacan-SIR.pdf#page=11",
+      "edition": "Conferência de 8/7/1953, versão crítica em espanhol de Ricardo E. Rodríguez Ponte",
+      "section": "pp. 11–13 e 18–19, organização dos símbolos na linguagem e função inter-humana",
+      "assessment": "O simbólico remete a relações organizadas no sistema da linguagem, não a um significado universal de metáforas. A passagem textual foi acessível; a captura de imagem não abriu.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Imaginário",
     "ref": "O estádio do espelho (1949)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/"
+    ],
+    "primary_review": {
+      "title": "Imaginário",
+      "ref": "O estádio do espelho (1949)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/",
+      "edition": "Écrits, Seuil 1966, transcrição do escrito de 1949",
+      "section": "pp. 94–98, identificação especular, imago e identificação ao semelhante",
+      "assessment": "A identificação à imagem e os efeitos constitutivos atribuídos à imago sustentam o núcleo do verbete. A formulação do registro imaginário será desenvolvida posteriormente, em especial em 1953. Não equivale a fantasia falsa.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Real",
     "ref": "O seminário, livro 11 (1964)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/",
+      "section": "Seminário XI, Seuil 1973, pp. 53–54, citação em comentário NLS",
+      "assessment": "A passagem citada distingue encontro com o real e repetição; o comentário não substitui o capítulo integral.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Objeto a",
     "ref": "O seminário, livro 10: A angústia (1962–1963)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://practices.digital/assets/pdf/anxiety-lacan.pdf#page=109"
+    ],
+    "primary_review": {
+      "title": "Objeto a",
+      "ref": "O seminário, livro 10: A angústia (1962–1963)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://practices.digital/assets/pdf/anxiety-lacan.pdf#page=109",
+      "edition": "The Seminar of Jacques Lacan, Book X: Anxiety, tradução A. R. Price, edição J.-A. Miller",
+      "section": "cap. VIII, The Cause of Desire, p. 101 impressa",
+      "assessment": "O objeto a é situado como causa, e não como alvo intencional do desejo. A definição é formal e histórica; não se pode identificar o objeto a de uma pessoa a partir de uma transcrição.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; camada textual consultada; imagem indisponível.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Gozo",
     "ref": "O seminário, livro 7: A ética da psicanálise (1959–1960)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.lacan.com/seminars1b.htm"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.lacan.com/seminars1b.htm",
+      "section": "Seminário VII, 1959–1960, índice de sessões, incluindo Jouissance and debt",
+      "assessment": "Localização bibliográfica do conceito; sem leitura da passagem primária nesta rodada.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Persona",
     "ref": "Dois ensaios sobre psicologia analítica",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/",
+      "https://ronliskey.com/docs/collected-Works-07-Analytical-Psychology-by-C-G-Jung.pdf#page=163"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/",
+      "section": "CW 7, pp. 156–162, resumo 000171",
+      "assessment": "Resumo institucional sustenta a distinção entre papel social e individualidade; texto primário integral não consultado.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    },
+    "primary_review": {
+      "title": "Persona",
+      "ref": "Dois ensaios sobre psicologia analítica",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://ronliskey.com/docs/collected-Works-07-Analytical-Psychology-by-C-G-Jung.pdf#page=163",
+      "edition": "Collected Works 7, Two Essays on Analytical Psychology, edição inglesa",
+      "section": "The Persona as a Segment of the Collective Psyche, §§245–247, página PDF 163",
+      "assessment": "A persona é elaborada como relação entre apresentação individual e expectativas sociais. A passagem não justifica acusar uma pessoa de falsidade deliberada.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Complexo",
     "ref": "Considerações gerais sobre a teoria dos complexos (1934)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.assisiinstitute.com/uploads/1/2/8/4/128471677/jung-_a_review_of_the_complex_theory.pdf#page=1"
+    ],
+    "primary_review": {
+      "title": "Complexo",
+      "ref": "Considerações gerais sobre a teoria dos complexos (1934)",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.assisiinstitute.com/uploads/1/2/8/4/128471677/jung-_a_review_of_the_complex_theory.pdf#page=1",
+      "edition": "Collected Works 8, A Review of the Complex Theory (1934, rev. 1948)",
+      "section": "pp. 92–93, §§194–198",
+      "assessment": "O autor descreve complexos afetivamente carregados que influenciam associações. Frequência lexical isolada não permite identificá-los.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Arquétipo",
     "ref": "Os arquétipos e o inconsciente coletivo",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://pup-assets.imgix.net/onix/images/9781400850969/9780691018331.pdf?fm=pdf#page=7"
+    ],
+    "primary_review": {
+      "title": "Arquétipo",
+      "ref": "Os arquétipos e o inconsciente coletivo",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://pup-assets.imgix.net/onix/images/9781400850969/9780691018331.pdf?fm=pdf#page=7",
+      "edition": "Collected Works 9, parte 1, Princeton University Press, capítulo 1",
+      "section": "p. 5, §6 e nota 9",
+      "assessment": "O modelo hipotético é distinguido das imagens e ideias arquetípicas, que assumem formas individuais e culturais. Não sustenta um dicionário universal de símbolos.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Compensação onírica",
     "ref": "Aspectos gerais da psicologia do sonho",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/"
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/",
+      "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1443,6 +2005,19 @@
       "section": "Revisão histórica do desenvolvimento da teoria de Jung",
       "assessment": "Compensação como hipótese histórica que se desenvolveu ao longo da obra, não regra universal.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Compensação onírica",
+      "ref": "Aspectos gerais da psicologia do sonho",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
+      "edition": "Collected Works 8, General Aspects of Dream Psychology, transcrição pública",
+      "section": "§§487–491",
+      "assessment": "A hipótese relaciona os sonhos à orientação consciente, sem regra uniforme nem pretensão de esgotar os fenômenos oníricos. Não há motivo para presumir compensação identificável em cada sonho.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1450,23 +2025,56 @@
     "author": "Jung",
     "title": "Self",
     "ref": "Aion (1951)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.jstor.org/stable/j.ctt5hhqh6.7"
+    ],
+    "primary_review": {
+      "title": "Self",
+      "ref": "Aion (1951)",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.jstor.org/stable/j.ctt5hhqh6.7",
+      "edition": "Aion, CW 9 parte 2, Princeton, 1959; original 1951",
+      "section": "pp. 3–7, The Ego, abertura acessível",
+      "assessment": "Distingue self de eu e situa o eu dentro de um conceito mais abrangente. A totalidade psíquica não equivale à identidade cotidiana nem a uma medida clínica.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; trecho de abertura acessível no JSTOR, restante restrito. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Winnicott",
     "title": "Espaço potencial",
     "ref": "O brincar e a realidade (1971)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2"
+    ],
+    "primary_review": {
+      "title": "Espaço potencial",
+      "ref": "O brincar e a realidade (1971)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2",
+      "edition": "Playing and Reality (1971), reprodução do capítulo em inglês",
+      "section": "pp. 40–41, Playing in Time and Space",
+      "assessment": "O espaço potencial varia com as experiências de cuidado e é diferenciado do mundo interno e da realidade compartilhada. Não é um espaço físico literal.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Winnicott",
     "title": "Capacidade de estar só",
     "ref": "A capacidade de estar só (1958)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1054/chapter-abstract/138192729"
+      "https://academic.oup.com/book/1054/chapter-abstract/138192729",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_Capacity_To_Be_Alone.pdf#page=2"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1475,6 +2083,19 @@
       "section": "Resumo editorial de The Capacity to Be Alone",
       "assessment": "Relação entre capacidade de estar só e ambiente sustentador, distinta de isolamento.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Capacidade de estar só",
+      "ref": "A capacidade de estar só (1958)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_Capacity_To_Be_Alone.pdf#page=2",
+      "edition": "Collected Works, vol. 5, OUP 2016, pp. 241–248; IJP 39 (1958), 416–420",
+      "section": "p. 242, Actually Being Alone; resumo editorial p. 241",
+      "assessment": "A capacidade é distinta de estar fisicamente isolado; a formulação destaca a experiência de sustentação na relação e sua continuidade. Não se infere maturidade pela frequência de momentos solitários.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1482,9 +2103,10 @@
     "author": "Winnicott",
     "title": "Falso self",
     "ref": "Distorção do ego em termos de verdadeiro e falso self (1960)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1192/chapter-abstract/140028848"
+      "https://academic.oup.com/book/1192/chapter-abstract/140028848",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_EgoDistortion.pdf#page=4"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1493,6 +2115,19 @@
       "section": "Resumo editorial de Ego Distortion in Terms of True and False Self",
       "assessment": "Organização adaptativa com função protetora, não julgamento moral.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Falso self",
+      "ref": "Distorção do ego em termos de verdadeiro e falso self (1960)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_EgoDistortion.pdf#page=4",
+      "edition": "The Maturational Processes and the Facilitating Environment, capítulo de 1960",
+      "section": "pp. 144–145, Aetiology e The Mother's Part",
+      "assessment": "A formulação associa gesto espontâneo e adaptação à relação inicial de cuidado; não constitui julgamento moral nem classificação automática de identidade.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1500,63 +2135,207 @@
     "author": "Winnicott",
     "title": "Preocupação materna primária",
     "ref": "Preocupação materna primária (1956)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://academic.oup.com/book/1054/chapter-abstract/138187249",
+      "https://stage.pep-web.org/content/IPL.100.0300A"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://stage.pep-web.org/content/IPL.100.0300A",
+      "section": "Primary Maternal Preoccupation, p. 300, abertura acessível",
+      "assessment": "O início descreve a orientação para as necessidades do bebê; restante restrito. Não sustenta universalidade biológica.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Reparação",
     "ref": "Amor, culpa e reparação (1937)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://assets.bcpc.org.uk/production/files/Love-Guilt-and-Reparation-Extract-Klein.pdf?dm=1784553756#page=3"
+    ],
+    "primary_review": {
+      "title": "Reparação",
+      "ref": "Amor, culpa e reparação (1937)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://assets.bcpc.org.uk/production/files/Love-Guilt-and-Reparation-Extract-Klein.pdf?dm=1784553756#page=3",
+      "edition": "Writings of Melanie Klein 1921–1945, Love, Guilt and Reparation (1937), reprodução BCPC",
+      "section": "p. 311 impressa, Love, Guilt and Reparation e Identification and Making Reparation",
+      "assessment": "A autora relaciona preocupação com o objeto amado, culpa e desejo de reparar dano fantasiado. Não implica obrigatoriedade de reconciliação nem comprova que um dano ocorreu. As teses históricas do texto sobre orientação sexual não são evidência clínica atual.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; imagem da página conferida.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Identificação projetiva",
     "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=6"
+    ],
+    "primary_review": {
+      "title": "Identificação projetiva",
+      "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=6",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III, versão revista do artigo de 1946",
+      "section": "pp. 8–9, projeção de partes do self e efeitos nas relações de objeto",
+      "assessment": "O texto descreve projeção de partes cindidas do self e relações de identificação com o objeto, incluindo partes valorizadas. Não sustenta identificação de um mecanismo a partir de uma reação isolada do profissional.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Cisão",
     "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4"
+    ],
+    "primary_review": {
+      "title": "Cisão",
+      "ref": "Notas sobre alguns mecanismos esquizoides (1946)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III",
+      "section": "pp. 4–5, Splitting Processes in Relation to the Object",
+      "assessment": "A autora propõe divisão de aspectos do objeto e do próprio eu diante da ansiedade. Uma avaliação negativa ou contradição isolada não confirma cisão.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Klein",
     "title": "Inveja",
     "ref": "Inveja e gratidão (1957)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Envy_and_Gratitude.pdf#page=4"
+    ],
+    "primary_review": {
+      "title": "Inveja",
+      "ref": "Inveja e gratidão (1957)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Envy_and_Gratitude.pdf#page=4",
+      "edition": "Writings of Melanie Klein 1946–1963, vol. III",
+      "section": "p. 181, distinção entre envy, jealousy e greed",
+      "assessment": "O texto diferencia inveja, ciúme e voracidade por suas relações com o objeto e a satisfação. Trata-se de teoria histórica, não de instrumento para deduzir motivos.",
+      "scope": "Confronto pontual da definição editorial com a passagem primária consultada em imagem; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e limites são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Bion",
     "title": "Elementos beta",
     "ref": "Aprendendo com a experiência (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1"
+    ],
+    "primary_review": {
+      "title": "Elementos beta",
+      "ref": "Aprendendo com a experiência (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1",
+      "edition": "Learning from Experience, Tavistock, 1962",
+      "section": "Cap. III, §§2–3, reprodução p. 1",
+      "assessment": "Designa impressões e emoções não transformadas segundo a hipótese de Bion; distingue esses elementos de lembranças elaboradas. Não permite classificar uma fala como elemento beta.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Bion",
     "title": "Vínculo K",
     "ref": "Aprendendo com a experiência (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "section": "Learning from Experience, 1962, apresentação institucional",
+      "assessment": "A apresentação distingue vínculos L, H, K e -K; não substitui leitura primária das definições.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    },
+    "primary_review": {
+      "title": "Vínculo K",
+      "ref": "Aprendendo com a experiência (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05",
+      "edition": "Learning from Experience (1962), reprodução textual de edição Taylor & Francis",
+      "section": "cap. 16, §1, passagem que define a relação x K y",
+      "assessment": "K designa uma relação de conhecer progressivamente, não a posse de conhecimento definitivo. Não equivale a nota de inteligência nem prova de qualidade de um vínculo.",
+      "scope": "Confronto pontual com passagem primária acessível, não revisão integral da obra nem avaliação independente; reprodução textual consultada.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Bion",
     "title": "Reverie",
     "ref": "Aprendendo com a experiência (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://p-c-c.org/wp-content/uploads/2016/07/BION.Chapters-7.8.12.18.pdf#page=8"
+    ],
+    "primary_review": {
+      "title": "Reverie",
+      "ref": "Aprendendo com a experiência (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://p-c-c.org/wp-content/uploads/2016/07/BION.Chapters-7.8.12.18.pdf#page=8",
+      "edition": "Learning from Experience, 1962",
+      "section": "Cap. XII, §§10–11, p. 36",
+      "assessment": "O conceito é formulado como receptividade emocional na relação inicial e fator da função alfa. Sua extensão à escuta adulta não confirma conteúdos projetados pelo paciente.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Bion",
     "title": "Atenção à incerteza",
     "ref": "Atenção e interpretação (1970)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
+      "section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire",
+      "assessment": "Índice editorial localizado; passagem primária indisponível.",
+      "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "sonhos",

@@ -1552,6 +1552,23 @@ test('ECO square home: all 16 real destinations, explicit patient selection, no 
 });
 
 
+test('ECO arquivo revisado exige identidade completa e referências por afirmação',()=>{
+ const row=js('ecoLibraryChunks().find(x=>!x.studyOnly&&!x.personalId&&x.author&&x.ref)');
+ context.citationFixture={scope:'teoria',quote:row.text,title:row.title,ref:row.ref,author:row.author,source:row.source};
+ assert.equal(js('ecoAiTheoryCitationValid(citationFixture)'),true);
+ assert.equal(js('ecoAiTheoryCitationValid({...citationFixture,author:""})'),false);
+ assert.equal(js('ecoAiTheoryCitationValid({...citationFixture,author:"Autor errado"})'),false);
+ assert.equal(js('ecoAiTheoryCitationValid({...citationFixture,quote:"Texto inventado"})'),false);
+ const study=js('ecoLibraryChunks().find(x=>x.studyOnly)');
+ context.studyCitation={scope:'teoria',quote:study.text,title:study.title,ref:study.ref,author:study.author,source:study.source};
+ assert.equal(js('ecoAiTheoryCitationValid(studyCitation)'),false);
+ context.reviewSources=[{scope:'manual'},context.citationFixture];
+ assert.equal(js('ecoAiReviewedTextIssues("Relato [S1]. Teoria [S2].",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1]. Afirmação sem fonte.",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1]. Teoria [S3].",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1].",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1] [Sx].",reviewSources,"manual")'),'');
+});
 test('ECO AI clinical tasks: session filter, explicit archival, invalidation and restricted print',()=>{
  const before=js('JSON.stringify(state)'),old=context.window.NativeVault.analyzeSemantic;let payload=null;
  try{
@@ -2009,15 +2026,28 @@ test('ECO lote RAG pessoal usa deslocamento global e cache da biblioteca',()=>{
  const payload=js("ecoSelfRagBatchPayload({query:'q',batch:1,batches:[{start:0,end:1},{start:1,end:2}],theoryPool:[{text:'a'},{text:'b'}]})");assert.equal(payload.rows.length,1);assert.equal(payload.rows[0].text,'b');assert.equal(payload.cacheScope,'library');
 });
 test('ECO conferência primária é por entrada, não pelo livro inteiro ou autoria pessoal',()=>{
- assert.equal(js('ecoPrimaryReview.length'),17);assert.ok(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"));assert.equal(js("ecoPrimaryReviewFor({title:'Outro conceito',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"),null);assert.equal(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)',personalId:'x'})"),null);
+ const reviewed=JSON.parse(js('JSON.stringify(ecoPrimaryReview)'));assert.ok(reviewed.length>=17);assert.equal(new Set(reviewed.map(x=>JSON.stringify([x.author,x.title,x.ref]))).size,reviewed.length);for(const x of reviewed){assert.ok(x.author&&x.title&&x.ref&&x.section&&/^https:\/\//.test(x.url));context.reviewedIdentity={title:x.title,author:x.author,ref:x.ref};assert.ok(js('ecoPrimaryReviewFor(reviewedIdentity)'));}for(const title of ['Inconsciente','Compulsão à repetição','Identificação','Ideal do eu','Supereu'])assert.ok(reviewed.some(x=>x.author==='Freud'&&x.title===title),title);assert.ok(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"));assert.equal(js("ecoPrimaryReviewFor({title:'Outro conceito',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"),null);assert.equal(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)',personalId:'x'})"),null);
 });
 
+test('ECO capítulos separam cada bloco conceitual, exemplo e orientação editorial',()=>{
+ assert.equal(js('Object.keys(ecoChapterAttribution).length'),14);
+ assert.ok(js('ecoClinicalChapters.every(r=>ecoChapterAttribution[r[0]]&&ecoChapterAttributionMarkup(r).includes("não falas do autor"))'));
+ assert.ok(js('ecoLibraryChunks().filter(x=>x.chapter&&Number.isInteger(x.part)).every(x=>!!ecoChapterProvenance(x))'));
+ const example=js('ecoLibraryChunks().find(x=>x.chapter==="sonhos"&&x.part===2)');
+ context.chapterFixture=example;
+ assert.match(js('ecoEvidenceClass(chapterFixture).kind'),/exemplo fictício editorial/);
+ assert.match(js('ecoTheoryModelPayload(chapterFixture,"REFERÊNCIA").text'),/não é relato real/);
+ assert.equal(js('ecoChapterProvenance({...chapterFixture,author:"Outro"})'),null);
+ assert.equal(js('ecoChapterProvenance({...chapterFixture,text:"Outro texto"})'),null);
+ assert.equal(js('ecoChapterProvenance({...chapterFixture,privateLibrary:true})'),null);
+ assert.match(js('ecoChapterPanel("sonhos")'),/Origem dos conceitos e limites da revisão/);
+});
 test('ECO classificação científica separa teoria, fonte pessoal, roteiro e estudo empírico',()=>{assert.equal(js("ecoEvidenceClass({personalId:'x'}).kind"),'fonte pessoal declarada');assert.equal(js('ecoEvidenceClass({studyOnly:true}).kind'),'roteiro editorial');assert.equal(js('ecoEvidenceStudies.length'),3);const panel=js('ecoEvidencePanel()');assert.match(panel,/alta em depressão e sintomas somáticos/);assert.match(panel,/moderada em ansiedade e transtornos de personalidade/);assert.match(panel,/não uma nova avaliação GRADE pelo ECO/);assert.match(panel,/29 estudos e 3.124 participantes/);assert.match(panel,/impediu metanálise formal/);assert.match(panel,/Não é ensaio de eficácia/);assert.match(panel,/Não extrapolar.*eficácia do ECO/);});
 test('ECO atribuição de clarificação e confronto não é escola freudiana',()=>{assert.ok(js("ecoSchoolsLibrary.find(x=>x.escola.includes('TFP')).tecnicas.some(t=>t.nome==='Clarificação e Confronto')"));assert.ok(js("!ecoSchoolsLibrary.find(x=>x.escola.includes('Sigmund Freud')).tecnicas.some(t=>t.nome==='Clarificação e Confronto')"));});
 test('ECO perguntas pessoais rejeitam pressupostos e duplicação',()=>{assert.equal(js("ecoDreamWorkQuestionGate('Quando você percebeu que a porta escondia algo?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?\\nQue lembrança a porta lhe traz?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?',['Vi uma porta.'])").length,1);});
 test('ECO inventário diferencia 217 passagens de estudo e 175 elegíveis ao RAG',()=>{assert.equal(js('ecoLibraryChunks().filter(x=>!x.personalId).length'),217);assert.equal(js('ecoGroundingChunks().filter(x=>!x.personalId).length'),175);});
 
-test('ECO diferencia texto primário de corroboração parcial',()=>{assert.equal(js('ecoSupportingReview.length'),15);assert.match(js("ecoTheoryStatus({title:'Falso self',author:'Winnicott',ref:'Distorção do ego em termos de verdadeiro e falso self (1960)'})"),/Corroboração parcial/);assert.match(js("ecoTheoryStatus({title:'Recalque',author:'Freud',ref:'O recalque (1915)'})"),/Núcleo conceitual conferido/);});
+test('ECO diferencia texto primário de corroboração parcial',()=>{assert.equal(js('ecoSupportingReview.length'),15);assert.match(js("ecoTheoryStatus({title:'Falso self',author:'Winnicott',ref:'Distorção do ego em termos de verdadeiro e falso self (1960)'})"),/Núcleo conceitual conferido/);assert.match(js("ecoTheoryStatus({title:'Transferência e relações objetais',author:'Klein',ref:'The Origins of Transference (1952)'})"),/Corroboração parcial/);assert.match(js("ecoTheoryStatus({title:'Recalque',author:'Freud',ref:'O recalque (1915)'})"),/Núcleo conceitual conferido/);});
 
 test('ECO corpus inicial de recuperação tem alvos reais e distintos',()=>{const b=JSON.parse(fs.readFileSync(new URL('./corpus/theory_retrieval_ptbr.json',import.meta.url),'utf8'));assert.equal(b.cases.length,20);assert.equal(b.clinical_validation,false);for(const x of b.cases){context.fixtureTheory=x;assert.ok(js('ecoGroundingChunks().some(t=>t.title===fixtureTheory.title&&t.author===fixtureTheory.author)'));}});
 
