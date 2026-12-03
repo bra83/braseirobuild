@@ -2586,11 +2586,12 @@
       "title": "Base segura",
       "reference": "A Secure Base (1988)",
       "summary": "Investigar condições percebidas de confiança, apoio e exploração; não inferir história de cuidado sem dados.",
-      "classification": "obra complementar",
+      "classification": "trecho primário — confronto pontual, limites explícitos",
       "locators": [
-        "https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899"
+        "https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899",
+        "https://www.traumatys.com/wp-content/uploads/2017/09/Dynamic-Bowlby-A-Secure-Base-Clinical-Applications-1988-1.pdf"
       ],
-      "review_section": "Ontogeny of Human Attachment, passagem sobre base segura e exploração; seção Patterns of Attachment and Contributing Conditions · attachmentlossvo00john.pdf",
+      "review_section": "Ontogeny of Human Attachment, passagem sobre base segura e exploração; seção Patterns of Attachment and Contributing Conditions · attachmentlossvo00john.pdf | A Secure Base (1988), Attachment, communication, and the therapeutic process, seção Five therapeutic tasks, pp. 138–141 (PDF índices 14–15)",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2602,6 +2603,17 @@
           "sha": null,
           "url": null,
           "assessment": "O volume descreve exploração a partir de figura de apego disponível e distingue segurança de intensidade aparente do vínculo. Sustenta a distinção conceitual entre apoio e exploração, mas é obra anterior e distinta de A Secure Base (1988). Não inferir história de cuidado pela narrativa isolada."
+        },
+        {
+          "type": "confronto primário público pontual, 03/12/2026",
+          "kind": "obra citada — trecho primário",
+          "section": "A Secure Base (1988), Attachment, communication, and the therapeutic process, seção Five therapeutic tasks, pp. 138–141 (PDF índices 14–15)",
+          "file": "A Secure Base (1988)",
+          "page": 138,
+          "sha": null,
+          "url": "https://www.traumatys.com/wp-content/uploads/2017/09/Dynamic-Bowlby-A-Secure-Base-Clinical-Applications-1988-1.pdf",
+          "assessment": "O autor relaciona base segura à exploração de experiências e relações, descrevendo a disponibilidade responsiva do terapeuta e sua própria contribuição ao vínculo. Sustenta investigar condições de apoio e autonomia sem classificar estilo de apego por uma frase; não autoriza o software a substituir a relação terapêutica.",
+          "access": "Texto e imagens das páginas consultados; paráfrase própria; não constitui revisão integral nem avaliação independente."
         }
       ]
     },
@@ -2612,11 +2624,12 @@
       "title": "Mentalização",
       "reference": "Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)",
       "summary": "Investigar estados mentais próprios e alheios como possibilidades, com atenção à incerteza; não tratar suposição sobre terceiros como fato.",
-      "classification": "obra complementar",
+      "classification": "trecho primário — confronto pontual, limites explícitos",
       "locators": [
-        "https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643"
+        "https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643",
+        "https://api.pageplace.de/preview/DT0400.9780429896415_A37408883/preview-9780429896415_A37408883.pdf"
       ],
-      "review_section": "The mentalizing approach to psychopathology (2020), Abstract e Introduction · Fonagy_aARCP_Mentalizing_approach_to_psychopathology_FINAL_accepted.pdf",
+      "review_section": "The mentalizing approach to psychopathology (2020), Abstract e Introduction · Fonagy_aARCP_Mentalizing_approach_to_psychopathology_FINAL_accepted.pdf | Affect Regulation, Mentalization, and the Development of the Self (2002), introdução p. 5 e cap. 1 pp. 24–25 (PDF índices 19, 38–39)",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2628,6 +2641,17 @@
           "sha": null,
           "url": null,
           "assessment": "Revisão em coautoria define mentalização como compreensão de si e de outros em termos de estados mentais intencionais, com quatro dimensões e influências do contexto. Não é o livro de 2002 citado e não certifica avaliação individual por IA."
+        },
+        {
+          "type": "confronto primário público pontual, 03/12/2026",
+          "kind": "obra citada — trecho primário",
+          "section": "Affect Regulation, Mentalization, and the Development of the Self (2002), introdução p. 5 e cap. 1 pp. 24–25 (PDF índices 19, 38–39)",
+          "file": "Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)",
+          "page": 24,
+          "sha": null,
+          "url": "https://api.pageplace.de/preview/DT0400.9780429896415_A37408883/preview-9780429896415_A37408883.pdf",
+          "assessment": "Os autores descrevem a função reflexiva como interpretação de comportamentos próprios e alheios mediante estados mentais, distinguindo realidade interna e externa. A compreensão subjetiva dos afetos ultrapassa a descrição intelectual. Sustenta a exploração didática de perspectivas, sem acesso privilegiado aos estados mentais de terceiros nem inferência de história de desenvolvimento.",
+          "access": "Texto e imagens das páginas consultados; paráfrase própria; não constitui revisão integral nem avaliação independente."
         }
       ]
     },
