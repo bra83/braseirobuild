@@ -1,0 +1,160 @@
+name: OUA 4.9.228 hosted Android fallback
+on:
+  push:
+    branches: [fix/oua-stabilization-final-20261203]
+    paths:
+      - '.github/workflows/oua-49228-hosted-native.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve and verify exact Antigravity source and stabilized snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check gdown==5.2.0
+          mkdir -p "$RUNNER_TEMP/oua-full" "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-full"
+          gdown 1_TJTvvTXUVXUvlu5uWvO4jLztz72dIMI -O base.zip
+          echo '80db28bbeb3e5a6be98c1f0eb5309156084324ddf79fe47aca973a92d588634d  base.zip' | sha256sum -c -
+          cd "$GITHUB_WORKSPACE/oua-stabilization"
+          echo '8dc51cf52b588d04d42c9909b01634c5ed212510adb6ab14afb15845cc04bd17  maintenance-84-de-84.zip' | sha256sum -c -
+          unzip -q maintenance-84-de-84.zip source.zip source.sha256 -d "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-overlay"
+          sha256sum -c source.sha256
+          echo 'd51b03243ed6815ae88fdaae2aace63e92758074641492c4bdc65accf359cc78  source.zip' | sha256sum -c -
+      - name: Integrate code without deleting original resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil, stat, zipfile
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          def extract(src, dest):
+              dest.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(src) as z:
+                  for entry in z.infolist():
+                      name = pathlib.PurePosixPath(entry.filename)
+                      if name.is_absolute() or '..' in name.parts or '\\' in entry.filename or stat.S_ISLNK(entry.external_attr >> 16):
+                          raise ValueError('Unsafe archive member: ' + entry.filename)
+                  z.extractall(dest)
+          def root(folder):
+              matches = [p.parent for p in folder.rglob('App.tsx') if (p.parent/'package.json').is_file() and 'node_modules' not in p.parts]
+              if len(matches) != 1:
+                  raise ValueError('Expected one application root, found: ' + str(matches))
+              return matches[0]
+          def sha(p):
+              return hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          extract(tmp/'oua-full/base.zip', tmp/'oua-full/base')
+          extract(tmp/'oua-overlay/source.zip', tmp/'oua-overlay/code')
+          base, overlay = root(tmp/'oua-full/base'), root(tmp/'oua-overlay/code')
+          excluded = {'.git', 'node_modules', 'dist', 'build', '.gradle', '.offline-vendor'}
+          def permitted(rel):
+              return not any(p in excluded for p in rel.parts) and rel.suffix.lower() not in {'.apk','.aab','.jks','.keystore','.p12','.pem'} and not rel.name.startswith('.env')
+          before = {p.relative_to(base):sha(p) for p in base.rglob('*') if p.is_file() and permitted(p.relative_to(base))}
+          changed = []
+          for p in sorted(overlay.rglob('*')):
+              if not p.is_file(): continue
+              rel = p.relative_to(overlay)
+              if not permitted(rel): raise ValueError('Unexpected sensitive or generated overlay member: ' + str(rel))
+              target = base/rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              digest = sha(p)
+              if not target.is_file() or sha(target) != digest:
+                  shutil.copyfile(p,target)
+                  changed.append(rel.as_posix())
+              assert sha(target) == digest
+          changed_set = set(changed)
+          for rel, digest in before.items():
+              if rel.as_posix() not in changed_set:
+                  assert (base/rel).is_file() and sha(base/rel) == digest, str(rel)
+          assert (base/'android/app/build.gradle.kts').is_file()
+          report = {'base_files_verified':len(before),'overlay_changed_files':changed,'unchanged_original_files':sum(rel.as_posix() not in changed_set for rel in before)}
+          (tmp/'oua-full/integration.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          with open(os.environ['GITHUB_ENV'],'a') as f: f.write('OUA_ROOT='+str(base)+'\n')
+          PY
+      - name: Install application dependencies and validate integrated runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
+          npm run lint
+          npm run build
+          node scripts/sync-android-assets.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Compile native Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT/android"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify APK identity and original signing certificate
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/oua-verified"
+          mkdir -p "$out"
+          mapfile -t apks < <(find "$OUA_ROOT/android/app/build/outputs/apk/debug" -maxdepth 1 -type f -name '*.apk')
+          test "${#apks[@]}" -eq 1
+          apk="${apks[0]}"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/aapt" dump badging "$apk" > "$out/badging.txt"
+          grep -q "package: name='com.braseiro.oumanel' versionCode='49228' versionName='4.9.228'" "$out/badging.txt"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$out/new-signature.txt"
+          mkdir -p "$RUNNER_TEMP/oua-baseline"
+          gh release download OUA-v4.9.204 --repo "$GITHUB_REPOSITORY" --pattern 'BRASEIRO_O_UM_ANEL_4.9.204_UPDATE.apk' --dir "$RUNNER_TEMP/oua-baseline"
+          "$tools/apksigner" verify --verbose --print-certs "$RUNNER_TEMP/oua-baseline/BRASEIRO_O_UM_ANEL_4.9.204_UPDATE.apk" > "$out/base-signature.txt"
+          digest() { grep -E '^Signer #[0-9]+ certificate SHA-256 digest:' "$1" | sed 's/.*digest: //' | sort; }
+          old="$(digest "$out/base-signature.txt")"
+          new="$(digest "$out/new-signature.txt")"
+          test -n "$old"
+          test -n "$new"
+          if [[ "$old" == "$new" ]]; then
+            mkdir -p "$RUNNER_TEMP/oua-compatible"
+            cp "$apk" "$RUNNER_TEMP/oua-compatible/BRASEIRO_O_UM_ANEL_4.9.228_UPDATE.apk"
+            (cd "$RUNNER_TEMP/oua-compatible" && sha256sum *.apk > SHA256.txt)
+            printf 'Original certificate match: PASS\nPhysical device: NOT TESTED\n' | tee "$out/verification.txt"
+            echo 'compatible=true' >> "$GITHUB_OUTPUT"
+          else
+            printf 'Native build: PASS\nOriginal certificate match: FAIL\nAPK withheld; BRELGA signing required.\n' | tee "$out/verification.txt"
+            echo 'compatible=false' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Retain native build verification evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oua-hosted-native-verification
+          path: |
+            ${{ runner.temp }}/oua-full/integration.json
+            ${{ runner.temp }}/oua-verified/
+          if-no-files-found: warn
+      - name: Publish only an originally signed compatible update
+        if: steps.verify.outputs.compatible == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: OUA-4.9.228-UPDATE-HOSTED
+          path: ${{ runner.temp }}/oua-compatible/
+          if-no-files-found: error
