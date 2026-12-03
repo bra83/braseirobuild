@@ -328,6 +328,50 @@ with sync_playwright() as p:
     assert page.locator('[data-act^="camp-load-"]').count()>=2
     page.locator('[data-act^="camp-load-"]').first.click()
     assert read() is not None
+    # Integrated atlas package, native-storage adapter and Android Back contract.
+    packpage=b.new_page(viewport={'width':393,'height':850},accept_downloads=True)
+    packpage.add_init_script("""window.AndroidStore={
+      read:k=>sessionStorage.getItem('native:'+k)||'',
+      write:(k,v)=>{sessionStorage.setItem('native:'+k,v);return true},
+      remove:k=>{sessionStorage.removeItem('native:'+k);return true}
+    }""")
+    packpage.on('dialog',lambda d:d.accept())
+    packpage.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
+    def pc(id): packpage.locator('[data-act="'+id+'"]').first.click()
+    packpage.locator('#name').fill('Atlas QA');pc('start')
+    assert packpage.evaluate("localStorage.getItem('braseiro.cypher.save.v1')===null")
+    pc('tab-Atlas')
+    import hashlib
+    fixture['imageCalibration']=dict(width=400,height=400,sha256=hashlib.sha256(base64.b64decode(png)).hexdigest(),a=dict(q=0,r=0,x=100,y=100),b=dict(q=1,r=0,x=200,y=100),source='Fixture QA')
+    package=dict(format='braseiro-atlas-pack-v1',regions=[dict(atlas=fixture,dataUrl='data:image/png;base64,'+png)])
+    package_file=Path(tempfile.mkdtemp())/'pack.json'
+    fixture['imageCalibration']['sha256']='0'*64
+    package_file.write_text(json.dumps(package),encoding='utf-8')
+    packpage.locator('#atlas-import').set_input_files(package_file)
+    packpage.wait_for_function("document.querySelector('#message').textContent.includes('não corresponde')")
+    assert packpage.locator('[data-act="atlas-pack-0"]').count()==0
+    fixture['imageCalibration']['sha256']=hashlib.sha256(base64.b64decode(png)).hexdigest()
+    package_file.write_text(json.dumps(package),encoding='utf-8')
+    packpage.locator('#atlas-import').set_input_files(package_file)
+    pc('atlas-pack-0')
+    assert packpage.locator('svg.atlas image').count()==1
+    assert packpage.evaluate("JSON.parse(AndroidStore.read('braseiro.cypher.save.v1')).world.atlasData.id")=='qa'
+    packpage.reload();pc('tab-Atlas')
+    assert packpage.locator('svg.atlas image').count()==1
+    pc('tab-Grupo')
+    assert packpage.evaluate("window.braseiroBack()")
+    assert packpage.locator('svg.atlas image').count()==1
+    pc('tab-Mestre')
+    with packpage.expect_download() as pd:pc('export')
+    backup_path=Path(tempfile.mkdtemp())/'map-backup.json';pd.value.save_as(backup_path)
+    assert json.loads(backup_path.read_text())['backupMapImage']['cal']['pixelsPer25Miles']==100
+    packpage.evaluate("sessionStorage.clear()")
+    packpage.reload()
+    packpage.locator('#backup').set_input_files(backup_path)
+    packpage.wait_for_function("s?.world?.atlasData?.id==='qa'")
+    pc('tab-Atlas')
+    assert packpage.locator('svg.atlas image').count()==1
+    packpage.close()
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat, inventário, combate 2D, economia/oficina, névoa, diário, Nave Semeadora e multi-campanha.')
     b.close()
