@@ -5607,6 +5607,19 @@ function ecoPerspectiveQuestion(author,rejection='',quote='',focus=''){
  const a=anchors(quote),b=anchors(focus);
  return (base+' Nova tentativa: '+String(rejection).slice(0,95)+'. '+(a&&b?'Palavras literais disponíveis: fala: '+a+'; teoria: '+b+'. ':'')+'Use uma palavra da fala e outra da teoria na hipótese e justificativa; não invente.').slice(0,500);
 }
+function ecoPerspectiveRecoveryQuestion(author,rejection='',quote='',focus=''){
+ const observed=ecoFoldText(quote);
+ const missing=ecoPerspectiveSensitive.filter(t=>!ecoPerspectiveSensitivePattern(t).test(observed));
+ const anchors=(text,isTheory)=>[...new Set((String(text||'').match(/[\p{L}\p{M}]{5,}/gu)||[]).filter(w=>ecoPerspectiveLexemes(w).size&&(!isTheory||!missing.some(t=>ecoPerspectiveSensitivePattern(t).test(ecoFoldText(w))))))].slice(0,3).join(', ');
+ const a=anchors(quote,false),b=anchors(focus,true);
+ const base='Escreva hipótese provisória e justificativa ligando a fala S1 ao foco S2. Use palavras literais de ambas. Termine com uma pergunta aberta começando por Como você ou O que você. Não introduza fatos novos.';
+ const retry=rejection?' Refaça as três frases; mantenha a pergunta simples, sem falar em terceira pessoa e sem acrescentar temas ausentes da fala.':'';
+ return (base+(a?' Palavras da fala: '+a+'.':'')+(b?' Palavras da teoria: '+b+'.':'')+retry).slice(0,500);
+}
+function ecoPerspectiveAttemptQuestion(attempt,author,rejection='',quote='',focus=''){
+ if(!Number.isInteger(attempt)||attempt<0||attempt>3)throw Error('Tentativa fora do limite.');
+ return (attempt<2?ecoPerspectiveQuestion:ecoPerspectiveRecoveryQuestion)(author,attempt%2?rejection:'',quote,focus);
+}
 function ecoPerspectiveStem(w){
  // Conservative inflection families, not arbitrary shared prefixes.
  if(w.length<5)return w;
@@ -5862,12 +5875,12 @@ window.nativeSemanticResult=function(raw){
    if(sources.length!==r.sources.length+1||sources.reduce((n,x)=>n+x.text.length,0)>4200){r.results.push({author,error:'Fontes acima do limite do contexto, sem corte silencioso.'});}
    else{
     r.generationInputs=sources;r.generationAttempt=0;
-    ecoPerspectiveSend(r,'generate',{mode:'generate',profile:'perspective',author,query:ecoPerspectiveQuestion(author),sources},author+' · gerando leitura didática com Qwen');return;
+    ecoPerspectiveSend(r,'generate',{mode:'generate',profile:'perspective',author,query:ecoPerspectiveAttemptQuestion(0,author,'',r.quote,r.sources[0]?.generationFocus),sources},author+' · gerando leitura didática com Qwen');return;
    }
   }
  }else if(r.mode==='generate'){
   if(v.sourceCount!==r.sources.length+1||v.clinicalValidation!==false||typeof v.draft!=='string'||!v.draft.trim()||v.draft.length>16000)r.results.push({author,error:'Minuta local inválida.'});
-  else{const composed=v.structured===true?ecoPerspectiveCompose(v.draft,r.sources,r.quote):{draft:v.draft};const audit=composed.error?{ok:false,errors:[composed.error]}:ecoPerspectiveAudit(composed.draft,r.sources.length+1);if(!audit.ok){if(v.structured===true&&!ecoPerspectiveAdversarial(r.quote)&&r.generationInputs&&r.generationAttempt<1){r.generationAttempt++;ecoPerspectiveSend(r,'generate',{mode:'generate',profile:'perspective',author,query:ecoPerspectiveQuestion(author,audit.errors.join(' '),r.quote,r.sources[0]?.generationFocus),sources:r.generationInputs},author+' · nova tentativa fundamentada');return;}const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=audit.errors;ecoPerspectiveFinishAuthor(r,result);return;}r.audit=audit;r.draft=composed.draft;r.model=String(v.model||'Qwen');r.structured=v.structured===true;r.nliPairs=ecoPerspectiveNliPairs(audit,r.sources,r.quote,r.structured);if(!r.nliPairs.length){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Conceito sem par teórico verificável.'];ecoPerspectiveFinishAuthor(r,result);return;}ecoPerspectiveSend(r,'verify',{mode:'nli',pairs:r.nliPairs.map(({a,b})=>({a,b}))},author+' · conferência textual das fontes com NLI');return;}
+  else{const composed=v.structured===true?ecoPerspectiveCompose(v.draft,r.sources,r.quote):{draft:v.draft};const audit=composed.error?{ok:false,errors:[composed.error]}:ecoPerspectiveAudit(composed.draft,r.sources.length+1);if(!audit.ok){if(v.structured===true&&!ecoPerspectiveAdversarial(r.quote)&&r.generationInputs&&r.generationAttempt<3){r.generationAttempt++;ecoPerspectiveSend(r,'generate',{mode:'generate',profile:'perspective',author,query:ecoPerspectiveAttemptQuestion(r.generationAttempt,author,audit.errors.join(' '),r.quote,r.sources[0]?.generationFocus),sources:r.generationInputs},author+' · nova tentativa fundamentada '+(r.generationAttempt+1)+'/4');return;}const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=audit.errors;ecoPerspectiveFinishAuthor(r,result);return;}r.audit=audit;r.draft=composed.draft;r.model=String(v.model||'Qwen');r.structured=v.structured===true;r.nliPairs=ecoPerspectiveNliPairs(audit,r.sources,r.quote,r.structured);if(!r.nliPairs.length){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Conceito sem par teórico verificável.'];ecoPerspectiveFinishAuthor(r,result);return;}ecoPerspectiveSend(r,'verify',{mode:'nli',pairs:r.nliPairs.map(({a,b})=>({a,b}))},author+' · conferência textual das fontes com NLI');return;}
  }else if(r.mode==='verify'){
   if(!ecoPerspectiveNliValid(v,r.nliPairs.length)||v.comparisons.some(x=>x.ab[0]>=.65)){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Conferência NLI inválida ou possível incompatibilidade teórica.'];ecoPerspectiveFinishAuthor(r,result);return;}
   const nli=v.comparisons.map((x,i)=>({...x,ref:r.nliPairs[i].ref,field:r.nliPairs[i].field}));
