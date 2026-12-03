@@ -1,9 +1,9 @@
-name: Tutor Clinico Android - APK Debug
+name: ECO Migração Paralela - APK
 
 on:
   push:
     branches:
-      - codex/eco-023-takeover-20261125
+      - fix/eco-migracao-paralela-20261203
       - feature/tutor-clinico-android-20261122
       - antigravity/eco-integral-20261124
       - antigravity/eco-corretivo-20261124
@@ -256,8 +256,8 @@ jobs:
           set -euo pipefail
           if [ -z "$ECO_KEYSTORE_B64" ]; then
             echo "stable=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Sem chave permanente: APK de teste pode exigir reinstalação."
-            exit 0
+            echo "::error::Migração exige a chave permanente configurada."
+            exit 1
           fi
           test -n "$ECO_KEYSTORE_PASSWORD" && test -n "$ECO_KEY_PASSWORD"
           test -n "$ECO_CERT_SHA256" || { echo "::error::Defina ECO_CERT_SHA256 com o certificado permanente autorizado."; exit 1; }
@@ -277,6 +277,8 @@ jobs:
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/eco-security-evidence/release-badging.txt
           if grep -q '^application-debuggable' build/eco-security-evidence/release-badging.txt; then echo "::error::APK depurável."; exit 1; fi
           python qa/eco_security_policy.py build/eco-security-evidence/release-badging.txt
+          grep -q "^package: name='br.com.tutorclinico.offline.migracao' " build/eco-security-evidence/release-badging.txt
+          grep -q "^application-label:'ECO Migração'" build/eco-security-evidence/release-badging.txt
           python qa/verify_arm64_apk.py "$apk"
           # Bind the verified release to the exact source checkout and APK bytes.
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -291,7 +293,7 @@ jobs:
         if: steps.signing.outputs.stable == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ECO-v0.26.0-arm64-rc1-stable
+          name: ECO-Migracao-v0.26.0-arm64-rc1-stable
           path: |
             tutor-clinico/android/app/build/outputs/apk/release/eco-stable.apk
             tutor-clinico/android/app/build/outputs/apk/release/eco-release-provenance.txt
@@ -301,7 +303,7 @@ jobs:
         if: steps.signing.outputs.stable == 'false'
         uses: actions/upload-artifact@v4
         with:
-          name: ECO-v0.26.0-arm64-rc1-debug
+          name: ECO-Migracao-v0.26.0-arm64-rc1-debug
           path: tutor-clinico/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
