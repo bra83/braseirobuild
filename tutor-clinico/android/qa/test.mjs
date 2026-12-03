@@ -2080,14 +2080,23 @@ test('ECO RAG privado: NLI em português não pontua excerto estrangeiro',()=>{
 });
 
 test('ECO revisão documental por seção mantém identidade, escopo e proveniência separados',()=>{
- assert.equal(js('ecoPrivateSectionReviews.length'),10);
- assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)).length'),10);
- assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)&&ecoTheoryStatus(x).includes("Sem verificação de hash nesta revisão")).length'),10);
+ assert.equal(js('ecoPrivateSectionReviews.length'),18);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)).length'),18);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)&&ecoTheoryStatus(x).includes("Sem verificação de hash nesta revisão")).length'),18);
  assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),author:"Freud"})'),null);
  assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),privateLibrary:true})'),null);
  assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),ref:"obra diferente"})'),null);
  assert.match(js('ecoTheoryStatus(ecoPerspectiveCatalogRows("Bateman").find(x=>x.title==="Mentalização no vínculo"))'),/obra complementar/);
  assert.equal(js('ecoEvidenceClass(ecoPerspectiveCatalogRows("Winnicott").find(x=>x.title==="Ambiente facilitador")).level'),'não avaliada');
+});
+test('ECO 44 perspectivas têm trilha documental sem converter fonte secundária em primária',()=>{
+ assert.equal(js('ecoPublicSectionReviews.length'),11);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPublicSectionReviewFor(x)).length'),11);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateConceptEvidence(x)||ecoPrivateSectionReviewFor(x)||ecoPublicSectionReviewFor(x)).length'),44);
+ assert.equal(js('ecoPublicSectionReviewFor({...ecoPerspectiveCatalogRows("Jung").find(x=>x.title==="Sonho e compensação"),author:"Freud"})'),null);
+ assert.match(js('ecoTheoryStatus(ecoPerspectiveCatalogRows("Klein").find(x=>x.title==="Transferência e relações objetais"))'),/fonte secundária/);
+ assert.match(js('ecoTheoryStatus(ecoPerspectiveCatalogRows("Jung").find(x=>x.title==="Sombra e reconhecimento de aspectos de si"))'),/trecho primário/);
+ assert.equal(js('ecoEvidenceClass(ecoPerspectiveCatalogRows("Jung").find(x=>x.title==="Sombra e reconhecimento de aspectos de si")).level'),'não avaliada');
 });
 test('ECO acervo privado: conferências pontuais têm identidade exata e não certificam autoria de terceiros',()=>{
  assert.equal(js('ecoPrivateConceptReviews.length'),16);
