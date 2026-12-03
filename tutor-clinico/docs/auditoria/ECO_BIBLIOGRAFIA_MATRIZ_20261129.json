@@ -83,7 +83,17 @@
     "locators": [
       "https://www.routledge.com/Final-Contributions-to-the-Problems-and-Methods-of-Psycho-analysis/Ferenczi/p/book/9780429474750"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Ferenczi, S. (1928). The elasticity of psychoanalytic technique.pdf",
+      "url": "https://drive.google.com/file/d/1nhKonyf3yfuPpwPB6DcD9a3lmNeGDyqe/view?usp=drivesdk",
+      "section": "Final Contributions to the Problems and Methods of Psycho-analysis, pp. 89–90 (PDF pp. 3–4 na sequência do capítulo)",
+      "assessment": "O tato psicológico envolve decidir se, quando e como comunicar uma interpretação ou aguardar novas associações. A empatia é acompanhada de avaliação crítica; não significa agir apenas por sentimento nem dispensar limites. Trata-se de proposta técnica histórica, não ensaio de eficácia.",
+      "kind": "obra citada",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; não revisão integral nem avaliação independente. Sem verificar hash nesta rodada.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -125,7 +135,17 @@
     "locators": [
       "https://pubmed.ncbi.nlm.nih.gov/13785877/"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Winnicott-D.-1960.-The-Theory-of-the-Parent-Infant-Relationship.-International-Journal-of-Psycho-Analysis.-411.-pp.585-595-1.pdf",
+      "url": "https://drive.google.com/file/d/1oPWFqvdVJeI7J7c3S8DODGTOX8SJgCIZ/view?usp=drivesdk",
+      "section": "International Journal of Psycho-Analysis 41, pp. 585–588; introdução, Historical, A. The Infant",
+      "assessment": "O texto enfatiza a dependência inicial, a unidade bebê-cuidado e a passagem gradual para relativa independência; distingue realidade ambiental e interpretação transferencial. A confiabilidade do enquadre pode ser central em certos casos. Não autoriza deduzir falhas parentais a partir de uma fala isolada.",
+      "kind": "obra citada",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; não revisão integral nem avaliação independente. Sem verificar hash nesta rodada.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -379,6 +399,16 @@
       "assessment": "Obra complementar discute reconhecimento intersubjetivo e aprendizagem social; corrobora o tema, mas não certifica a referência de 2020.",
       "scope": "Corroboração parcial; não é conferência integral da obra citada.",
       "kind": "secondary"
+    },
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Luyten-2020-Mentalizacao.pdf",
+      "url": "https://drive.google.com/file/d/1vYg-MijIyFWiiblXCN-bA6eiwGLzHD7B/view?usp=drivesdk",
+      "section": "Introduction, pressuposto 2 e Figure 2",
+      "assessment": "Revisão em coautoria de Luyten, Campbell, Allison e Fonagy relaciona confiança epistêmica à receptividade à informação social, aprendizagem e resiliência. É modelo teórico e revisão de pesquisas, não instrumento de classificação individual nem prova de causalidade universal.",
+      "kind": "obra citada",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; não revisão integral nem avaliação independente. Sem verificar hash nesta rodada.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   },
   {
@@ -399,7 +429,17 @@
     "locators": [
       "https://academic.oup.com/book/1358?login=false"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Fonagy_MBT chapter for Kaplan and Sadock complete 071015.pdf",
+      "url": "https://drive.google.com/file/d/1YpK2DZQKztdJXqTsEES24FdjX2weNJAA/view?usp=drivesdk",
+      "section": "Capítulo 33.18 Mentalization-Based Treatment, pp. 2, 15 e 17–18; What is mentalizing? e Clinical principles in MBT",
+      "assessment": "Capítulo de Bateman e Fonagy descreve vulnerabilidades sob estresse relacional, postura de não saber e validação empática para exploração dos estados mentais. Não equivale à conferência do guia de 2016 citado; não se deve inferir intenção alheia ou diagnóstico.",
+      "kind": "obra complementar",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; não revisão integral nem avaliação independente. Sem verificar hash nesta rodada.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -421,6 +461,16 @@
       "assessment": "O resumo caracteriza a mentalização por dimensões e desequilíbrios; não estabelece mensuração individual a partir de fala isolada.",
       "scope": "Corroboração parcial; não é conferência integral da obra citada.",
       "kind": "abstract"
+    },
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Luyten-2020-Mentalizacao.pdf",
+      "url": "https://drive.google.com/file/d/1vYg-MijIyFWiiblXCN-bA6eiwGLzHD7B/view?usp=drivesdk",
+      "section": "Abstract e Introduction, pressupostos 1–4",
+      "assessment": "A revisão descreve quatro dimensões da mentalização: automática/controlada, interna/externa, eu/outro e cognitiva/afetiva. Enquadra a capacidade em fatores desenvolvimentais e socioculturais, com alterações transitórias ou persistentes. Não equiparar hipótese transdiagnóstica a diagnóstico ou acurácia do ECO.",
+      "kind": "obra citada",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; não revisão integral nem avaliação independente. Sem verificar hash nesta rodada.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   },
   {
@@ -493,6 +543,16 @@
       "assessment": "A descrição abrange afetos, evitação, recorrências e relações. Resultados de grupo não verificam hipóteses individuais.",
       "scope": "Corroboração parcial; não é conferência integral da obra citada.",
       "kind": "secondary"
+    },
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Shedler-2010-Eficacia.pdf",
+      "url": "https://drive.google.com/file/d/1G5qosNlBQU1CDbhf5mpgx0zil7o61y3v/view?usp=drivesdk",
+      "section": "Seção Distinctive Features of Psychodynamic Technique, itens 1–7",
+      "assessment": "A revisão distingue atenção aos afetos, esquivas, padrões recorrentes, experiências anteriores, relações interpessoais, relação terapêutica e fantasia. A descrição de processos e a síntese de estudos não comprovam adequação de uma intervenção automatizada a um paciente específico.",
+      "kind": "obra citada",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; não revisão integral nem avaliação independente. Sem verificar hash nesta rodada.",
+      "reviewer": "ChatGPT, revisão documental"
     }
   },
   {
