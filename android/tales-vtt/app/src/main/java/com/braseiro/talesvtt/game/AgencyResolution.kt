@@ -19,7 +19,7 @@ object AgencyResolution {
       after.worldElapsedMinutes<=before.worldElapsedMinutes || after.activeTest!=null ||
       packet.actions.any{it is MotorAction.TestRequest} || packet.actions.none{it is MotorAction.Narration})
       return reject("aguarde uma investigação concluída do jogador.")
-    if(intent.type in setOf("test_result","extended_test_result") && (before.testResolution?.successes?:0)<=0)
+    if(intent.type in setOf("test_result","extended_test_result") && (before.testResolution?.successes?:0)<(before.activeTest?.requiredSuccesses?:1))
       return reject("teste sem sucesso confirmado.")
     val action=if(intent.type in setOf("test_result","extended_test_result"))before.lastPlayerAction.orEmpty() else intent.text.orEmpty()
     val folded=HumanMasterTurn.fold(action)
