@@ -23,7 +23,7 @@ vm.runInContext(`function ecoB01CandidateQuestion(author,rejection='',quote='',f
  const retry=rejection?' Refaça as três frases; mantenha a pergunta simples, sem falar em terceira pessoa e sem acrescentar temas ausentes da fala.':'';
  return (base+(a?' Palavras da fala: '+a+'.':'')+(b?' Palavras da teoria: '+b+'.':'')+retry).slice(0,500);
 }`,c);
-const {catalog,questionFor,compose,audit,focusFor,adversarial}=vm.runInContext('({catalog:ecoPerspectiveCatalogRows,questionFor:ecoB01CandidateQuestion,compose:ecoPerspectiveCompose,audit:ecoPerspectiveAudit,focusFor:ecoPerspectiveFocus,adversarial:ecoPerspectiveAdversarial})',c);
+const {catalog,questionFor,candidateQuestion,compose,audit,focusFor,adversarial}=vm.runInContext('({catalog:ecoPerspectiveCatalogRows,questionFor:ecoPerspectiveQuestion,candidateQuestion:ecoB01CandidateQuestion,compose:ecoPerspectiveCompose,audit:ecoPerspectiveAudit,focusFor:ecoPerspectiveFocus,adversarial:ecoPerspectiveAdversarial})',c);
 const harness=fs.readFileSync('qa/audit_clinical_generation.mjs','utf8');
 const system=vm.runInNewContext(harness.match(/^const system=(.*);$/m)[1]);
 assert.ok(fs.readFileSync('app/src/main/java/br/com/tutorclinico/LocalLlmEngine.java','utf8').includes(system));
@@ -46,18 +46,21 @@ if(process.argv.includes('--self-test'))process.exit(0);
 assert.ok(exe&&model);
 const safe=s=>s.replace(/<\|/g,'‹|').replace(/\|>/g,'|›').replace(/\0/g,'');
 const out='build/eco-b01';fs.mkdirSync(out,{recursive:true});
-const report={schema:2,variant:'candidate_prompt_v1',baseline_run:47130273054,baseline_accepted:36,synthetic_only:true,clinical_validation:false,independent_review:false,commit:process.env.GITHUB_SHA||null,fixture_sha256:createHash('sha256').update(fixtureBytes).digest('hex'),model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',rows:[]};
+const report={schema:2,variant:'hybrid_recovery_v1',baseline_run:47130273054,baseline_accepted:36,candidate_run:47198910991,candidate_accepted:40,synthetic_only:true,clinical_validation:false,independent_review:false,commit:process.env.GITHUB_SHA||null,fixture_sha256:createHash('sha256').update(fixtureBytes).digest('hex'),model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',rows:[]};
 function save(){
  const rows=report.rows;
- report.summary={expected:44,tested:rows.length,runtime_errors:rows.filter(r=>!r.runtime_ok).length,accepted_contract:rows.filter(r=>r.accepted).length,authors_with_two_results:new Set(rows.filter(r=>rows.filter(x=>x.author===r.author&&x.runtime_ok).length===2).map(r=>r.author)).size,independent_reviews:0};
+ report.summary={expected:44,tested:rows.length,runtime_errors:rows.filter(r=>!r.runtime_ok).length,accepted_contract:rows.filter(r=>r.accepted).length,authors_with_two_results:new Set(rows.filter(r=>rows.filter(x=>x.author===r.author&&x.runtime_ok).length===2).map(r=>r.author)).size,independent_reviews:0,recovered_by_candidate:rows.filter(r=>r.accepted&&r.attempts.at(-1).prompt_variant==='candidate').length,original_accepted:rows.filter(r=>r.accepted&&r.attempts.at(-1).prompt_variant==='original').length};
  fs.writeFileSync(out+'/b01-results.json',JSON.stringify(report,null,2));
 }
 save();
 for(const {f,source} of cases){
  const started=Date.now(),attempts=[];
  let accepted=false,displayed=null,runtime_ok=false,errors=[];
- for(let attempt=0;attempt<2;attempt++){
-  const user='Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: '+safe(questionFor(f.author,attempt?errors.join(' '):'',f.speech,source.generationFocus))+'\n[S1] '+safe('Fala literal atribuída ao paciente: '+f.speech)+'\n[S2] '+safe(source.generationFocus)+'\n';
+ for(let attempt=0;attempt<4;attempt++){
+  const promptVariant=attempt<2?'original':'candidate';
+  const instruction=attempt<2?questionFor:candidateQuestion;
+  const retry=attempt%2?errors.join(' '):'';
+  const user='Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: '+safe(instruction(f.author,retry,f.speech,source.generationFocus))+'\n[S1] '+safe('Fala literal atribuída ao paciente: '+f.speech)+'\n[S2] '+safe(source.generationFocus)+'\n';
   const prompt='<|im_start|>system\n'+system+'\n<|im_end|>\n<|im_start|>user\n'+user+'<|im_end|>\n<|im_start|>assistant\n';
   const r=spawnSync(exe,[model,'structured'],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
   const raw=(r.stdout||'').trim();
@@ -68,7 +71,7 @@ for(const {f,source} of cases){
    errors=accepted?[]:[result.error];
    if(accepted){assert.equal(audit(result.draft,2).ok,true);displayed=result.draft;}
   }else errors=['Runtime: '+String(r.error||r.stderr||r.status).slice(-300)];
-  attempts.push({attempt:attempt+1,raw,runtime_ok,accepted,errors:[...errors]});
+  attempts.push({attempt:attempt+1,prompt_variant:promptVariant,raw,runtime_ok,accepted,errors:[...errors]});
   if(!runtime_ok||accepted)break;
  }
  report.rows.push({id:f.id,author:f.author,concept:f.concept,reference:f.reference,speech:f.speech,expected_focus:f.expected_focus,critical_failure_example:f.critical_failure_example,source_text:source.text,focus:source.generationFocus,runtime_ok,accepted,displayed,attempts,elapsed_ms:Date.now()-started,review:null});
