@@ -1,0 +1,42 @@
+name: Numenera base publica para assinatura no Termux
+on:
+  push:
+    branches: [numenera/paridade-dnd-20261203]
+    paths:
+      - 'numenera-vtt/scripts/build-unsigned.sh'
+      - 'numenera-vtt/scripts/assemble-private.py'
+      - '.github/workflows/numenera-unsigned-termux.yml'
+  workflow_dispatch:
+jobs:
+  unsigned:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numenera-vtt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: numenera-vtt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validar scripts e testes
+        run: |
+          bash -n scripts/build-unsigned.sh
+          python -m py_compile scripts/assemble-private.py
+          node --test tests/*.test.cjs
+      - name: SDK Android
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager 'platforms;android-35'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/aapt2" || sdkmanager 'build-tools;35.0.0'
+      - name: Compilar base publica sem assinatura
+        run: bash scripts/build-unsigned.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NUMENERA-BASE-SEM-ASSINATURA
+          path: numenera-vtt/build/unsigned-public/handoff/
+          retention-days: 7
