@@ -1954,6 +1954,18 @@ test('ECO self analysis is separate from patient records and contains nine sourc
 
 test('ECO personal reflection comparison shows exact lexical evidence without clinical inference',()=>{context.selfReviewA={id:'a',date:'2026-11-25',topic:'repeticao',context:'silêncio',reflection:'Silêncio diante de críticas e silêncio depois.',next:''};context.selfReviewB={id:'b',date:'2026-11-26',topic:'afetos',context:'',reflection:'Percebi silêncio e alegria.',next:''};const r=js('ecoSelfReviewCompare(selfReviewA,selfReviewB)');assert.equal(r.shared.find(x=>x.word.toLowerCase()==='silêncio').a,3);assert.equal(r.shared.find(x=>x.word.toLowerCase()==='silêncio').b,1);assert.match(js('ecoSelfReviewMarkup(ecoSelfReviewCompare(selfReviewA,selfReviewB))'),/Silêncio diante de críticas/);assert.equal(js('ecoSelfReviewCompare(selfReviewA,null).shared.length'),0);assert.match(js('ecoSelfReviewMarkup(ecoSelfReviewCompare(selfReviewA,null))'),/não|sem/);});
 
+test('ECO oficina de sonhos distingue Freud e Jung sem impor significado',()=>{
+ const guide=js('ecoDreamMethodsMarkup()');
+ assert.match(guide,/Exemplo fictício/);
+ assert.match(guide,/Freud · associações e trabalho onírico/);
+ assert.match(guide,/Condensação e deslocamento/);
+ assert.match(guide,/Jung · relação com a atitude consciente/);
+ assert.match(guide,/compensação é uma hipótese histórica/);
+ assert.match(guide,/Pode não haver relação identificável/);
+ assert.match(guide,/não altere o relato original/);
+ assert.match(guide,/Nenhum dos métodos autoriza inferir trauma/);
+ assert.ok(!guide.includes('data-act='));
+});
 test('ECO personal dream work compares only actual dreams and gates questions',()=>{context.dreamA={id:'a',date:'2026-11-25',topic:'sonhos',reflection:'Entrei na casa. Vi uma porta e senti medo.',context:'',next:''};context.dreamB={id:'b',date:'2026-11-26',topic:'sonhos',reflection:'A porta da casa estava aberta.',context:'',next:''};const x=js('ecoDreamWorkCompare(dreamA,dreamB)');assert.ok(x.shared.some(r=>r.word.toLowerCase()==='porta'));assert.ok(x.one.fields.lugares.includes('casa'));assert.ok(x.one.fields.afetos.includes('medo'));assert.equal(js('ecoDreamWorkBlank(dreamA).images.length'),3);assert.equal(js('ecoDreamWorkQuestionGate("Que lembrança a porta lhe traz?",[dreamA.reflection]).length'),1);assert.equal(js('ecoDreamWorkQuestionGate("A porta significa que você tem trauma?",[dreamA.reflection]).length'),0);assert.match(js('ecoDreamWorkMarkup({a:dreamA,b:dreamB})'),/Karen Horney/);});
 
 test('ECO perspective catalogue recovery never fabricates semantic hits and keeps each author isolated',()=>{
