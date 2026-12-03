@@ -6,14 +6,17 @@ with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
     def new_page(**kwargs):
         page=b.new_page(**kwargs)
-        page.add_init_script("() => {let value;Object.defineProperty(window,'PhysicalDice',{configurable:true,get(){return value},set(v){value=v;v.roll=async sides=>{const a=new Uint32Array(1),limit=Math.floor(4294967296/sides)*sides;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%sides+1}}})}")
+        page.add_init_script("(() => {let value;Object.defineProperty(window,'PhysicalDice',{configurable:true,get(){return value},set(v){value=v;v.roll=async sides=>{const a=new Uint32Array(1),limit=Math.floor(4294967296/sides)*sides;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%sides+1}}})})();")
         return page
     page=new_page(viewport={'width':393,'height':850},accept_downloads=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('dialog',lambda d:d.accept('Encontro encerrado por negociação.') if d.type=='prompt' else d.accept())
     page.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
-    def click(id): page.locator('[data-act="'+id+'"]').first.click(timeout=4000)
+    def click(id):
+        try: page.locator('[data-act="'+id+'"]').first.click(timeout=4000)
+        except Exception as exc:
+            raise AssertionError(f'Action {id}: status={page.locator("#message").inner_text()} / dice dialog={page.locator("dialog").count()} / errors={errors}') from exc
     def check(txt): assert txt in page.locator('#app').inner_text(),txt
     def read():return page.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1'))")
     def hex(key):page.locator('[data-hex="'+key+'"]').click()
