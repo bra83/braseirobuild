@@ -85,6 +85,8 @@ object GameSnapshotCodec {
     line("master.journal", state.narrativeJournal.joinToString("|") { listOf(it.actor,it.action,it.location,it.prose).joinToString("~",transform=::enc) })
     line("master.draft", enc(state.actionDraft))
     line("master.npcPortraits",state.npcPortraits.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
+    line("world.npcDirectory",state.npcDirectory.values.joinToString("|"){ enc(it.toJson().toString()) })
+    line("world.archive",state.worldArchive.joinToString("|",transform=::enc))
     line("master.characterSheets",state.characterSheets.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
     line("map.positions",state.mapPositions.entries.joinToString("|"){ enc(it.key)+"~"+it.value.x+"~"+it.value.y })
     line("journal.restorePoints",state.journalRestorePoints.joinToString(","))
@@ -413,6 +415,8 @@ object GameSnapshotCodec {
       narrativeJournal = records("master.journal",4).map { NarrativeBeat(it[0],it[1],it[2],it[3]) },
       actionDraft = decoded("master.draft"),
       npcPortraits = records("master.npcPortraits",2).associate { it[0] to it[1] },
+      npcDirectory = map["world.npcDirectory"].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw -> runCatching { NpcDirectoryEntry.fromJson(org.json.JSONObject(dec(raw))) }.getOrNull() }.associateBy { it.id },
+      worldArchive = map["world.archive"].orEmpty().split('|').filter { it.isNotBlank() }.map(::dec),
       characterSheets = records("master.characterSheets",2).associate { it[0] to it[1] },
       mapPositions=records("map.positions",3).mapNotNull { r -> runCatching { r[0] to MapPosition(r[1].toFloat(),r[2].toFloat()) }.getOrNull() }.toMap(),
       journalRestorePoints=map["journal.restorePoints"].orEmpty().split(',').mapNotNull{it.toIntOrNull()?.takeIf{n->n>=0}}.toSet(),

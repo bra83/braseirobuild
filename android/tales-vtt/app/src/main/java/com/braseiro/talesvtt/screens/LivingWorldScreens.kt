@@ -1,0 +1,143 @@
+package com.braseiro.talesvtt.screens
+
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.braseiro.talesvtt.game.*
+import kotlinx.coroutines.launch
+
+@Composable
+private fun WorldPage(title:String,onBack:()->Unit,content:@Composable ColumnScope.()->Unit) {
+  Scaffold { padding ->
+    Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp),
+      verticalArrangement=Arrangement.spacedBy(10.dp)) {
+      TextButton(onClick=onBack) { Text("‹ VOLTAR") }
+      Text(title,style=MaterialTheme.typography.headlineMedium)
+      content()
+    }
+  }
+}
+
+@Composable
+fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,onAdvance:()->Unit,onNpcs:()->Unit,onBack:()->Unit) {
+  WorldPage("Mundo Vivo",onBack) {
+    Text(if(started) state.scene.title else "Nenhuma aventura ativa",style=MaterialTheme.typography.titleMedium)
+    if(started) {
+      Text("${state.scene.seasonYear} • ${state.scene.time} • ${state.scene.weather}")
+      Text("Local: "+state.scene.location)
+      Text("Luz: "+state.scene.daylight)
+    }
+    Button(onClick=onNpcs,modifier=Modifier.fillMaxWidth()) { Text("NPCs conhecidos • ${state.npcDirectory.size}") }
+    Button(onClick=onAdvance,enabled=started && !motor.busy && !motor.questionBusy && state.activeTest==null && state.companionRound==null && !motor.retryAvailable,modifier=Modifier.fillMaxWidth()) { Text("Deixar o mundo reagir") }
+    Text("O Mestre conduz as reações e revela apenas os acontecimentos perceptíveis. Não avança escolhas dos personagens.",style=MaterialTheme.typography.bodySmall)
+    if(started) {
+      Text("Locais conhecidos",style=MaterialTheme.typography.titleLarge)
+      state.revealed.locations.sorted().forEach { Text("• "+it) }
+      Text("Deslocamentos registrados",style=MaterialTheme.typography.titleLarge)
+      if(state.routeHistory.isEmpty()) Text("Nenhum deslocamento registrado.")
+      state.routeHistory.takeLast(40).forEach { Text("• "+it) }
+      Text("Pistas e notícias conhecidas",style=MaterialTheme.typography.titleLarge)
+      if(state.revealed.clues.isEmpty()) Text("Nenhuma pista revelada.")
+      state.revealed.clues.sorted().forEach { Text("• "+it) }
+      Text("Conexões conhecidas",style=MaterialTheme.typography.titleLarge)
+      state.revealed.connections.forEach { Text(it.first+" ↔ "+it.second) }
+    }
+    Text("Cronologia pública",style=MaterialTheme.typography.titleLarge)
+    if(state.narrativeJournal.isEmpty() && state.worldArchive.isEmpty()) Text("Nenhum acontecimento registrado.")
+    state.narrativeJournal.takeLast(40).asReversed().forEach { beat ->
+      Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp)) {
+        Text(beat.location+" • "+beat.actor,style=MaterialTheme.typography.titleSmall)
+        Text(beat.action)
+        Text(beat.prose,style=MaterialTheme.typography.bodySmall)
+      }}
+    }
+    if(state.worldArchive.isNotEmpty()) {
+      Text("Mistérios anteriores",style=MaterialTheme.typography.titleLarge)
+      state.worldArchive.takeLast(60).asReversed().forEach { Text(it,style=MaterialTheme.typography.bodySmall) }
+    }
+  }
+}
+
+@Composable
+fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatus,
+  onSave:(NpcDirectoryEntry,String?)->Boolean,onImport:(Uri)->Unit,onExport:(String,Uri)->Unit,
+  onPortrait:(String,Uri)->Unit,onSuggest:suspend ()->Result<NpcDirectoryEntry>,onBack:()->Unit) {
+  val context=LocalContext.current
+  val scope=rememberCoroutineScope()
+  var draft by remember { mutableStateOf<NpcDirectoryEntry?>(null) }
+  var query by remember { mutableStateOf("") }
+  var generating by remember { mutableStateOf(false) }
+  var error by remember { mutableStateOf("") }
+  var exportId by remember { mutableStateOf("") }
+  var portraitId by remember { mutableStateOf("") }
+  val importLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onImport) }
+  val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if(uri!=null && exportId.isNotBlank()) onExport(exportId,uri) }
+  val portraitLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if(uri!=null && portraitId.isNotBlank()) onPortrait(portraitId,uri) }
+  val locked=motor.busy || motor.questionBusy || motor.retryAvailable
+  WorldPage("NPCs",onBack) {
+    Text("Cadastro público de personagens não jogáveis. Criar um NPC não o coloca automaticamente na cena.")
+    Text(dataStatus,style=MaterialTheme.typography.bodySmall)
+    if(error.isNotBlank()) Text(error,color=MaterialTheme.colorScheme.error)
+    if(draft==null) {
+      Button(onClick={draft=NpcDirectoryEntry();error=""},enabled=!locked&&!generating,modifier=Modifier.fillMaxWidth()) { Text("CRIAR NPC") }
+      OutlinedButton(onClick={
+        generating=true; error=""
+        scope.launch {
+          try { onSuggest().onSuccess { draft=it }.onFailure { error=it.message ?: "Falha na geração." } }
+          finally { generating=false }
+        }
+      },enabled=!locked&&!generating,modifier=Modifier.fillMaxWidth()) { Text(if(generating) "Gerando..." else "GERAR NPC COM BÁRBARA") }
+      OutlinedButton(onClick={importLauncher.launch(arrayOf("application/json","text/plain","application/octet-stream"))},enabled=!locked,modifier=Modifier.fillMaxWidth()) { Text("IMPORTAR NPC JSON") }
+      OutlinedTextField(query,{query=it},label={Text("Buscar NPC")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+      val entries=state.npcDirectory.values.filter { it.name.contains(query,true)||it.role.contains(query,true) }.sortedWith(compareBy<NpcDirectoryEntry>{it.archived}.thenBy{it.name})
+      if(entries.isEmpty()) Text("Nenhum NPC encontrado.")
+      entries.forEach { n ->
+        Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
+          val encoded=state.npcPortraits[n.id]
+          val image=remember(encoded) { runCatching { encoded?.let { val bytes=Base64.decode(it,Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap() } }.getOrNull() }
+          if(image!=null) Image(image,n.name,Modifier.size(84.dp))
+          Text(n.name,style=MaterialTheme.typography.titleMedium)
+          Text(listOf(n.role,if(n.archived) "Arquivado" else if(state.scene.presentNpcs.any { it.id==n.id }) "Presente na cena" else "Fora da cena",n.lastSeen.takeIf { it.isNotBlank() }?.let { "Último local conhecido: "+it }.orEmpty()).filter{it.isNotBlank()}.joinToString(" • "))
+          if(n.description.isNotBlank()) Text(n.description)
+          OutlinedButton(onClick={draft=n;error=""},enabled=!locked) { Text("ABRIR FICHA") }
+          Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+            TextButton(onClick={portraitId=n.id;portraitLauncher.launch(arrayOf("image/*"))},enabled=!locked) { Text("Retrato") }
+            TextButton(onClick={exportId=n.id;exportLauncher.launch("NPC_"+n.name.replace(Regex("[^a-zA-Z0-9_-]"),"_")+".json")}) { Text("Exportar") }
+          }
+          TextButton(onClick={
+            val prompt="Retrato quadrado, personagem fictício, estilo cinematográfico retrofuturista anos 80/90, sem texto. Nome: "+n.name+". "+n.role+". "+n.description
+            context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,prompt),"Gerar retrato em outro aplicativo"))
+          }) { Text("Gerar retrato • compartilhar prompt") }
+        }}
+      }
+    } else {
+      val n=draft!!
+      Text(if(n.id in state.npcDirectory) "Editar NPC" else "Novo NPC",style=MaterialTheme.typography.titleLarge)
+      OutlinedTextField(n.name,{draft=n.copy(name=it)},label={Text("Nome")},modifier=Modifier.fillMaxWidth(),singleLine=true)
+      OutlinedTextField(n.role,{draft=n.copy(role=it)},label={Text("Papel / profissão")},modifier=Modifier.fillMaxWidth())
+      OutlinedTextField(n.description,{draft=n.copy(description=it)},label={Text("Aparência, personalidade e motivações públicas")},modifier=Modifier.fillMaxWidth(),minLines=3)
+      OutlinedTextField(n.residence,{draft=n.copy(residence=it)},label={Text("Residência")},modifier=Modifier.fillMaxWidth())
+      OutlinedTextField(n.routine,{draft=n.copy(routine=it)},label={Text("Rotina diária (descrição)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+      OutlinedTextField(n.relationships,{draft=n.copy(relationships=it)},label={Text("Relações")},modifier=Modifier.fillMaxWidth(),minLines=2)
+      OutlinedTextField(n.specialAttributes,{draft=n.copy(specialAttributes=it)},label={Text("Atributos especiais / capacidades conhecidas")},modifier=Modifier.fillMaxWidth())
+      OutlinedTextField(n.lastSeen,{draft=n.copy(lastSeen=it)},label={Text("Último local conhecido")},modifier=Modifier.fillMaxWidth())
+      OutlinedTextField(n.notes,{draft=n.copy(notes=it)},label={Text("Memória e anotações")},modifier=Modifier.fillMaxWidth(),minLines=3)
+      Row { Checkbox(n.archived,{draft=n.copy(archived=it)}); Text("Arquivado") }
+      Button(onClick={if(onSave(n,null)) draft=null},enabled=n.name.isNotBlank()&&!locked,modifier=Modifier.fillMaxWidth()) { Text("SALVAR NPC") }
+      OutlinedButton(onClick={draft=null},modifier=Modifier.fillMaxWidth()) { Text("CANCELAR") }
+    }
+  }
+}

@@ -73,6 +73,8 @@ fun MenuScreen(
   onOpenLibrary: () -> Unit,
   onOpenAdventures: () -> Unit = {},
   onOpenVoiceSettings: () -> Unit = {},
+  onOpenNpcDirectory: () -> Unit = {},
+  onOpenLivingWorld: () -> Unit = {},
   onStartRandomAdventure: () -> Unit,
   onCreateRandomKid: () -> Unit,
   onSelectRulesProfile: (RulesProfile) -> Unit,
@@ -159,6 +161,12 @@ fun MenuScreen(
       }
     }
 
+    Spacer(Modifier.height(Dimens.spacing16))
+    SectionHeader(title = "MUNDO & NPCs", color = AppTheme.colors.accentCyan)
+    Spacer(Modifier.height(Dimens.spacing8))
+    PrimaryButton("MUNDO VIVO", onClick = onOpenLivingWorld, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(6.dp))
+    PrimaryButton("NPCs • CADASTRO", onClick = onOpenNpcDirectory, modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(Dimens.spacing16))
     SectionHeader(title = "SAVE & BACKUP", color = AppTheme.colors.accentCyan)
     Spacer(Modifier.height(Dimens.spacing8))

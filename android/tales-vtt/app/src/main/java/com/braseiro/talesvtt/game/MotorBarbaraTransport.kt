@@ -302,6 +302,30 @@ class MotorBarbaraTransport(private val context: Context) {
     }
   }
 
+  suspend fun generateNpcProfile(profile:RulesProfile, location:String):Result<String> = withContext(Dispatchers.IO) {
+    runCatching {
+      val key=resolveApiKey()
+      require(key.isNotBlank()) { "Configure a chave Gemini no Menu." }
+      val model=prefs.getString("model",DEFAULT_MODEL).orEmpty().ifBlank { DEFAULT_MODEL }
+      val prompt="Crie um NPC original em português brasileiro para "+profile.name+
+        ". Local de referência: "+location.take(240)+
+        ". É um cadastro público, não inclua segredos de mestre. Responda apenas JSON com campos de texto name, role, description (aparência e personalidade), residence, routine, relationships, specialAttributes, notes. Atributos especiais devem ser descritivos, não invente bônus mecânicos."
+      val body=JSONObject().put("contents",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text",prompt)))))
+        .put("generationConfig",JSONObject().put("temperature",0.8).put("responseMimeType","application/json"))
+      val req=Request.Builder().url("https://generativelanguage.googleapis.com/v1beta/models/$model:generateContent")
+        .header("x-goog-api-key",key).post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType())).build()
+      client.newCall(req).execute().use { response ->
+        if(!response.isSuccessful) error(userSafeHttpError(response.code))
+        val parts=JSONObject(response.body?.string().orEmpty()).optJSONArray("candidates")?.optJSONObject(0)
+          ?.optJSONObject("content")?.optJSONArray("parts") ?: error("Gemini não retornou um NPC.")
+        buildString { for(i in 0 until parts.length()) {
+          val p=parts.optJSONObject(i)
+          if(p!=null && !p.optBoolean("thought",false)) append(p.optString("text"))
+        }}.trim()
+      }
+    }
+  }
+
   private fun userSafeHttpError(code: Int): String = when (code) {
     400 -> "O Gemini recusou a solicitação (HTTP 400). Verifique o modelo configurado."
     401, 403 -> "O Gemini recusou a autenticação (HTTP $code). Verifique a chave API."

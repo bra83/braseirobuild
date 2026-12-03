@@ -703,6 +703,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     if (archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
     pendingTurn=null; rejectedTurn=null
     val targetProfile = if (pkg.isFloodTeens()) RulesProfile.FLOOD_TEENS else RulesProfile.TALES_KIDS
+    val keepDirectory = _state.value.rulesProfile==targetProfile && worldIdNow()==pkg.worldId.ifBlank { "malaren-islands" }
+    val previousWorld = _state.value
     if(_state.value.rulesProfile!=targetProfile) {
       prefs.edit().remove(KEY_KID_ROSTER).apply()
       val actor=if(targetProfile==RulesProfile.FLOOD_TEENS) RandomTeenFactory.create() else RandomKidFactory.create()
@@ -769,6 +771,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       kid = refreshedKid,
       group = _state.value.group,
       characterSheets = _state.value.characterSheets,
+      npcDirectory = if(keepDirectory) previousWorld.npcDirectory else emptyMap(),
+      npcPortraits = if(keepDirectory) previousWorld.npcPortraits.filterKeys { it in previousWorld.npcDirectory } else emptyMap(),
+      worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
       scene = SceneState(
         title = pkg.title,
         chapter = if (targetProfile == RulesProfile.FLOOD_TEENS) "MISTÉRIO IMPORTADO • FLOOD" else "MISTÉRIO IMPORTADO • TALES",
@@ -826,7 +831,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
     gmPrivateState = GmPrivateState(
       locations = gmLocations,
-      npcs = gmNpcs,
+      npcs = directoryPrivateNpcs(_state.value.npcDirectory)+gmNpcs,
       worldFacts = gmFacts
     )
 
@@ -1022,6 +1027,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       _dataStatus.value="Este Teen deixou o jogo. Crie um novo Teen antes de iniciar outro Mistério."
       return
     }
+    val previousWorld=_state.value
+    val keepDirectory=worldIdNow()=="malaren-islands"
     pendingTurn=null; rejectedTurn=null
     currentAdventureInstanceId=null
     prefs.edit().remove(KEY_ACTIVE_INSTANCE_ID).apply()
@@ -1050,6 +1057,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       kid = refreshedKid,
       group = _state.value.group.copy(members = refreshedMembers),
       characterSheets = _state.value.characterSheets,
+      npcDirectory = if(keepDirectory) previousWorld.npcDirectory else emptyMap(),
+      npcPortraits = if(keepDirectory) previousWorld.npcPortraits.filterKeys { it in previousWorld.npcDirectory } else emptyMap(),
+      worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
       scene = SceneState(
         title = activeSeed.title,
         chapter = if(profile==RulesProfile.FLOOD_TEENS) "NOVO MISTÉRIO • FLOOD" else "NOVA AVENTURA",
@@ -1066,7 +1076,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       routeHistory = listOf(activeSeed.location)
     )
     _state.value=SessionJournal.begin(PartyPosition.initialize(_state.value))
-    gmPrivateState = GmPrivateState()
+    gmPrivateState = GmPrivateState(npcs=directoryPrivateNpcs(_state.value.npcDirectory))
 
     // The player's explicit tap is the authoritative start. Gemini enriches the opening,
     // but a network/model failure can no longer trap the user on MENU.
@@ -1183,6 +1193,90 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun automaticBackupConfigured(): Boolean = portableBackup.automaticDirectory() != null
+
+  private fun worldIdNow():String = currentAdventureInstanceId?.let(adventureRepo::loadInstance)?.worldId?.ifBlank { "malaren-islands" } ?: "malaren-islands"
+  private fun archivePublicWorld(s:GameState):List<String> = (s.worldArchive + s.narrativeJournal.map {
+    s.scene.title + " • " + it.location + " • " + it.action + ": " + it.prose.take(1600)
+  }).takeLast(300)
+  private fun directoryPrivateNpcs(entries:Map<String,NpcDirectoryEntry>):Map<String,PrivateNpc> =
+    entries.values.associate { n -> n.id to PrivateNpc(n.id,n.name,n.role,n.privateDescription(),n.lastSeen.ifBlank { n.residence },if(n.archived) "archived" else "active") }
+
+  /** Explicit player-authored entries; no hidden NPCs or secret facts are returned. */
+  fun saveDirectoryNpc(entry:NpcDirectoryEntry, portrait:String?=null):Boolean {
+    if(archiveBusy || pendingTurn!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy) {
+      _dataStatus.value="Finalize o turno do Mestre ou backup antes de editar NPCs."; return false
+    }
+    return runCatching {
+      val n=entry.validate()
+      val s=_state.value
+      require(s.group.members.none { it.name.equals(n.name,true) }) { "Este nome pertence a um personagem do grupo." }
+      require(n.id in s.npcDirectory || (n.id.startsWith("local-npc-") && n.id !in gmPrivateState.npcs)) { "Identificador não disponível." }
+      require(s.npcDirectory.size<500 || n.id in s.npcDirectory) { "Limite de 500 NPCs." }
+      if(portrait!=null) {
+        require(portrait.length<=400000)
+        val bytes=Base64.decode(portrait,Base64.DEFAULT)
+        require(bytes.size<=300000 && bytes.isNotEmpty())
+        val opts=BitmapFactory.Options().apply { inJustDecodeBounds=true }
+        BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+        require(opts.outWidth in 1..512 && opts.outHeight in 1..512) { "Retrato inválido ou acima de 512 px." }
+      }
+      val existing=gmPrivateState.npcs[n.id]
+      require(gmPrivateState.npcs.size<500 || existing!=null) { "Limite de NPCs do Mestre atingido." }
+      val privateNpc=if(existing!=null && !n.id.startsWith("local-npc-")) existing.copy(name=n.name,
+        role=n.role.ifBlank { existing.role }, status=if(n.archived) "archived" else existing.status)
+        else directoryPrivateNpcs(mapOf(n.id to n)).getValue(n.id)
+      gmPrivateState=gmPrivateState.copy(npcs=gmPrivateState.npcs+(n.id to privateNpc))
+      _state.value=s.copy(npcDirectory=s.npcDirectory+(n.id to n),
+        npcPortraits=if(portrait==null) s.npcPortraits else s.npcPortraits+(n.id to portrait))
+      persistAutosave()
+      _dataStatus.value="NPC salvo no cadastro."
+      true
+    }.getOrElse { _dataStatus.value=it.message ?: "NPC inválido."; false }
+  }
+
+  fun importDirectoryNpc(uri:Uri) {
+    viewModelScope.launch {
+      runCatching {
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+          val raw=getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
+            val out=ByteArrayOutputStream()
+            val buffer=ByteArray(8192)
+            while(true) {
+              val count=stream.read(buffer)
+              if(count<0) break
+              require(out.size()+count<=524288) { "Arquivo de NPC muito grande." }
+              out.write(buffer,0,count)
+            }
+            out.toString("UTF-8")
+          } ?: error("Arquivo indisponível.")
+          val o=JSONObject(raw)
+          require(o.optString("schema")=="braseiro.npc/v1") { "Formato esperado: braseiro.npc/v1." }
+          val n=NpcDirectoryEntry.fromJson(o.getJSONObject("npc"))
+          n to o.optString("portrait").takeIf { it.isNotBlank() }
+        }
+      }.onSuccess { (n,portrait) ->
+        val safe=if(n.id in _state.value.npcDirectory) n else n.copy(id="local-npc-"+java.util.UUID.randomUUID())
+        saveDirectoryNpc(safe,portrait)
+      }.onFailure { _dataStatus.value=it.message ?: "Falha na importação do NPC." }
+    }
+  }
+
+  fun exportDirectoryNpc(id:String,uri:Uri) {
+    val n=_state.value.npcDirectory[id] ?: return
+    val o=JSONObject().put("schema","braseiro.npc/v1").put("npc",n.toJson())
+    _state.value.npcPortraits[id]?.let { o.put("portrait",it) }
+    viewModelScope.launch {
+      runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        getApplication<Application>().contentResolver.openOutputStream(uri)?.use { it.write(o.toString(2).toByteArray()) }
+          ?: error("Não foi possível abrir o destino.")
+      }}.onSuccess { _dataStatus.value="NPC exportado." }.onFailure { _dataStatus.value=it.message ?: "Falha ao exportar NPC." }
+    }
+  }
+
+  suspend fun suggestDirectoryNpc():Result<NpcDirectoryEntry> =
+    motorTransport.generateNpcProfile(_state.value.rulesProfile,_state.value.scene.location).mapCatching {
+      NpcDirectoryEntry.fromJson(JSONObject(it)).copy(id="local-npc-"+java.util.UUID.randomUUID())
+    }
 
   fun setNpcPortrait(npcId:String,uri:Uri) {
     val identity=gmPrivateState.npcs[npcId] ?: return
@@ -1385,7 +1479,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       else snapshot.characterSheets[member.name] ?: legacy.optString(snapshot.rulesProfile.name+"|"+member.name).takeIf { it.isNotBlank() }
       stored?.let { member.name to it }
     }.toMap()
-    _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets)
+    _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets,npcDirectory=NpcDirectoryEntry.observe(snapshot))
     rememberCurrentKid()
     if(pendingTurn!=null && pendingTurn!!.matches(_state.value,gmPrivateState,currentAdventureInstanceId).not()) {
       pendingTurn=null; rejectedTurn=null

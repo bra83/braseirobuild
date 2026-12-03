@@ -194,10 +194,21 @@ fun AppNavGraph(
         onStartRandomAdventure = gameViewModel::startRandomAdventure,
         onOpenAdventures = { openInternal(InternalRoutes.ADVENTURES) },
         onOpenVoiceSettings = { openInternal(InternalRoutes.VOICE_SETTINGS) },
+        onOpenNpcDirectory = { openInternal("npc-directory") },
+        onOpenLivingWorld = { openInternal("living-world") },
         onCreateRandomKid = gameViewModel::createRandomKid,
         onSelectRulesProfile = gameViewModel::selectRulesProfile,
         onContinueAdventure = { onNavigate(AppDestination.SCENE) }
       )
+    }
+    composable("npc-directory") {
+      com.braseiro.talesvtt.screens.NpcDirectoryScreen(gameState,dataStatus,motorStatus,
+        gameViewModel::saveDirectoryNpc,gameViewModel::importDirectoryNpc,gameViewModel::exportDirectoryNpc,
+        gameViewModel::setNpcPortrait,gameViewModel::suggestDirectoryNpc,{navController.popBackStack()})
+    }
+    composable("living-world") {
+      com.braseiro.talesvtt.screens.LivingWorldScreen(gameState,adventureStarted,motorStatus,
+        gameViewModel::advanceWorld,{openInternal("npc-directory")},{navController.popBackStack()})
     }
     composable(InternalRoutes.LIBRARY) {
       LibraryScreen(
