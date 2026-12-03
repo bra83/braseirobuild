@@ -39,12 +39,12 @@ class GeminiNarrationTts(private val context: Context) {
 
   fun enabled(): Boolean = prefs.getString("tts_mode", "gemini") == "gemini"
 
-  suspend fun speak(text: String): Result<Unit> = withContext(Dispatchers.IO) {
+  suspend fun speak(text: String,voiceOverride:String?=null): Result<Unit> = withContext(Dispatchers.IO) {
     runCatching {
       val apiKey = resolveApiKey()
       require(apiKey.isNotBlank()) { "Chave Gemini não configurada para voz." }
       val configured = prefs.getString("tts_model", DEFAULT_TTS_MODEL).orEmpty().trim()
-      val voice = sanitizeVoice(prefs.getString("tts_voice", DEFAULT_VOICE).orEmpty())
+      val voice = sanitizeVoice(voiceOverride ?: prefs.getString("tts_voice", DEFAULT_VOICE).orEmpty())
       require(configured.contains("tts", ignoreCase = true)) { "Escolha um modelo Gemini TTS na configuração de voz." }
       val models = listOf(configured) // do not silently spend quota on a different model
 

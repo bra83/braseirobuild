@@ -34,7 +34,10 @@ fun VoiceSettingsScreen(
   modifier: Modifier = Modifier
 ) {
   var settings by remember { mutableStateOf(ttsEngine.getSettings()) }
-  val availableVoices by remember { mutableStateOf(ttsEngine.getAvailableVoices()) }
+  var availableVoices by remember { mutableStateOf(ttsEngine.getAvailableVoices()) }
+  var speaker by remember { mutableStateOf("") }
+  var assignments by remember(settings.engineType) { mutableStateOf(ttsEngine.speakerVoices()) }
+  androidx.compose.runtime.LaunchedEffect(settings.engineType) { repeat(12) { availableVoices=ttsEngine.getAvailableVoices().toList();kotlinx.coroutines.delay(350) } }
   var isSpeakingState by remember { mutableStateOf(false) }
 
   DisposableEffect(ttsEngine) {
@@ -276,6 +279,25 @@ fun VoiceSettingsScreen(
                   )
                 )
               }
+            }
+          }
+        }
+      }
+
+      Card(colors=CardDefaults.cardColors(containerColor=AppTheme.colors.surfacePrimary)) {
+        Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
+          Text("VOZES POR PERSONAGEM / NPC",style=AppTheme.typography.cardTitle)
+          Text("Motor: ${ttsEngine.engineDescription()}. Use o nome que aparece antes do travessão nas falas.",style=AppTheme.typography.bodySmall)
+          OutlinedTextField(speaker,{speaker=it.take(100)},label={Text("Nome do personagem ou NPC")},singleLine=true,modifier=Modifier.fillMaxWidth())
+          if(speaker.isNotBlank()) {
+            voiceOptions.forEach { voice ->
+              TextButton(onClick={ttsEngine.setSpeakerVoice(speaker,voice.id);assignments=ttsEngine.speakerVoices();speaker=""}) { Text("Usar ${voice.name}") }
+            }
+          }
+          assignments.forEach { (name,voice) ->
+            Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically) {
+              Text("$name • $voice",Modifier.weight(1f),style=AppTheme.typography.bodySmall)
+              TextButton(onClick={ttsEngine.setSpeakerVoice(name,"");assignments=ttsEngine.speakerVoices()}){Text("Remover")}
             }
           }
         }

@@ -67,6 +67,7 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
     private const val KEY_AUTOPLAY = "tts_autoplay"
 
     const val KOKORO_PACKAGE = "com.k2fsa.sherpa.onnx.tts.engine"
+    const val KOKORO_DEBUG_PACKAGE = "$KOKORO_PACKAGE.debug"
     const val GOOGLE_TTS_PACKAGE = "com.google.android.tts"
   }
 
@@ -84,6 +85,8 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
 
   // Playback sequence state
   private var currentChunks = listOf<String>()
+  private var currentSpeakers = listOf<String?>()
+  private var actualEnginePackage:String?=null
   private var currentChunkIndex = 0
   private var isSpeaking = false
   private var currentSessionId: String = ""
@@ -99,6 +102,18 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
   }
 
   fun getSettings(): TtsSettings = currentSettings
+  fun engineDescription():String = if(currentSettings.engineType==TtsEngineType.GEMINI_SPEECH) "Gemini Speech" else actualEnginePackage ?: "Android padrão / inicializando"
+  fun speakerVoices():Map<String,String> {
+    val json=runCatching{org.json.JSONObject(prefs.getString("speaker_voices_"+currentSettings.engineType.name,"{}").orEmpty())}.getOrDefault(org.json.JSONObject())
+    return json.keys().asSequence().associateWith{json.optString(it)}
+  }
+  fun setSpeakerVoice(name:String,voice:String) {
+    val key=SpeakerSpeechPlan.key(name)
+    require(key.isNotBlank() && key.length<=100)
+    val map=speakerVoices().toMutableMap()
+    if(voice.isBlank()) map.remove(key) else map[key]=voice
+    prefs.edit().putString("speaker_voices_"+currentSettings.engineType.name,org.json.JSONObject(map).toString()).apply()
+  }
 
   fun saveSettings(settings: TtsSettings) {
     val engineChanged = currentSettings.engineType != settings.engineType
@@ -155,16 +170,13 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
   private fun initializeTts() {
     try {
       val targetPackage = if (currentSettings.engineType == TtsEngineType.KOKORO_SHERPA) {
-        val kokoroInstalled = try {
-          context.packageManager.getPackageInfo(KOKORO_PACKAGE, 0)
-          true
-        } catch (_: Exception) {
-          false
-        }
-        if (kokoroInstalled) KOKORO_PACKAGE else null
+        listOf(KOKORO_DEBUG_PACKAGE,KOKORO_PACKAGE).firstOrNull { pkg -> runCatching { context.packageManager.getPackageInfo(pkg,0);true }.getOrDefault(false) }
       } else {
         null // system default
       }
+      isTtsInitialized=false
+      actualEnginePackage=targetPackage
+      if(currentSettings.engineType==TtsEngineType.KOKORO_SHERPA && targetPackage==null) Toast.makeText(context,"Kokoro debug/normal não instalado; usando Android padrão.",Toast.LENGTH_LONG).show()
       tts = if (targetPackage != null) {
         TextToSpeech(context, this, targetPackage)
       } else {
@@ -233,7 +245,7 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
 
   private fun applyVoice(voiceId: String) {
     val ttsInstance = tts ?: return
-    if (voiceId.isBlank()) return
+    if (voiceId.isBlank() || voiceId=="default_ptbr") { ttsInstance.language=Locale("pt","BR");return }
     try {
       val voices = ttsInstance.voices ?: emptySet()
       val target = voices.firstOrNull { it.name == voiceId }
@@ -306,8 +318,11 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
 
   fun speakNarration(fullText: String) {
     stop()
-    val chunks = splitIntoSafeChunks(fullText)
+    val planned=SpeakerSpeechPlan.parse(fullText).flatMap { segment -> splitIntoSafeChunks(segment.text).map { SpeakerSpeech(segment.speaker,it) } }
+    val chunks=planned.map{it.text}
     if (chunks.isEmpty()) return
+    if(currentSettings.engineType!=TtsEngineType.GEMINI_SPEECH && !isTtsInitialized) { Toast.makeText(context,"A voz ainda não está disponível. Verifique o motor TTS.",Toast.LENGTH_LONG).show();return }
+    currentSpeakers=planned.map{it.speaker}
 
     currentChunks = chunks
     currentChunkIndex = 0
@@ -322,7 +337,8 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
           if (!isSpeaking || currentSessionId != session) return@launch
           currentChunkIndex = i
           onStateChangedListener?.invoke(true, chunks[i])
-          val result = geminiNarration.speak(chunks[i])
+          val voice=SpeakerSpeechPlan.voice(planned[i],speakerVoices(),currentSettings.selectedVoiceId,GeminiNarrationTts.SUPPORTED_VOICES.toSet())
+          val result = geminiNarration.speak(chunks[i],voice.takeIf{it.isNotBlank()})
           if (!isSpeaking || currentSessionId != session) return@launch
           if (result.isFailure) {
             // Explicitly inform the UI; continue the remaining chunks using Android TTS.
@@ -352,7 +368,10 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
     // Discrete character dialogue modulation:
     // If chunk contains dialogue quotes, modulate pitch slightly higher/lower to distinguish voice
     val trimmed = chunk.trimStart()
-    val isDialogue = trimmed.startsWith("\"") || trimmed.startsWith("“") || trimmed.startsWith("—") || trimmed.startsWith("-")
+    val speaker=currentSpeakers.getOrNull(currentChunkIndex)
+    val voice=SpeakerSpeechPlan.voice(SpeakerSpeech(speaker,chunk),speakerVoices(),currentSettings.selectedVoiceId.ifBlank{tts?.defaultVoice?.name.orEmpty()},availableVoices.map{it.id}.toSet())
+    applyVoice(voice)
+    val isDialogue = speaker!=null || trimmed.startsWith("\"") || trimmed.startsWith("“") || trimmed.startsWith("—") || trimmed.startsWith("-")
     if (isDialogue) {
       tts?.setPitch(currentSettings.pitch * 1.08f)
       tts?.setSpeechRate(currentSettings.speechRate * 0.95f)
@@ -364,7 +383,8 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
     val params = Bundle()
     params.putString(TextToSpeech.Engine.KEY_PARAM_UTTERANCE_ID, utteranceId)
 
-    tts?.speak(chunk, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+    val code=tts?.speak(chunk, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+    if(code!=TextToSpeech.SUCCESS) { stop();return }
     onStateChangedListener?.invoke(true, chunk)
   }
 
@@ -387,7 +407,7 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
 
       override fun onError(utteranceId: String?) {
         mainHandler.post {
-          stop()
+          if(utteranceId?.startsWith(currentSessionId)==true) stop()
         }
       }
     })
@@ -407,6 +427,7 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
     geminiNarration.stop()
     isSpeaking = false
     currentChunks = emptyList()
+    currentSpeakers=emptyList()
     currentChunkIndex = 0
     tts?.stop()
     abandonAudioFocus()
