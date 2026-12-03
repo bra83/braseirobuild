@@ -1022,7 +1022,23 @@
     "author": "Freud",
     "title": "Inconsciente",
     "ref": "O inconsciente (1915)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/abhandlungen/das-unbewusste"
+    ],
+    "primary_review": {
+      "title": "Inconsciente",
+      "ref": "O inconsciente (1915)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/abhandlungen/das-unbewusste",
+      "edition": "Texto alemão de 1915, transcrição Textlog; Gesammelte Werke, vol. 10, pp. 264–303",
+      "section": "Introdução, parágrafos iniciais sobre Verdrängung e Unbewußtes",
+      "assessment": "Freud distingue inconsciente de recalcado: o recalcado é uma parte do inconsciente e representações inconscientes podem produzir efeitos. A definição do ECO é compatível; esquecimento isolado não identifica esse mecanismo.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1130,7 +1146,23 @@
     "author": "Freud",
     "title": "Compulsão à repetição",
     "ref": "Além do princípio do prazer (1920)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/abhandlungen/iii-wiederholungszwang-und-uebertragungsneurosen"
+    ],
+    "primary_review": {
+      "title": "Compulsão à repetição",
+      "ref": "Além do princípio do prazer (1920)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/abhandlungen/iii-wiederholungszwang-und-uebertragungsneurosen",
+      "edition": "Texto alemão de 1920, transcrição Textlog; Gesammelte Werke, vol. 13",
+      "section": "Capítulo III, Wiederholungszwang und Übertragungsneurosen",
+      "assessment": "O capítulo formula repetição de experiências sem satisfação anterior e admite outras motivações concorrentes. A definição hipotética do ECO é compatível; padrões documentados não provam compulsão nem causa infantil.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1293,21 +1325,69 @@
     "author": "Freud",
     "title": "Identificação",
     "ref": "Psicologia das massas e análise do eu (1921)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://en.wikisource.org/wiki/Group_Psychology_and_the_Analysis_of_the_Ego/Chapter_7"
+    ],
+    "primary_review": {
+      "title": "Identificação",
+      "ref": "Psicologia das massas e análise do eu (1921)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://en.wikisource.org/wiki/Group_Psychology_and_the_Analysis_of_the_Ego/Chapter_7",
+      "edition": "Tradução inglesa de James Strachey, 1922, transcrição Wikisource",
+      "section": "Capítulo VII, Identification, síntese das três modalidades ao final da discussão dos sintomas",
+      "assessment": "O texto distingue vínculo inicial, substituição de vínculo objetal e identificação parcial por qualidade comum. Sustenta a pluralidade de modalidades no verbete; não autoriza deduzir identificação de imitação observada, nem aplicar especulações históricas sobre orientação sexual.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Ideal do eu",
     "ref": "Introdução ao narcisismo (1914)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-ii/chapter/9/"
+    ],
+    "primary_review": {
+      "title": "Ideal do eu",
+      "ref": "Introdução ao narcisismo (1914)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-ii/chapter/9/",
+      "edition": "Texto alemão de 1914, Kleine Schriften II, transcrição Projekt Gutenberg-DE",
+      "section": "Seção III, formação do ideal, comparação com o eu atual e distinção de idealização e sublimação",
+      "assessment": "O ideal funciona como referência diante da qual o eu se avalia; é distinto de uma medida psicométrica de autoestima. A síntese do ECO é compatível e não deve ser confundida com a formulação estrutural posterior de 1923.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Supereu",
     "ref": "O eu e o id (1923)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.textlog.de/freud/abhandlungen/iii-das-ich-und-das-ueber-ich-ichideal"
+    ],
+    "primary_review": {
+      "title": "Supereu",
+      "ref": "O eu e o id (1923)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://www.textlog.de/freud/abhandlungen/iii-das-ich-und-das-ueber-ich-ichideal",
+      "edition": "Texto alemão de 1923, transcrição Textlog",
+      "section": "Capítulo III, Das Ich und das Über-Ich (Ichideal), parágrafos sobre exigência, proibição e consciência moral",
+      "assessment": "O texto associa o supereu a exigências e interdições e discute a relação com o ideal do eu. A formulação do ECO é compatível como hipótese histórica, não entidade medida por frequência de palavras.",
+      "scope": "Confronto pontual do verbete existente com passagem primária acessível; pergunta didática não é fala autoral. Não certifica tradução, obra integral ou eficácia clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
