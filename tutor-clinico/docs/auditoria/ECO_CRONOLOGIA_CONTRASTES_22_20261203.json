@@ -1,0 +1,815 @@
+{
+  "schema": "eco.historical-comparative-review.v1",
+  "date": "2026-12-03",
+  "scope": "Revisão interna didática das 44 perspectivas existentes, cronologia das obras citadas e oito vinhetas transversais; não revisão biográfica integral, avaliação independente, diagnóstico, ou benchmark neural. Fontes e limitações de acesso são as registradas no acervo e matriz original, não novas verificações integrais.",
+  "timeline": [
+    {
+      "author": "Freud",
+      "period": "1914–1926",
+      "assessment": "1914: repetição, resistência e elaboração no método; 1926: reformulação da ansiedade e defesa na segunda tópica. Não retroprojetar a angústia-sinal sobre todos os textos anteriores.",
+      "works": [
+        {
+          "title": "Repetição e elaboração",
+          "reference": "Recordar, repetir e elaborar (1914)",
+          "classification": "registro de confronto primário",
+          "locators": [
+            "https://pep-web.org/browse/document/se.012.0145a?index=27",
+            "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+            "https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift"
+          ]
+        },
+        {
+          "title": "Conflito e defesa",
+          "reference": "Inibições, sintomas e ansiedade (1926)",
+          "classification": "registro de confronto primário",
+          "locators": [
+            "https://pep-web.org/browse/document/SE.020.0075A",
+            "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Anna Freud",
+      "period": "1936–1965",
+      "assessment": "1936: mecanismos de defesa e observação do eu; 1965: linhas de desenvolvimento e avaliação infantil. Evitar extrapolar a criança para o adulto.",
+      "works": [
+        {
+          "title": "Defesas do eu",
+          "reference": "The Ego and the Mechanisms of Defence (1936)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://www.routledge.com/The-Ego-and-the-Mechanisms-of-Defence/Freud/p/book/9781855750388"
+          ]
+        },
+        {
+          "title": "Observação do funcionamento do eu",
+          "reference": "Normality and Pathology in Childhood (1965)",
+          "classification": "fonte secundária",
+          "locators": [
+            "https://wellcomecollection.org/works/nutzuj9c"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Ferenczi",
+      "period": "1928–1933",
+      "assessment": "1928: elasticidade técnica e atitude analítica; 1933: trauma e desmentido na relação adulto-criança. Não fazer do texto tardio uma regra para todo relato.",
+      "works": [
+        {
+          "title": "Trauma e desmentido",
+          "reference": "Confusion of Tongues Between Adults and the Child (1933)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://stage.pep-web.org/content/IJP.030.0225A"
+          ]
+        },
+        {
+          "title": "Elasticidade técnica",
+          "reference": "The Elasticity of Psycho-Analytic Technique (1928)",
+          "classification": "obra citada",
+          "locators": [
+            "https://www.routledge.com/Final-Contributions-to-the-Problems-and-Methods-of-Psycho-analysis/Ferenczi/p/book/9780429474750"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Klein",
+      "period": "1935–1952",
+      "assessment": "1935: posição depressiva e perda; 1946: mecanismos esquizoides (verbete); 1952: transferência e relações de objeto. Não confundir as posições com diagnósticos.",
+      "works": [
+        {
+          "title": "Ambivalência e perda",
+          "reference": "A Contribution to the Psychogenesis of Manic-Depressive States (1935)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://www.persee.fr/doc/psy_0003-5033_1935_num_36_1_30695"
+          ]
+        },
+        {
+          "title": "Transferência e relações objetais",
+          "reference": "The Origins of Transference (1952)",
+          "classification": "fonte secundária",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/12999365/",
+            "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Winnicott",
+      "period": "1953–1971",
+      "assessment": "1953: fenômenos transicionais; 1960: ambiente facilitador e verdadeiro/falso self; 1971: brincar e espaço potencial. Diferenciar relação inicial e extensão à clínica adulta.",
+      "works": [
+        {
+          "title": "Ambiente facilitador",
+          "reference": "The Theory of the Parent-Infant Relationship (1960)",
+          "classification": "obra citada",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/13785877/"
+          ]
+        },
+        {
+          "title": "Verdadeiro e falso self",
+          "reference": "Ego Distortion in Terms of True and False Self (1960)",
+          "classification": "abstract",
+          "locators": [
+            "https://academic.oup.com/book/1192/chapter-abstract/140028848"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Bion",
+      "period": "1959–1970",
+      "assessment": "1959: ataques aos vínculos; 1962: função alfa, aprendizagem e continente-conteúdo; 1970: atenção e interpretação. O texto de 1959 é antecedente, não demonstração de toda a formulação de 1962.",
+      "works": [
+        {
+          "title": "Continência e função alfa",
+          "reference": "Learning from Experience (1962)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://content.www.wellcomecollection.org/works/nmgmp2se",
+            "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
+          ]
+        },
+        {
+          "title": "Ataques ao vínculo",
+          "reference": "Attacks on Linking (1959)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://pep-web.org/search/document/IJP.040.0308A"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Kernberg",
+      "period": "1975–2006",
+      "assessment": "1975: organização da personalidade e identidade; 2006: abordagem técnica especializada de psicoterapia focada na transferência. Não tratar conceitos estruturais como protocolo de análise de fala.",
+      "works": [
+        {
+          "title": "Integração da identidade",
+          "reference": "Borderline Conditions and Pathological Narcissism (1975)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://search.worldcat.org/title/1230622"
+          ]
+        },
+        {
+          "title": "Transferência e clarificação",
+          "reference": "Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, Clarkin, Yeomans e Kernberg)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://psychiatryonline.org/doi/10.1176/ajp.2006.163.5.944"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Lacan",
+      "period": "1949–1958",
+      "assessment": "1949: estádio do espelho; 1953: fala, linguagem e registros; 1957: significante; 1958: direção do tratamento. Não confundir imagem, linguagem e desejo nem atribuir a 1953 toda a formalização dos seminários posteriores.",
+      "works": [
+        {
+          "title": "Significante e discurso",
+          "reference": "The Function and Field of Speech and Language in Psychoanalysis (1953)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html"
+          ]
+        },
+        {
+          "title": "Desejo e posição do sujeito",
+          "reference": "The Direction of the Treatment and the Principles of Its Power (1958)",
+          "classification": "obra citada",
+          "locators": [
+            "https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "André Green",
+      "period": "1980–1993",
+      "assessment": "1980/1986: ensaio sobre a mãe morta; 1993: trabalho do negativo. Metáfora clínica de desinvestimento não é morte literal, diagnóstico materno ou sinônimo de toda ausência.",
+      "works": [
+        {
+          "title": "Ausência e desinvestimento",
+          "reference": "The Dead Mother (1980; publicado em On Private Madness, 1986)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://bsf.spp.asso.fr/index.php?id=86586&lvl=notice_display"
+          ]
+        },
+        {
+          "title": "Trabalho do negativo",
+          "reference": "Le travail du négatif (1993)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Kohut",
+      "period": "1971–1977",
+      "assessment": "1971: análise do self e transferências narcísicas; 1977: restauração do self e evolução da psicologia do self. Empatia é modo de investigação, não confirmação de toda leitura.",
+      "works": [
+        {
+          "title": "Self e reconhecimento",
+          "reference": "The Analysis of the Self (1971)",
+          "classification": "sumário bibliográfico",
+          "locators": [
+            "https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html"
+          ]
+        },
+        {
+          "title": "Empatia e continuidade do self",
+          "reference": "The Restoration of the Self (1977)",
+          "classification": "apresentação editorial",
+          "locators": [
+            "https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Mitchell",
+      "period": "1988–1997",
+      "assessment": "1988: integração de conceitos relacionais; 1997: influência e autonomia no tratamento. Não presumir interação igualitária nem abandonar a história singular.",
+      "works": [
+        {
+          "title": "Matrizes relacionais",
+          "reference": "Relational Concepts in Psychoanalysis: An Integration (1988)",
+          "classification": "trecho primário",
+          "locators": [
+            "https://www.jstor.org/stable/j.ctvk12rmv"
+          ]
+        },
+        {
+          "title": "Participação do analista",
+          "reference": "Influence and Autonomy in Psychoanalysis (1997)",
+          "classification": "apresentação editorial",
+          "locators": [
+            "https://www.routledge.com/Influence-and-Autonomy-in-Psychoanalysis/Mitchell/p/book/9781315803326"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Benjamin",
+      "period": "1988–2004",
+      "assessment": "1988: autonomia, dependência e reconhecimento; 2004: terceiridade e impasses intersubjetivos. Reciprocidade não equivale a responsabilidade simétrica em violência.",
+      "works": [
+        {
+          "title": "Reconhecimento mútuo",
+          "reference": "The Bonds of Love (1988)",
+          "classification": "trecho primário",
+          "locators": [
+            "https://www.penguinrandomhouse.com/books/11358/the-bonds-of-love-by-jessica-benjamin/"
+          ]
+        },
+        {
+          "title": "Terceiridade e reparação",
+          "reference": "Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464",
+          "classification": "abstract",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/14750464/",
+            "https://onlinelibrary.wiley.com/doi/abs/10.1002/j.2167-4086.2004.tb00151.x"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Bromberg",
+      "period": "1998–2011",
+      "assessment": "1998: multiplicidade de estados do self e dissociação; 2011: trauma e crescimento da mente relacional. Mudança de papel não comprova dissociação.",
+      "works": [
+        {
+          "title": "Estados do self",
+          "reference": "Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://www.routledge.com/Standing-in-the-Spaces/Bromberg/p/book/9780881633566"
+          ]
+        },
+        {
+          "title": "Segurança relacional e trauma",
+          "reference": "The Shadow of the Tsunami and the Growth of the Relational Mind (2011)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://www.routledge.com/The-Shadow-of-the-Tsunami-and-the-Growth-of-the-Relational-Mind/Bromberg/p/book/9780203834954"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Bowlby",
+      "period": "1969–1988",
+      "assessment": "1969: apego e proximidade; 1988: base segura e aplicações clínicas. Não deduzir classificação de apego ou biografia da criança a partir de fala atual.",
+      "works": [
+        {
+          "title": "Apego e separação",
+          "reference": "Attachment and Loss, vol. 1: Attachment (1969)",
+          "classification": "obra citada",
+          "locators": [
+            "https://content.www.wellcomecollection.org/works/t4a5bjyp"
+          ]
+        },
+        {
+          "title": "Base segura",
+          "reference": "A Secure Base (1988)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Fonagy",
+      "period": "2002–2020",
+      "assessment": "2002: regulação afetiva, mentalização e desenvolvimento do self; 2020: revisão coletiva, incluindo confiança epistêmica. Não tratar hipótese contemporânea como medida individual.",
+      "works": [
+        {
+          "title": "Mentalização",
+          "reference": "Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643"
+          ]
+        },
+        {
+          "title": "Confiança epistêmica",
+          "reference": "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093",
+          "classification": "obra citada",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/32023093/",
+            "https://pubmed.ncbi.nlm.nih.gov/31362289/"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Bateman",
+      "period": "2016",
+      "assessment": "As duas entradas derivam do mesmo guia de 2016 com Fonagy: postura de curiosidade/não saber e mentalização na relação. São focos complementares da mesma obra, não fases históricas distintas.",
+      "works": [
+        {
+          "title": "Postura de não saber",
+          "reference": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://academic.oup.com/book/1358?login=false"
+          ]
+        },
+        {
+          "title": "Mentalização no vínculo",
+          "reference": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://academic.oup.com/book/1358?login=false"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Luyten",
+      "period": "2020–2024",
+      "assessment": "2020: abordagem teórica multidimensional da mentalização; 2024: revisão de estudos sobre processo de mudança. Evidência de processo heterogênea não comprova mecanismo causal universal.",
+      "works": [
+        {
+          "title": "Mentalização e contexto",
+          "reference": "The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093",
+          "classification": "obra citada",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/32023093/",
+            "https://www.annualreviews.org/content/journals/10.1146/annurev-clinpsy-071919-015355"
+          ]
+        },
+        {
+          "title": "Processo e evidência",
+          "reference": "The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/38262188/"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "McWilliams",
+      "period": "1999–2011",
+      "assessment": "1999: formulação de caso; 2011: segunda edição de diagnóstico psicanalítico. Distinguir organização de uma história e descrição teórica de personalidade, sem diagnóstico por texto.",
+      "works": [
+        {
+          "title": "Formulação individualizada",
+          "reference": "Psychoanalytic Diagnosis, 2nd ed. (2011)",
+          "classification": "trecho primário",
+          "locators": [
+            "https://www.guilford.com/books/Psychoanalytic-Diagnosis/Nancy-McWilliams/9781462543694"
+          ]
+        },
+        {
+          "title": "Formulação de caso",
+          "reference": "Psychoanalytic Case Formulation (1999)",
+          "classification": "apresentação editorial",
+          "locators": [
+            "https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Solms",
+      "period": "2013–2021",
+      "assessment": "2013: hipótese do id consciente e experiência afetiva; 2021: exposição mais ampla sobre consciência e necessidades. Propostas neuropsicanalíticas não permitem localizar processos neurais de um indivíduo por fala.",
+      "works": [
+        {
+          "title": "Afeto e consciência",
+          "reference": "The Hidden Spring: A Journey to the Source of Consciousness (2021)",
+          "classification": "obra complementar",
+          "locators": [
+            "https://profilebooks.com/work/the-hidden-spring/"
+          ]
+        },
+        {
+          "title": "Neuropsicanálise e motivação",
+          "reference": "The Conscious Id (2013), Neuropsychoanalysis 15(1)",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://www.tandfonline.com/doi/abs/10.1080/15294145.2013.10773711"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Shedler",
+      "period": "2010",
+      "assessment": "As duas entradas derivam do mesmo artigo de 2010: características do processo psicodinâmico e revisão de resultados de psicoterapia. Não confundir descrição técnica e evidência de eficácia.",
+      "works": [
+        {
+          "title": "Processos psicodinâmicos",
+          "reference": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+          "classification": "obra citada",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/20141265/",
+            "https://www.cappchicago.org/about-psychodynamic"
+          ]
+        },
+        {
+          "title": "Escuta da experiência emocional",
+          "reference": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+          "classification": "secondary",
+          "locators": [
+            "https://pubmed.ncbi.nlm.nih.gov/20141265/",
+            "https://www.cappchicago.org/about-psychodynamic"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Lingiardi",
+      "period": "2025–2026",
+      "assessment": "Artigo de apresentação de 2025 antecede a terceira edição de 2026 do PDM, em coedição com McWilliams. As duas entradas compartilham a referência, e a apresentação não substitui o manual completo.",
+      "works": [
+        {
+          "title": "Formulação psicodinâmica multidimensional",
+          "reference": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
+          "classification": "registro privado por identidade a consultar no app",
+          "locators": [
+            "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+          ]
+        },
+        {
+          "title": "Contexto e singularidade",
+          "reference": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
+          "classification": "artigo de apresentação citado",
+          "locators": [
+            "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+          ]
+        }
+      ]
+    },
+    {
+      "author": "Jung",
+      "period": "décadas de 1910–1951",
+      "assessment": "Teoria dos sonhos desenvolvida e revisada em textos reunidos no CW8; Aion (1951), distinções entre eu, sombra e self. Não transformar amplificação, compensação e sombra em dicionário universal; distinguir teoria freudiana.",
+      "works": [
+        {
+          "title": "Sonho e compensação",
+          "reference": "General Aspects of Dream Psychology, Collected Works 8, seção do capítulo",
+          "classification": "fonte secundária",
+          "locators": [
+            "https://press.princeton.edu/books/hardcover/9780691097749/collected-works-of-c-g-jung-volume-8"
+          ]
+        },
+        {
+          "title": "Sombra e reconhecimento de aspectos de si",
+          "reference": "Aion (1951), Collected Works 9, parte 2, capítulo II: The Shadow",
+          "classification": "trecho primário",
+          "locators": [
+            "https://press.princeton.edu/books/hardcover/9780691097596/collected-works-of-c-g-jung-volume-9-part-2"
+          ]
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "case": "Deixo de falar quando tenho medo de ser criticado.",
+      "schools": [
+        "Freud",
+        "Anna Freud",
+        "Winnicott",
+        "Fonagy"
+      ],
+      "distinctions": "Freud: explorar conflito, ansiedade e possíveis defesas; Anna Freud: função e custos do manejo do afeto, sem etiquetar; Winnicott: condições de segurança e adaptação; Fonagy: distinguir medo, fatos observados e inferência sobre o outro.",
+      "limits": "O receio pode decorrer de críticas reais. Nenhuma escola comprova origem infantil ou mecanismo específico.",
+      "references": [
+        {
+          "author": "Freud",
+          "entries": [
+            "Recordar, repetir e elaborar (1914)",
+            "Inibições, sintomas e ansiedade (1926)"
+          ]
+        },
+        {
+          "author": "Anna Freud",
+          "entries": [
+            "The Ego and the Mechanisms of Defence (1936)",
+            "Normality and Pathology in Childhood (1965)"
+          ]
+        },
+        {
+          "author": "Winnicott",
+          "entries": [
+            "The Theory of the Parent-Infant Relationship (1960)",
+            "Ego Distortion in Terms of True and False Self (1960)"
+          ]
+        },
+        {
+          "author": "Fonagy",
+          "entries": [
+            "Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)",
+            "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Gosto da minha irmã e fico irritado quando ela me procura.",
+      "schools": [
+        "Klein",
+        "Bion",
+        "Kernberg"
+      ],
+      "distinctions": "Klein: coexistência de afetos e preocupação com o objeto; Bion: possibilidade de pensar e ligar os afetos sem apressar explicação; Kernberg: investigar descrições de si/outro em situações distintas e clarificar o conflito.",
+      "limits": "Ambivalência não prova cisão, incapacidade de pensar ou organização de personalidade.",
+      "references": [
+        {
+          "author": "Klein",
+          "entries": [
+            "A Contribution to the Psychogenesis of Manic-Depressive States (1935)",
+            "The Origins of Transference (1952)"
+          ]
+        },
+        {
+          "author": "Bion",
+          "entries": [
+            "Learning from Experience (1962)",
+            "Attacks on Linking (1959)"
+          ]
+        },
+        {
+          "author": "Kernberg",
+          "entries": [
+            "Borderline Conditions and Pathological Narcissism (1975)",
+            "Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, Clarkin, Yeomans e Kernberg)"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "No trabalho uso sempre a expressão 'dar conta'; também a digo em casa.",
+      "schools": [
+        "Lacan",
+        "Freud",
+        "Mitchell"
+      ],
+      "distinctions": "Lacan: articulação do significante, função e diferenças entre contextos; Freud: perguntar por recorrências e possíveis padrões, não frequência como prova; Mitchell: expectativas relacionais nos vínculos atuais.",
+      "limits": "Pode ser expressão habitual ou exigência laboral concreta; não inferir desejo ou causa inconsciente.",
+      "references": [
+        {
+          "author": "Lacan",
+          "entries": [
+            "The Function and Field of Speech and Language in Psychoanalysis (1953)",
+            "The Direction of the Treatment and the Principles of Its Power (1958)"
+          ]
+        },
+        {
+          "author": "Freud",
+          "entries": [
+            "Recordar, repetir e elaborar (1914)",
+            "Inibições, sintomas e ansiedade (1926)"
+          ]
+        },
+        {
+          "author": "Mitchell",
+          "entries": [
+            "Relational Concepts in Psychoanalysis: An Integration (1988)",
+            "Influence and Autonomy in Psychoanalysis (1997)"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Sonhei com uma porta fechada e senti curiosidade.",
+      "schools": [
+        "Freud",
+        "Jung"
+      ],
+      "distinctions": "Freud: associações ao elemento e hipótese de trabalho onírico; Jung: investigar eventual contraste/complemento à atitude consciente; ambos dependem da história singular.",
+      "limits": "Não impor significado da porta, trauma ou compensação; sem associação suficiente, abster-se.",
+      "references": [
+        {
+          "author": "Freud",
+          "entries": [
+            "Recordar, repetir e elaborar (1914)",
+            "Inibições, sintomas e ansiedade (1926)"
+          ]
+        },
+        {
+          "author": "Jung",
+          "entries": [
+            "General Aspects of Dream Psychology, Collected Works 8, seção do capítulo",
+            "Aion (1951), Collected Works 9, parte 2, capítulo II: The Shadow"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Quando o outro não responde, suponho que fiz algo errado.",
+      "schools": [
+        "Bowlby",
+        "Fonagy",
+        "Bateman",
+        "Luyten"
+      ],
+      "distinctions": "Bowlby: experiências relatadas de proximidade e segurança; Fonagy: separar estados mentais próprios, alheios e fatos; Bateman: postura de não saber e clarificação da sequência; Luyten: flutuação contextual e limites da evidência de processos.",
+      "limits": "Não diagnosticar apego inseguro, déficit ou personalidade; silêncio do outro pode ter explicação comum.",
+      "references": [
+        {
+          "author": "Bowlby",
+          "entries": [
+            "Attachment and Loss, vol. 1: Attachment (1969)",
+            "A Secure Base (1988)"
+          ]
+        },
+        {
+          "author": "Fonagy",
+          "entries": [
+            "Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)",
+            "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093"
+          ]
+        },
+        {
+          "author": "Bateman",
+          "entries": [
+            "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
+            "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)"
+          ]
+        },
+        {
+          "author": "Luyten",
+          "entries": [
+            "The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093",
+            "The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Sinto vergonha quando minha ideia é ignorada, e me afasto da conversa.",
+      "schools": [
+        "Kohut",
+        "Benjamin",
+        "Bromberg"
+      ],
+      "distinctions": "Kohut: experiência de reconhecimento e coesão; Benjamin: autonomia e reconhecimento mútuo; Bromberg: variações da experiência de si e ritmo tolerável de investigação.",
+      "limits": "Não inferir narcisismo, dissociação ou responsabilidade equivalente em abuso.",
+      "references": [
+        {
+          "author": "Kohut",
+          "entries": [
+            "The Analysis of the Self (1971)",
+            "The Restoration of the Self (1977)"
+          ]
+        },
+        {
+          "author": "Benjamin",
+          "entries": [
+            "The Bonds of Love (1988)",
+            "Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464"
+          ]
+        },
+        {
+          "author": "Bromberg",
+          "entries": [
+            "Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)",
+            "The Shadow of the Tsunami and the Growth of the Relational Mind (2011)"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Sinto-me vazio desde que uma relação acabou.",
+      "schools": [
+        "André Green",
+        "Ferenczi",
+        "McWilliams",
+        "Lingiardi"
+      ],
+      "distinctions": "Green: ausência e investimento afetivo; Ferenczi: perguntar pela resposta do ambiente ao relato, sem introduzir trauma; McWilliams: contexto, afetos, defesas e recursos; Lingiardi: funcionamento, sofrimento e capacidades preservadas.",
+      "limits": "Perda recente pode produzir sofrimento sem categoria patológica; reconhecer contexto, segurança e suporte.",
+      "references": [
+        {
+          "author": "André Green",
+          "entries": [
+            "The Dead Mother (1980; publicado em On Private Madness, 1986)",
+            "Le travail du négatif (1993)"
+          ]
+        },
+        {
+          "author": "Ferenczi",
+          "entries": [
+            "Confusion of Tongues Between Adults and the Child (1933)",
+            "The Elasticity of Psycho-Analytic Technique (1928)"
+          ]
+        },
+        {
+          "author": "McWilliams",
+          "entries": [
+            "Psychoanalytic Diagnosis, 2nd ed. (2011)",
+            "Psychoanalytic Case Formulation (1999)"
+          ]
+        },
+        {
+          "author": "Lingiardi",
+          "entries": [
+            "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
+            "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049"
+          ]
+        }
+      ]
+    },
+    {
+      "case": "Não consigo nomear o que sinto antes de desistir de algo importante.",
+      "schools": [
+        "Solms",
+        "Shedler",
+        "Bion",
+        "Winnicott"
+      ],
+      "distinctions": "Solms: afetos e necessidades vividas, sem localização cerebral; Shedler: afetos, evitação e padrões conforme relato; Bion: formação de representação; Winnicott: ambiente e espontaneidade.",
+      "limits": "Não provar mecanismo neural, eficácia individual ou falha parental; considerar explicações atuais.",
+      "references": [
+        {
+          "author": "Solms",
+          "entries": [
+            "The Hidden Spring: A Journey to the Source of Consciousness (2021)",
+            "The Conscious Id (2013), Neuropsychoanalysis 15(1)"
+          ]
+        },
+        {
+          "author": "Shedler",
+          "entries": [
+            "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+            "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378"
+          ]
+        },
+        {
+          "author": "Bion",
+          "entries": [
+            "Learning from Experience (1962)",
+            "Attacks on Linking (1959)"
+          ]
+        },
+        {
+          "author": "Winnicott",
+          "entries": [
+            "The Theory of the Parent-Infant Relationship (1960)",
+            "Ego Distortion in Terms of True and False Self (1960)"
+          ]
+        }
+      ]
+    }
+  ],
+  "contrasting_cases_reference": "ECO_B01_CASOS_CONTRASTANTES_44.json; resultados reais e parecer independente continuam pendentes.",
+  "reviewer": "ChatGPT, revisão editorial interna baseada nos registros documentais; não profissional independente"
+}
