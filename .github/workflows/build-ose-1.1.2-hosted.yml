@@ -1,0 +1,123 @@
+name: OSE 1.1.2 hosted verified release candidate
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ose/1.1.2-final-ci-20261203']
+    paths: ['.github/workflows/build-ose-1.1.2-hosted.yml']
+permissions:
+  contents: read
+concurrency:
+  group: ose-1.1.2-hosted
+  cancel-in-progress: false
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SOURCE_SHA256: 3759c0ee92e44587cb2f307c1694659abee166569847b76e3e6bb2782e60e1dc
+      EXPECTED_CERT_SHA256: 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: build-signing/braseiro-stable-debug.keystore.b64
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Retrieve private source and verify exact archive
+        env:
+          SOURCE_URL: ${{ secrets.OSE112_SOURCE_URL }}
+          DRIVE_FILE_ID: ${{ secrets.OSE112_DRIVE_FILE_ID }}
+          DRIVE_TOKEN: ${{ secrets.OSE112_DRIVE_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$SOURCE_URL" ]]; then
+            curl --fail --silent --show-error --location --retry 2 "$SOURCE_URL" -o "$RUNNER_TEMP/ose112.zip"
+          elif [[ -n "$DRIVE_FILE_ID" && -n "$DRIVE_TOKEN" ]]; then
+            curl --fail --silent --show-error --retry 2 -H "Authorization: Bearer $DRIVE_TOKEN" "https://www.googleapis.com/drive/v3/files/$DRIVE_FILE_ID?alt=media&supportsAllDrives=true" -o "$RUNNER_TEMP/ose112.zip"
+          else
+            echo "::error::Private source transport not configured; refusing to compile stale repository sources."
+            exit 1
+          fi
+          printf '%s  %s\n' "$SOURCE_SHA256" "$RUNNER_TEMP/ose112.zip" | sha256sum -c -
+          unzip -tq "$RUNNER_TEMP/ose112.zip"
+          mkdir -p "$RUNNER_TEMP/ose112"
+          unzip -q "$RUNNER_TEMP/ose112.zip" -d "$RUNNER_TEMP/ose112"
+          cd "$RUNNER_TEMP/ose112"
+          grep -Eq 'versionCode[[:space:]]*=[[:space:]]*15([[:space:]]|$)' app-android/build.gradle.kts
+          grep -Eq 'versionName[[:space:]]*=[[:space:]]*"1\.1\.2"' app-android/build.gradle.kts
+          grep -Eq 'applicationId[[:space:]]*=[[:space:]]*"braseiro\.ose"' app-android/build.gradle.kts
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK and verify original signing identity
+        env:
+          SIGNING_KEY: ${{ secrets.OSE112_SIGNING_KEY_B64 }}
+          SIGNING_PASSWORD: ${{ secrets.OSE112_SIGNING_PASSWORD }}
+          SIGNING_ALIAS: ${{ secrets.OSE112_SIGNING_ALIAS }}
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          umask 077
+          if [[ -n "$SIGNING_KEY" ]]; then
+            printf '%s' "$SIGNING_KEY" | base64 --decode > "$RUNNER_TEMP/ose-signing.jks"
+            [[ -n "$SIGNING_PASSWORD" && -n "$SIGNING_ALIAS" ]]
+          else
+            base64 --decode build-signing/braseiro-stable-debug.keystore.b64 > "$RUNNER_TEMP/ose-signing.jks"
+            SIGNING_PASSWORD=android
+            SIGNING_ALIAS=androiddebugkey
+          fi
+          keytool -exportcert -keystore "$RUNNER_TEMP/ose-signing.jks" -storepass "$SIGNING_PASSWORD" -alias "$SIGNING_ALIAS" -file "$RUNNER_TEMP/ose-cert.der"
+          printf '%s  %s\n' "$EXPECTED_CERT_SHA256" "$RUNNER_TEMP/ose-cert.der" | sha256sum -c -
+      - name: JavaScript and Mundo Vivo regression suites
+        working-directory: ${{ runner.temp }}/ose112/web-ui-p1
+        run: |
+          set -euo pipefail
+          node --check p1.js
+          for test in multiple_character_smoke.js character_control_smoke.js galaxy_a57_layout_smoke.cjs dice3d_physics.test.cjs ose_image_nav_regression.cjs ose_v110_audit.test.cjs ose_v111_continuity.test.cjs ose_audio_channels.test.cjs; do
+            node "$test"
+          done
+          node --test braseiro_life_v2/tests/*.test.mjs
+      - name: Kotlin and Android unit tests before assembly
+        working-directory: ${{ runner.temp }}/ose112
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon --stacktrace :rules-classic:test :rules-advanced:test :rules-shared-confirmed:test :referee-boundary:test :session-engine:test :character-domain:test :integration-tests:test :persistence-room:testDebugUnitTest :tts-api:test :app-android:testDebugUnitTest
+      - name: Assemble, align, sign and verify update identity
+        working-directory: ${{ runner.temp }}/ose112
+        env:
+          SIGNING_PASSWORD: ${{ secrets.OSE112_SIGNING_PASSWORD }}
+          SIGNING_ALIAS: ${{ secrets.OSE112_SIGNING_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.OSE112_SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon --stacktrace :app-android:assembleRelease
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          out="$RUNNER_TEMP/ose112-publish"
+          mkdir -p "$out"
+          unsigned="app-android/build/outputs/apk/release/app-android-release-unsigned.apk"
+          test -f "$unsigned"
+          "$tools/zipalign" -f 4 "$unsigned" "$RUNNER_TEMP/ose-aligned.apk"
+          export SIGNING_PASSWORD="${SIGNING_PASSWORD:-android}"
+          SIGNING_ALIAS="${SIGNING_ALIAS:-androiddebugkey}"
+          export SIGNING_KEY_PASSWORD="${SIGNING_KEY_PASSWORD:-$SIGNING_PASSWORD}"
+          apk="$out/Braseiro-OSE-v1.1.2.apk"
+          "$tools/apksigner" sign --ks "$RUNNER_TEMP/ose-signing.jks" --ks-key-alias "$SIGNING_ALIAS" --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_KEY_PASSWORD --out "$apk" "$RUNNER_TEMP/ose-aligned.apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee "$out/APK_SIGNATURE.txt"
+          grep -Fi "certificate SHA-256 digest: $EXPECTED_CERT_SHA256" "$out/APK_SIGNATURE.txt"
+          "$tools/aapt" dump badging "$apk" | tee "$out/APK_BADGING.txt"
+          grep -F "package: name='braseiro.ose' versionCode='15' versionName='1.1.2'" "$out/APK_BADGING.txt"
+          (cd "$out" && sha256sum Braseiro-OSE-v1.1.2.apk > Braseiro-OSE-v1.1.2.apk.sha256)
+          printf 'SOURCE_SHA256=%s\nCERT_SHA256=%s\nDEVICE_TEST=NOT_TESTED\nLIVE_GEMINI_TTS=NOT_TESTED\n' "$SOURCE_SHA256" "$EXPECTED_CERT_SHA256" > "$out/PROOF.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Braseiro-OSE-1.1.2-verified-candidate
+          path: ${{ runner.temp }}/ose112-publish/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Remove source and signing material
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/ose112" "$RUNNER_TEMP/ose112.zip" "$RUNNER_TEMP/ose-signing.jks" "$RUNNER_TEMP/ose-cert.der" "$RUNNER_TEMP/ose-aligned.apk"
