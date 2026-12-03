@@ -1,0 +1,1936 @@
+{
+  "schema": "eco.short-corpus.editorial-review.v1",
+  "date": "2026-12-03",
+  "source_commit": "ce1f24405c818cb7f3c2b8244b2e33b6d02ba5eb",
+  "scope": "Revisão editorial do acervo curto existente: 61 verbetes, 44 perspectivas, 14 capítulos com cinco blocos cada = 175 passagens. Não é nova conferência de textos primários; não equivale a validação clínica independente. Nenhuma ampliação de catálogo.",
+  "counts": {
+    "glossary": 61,
+    "perspectives": 44,
+    "chapter_blocks": 70,
+    "total": 175
+  },
+  "glossary": [
+    {
+      "title": "Associação livre",
+      "author": "Freud",
+      "reference": "Sobre o início do tratamento (1913)",
+      "definition": "Regra de dizer o que ocorre ao pensamento, sem seleção prévia.",
+      "question": "O que lhe ocorre a partir dessa palavra?",
+      "context_limit": "Regra técnica de fala, não obrigação de revelar informação; permitir pausa e recusa.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-i/chapter/17/",
+        "https://www.freudedition.net/werke/zur-einleitung-der-behandlung/druckschrift"
+      ],
+      "review_section": "Grundregel, parágrafos sobre início da narrativa e regra fundamental",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Atenção flutuante",
+      "author": "Freud",
+      "reference": "Recomendações aos médicos que exercem a psicanálise (1912)",
+      "definition": "Escuta sem escolha antecipada do material considerado importante.",
+      "question": "Que aspecto da narrativa ainda não foi escutado?",
+      "context_limit": "Posição técnica do analista, não passividade; não usar seleção algorítmica como equivalente.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/aufsaetze/ratschlaege-fuer-den-arzt-bei-der-psychoanalytischen-behandlung",
+        "https://dravni.co.il/wp-content/uploads/2014/02/Freud-S.-1912.-Recommendations-to-Physicians-Practising-Psycho-Analysis.pdf"
+      ],
+      "review_section": "Seção a, atenção gleichschwebende e seleção do material",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Transferência",
+      "author": "Freud",
+      "reference": "A dinâmica da transferência (1912)",
+      "definition": "Atualização de modalidades de relação no vínculo analítico; hipótese dependente do contexto.",
+      "question": "Que expectativa aparece na relação terapêutica?",
+      "context_limit": "Vínculo presente e expectativas devem ser investigados, não explicados previamente por relações anteriores.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.freudedition.net/werke/zur-dynamik-der-ubertragung/druckschrift-0"
+      ],
+      "review_section": "Impressão 1912.2; discussão da transferência positiva e negativa",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Repetição",
+      "author": "Freud",
+      "reference": "Recordar, repetir e elaborar (1914)",
+      "definition": "Reatualização de padrões que podem aparecer em atos e relações.",
+      "question": "Onde essa situação já apareceu, segundo o paciente?",
+      "context_limit": "Distinguir recorrência literal de repetição atuada; investigar diferenças e exceções.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+        "https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift"
+      ],
+      "review_section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Elaboração",
+      "author": "Freud",
+      "reference": "Recordar, repetir e elaborar (1914)",
+      "definition": "Trabalho continuado com resistências e padrões, não reduzido a esclarecimento pontual.",
+      "question": "Que mudança ou dificuldade o paciente percebe ao retomar o tema?",
+      "context_limit": "Trabalho continuado e situado; não presumir mudança a partir de uma única interpretação.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+        "https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift"
+      ],
+      "review_section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Recalque",
+      "author": "Freud",
+      "reference": "O recalque (1915)",
+      "definition": "Na metapsicologia de 1915, processo que mantém representantes psíquicos de pulsões afastados da consciência; não se reduz a esquecimento voluntário.",
+      "question": "Que associações surgem quando o tema retorna?",
+      "context_limit": "Metapsicologia de 1915; ausência de lembrança não demonstra recalque.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.freudedition.net/en/werke/die-verdrangung/druckschrift"
+      ],
+      "review_section": "Impressão 1915.1; discussão do afastamento da consciência e representantes pulsionais",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Inconsciente",
+      "author": "Freud",
+      "reference": "O inconsciente (1915)",
+      "definition": "Conceito metapsicológico; não equivale a qualquer informação esquecida.",
+      "question": "Que manifestações o relato permite explorar sem pressupor uma causa?",
+      "context_limit": "Inconsciente não se reduz ao recalcado; não inferir conteúdo inacessível a partir de contagem lexical.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/abhandlungen/das-unbewusste"
+      ],
+      "review_section": "Introdução, parágrafos iniciais sobre Verdrängung e Unbewußtes",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Conteúdo manifesto",
+      "author": "Freud",
+      "reference": "A interpretação dos sonhos (1900)",
+      "definition": "Narrativa do sonho tal como lembrada e relatada.",
+      "question": "Como o paciente descreve a sequência do sonho?",
+      "context_limit": "Relato lembrado, não gravação completa do sonho; distinguir acréscimos posteriores.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+      ],
+      "review_section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Conteúdo latente",
+      "author": "Freud",
+      "reference": "A interpretação dos sonhos (1900)",
+      "definition": "Construção teórica dos pensamentos do sonho investigada por associações, não por tradução fixa.",
+      "question": "Quais associações pessoais surgem para cada imagem?",
+      "context_limit": "Hipótese interpretativa mediada por associações; não igualar imagem a conteúdo latente determinado.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+      ],
+      "review_section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Condensação",
+      "author": "Freud",
+      "reference": "A interpretação dos sonhos (1900)",
+      "definition": "Na teoria do trabalho do sonho, múltiplos pensamentos podem convergir numa representação.",
+      "question": "Uma figura remete a mais de uma lembrança?",
+      "context_limit": "Operação teórica do trabalho do sonho; admitir ausência de associação e não exigir múltiplas origens.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+      ],
+      "review_section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Deslocamento",
+      "author": "Freud",
+      "reference": "A interpretação dos sonhos (1900)",
+      "definition": "Redistribuição de intensidade psíquica na elaboração onírica.",
+      "question": "O que parece relevante ou estranho ao sonhador?",
+      "context_limit": "Modelo de intensidade psíquica, não mecanismo detectável por frequência de palavras.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm"
+      ],
+      "review_section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Resistência",
+      "author": "Freud",
+      "reference": "Recordar, repetir e elaborar (1914)",
+      "definition": "Conceito para dificuldades do trabalho analítico; silêncio ou recusa isolados não a demonstram.",
+      "question": "Como o paciente compreende sua dificuldade de abordar o assunto?",
+      "context_limit": "Silêncio, recusa ou dificuldade admitem explicações não defensivas; respeitar limites.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+        "https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift"
+      ],
+      "review_section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Compulsão à repetição",
+      "author": "Freud",
+      "reference": "Além do princípio do prazer (1920)",
+      "definition": "Hipótese teórica sobre repetição que não se reduz à busca imediata de prazer.",
+      "question": "Que padrões são documentados em diferentes contextos?",
+      "context_limit": "Formulação de 1920, distinta da repetição técnica de 1914; não generalizar causalidade.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/abhandlungen/iii-wiederholungszwang-und-uebertragungsneurosen"
+      ],
+      "review_section": "Capítulo III, Wiederholungszwang und Übertragungsneurosen",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Significante",
+      "author": "Lacan",
+      "reference": "A instância da letra no inconsciente (1957)",
+      "definition": "Elemento cuja função depende de relações na cadeia significante.",
+      "question": "Que palavras particulares retornam na fala?",
+      "context_limit": "Conceito formal de cadeia e diferença; repetição verbal não comprova sentido inconsciente.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-linstance-de-la-lettre-dans-linconscient-ou-la-raison-depuis-freud-1957/"
+      ],
+      "review_section": "pp. 501–502, estrutura da cadeia significante",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Estádio do espelho",
+      "author": "Lacan",
+      "reference": "O estádio do espelho como formador da função do eu (1949)",
+      "definition": "Formulação sobre identificação à imagem e constituição do eu.",
+      "question": "Como o sujeito descreve a própria imagem e a mirada alheia?",
+      "context_limit": "Formulação da identificação imaginária; não equivale a teste de maturação ou diagnóstico infantil.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/"
+      ],
+      "review_section": "pp. 93–95, identificação à imagem especular",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Demanda e desejo",
+      "author": "Lacan",
+      "reference": "A direção do tratamento e os princípios de seu poder (1958)",
+      "definition": "Distinção entre pedido articulado e desejo; não deduzir desejo oculto por palavras isoladas.",
+      "question": "O que é solicitado explicitamente?",
+      "context_limit": "Pedido articulado, necessidade e desejo são planos distintos; não decodificar desejo oculto.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-la-direction-de-la-cure-et-les-principes-de-son-pouvoir-1958/"
+      ],
+      "review_section": "seção V, §14, pp. 633–636",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Sombra",
+      "author": "Jung",
+      "reference": "Aion (1951)",
+      "definition": "Conceito da psicologia analítica relativo a aspectos da personalidade pouco reconhecidos pelo eu.",
+      "question": "O que a imagem evoca para esta pessoa?",
+      "context_limit": "Conceito histórico da psicologia analítica; sombra não é rótulo moral nem prova de projeção.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.jstor.org/stable/j.ctt5hhqh6.8"
+      ],
+      "review_section": "pp. 8–10, The Shadow, abertura acessível",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Individuação",
+      "author": "Jung",
+      "reference": "Dois ensaios sobre psicologia analítica",
+      "definition": "Processo teórico de diferenciação e integração da personalidade.",
+      "question": "Que transformações o paciente identifica em sua história?",
+      "context_limit": "Não medir progresso terapêutico por suposta integração; não confundir com isolamento individualista.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.jstor.org/stable/j.ctt5hhr7s.20"
+      ],
+      "review_section": "pp. 173–187, The Function of the Unconscious, abertura acessível",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Amplificação",
+      "author": "Jung",
+      "reference": "Textos sobre sonhos, Obras completas, vols. 8 e 16",
+      "definition": "Exploração de paralelos culturais e simbólicos após associações pessoais.",
+      "question": "Que histórias ou imagens culturais lhe fazem sentido?",
+      "context_limit": "Corroboração parcial: paralelos culturais são opcionais, não substituem associação pessoal.",
+      "classification": "corroboração parcial",
+      "locators": [
+        "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
+        "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/"
+      ],
+      "review_section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Holding",
+      "author": "Winnicott",
+      "reference": "The theory of the parent-infant relationship (1960)",
+      "definition": "Sustentação ambiental e continuidade de cuidado; aplicação clínica requer contexto.",
+      "question": "O que proporciona segurança e continuidade?",
+      "context_limit": "Cuidado ambiental no desenvolvimento; transferência para enquadre adulto é adaptação.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://academic.oup.com/book/1192/chapter-abstract/140028276",
+        "https://tcf-website-media-library.s3.eu-west-2.amazonaws.com/wp-content/uploads/2021/09/21095241/Winnicott-D.-1960.-The-Theory-of-the-Parent-Infant-Relationship.-International-Journal-of-Psycho-Analysis.-411.-pp.585-595-1.pdf#page=4"
+      ],
+      "review_section": "p. 588, definição de holding",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Objeto transicional",
+      "author": "Winnicott",
+      "reference": "Transitional objects and transitional phenomena (1953)",
+      "definition": "Primeira possessão não-eu na formulação de Winnicott, situada na área intermediária entre criação subjetiva e reconhecimento do mundo externo; não se confunde com todo objeto de conforto.",
+      "question": "Qual significado pessoal tem esse objeto?",
+      "context_limit": "Primeira possessão não-eu, não classificar todo objeto de conforto como transicional.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://academic.oup.com/book/1054/chapter-abstract/138204120",
+        "https://terapia.co.uk/wp-content/uploads/2021/01/Winnicott-Transitional-Objects-Phenomena.pdf#page=1"
+      ],
+      "review_section": "p. 1 da reprodução, The First Possession",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Brincar",
+      "author": "Winnicott",
+      "reference": "Playing and Reality (1971)",
+      "definition": "Experiência criativa na área potencial, relevante à relação terapêutica.",
+      "question": "Há espaço para experimentar e criar sem exigência de resposta?",
+      "context_limit": "Experiência criativa e comunicação; não reduzir brincadeira a código interpretativo.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2"
+      ],
+      "review_section": "cap. Playing: A Theoretical Statement, pp. 40–41",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Posição esquizoparanoide",
+      "author": "Klein",
+      "reference": "Notes on some schizoid mechanisms (1946)",
+      "definition": "Organização teórica de ansiedades e defesas primitivas; não é diagnóstico de esquizofrenia.",
+      "question": "Que tensões e afetos foram explicitamente relatados?",
+      "context_limit": "Modelo teórico de posições, não diagnóstico de psicose, gravidade ou fase fixa.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/",
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4"
+      ],
+      "review_section": "pp. 4–5, Certain Problems of the Early Ego; resumo da autora na republicação de 1996 (PMC3330415)",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Posição depressiva",
+      "author": "Klein",
+      "reference": "A contribution to the psychogenesis of manic-depressive states (1935)",
+      "definition": "Conceito relativo à integração de aspectos amados e odiados do objeto e à preocupação reparadora.",
+      "question": "Que sentimentos diferentes coexistem em relação à mesma pessoa?",
+      "context_limit": "Conceito relativo à preocupação e ambivalência; não equivale a transtorno depressivo.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://melanie-klein-trust.org.uk/theory/depressive-position/",
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Contribution.pdf#page=7"
+      ],
+      "review_section": "pp. 272–273, contraste entre ansiedades depressivas e persecutórias",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Função alfa",
+      "author": "Bion",
+      "reference": "Learning from Experience (1962)",
+      "definition": "Modelo teórico de transformação de experiências emocionais em elementos pensáveis.",
+      "question": "Como o paciente consegue descrever a experiência?",
+      "context_limit": "Modelo teórico de transformação de experiência; não medir função neural pela fala.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1"
+      ],
+      "review_section": "Cap. III, §§1–3, reprodução p. 1",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Continente-conteúdo",
+      "author": "Bion",
+      "reference": "Learning from Experience (1962)",
+      "definition": "Modelo de relação e transformação da experiência emocional.",
+      "question": "O que favorece que uma sensação possa ser nomeada?",
+      "context_limit": "Relação teórica de transformação; não equivale a tranquilização ou dependência.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+        "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05"
+      ],
+      "review_section": "cap. 27, §§5–6, p. 356 da reprodução",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Realidade psíquica",
+      "author": "Freud",
+      "reference": "Conferências introdutórias à psicanálise (1916–1917)",
+      "definition": "Distinção teórica entre realidade material e eficácia subjetiva de representações e fantasias. Não autoriza tratar lembranças como fatos comprovados.",
+      "question": "O que foi vivido, lembrado, imaginado ou contado por outras pessoas?",
+      "context_limit": "Realidade subjetiva não valida nem invalida fatos externos; preservar distinção de fontes.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.cyberlibrary.org/en/books/introductory-lectures-on-psycho-analysis-75810/chapters/33/",
+        "https://redlectern.com/read/introductory-lectures-on-psycho-analysis-b-a-course-of-twent"
+      ],
+      "review_section": "Conferência XXIII, parágrafos que distinguem psychical reality e material reality",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Formação de compromisso",
+      "author": "Freud",
+      "reference": "Inibições, sintomas e ansiedade (1926)",
+      "definition": "Na teoria freudiana, o sintoma pode expressar um compromisso entre exigências em conflito. Não é uma explicação automática para queixas físicas.",
+      "question": "Como a pessoa compreende a dificuldade e quais circunstâncias a acompanham?",
+      "context_limit": "Sintoma como compromisso na teoria histórica; não exclui avaliação médica ou contextual.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Freud_Inhibitions_Symptoms_Anxiety.pdf#page=10"
+      ],
+      "review_section": "p. 91, cap. II; confronto complementar com A interpretação dos sonhos, cap. VII (https://psychclassics.yorku.ca/Freud/Dreams/dreams7b.htm)",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Sublimação",
+      "author": "Freud",
+      "reference": "Três ensaios sobre a teoria da sexualidade (1905)",
+      "definition": "Conceito de transformação dos destinos pulsionais em atividades valorizadas culturalmente. Não equivale a todo interesse artístico ou profissional.",
+      "question": "Que atividades têm importância própria para a pessoa?",
+      "context_limit": "Destino pulsional hipotético; não inferir motivação de trabalho ou criação.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/"
+      ],
+      "review_section": "Segundo ensaio, Reaktionsbildung und Sublimierung, pp. 85–86",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Identificação",
+      "author": "Freud",
+      "reference": "Psicologia das massas e análise do eu (1921)",
+      "definition": "Processo de constituição do eu em relação a outros, com diferentes modalidades teóricas. Sem inferir identificação apenas por imitação observada.",
+      "question": "Com quem a pessoa se compara e como entende essa semelhança?",
+      "context_limit": "Modalidades distintas de identificação; imitação observada não prova o mecanismo.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://en.wikisource.org/wiki/Group_Psychology_and_the_Analysis_of_the_Ego/Chapter_7"
+      ],
+      "review_section": "Capítulo VII, Identification, síntese das três modalidades ao final da discussão dos sintomas",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Ideal do eu",
+      "author": "Freud",
+      "reference": "Introdução ao narcisismo (1914)",
+      "definition": "Referência ideal na relação do eu consigo mesmo. Não deve ser confundida com uma medida de autoestima.",
+      "question": "Que expectativas a pessoa reconhece como suas ou alheias?",
+      "context_limit": "Ideal do eu em 1914; distinguir formulação estrutural posterior e autoestima.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://projekt-gutenberg.org/authors/sigmund-freud/books/kleine-schriften-ii/chapter/9/"
+      ],
+      "review_section": "Seção III, formação do ideal, comparação com o eu atual e distinção de idealização e sublimação",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Supereu",
+      "author": "Freud",
+      "reference": "O eu e o id (1923)",
+      "definition": "Instância metapsicológica relacionada a exigências, interdições e ideais; não uma entidade detectável por contagem de palavras.",
+      "question": "Como a pessoa descreve suas exigências e a experiência de errar?",
+      "context_limit": "Instância do modelo estrutural de 1923, não entidade biológica ou medida do software.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/abhandlungen/iii-das-ich-und-das-ueber-ich-ichideal"
+      ],
+      "review_section": "Capítulo III, Das Ich und das Über-Ich (Ichideal), parágrafos sobre exigência, proibição e consciência moral",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Luto",
+      "author": "Freud",
+      "reference": "Luto e melancolia (1917)",
+      "definition": "Trabalho psíquico relacionado à perda, formulado em uma teoria histórica. Não determina prazo universal ou diagnóstico.",
+      "question": "O que mudou após a perda e o que permanece significativo?",
+      "context_limit": "Perda e trabalho psíquico em teoria histórica; não prescrever etapas ou prazos.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.freudedition.net/werke/trauer-und-melancholie/druckschrift"
+      ],
+      "review_section": "Impressão inicial catalogada 1918 pelo Freud Edition; data convencional da edição inglesa 1917",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Angústia-sinal",
+      "author": "Freud",
+      "reference": "Inibições, sintomas e ansiedade (1926)",
+      "definition": "Formulação da angústia como sinal de perigo para o eu. Não exclui avaliação de causas clínicas e circunstanciais.",
+      "question": "Em que circunstâncias a angústia aparece, segundo a pessoa?",
+      "context_limit": "Angústia-sinal de 1926; não excluir angústia automática ou causas atuais.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/chapter/8/"
+      ],
+      "review_section": "Capítulo digital 8, adendo sobre angústia, pp. 299–300",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Contratransferência",
+      "author": "Freud",
+      "reference": "As perspectivas futuras da terapêutica psicanalítica (1910)",
+      "definition": "Reações do analista no encontro clínico, elaboradas de formas diferentes por escolas posteriores. Devem ser objeto de reflexão e supervisão, não evidência sobre o paciente.",
+      "question": "Que reações do profissional precisam ser examinadas separadamente do relato?",
+      "context_limit": "Freud em 1910 enfatiza reação inconsciente do analista; escolas posteriores ampliam o conceito.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/vorlesungen/fortschritt-des-analytischen-wissens-und-der-analytischen-technik"
+      ],
+      "review_section": "Seção 1b, parágrafo sobre Gegenübertragung",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Ato falho",
+      "author": "Freud",
+      "reference": "Psicopatologia da vida cotidiana (1901)",
+      "definition": "Lapso ou erro considerado pela teoria como material possível de investigação; erro isolado não comprova motivação inconsciente.",
+      "question": "A própria pessoa percebeu o lapso ou lhe atribuiu algum sentido?",
+      "context_limit": "Lapso isolado admite explicações comuns; perguntar apenas se houver relevância atribuída.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://projekt-gutenberg.org/authors/sigmund-freud/books/zur-psychopathologie-des-alltagslebens/chapter/5/"
+      ],
+      "review_section": "Seção IV, Das Versprechen, discussão dos lapsos verbais e mecanismos linguísticos",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Desmentido",
+      "author": "Freud",
+      "reference": "Fetichismo (1927)",
+      "definition": "Conceito histórico referente a uma modalidade de relação com uma percepção e sua recusa. Não equivale a mentir.",
+      "question": "Que diferentes versões ou interpretações da situação foram apresentadas?",
+      "context_limit": "Recusa e reconhecimento coexistentes na formulação histórica; não é acusação de mentira.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.textlog.de/freud/aufsaetze/fetischismus"
+      ],
+      "review_section": "Parágrafos sobre coexistência de atitudes que reconhecem e recusam um aspecto da realidade",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Formação reativa",
+      "author": "Freud",
+      "reference": "Três ensaios sobre a teoria da sexualidade (1905)",
+      "definition": "Hipótese sobre atitudes que se organizam em oposição a tendências conflitivas. Comportamento socialmente adequado não a demonstra.",
+      "question": "Há tensão reconhecida entre sentimentos e atitudes, ou outra explicação?",
+      "context_limit": "Hipótese de oposição a tendência conflitante; comportamento adequado não prova defesa.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-drei-abhandlungen-zur-sexualtheorie/chapter/10/"
+      ],
+      "review_section": "Segundo ensaio, Reaktionsbildung und Sublimierung, pp. 85–86",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Outro",
+      "author": "Lacan",
+      "reference": "O seminário, livro 2 (1954–1955)",
+      "definition": "Distinção teórica entre outro semelhante e grande Outro como lugar da linguagem e da alteridade simbólica. Não é sinônimo de uma pessoa concreta.",
+      "question": "De onde a pessoa entende que vêm as palavras e expectativas que a orientam?",
+      "context_limit": "Corroboração parcial: grande Outro não é pessoa particular nem a simples imagem especular.",
+      "classification": "corroboração parcial",
+      "locators": [
+        "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan"
+      ],
+      "review_section": "Seminário II, 25/05/1955, pp. 243–244, tradução Tomaselli, excerto e comentário",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Simbólico",
+      "author": "Lacan",
+      "reference": "O simbólico, o imaginário e o real (1953)",
+      "definition": "Registro teórico relativo à linguagem, diferenças e lugares simbólicos. Não é um rótulo para cada metáfora.",
+      "question": "Quais nomes e lugares a pessoa utiliza ao descrever sua posição?",
+      "context_limit": "Registro da linguagem e posições simbólicas; não atribuir chave de leitura universal.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.apdeba.org/wp-content/uploads/conferencia-Lacan-SIR.pdf#page=11"
+      ],
+      "review_section": "pp. 11–13 e 18–19, organização dos símbolos na linguagem e função inter-humana",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Imaginário",
+      "author": "Lacan",
+      "reference": "O estádio do espelho (1949)",
+      "definition": "Registro teórico associado a imagens, identificações e relações especulares. Não significa simplesmente fantasia falsa.",
+      "question": "Como a pessoa descreve a imagem de si em diferentes relações?",
+      "context_limit": "Imagem e identificação, não simples oposição verdadeiro/falso; distinguir registro posterior de 1953.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/"
+      ],
+      "review_section": "pp. 94–98, identificação especular, imago e identificação ao semelhante",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Real",
+      "author": "Lacan",
+      "reference": "O seminário, livro 11 (1964)",
+      "definition": "Registro cuja elaboração envolve limites da simbolização; não é equivalente a realidade material ou a trauma por definição.",
+      "question": "O que a pessoa considera difícil de formular em palavras?",
+      "context_limit": "Corroboração parcial: real não se confunde com realidade material ou fato traumático.",
+      "classification": "corroboração parcial",
+      "locators": [
+        "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/"
+      ],
+      "review_section": "Seminário XI, Seuil 1973, pp. 53–54, citação em comentário NLS",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Objeto a",
+      "author": "Lacan",
+      "reference": "O seminário, livro 10: A angústia (1962–1963)",
+      "definition": "Conceito formal ligado à causa do desejo, não objeto desejado diretamente ou elemento extraível de transcrição.",
+      "question": "Que distinções entre pedido, expectativa e satisfação aparecem no relato?",
+      "context_limit": "Causa do desejo na formulação lacaniana; não identificar objeto a pela transcrição.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://practices.digital/assets/pdf/anxiety-lacan.pdf#page=109"
+      ],
+      "review_section": "cap. VIII, The Cause of Desire, p. 101 impressa",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Gozo",
+      "author": "Lacan",
+      "reference": "O seminário, livro 7: A ética da psicanálise (1959–1960)",
+      "definition": "Conceito que não se reduz ao prazer; suas formulações variam no ensino lacaniano. Não se atribui gozo a uma pessoa por uma queixa isolada.",
+      "question": "Como a pessoa descreve situações que persistem apesar de dificuldades?",
+      "context_limit": "Localizador parcial: formulações históricas variáveis; não inferir satisfação pela queixa.",
+      "classification": "corroboração parcial",
+      "locators": [
+        "https://www.lacan.com/seminars1b.htm"
+      ],
+      "review_section": "Seminário VII, 1959–1960, índice de sessões, incluindo Jouissance and debt",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Persona",
+      "author": "Jung",
+      "reference": "Dois ensaios sobre psicologia analítica",
+      "definition": "Conceito de adaptação e apresentação social. Não é sinônimo de falsidade deliberada.",
+      "question": "Como variam os papéis assumidos em diferentes contextos?",
+      "context_limit": "Papel e adaptação social não equivalem a mentira ou identidade falsa.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/",
+        "https://ronliskey.com/docs/collected-Works-07-Analytical-Psychology-by-C-G-Jung.pdf#page=163"
+      ],
+      "review_section": "The Persona as a Segment of the Collective Psyche, §§245–247, página PDF 163",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Complexo",
+      "author": "Jung",
+      "reference": "Considerações gerais sobre a teoria dos complexos (1934)",
+      "definition": "Organização afetiva de representações na psicologia analítica. Não corresponde a diagnóstico por frequência lexical.",
+      "question": "Que lembranças e afetos a própria pessoa associa ao assunto?",
+      "context_limit": "Organização afetiva de representações; frequência lexical não mede complexo.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.assisiinstitute.com/uploads/1/2/8/4/128471677/jung-_a_review_of_the_complex_theory.pdf#page=1"
+      ],
+      "review_section": "pp. 92–93, §§194–198",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Arquétipo",
+      "author": "Jung",
+      "reference": "Os arquétipos e o inconsciente coletivo",
+      "definition": "Conceito teórico de padrões de representação, distinto de imagem concreta e de significado fixo.",
+      "question": "Que associações pessoais e culturais fazem sentido para a pessoa?",
+      "context_limit": "Padrão hipotético distinto das imagens culturais; não impor significados universais.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://pup-assets.imgix.net/onix/images/9781400850969/9780691018331.pdf?fm=pdf#page=7"
+      ],
+      "review_section": "p. 5, §6 e nota 9",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Compensação onírica",
+      "author": "Jung",
+      "reference": "Aspectos gerais da psicologia do sonho",
+      "definition": "Hipótese sobre a relação entre sonho e orientação consciente. Não se presume que todo sonho compense uma atitude.",
+      "question": "A pessoa percebe algum contraste entre o sonho e sua vida consciente?",
+      "context_limit": "Compensação como hipótese de relação com atitude consciente, não resultado obrigatório.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/",
+        "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche"
+      ],
+      "review_section": "§§487–491",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Self",
+      "author": "Jung",
+      "reference": "Aion (1951)",
+      "definition": "Conceito de totalidade psíquica na psicologia analítica, distinto do eu e do uso cotidiano de identidade.",
+      "question": "Como a pessoa formula suas experiências de integração e conflito?",
+      "context_limit": "Conceito de totalidade psíquica mais amplo que o eu, não escore de identidade.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.jstor.org/stable/j.ctt5hhqh6.7"
+      ],
+      "review_section": "pp. 3–7, The Ego, abertura acessível",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Espaço potencial",
+      "author": "Winnicott",
+      "reference": "O brincar e a realidade (1971)",
+      "definition": "Área intermediária de experiência na qual brincar e cultura encontram lugar. Não é um local físico obrigatório.",
+      "question": "Em quais atividades a pessoa experimenta liberdade e criatividade?",
+      "context_limit": "Área intermediária de experiência; não local físico ou prova de desenvolvimento.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2"
+      ],
+      "review_section": "pp. 40–41, Playing in Time and Space",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Capacidade de estar só",
+      "author": "Winnicott",
+      "reference": "A capacidade de estar só (1958)",
+      "definition": "Formulação sobre estar só em relação a uma presença sustentadora internalizada; distinta de isolamento social.",
+      "question": "Como a pessoa diferencia solitude escolhida e solidão sofrida?",
+      "context_limit": "Capacidade de estar só com sustentação relacional; solitude não é isolamento patológico.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://academic.oup.com/book/1054/chapter-abstract/138192729",
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_Capacity_To_Be_Alone.pdf#page=2"
+      ],
+      "review_section": "p. 242, Actually Being Alone; resumo editorial p. 241",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Falso self",
+      "author": "Winnicott",
+      "reference": "Distorção do ego em termos de verdadeiro e falso self (1960)",
+      "definition": "Modelo teórico de organização adaptativa em diferentes graus. Não implica falsidade moral ou diagnóstico automático.",
+      "question": "Em que situações a pessoa se sente espontânea ou excessivamente obrigada a se adaptar?",
+      "context_limit": "Organização adaptativa em graus; não acusar falsidade moral nem classificar identidade.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://academic.oup.com/book/1192/chapter-abstract/140028848",
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_EgoDistortion.pdf#page=4"
+      ],
+      "review_section": "pp. 144–145, Aetiology e The Mother's Part",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Preocupação materna primária",
+      "author": "Winnicott",
+      "reference": "Preocupação materna primária (1956)",
+      "definition": "Conceito histórico sobre disponibilidade inicial de cuidado. Não deve ser usado para culpabilizar cuidadores.",
+      "question": "Que condições concretas de cuidado e apoio são relatadas?",
+      "context_limit": "Corroboração parcial: disponibilidade de cuidado em contexto histórico, não obrigação biológica materna.",
+      "classification": "corroboração parcial",
+      "locators": [
+        "https://academic.oup.com/book/1054/chapter-abstract/138187249",
+        "https://stage.pep-web.org/content/IPL.100.0300A"
+      ],
+      "review_section": "Primary Maternal Preoccupation, p. 300, abertura acessível",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Reparação",
+      "author": "Klein",
+      "reference": "Amor, culpa e reparação (1937)",
+      "definition": "Conceito ligado à preocupação com o objeto amado e tentativas de restaurar vínculos. Não pressupõe culpa real.",
+      "question": "Que significado a pessoa dá às tentativas de reparar uma relação?",
+      "context_limit": "Preocupação e reparação fantasiada, não comprovação de dano nem obrigação de reconciliação.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://assets.bcpc.org.uk/production/files/Love-Guilt-and-Reparation-Extract-Klein.pdf?dm=1784553756#page=3"
+      ],
+      "review_section": "p. 311 impressa, Love, Guilt and Reparation e Identification and Making Reparation",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Identificação projetiva",
+      "author": "Klein",
+      "reference": "Notas sobre alguns mecanismos esquizoides (1946)",
+      "definition": "Conceito teórico sobre projeção e identificação em relações de objeto. Não é inferível de uma sensação isolada do profissional.",
+      "question": "Que fatos da interação e reações do profissional devem ser distinguidos?",
+      "context_limit": "Modelo de projeção e identificação, não inferível da reação isolada do profissional.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=6"
+      ],
+      "review_section": "pp. 8–9, projeção de partes do self e efeitos nas relações de objeto",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Cisão",
+      "author": "Klein",
+      "reference": "Notas sobre alguns mecanismos esquizoides (1946)",
+      "definition": "Formulação sobre separação de aspectos da experiência do objeto. Divergência ou avaliação negativa isolada não prova cisão.",
+      "question": "Como aparecem aspectos diferentes de uma mesma relação no relato?",
+      "context_limit": "Modelo de divisão de aspectos do objeto/eu; divergência de opiniões não demonstra cisão.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4"
+      ],
+      "review_section": "pp. 4–5, Splitting Processes in Relation to the Object",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Inveja",
+      "author": "Klein",
+      "reference": "Inveja e gratidão (1957)",
+      "definition": "Conceito teórico que diferencia inveja, ciúme e voracidade. Não permite atribuição automática de motivação.",
+      "question": "Quais afetos e circunstâncias a própria pessoa descreve?",
+      "context_limit": "Distinguir inveja, ciúme e voracidade como conceitos; não atribuir motivação sem relato.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Envy_and_Gratitude.pdf#page=4"
+      ],
+      "review_section": "p. 181, distinção entre envy, jealousy e greed",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Elementos beta",
+      "author": "Bion",
+      "reference": "Aprendendo com a experiência (1962)",
+      "definition": "Elementos da experiência não transformados segundo o modelo da função alfa; não equivalem a palavras incompletas.",
+      "question": "Como a pessoa consegue representar uma experiência difícil?",
+      "context_limit": "Impressões não transformadas no modelo de Bion; fala incompleta não demonstra elementos beta.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1"
+      ],
+      "review_section": "Cap. III, §§2–3, reprodução p. 1",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Vínculo K",
+      "author": "Bion",
+      "reference": "Aprendendo com a experiência (1962)",
+      "definition": "Modelo de relação com o conhecer e aprender pela experiência, distinto de inteligência medida.",
+      "question": "Como a pessoa descreve a possibilidade de conhecer algo novo sobre sua experiência?",
+      "context_limit": "Relação de conhecer progressivamente; não escore de inteligência nem teste de vínculo.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+        "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05"
+      ],
+      "review_section": "cap. 16, §1, passagem que define a relação x K y",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Reverie",
+      "author": "Bion",
+      "reference": "Aprendendo com a experiência (1962)",
+      "definition": "Conceito sobre receptividade e transformação de experiências emocionais no modelo continente-conteúdo. Não valida adivinhação clínica.",
+      "question": "Que aspectos ainda não compreendidos podem permanecer em aberto?",
+      "context_limit": "Receptividade e elaboração da experiência na teoria; não autoriza adivinhação.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://p-c-c.org/wp-content/uploads/2016/07/BION.Chapters-7.8.12.18.pdf#page=8"
+      ],
+      "review_section": "Cap. XII, §§10–11, p. 36",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    },
+    {
+      "title": "Atenção à incerteza",
+      "author": "Bion",
+      "reference": "Atenção e interpretação (1970)",
+      "definition": "Postura teórica que valoriza abertura à experiência e questiona o apego a expectativas prévias. Não substitui documentação factual.",
+      "question": "Que observação contradiz a expectativa inicial do profissional?",
+      "context_limit": "Localizador parcial: abertura à incerteza não significa ignorar fatos ou responsabilidade.",
+      "classification": "corroboração parcial",
+      "locators": [
+        "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158"
+      ],
+      "review_section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire",
+      "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição"
+    }
+  ],
+  "perspectives": [
+    {
+      "school": "Psicanálise clássica",
+      "author": "Freud",
+      "full_author": "Sigmund Freud",
+      "title": "Repetição e elaboração",
+      "reference": "Recordar, repetir e elaborar (1914)",
+      "summary": "Investigar padrões recorrentes e o que aparece na relação atual, sem converter uma repetição verbal em prova de causa inconsciente.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://pep-web.org/browse/document/se.012.0145a?index=27",
+        "https://www.textlog.de/freud/aufsaetze/erinnern-wiederholen-und-durcharbeiten",
+        "https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift"
+      ],
+      "review_section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise clássica",
+      "author": "Freud",
+      "full_author": "Sigmund Freud",
+      "title": "Conflito e defesa",
+      "reference": "Inibições, sintomas e ansiedade (1926)",
+      "summary": "Explorar a função possível da ansiedade e da proteção frente a desejos ou situações; não concluir que um sintoma tem origem determinada.",
+      "classification": "registro de confronto primário",
+      "locators": [
+        "https://pep-web.org/browse/document/SE.020.0075A",
+        "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/"
+      ],
+      "review_section": "Capítulo I, pp. 233–237, distinção entre inibição e sintoma e relação entre ansiedade e restrição de função",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise clássica",
+      "author": "Anna Freud",
+      "full_author": "Anna Freud",
+      "title": "Defesas do eu",
+      "reference": "The Ego and the Mechanisms of Defence (1936)",
+      "summary": "Investigar como o sujeito procura lidar com afetos ou conflitos e quais efeitos essa estratégia tem, sem etiquetar uma defesa a partir de uma única frase.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://www.routledge.com/The-Ego-and-the-Mechanisms-of-Defence/Freud/p/book/9781855750388"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise clássica",
+      "author": "Anna Freud",
+      "full_author": "Anna Freud",
+      "title": "Observação do funcionamento do eu",
+      "reference": "Normality and Pathology in Childhood (1965)",
+      "summary": "Considerar recursos, exigências do desenvolvimento e contexto antes de formular uma hipótese; não aplicar modelos infantis automaticamente a adultos.",
+      "classification": "fonte secundária",
+      "locators": [
+        "https://wellcomecollection.org/works/nutzuj9c"
+      ],
+      "review_section": "Resenha contemporânea; linha do desenvolvimento da dependência à autonomia",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise clássica",
+      "author": "Ferenczi",
+      "full_author": "Sándor Ferenczi",
+      "title": "Trauma e desmentido",
+      "reference": "Confusion of Tongues Between Adults and the Child (1933)",
+      "summary": "Escutar relatos de experiências de violência ou invalidação e a resposta do ambiente; não presumir abuso, recuperar memórias ou sugerir acontecimentos não relatados.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://stage.pep-web.org/content/IJP.030.0225A"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise clássica",
+      "author": "Ferenczi",
+      "full_author": "Sándor Ferenczi",
+      "title": "Elasticidade técnica",
+      "reference": "The Elasticity of Psycho-Analytic Technique (1928)",
+      "summary": "Ajustar a atitude de escuta e considerar o impacto do próprio analista, respeitando limites e enquadre; não confundir receptividade com ausência de limites.",
+      "classification": "obra citada",
+      "locators": [
+        "https://www.routledge.com/Final-Contributions-to-the-Problems-and-Methods-of-Psycho-analysis/Ferenczi/p/book/9780429474750"
+      ],
+      "review_section": "Final Contributions to the Problems and Methods of Psycho-analysis, pp. 89–90 (PDF pp. 3–4 na sequência do capítulo)",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Klein",
+      "full_author": "Melanie Klein",
+      "title": "Ambivalência e perda",
+      "reference": "A Contribution to the Psychogenesis of Manic-Depressive States (1935)",
+      "summary": "Investigar sentimentos contraditórios relativos a uma mesma pessoa e experiências de perda; as posições kleinianas não são diagnósticos.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://www.persee.fr/doc/psy_0003-5033_1935_num_36_1_30695"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Klein",
+      "full_author": "Melanie Klein",
+      "title": "Transferência e relações objetais",
+      "reference": "The Origins of Transference (1952)",
+      "summary": "Considerar como relações e expectativas podem aparecer no encontro analítico, distinguindo experiência narrada de fantasia hipotética.",
+      "classification": "fonte secundária",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/12999365/",
+        "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
+      ],
+      "review_section": "Entrada de 1952, The Origins of Transference",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Winnicott",
+      "full_author": "Donald W. Winnicott",
+      "title": "Ambiente facilitador",
+      "reference": "The Theory of the Parent-Infant Relationship (1960)",
+      "summary": "Explorar condições de confiança, continuidade e segurança para expressão espontânea, sem inferir falha parental a partir de uma fala.",
+      "classification": "obra citada",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/13785877/"
+      ],
+      "review_section": "International Journal of Psycho-Analysis 41, pp. 585–588; introdução, Historical, A. The Infant",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Winnicott",
+      "full_author": "Donald W. Winnicott",
+      "title": "Verdadeiro e falso self",
+      "reference": "Ego Distortion in Terms of True and False Self (1960)",
+      "summary": "Investigar experiências de espontaneidade ou adaptação às expectativas alheias; evitar classificar a identidade da pessoa como falsa.",
+      "classification": "abstract",
+      "locators": [
+        "https://academic.oup.com/book/1192/chapter-abstract/140028848"
+      ],
+      "review_section": "Resumo editorial do capítulo de 1960",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Bion",
+      "full_author": "Wilfred Bion",
+      "title": "Continência e função alfa",
+      "reference": "Learning from Experience (1962)",
+      "summary": "Investigar experiências emocionais ainda difíceis de nomear e como podem ganhar representação no vínculo; não presumir deficiência estrutural.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://content.www.wellcomecollection.org/works/nmgmp2se",
+        "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
+      ],
+      "review_section": "Attacks on Linking, passagem clínica sobre medos de morte projetados e modificados na relação analítica",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Bion",
+      "full_author": "Wilfred Bion",
+      "title": "Ataques ao vínculo",
+      "reference": "Attacks on Linking (1959)",
+      "summary": "Explorar dificuldades de estabelecer ligações entre experiências, pensamentos e emoções, sem atribuir hostilidade ou intenção oculta como fato.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://pep-web.org/search/document/IJP.040.0308A"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Kernberg",
+      "full_author": "Otto Kernberg",
+      "title": "Integração da identidade",
+      "reference": "Borderline Conditions and Pathological Narcissism (1975)",
+      "summary": "Explorar como a pessoa descreve a si e aos outros em contextos diversos, sem inferir organização de personalidade por uma fala isolada.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://search.worldcat.org/title/1230622"
+      ],
+      "review_section": "Buchheim et al. (2023), DOI 10.3389/fnhum.2022.1054518; seção sobre entrevista estrutural",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Relações objetais",
+      "author": "Kernberg",
+      "full_author": "Otto Kernberg",
+      "title": "Transferência e clarificação",
+      "reference": "Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, Clarkin, Yeomans e Kernberg)",
+      "summary": "Distinguir clarificação de interpretação e explorar padrões relacionais observáveis; TFP é abordagem especializada, não protocolo automático do ECO.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://psychiatryonline.org/doi/10.1176/ajp.2006.163.5.944"
+      ],
+      "review_section": "Buchheim et al. (2023), resumo e descrição das intervenções",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise francesa",
+      "author": "Lacan",
+      "full_author": "Jacques Lacan",
+      "title": "Significante e discurso",
+      "reference": "The Function and Field of Speech and Language in Psychoanalysis (1953)",
+      "summary": "Atentar às palavras do sujeito, suas repetições, mudanças e equívocos; evitar atribuir significado universal ao significante.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise francesa",
+      "author": "Lacan",
+      "full_author": "Jacques Lacan",
+      "title": "Desejo e posição do sujeito",
+      "reference": "The Direction of the Treatment and the Principles of Its Power (1958)",
+      "summary": "Explorar como a pessoa formula sua demanda e seu desejo; não decodificar a fala como mensagem com sentido oculto certo.",
+      "classification": "obra citada",
+      "locators": [
+        "https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html"
+      ],
+      "review_section": "La direction de la cure et les principes de son pouvoir, seção I, início; discussão de interpretação e transferência",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise francesa",
+      "author": "André Green",
+      "full_author": "André Green",
+      "title": "Ausência e desinvestimento",
+      "reference": "The Dead Mother (1980; publicado em On Private Madness, 1986)",
+      "summary": "Investigar relatos de ausência afetiva e alterações do investimento emocional, sem presumir uma mãe deprimida ou falecida.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://bsf.spp.asso.fr/index.php?id=86586&lvl=notice_display"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicanálise francesa",
+      "author": "André Green",
+      "full_author": "André Green",
+      "title": "Trabalho do negativo",
+      "reference": "Le travail du négatif (1993)",
+      "summary": "Explorar o lugar de ausências, vazios e dificuldades de representação no discurso, sem tomar silêncio como prova de patologia.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html"
+      ],
+      "review_section": "The Dead Mother, discussão inicial de estados de vazio, luto branco e negativo",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Kohut",
+      "full_author": "Heinz Kohut",
+      "title": "Self e reconhecimento",
+      "reference": "The Analysis of the Self (1971)",
+      "summary": "Investigar necessidades de reconhecimento, coesão do self e experiências de vergonha; não converter necessidade de validação em diagnóstico de narcisismo.",
+      "classification": "sumário bibliográfico",
+      "locators": [
+        "https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html"
+      ],
+      "review_section": "Sumário; capítulos sobre transferência idealizadora e especular",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Kohut",
+      "full_author": "Heinz Kohut",
+      "title": "Empatia e continuidade do self",
+      "reference": "The Restoration of the Self (1977)",
+      "summary": "Usar compreensão empática como modo de investigação da experiência subjetiva, não como concordância automática ou reconstrução de causas.",
+      "classification": "apresentação editorial",
+      "locators": [
+        "https://press.uchicago.edu/ucp/books/book/chicago/R/bo8324789"
+      ],
+      "review_section": "Apresentação da editora",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Mitchell",
+      "full_author": "Stephen Mitchell",
+      "title": "Matrizes relacionais",
+      "reference": "Relational Concepts in Psychoanalysis: An Integration (1988)",
+      "summary": "Explorar expectativas e padrões relacionais que organizam a experiência em diferentes vínculos, sem reduzir tudo a uma história infantil.",
+      "classification": "trecho primário",
+      "locators": [
+        "https://www.jstor.org/stable/j.ctvk12rmv"
+      ],
+      "review_section": "Introdução, pp. 8–9",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Mitchell",
+      "full_author": "Stephen Mitchell",
+      "title": "Participação do analista",
+      "reference": "Influence and Autonomy in Psychoanalysis (1997)",
+      "summary": "Considerar como a interação e a influência recíproca participam do processo clínico; não tratar a relação como prova unilateral sobre o paciente.",
+      "classification": "apresentação editorial",
+      "locators": [
+        "https://www.routledge.com/Influence-and-Autonomy-in-Psychoanalysis/Mitchell/p/book/9781315803326"
+      ],
+      "review_section": "Descrição editorial identificada pelo título e autor",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Benjamin",
+      "full_author": "Jessica Benjamin",
+      "title": "Reconhecimento mútuo",
+      "reference": "The Bonds of Love (1988)",
+      "summary": "Explorar a tensão entre autonomia, reconhecimento e dependência na relação, sem definir a pessoa como dominadora ou submissa.",
+      "classification": "trecho primário",
+      "locators": [
+        "https://www.penguinrandomhouse.com/books/11358/the-bonds-of-love-by-jessica-benjamin/"
+      ],
+      "review_section": "Capítulo 1, p. 24",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Benjamin",
+      "full_author": "Jessica Benjamin",
+      "title": "Terceiridade e reparação",
+      "reference": "Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464",
+      "summary": "Investigar impasses, possibilidades de reconhecimento e a contribuição de ambos na relação, sem atribuir responsabilidade equivalente em situações de violência.",
+      "classification": "abstract",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/14750464/",
+        "https://onlinelibrary.wiley.com/doi/abs/10.1002/j.2167-4086.2004.tb00151.x"
+      ],
+      "review_section": "Resumo autoral, DOI 10.1002/j.2167-4086.2004.tb00151.x",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Bromberg",
+      "full_author": "Philip Bromberg",
+      "title": "Estados do self",
+      "reference": "Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)",
+      "summary": "Considerar mudanças de experiência de si em situações diferentes e escutar descontinuidades sem diagnosticar dissociação por contradições.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://www.routledge.com/Standing-in-the-Spaces/Bromberg/p/book/9780881633566"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Self e psicanálise relacional",
+      "author": "Bromberg",
+      "full_author": "Philip Bromberg",
+      "title": "Segurança relacional e trauma",
+      "reference": "The Shadow of the Tsunami and the Growth of the Relational Mind (2011)",
+      "summary": "Explorar experiências que podem ser difíceis de integrar no vínculo, respeitando ritmo e estabilidade; não induzir recordações traumáticas.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://www.routledge.com/The-Shadow-of-the-Tsunami-and-the-Growth-of-the-Relational-Mind/Bromberg/p/book/9780203834954"
+      ],
+      "review_section": "Standing in the Spaces, discussão clínica sobre segurança, vulnerabilidade e escolha do momento de intervenção",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Bowlby",
+      "full_author": "John Bowlby",
+      "title": "Apego e separação",
+      "reference": "Attachment and Loss, vol. 1: Attachment (1969)",
+      "summary": "Explorar procura de proximidade e respostas à separação com base em experiências relatadas; não classificar estilo de apego por uma fala.",
+      "classification": "obra citada",
+      "locators": [
+        "https://content.www.wellcomecollection.org/works/t4a5bjyp"
+      ],
+      "review_section": "The Child's Tie to his Mother: Attachment Behaviour, pp. 246–247 e 255–256 (paginação impressa)",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Bowlby",
+      "full_author": "John Bowlby",
+      "title": "Base segura",
+      "reference": "A Secure Base (1988)",
+      "summary": "Investigar condições percebidas de confiança, apoio e exploração; não inferir história de cuidado sem dados.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899"
+      ],
+      "review_section": "Ontogeny of Human Attachment, passagem sobre base segura e exploração; seção Patterns of Attachment and Contributing Conditions",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Fonagy",
+      "full_author": "Peter Fonagy",
+      "title": "Mentalização",
+      "reference": "Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)",
+      "summary": "Investigar estados mentais próprios e alheios como possibilidades, com atenção à incerteza; não tratar suposição sobre terceiros como fato.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643"
+      ],
+      "review_section": "The mentalizing approach to psychopathology (2020), Abstract e Introduction",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Fonagy",
+      "full_author": "Peter Fonagy",
+      "title": "Confiança epistêmica",
+      "reference": "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093",
+      "summary": "Explorar como a pessoa recebe, interpreta e avalia informações sociais; não inferir déficit de mentalização de uma única fala.",
+      "classification": "obra citada",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/32023093/",
+        "https://pubmed.ncbi.nlm.nih.gov/31362289/"
+      ],
+      "review_section": "Introduction, pressuposto 2 e Figure 2",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Bateman",
+      "full_author": "Anthony Bateman",
+      "title": "Postura de não saber",
+      "reference": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
+      "summary": "Privilegiar curiosidade e clarificação de acontecimentos e sentimentos diante de confusão interpessoal; evitar interpretações categóricas.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://academic.oup.com/book/1358?login=false"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Bateman",
+      "full_author": "Anthony Bateman",
+      "title": "Mentalização no vínculo",
+      "reference": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
+      "summary": "Explorar como a compreensão dos estados mentais muda sob tensão, inclusive no encontro clínico; não prescrever MBT nem inferir transtorno.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://academic.oup.com/book/1358?login=false"
+      ],
+      "review_section": "Capítulo 33.18 Mentalization-Based Treatment, pp. 2, 15 e 17–18; What is mentalizing? e Clinical principles in MBT",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Luyten",
+      "full_author": "Patrick Luyten",
+      "title": "Mentalização e contexto",
+      "reference": "The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093",
+      "summary": "Considerar flutuações da mentalização conforme contexto e emoção, sem convertê-las em traço fixo ou diagnóstico.",
+      "classification": "obra citada",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/32023093/",
+        "https://www.annualreviews.org/content/journals/10.1146/annurev-clinpsy-071919-015355"
+      ],
+      "review_section": "Abstract e Introduction, pressupostos 1–4",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Apego e mentalização",
+      "author": "Luyten",
+      "full_author": "Patrick Luyten",
+      "title": "Processo e evidência",
+      "reference": "The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188",
+      "summary": "Distinguir hipótese teórica de evidência sobre mecanismos de mudança; não assumir eficácia individual nem causalidade.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/38262188/"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "McWilliams",
+      "full_author": "Nancy McWilliams",
+      "title": "Formulação individualizada",
+      "reference": "Psychoanalytic Diagnosis, 2nd ed. (2011)",
+      "summary": "Explorar recursos, relações, afetos, defesas e experiência subjetiva; uma fala não permite classificação de personalidade.",
+      "classification": "trecho primário",
+      "locators": [
+        "https://www.guilford.com/books/Psychoanalytic-Diagnosis/Nancy-McWilliams/9781462543694"
+      ],
+      "review_section": "Capítulo 1, Why Diagnose?, p. 7",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "McWilliams",
+      "full_author": "Nancy McWilliams",
+      "title": "Formulação de caso",
+      "reference": "Psychoanalytic Case Formulation (1999)",
+      "summary": "Formular perguntas sobre história, contexto, forças e dificuldades sem substituir avaliação longitudinal ou transformar rótulos em identidade.",
+      "classification": "apresentação editorial",
+      "locators": [
+        "https://www.guilford.com/books/Psychoanalytic-Case-Formulation/Nancy-McWilliams/9781572304628/contents"
+      ],
+      "review_section": "Descrição e sumário da editora",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "Solms",
+      "full_author": "Mark Solms",
+      "title": "Afeto e consciência",
+      "reference": "The Hidden Spring: A Journey to the Source of Consciousness (2021)",
+      "summary": "Explorar como a pessoa descreve necessidades e afetos vividos; não localizar processos cerebrais, mecanismos neurais ou causas clínicas a partir do texto.",
+      "classification": "obra complementar",
+      "locators": [
+        "https://profilebooks.com/work/the-hidden-spring/"
+      ],
+      "review_section": "The Hard Problem of Consciousness and the Free Energy Principle (2019), resumo e introdução, DOI 10.3389/fpsyg.2018.02714",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "Solms",
+      "full_author": "Mark Solms",
+      "title": "Neuropsicanálise e motivação",
+      "reference": "The Conscious Id (2013), Neuropsychoanalysis 15(1)",
+      "summary": "Considerar a centralidade teórica da experiência afetiva na motivação, distinguindo hipótese neuropsicanalítica de constatação neurológica individual.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://www.tandfonline.com/doi/abs/10.1080/15294145.2013.10773711"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "Shedler",
+      "full_author": "Jonathan Shedler",
+      "title": "Processos psicodinâmicos",
+      "reference": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+      "summary": "Explorar afetos, evitação, padrões recorrentes e relações conforme o relato; achados de eficácia em grupos não determinam a intervenção individual.",
+      "classification": "obra citada",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/20141265/",
+        "https://www.cappchicago.org/about-psychodynamic"
+      ],
+      "review_section": "Seção Distinctive Features of Psychodynamic Technique, itens 1–7",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "Shedler",
+      "full_author": "Jonathan Shedler",
+      "title": "Escuta da experiência emocional",
+      "reference": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+      "summary": "Investigar como sentimentos e relações são descritos, com atenção às experiências atuais; não usar resultados de pesquisa como prova de uma interpretação.",
+      "classification": "secondary",
+      "locators": [
+        "https://pubmed.ncbi.nlm.nih.gov/20141265/",
+        "https://www.cappchicago.org/about-psychodynamic"
+      ],
+      "review_section": "Descrição institucional da seção de características técnicas, itens 1 e 5–6",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "Lingiardi",
+      "full_author": "Vittorio Lingiardi",
+      "title": "Formulação psicodinâmica multidimensional",
+      "reference": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
+      "summary": "Considerar funcionamento mental, recursos e sofrimento subjetivo, além da descrição sintomática; não gerar perfil ou diagnóstico PDM a partir de fala isolada.",
+      "classification": "registro privado por identidade a consultar no app",
+      "locators": [
+        "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+      ],
+      "review_section": "conferência privada por título/autor/referência disponível na biblioteca",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Clínica e pesquisa contemporânea",
+      "author": "Lingiardi",
+      "full_author": "Vittorio Lingiardi",
+      "title": "Contexto e singularidade",
+      "reference": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
+      "summary": "Investigar o contexto relacional e as capacidades preservadas para orientar uma formulação longitudinal, não decidir tratamento automaticamente.",
+      "classification": "artigo de apresentação citado",
+      "locators": [
+        "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+      ],
+      "review_section": "World Psychiatry 24(3), 2025, pp. 442–443, artigo de apresentação do PDM-3; eixos M e S",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicologia analítica",
+      "author": "Jung",
+      "full_author": "Carl Gustav Jung",
+      "title": "Sonho e compensação",
+      "reference": "General Aspects of Dream Psychology, Collected Works 8, seção do capítulo",
+      "summary": "Na psicologia analítica, explorar se o relato onírico contrasta ou complementa a atitude consciente descrita pela pessoa. A compensação é uma hipótese teórica; não presumir que todo sonho a demonstre, nem atribuir sentido fixo a símbolos.",
+      "classification": "fonte secundária",
+      "locators": [
+        "https://press.princeton.edu/books/hardcover/9780691097749/collected-works-of-c-g-jung-volume-8"
+      ],
+      "review_section": "Resumo 000195, General aspects of dream psychology, CW 8, pp. 237–280",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    },
+    {
+      "school": "Psicologia analítica",
+      "author": "Jung",
+      "full_author": "Carl Gustav Jung",
+      "title": "Sombra e reconhecimento de aspectos de si",
+      "reference": "Aion (1951), Collected Works 9, parte 2, capítulo II: The Shadow",
+      "summary": "Investigar como a pessoa reconhece ou não certos aspectos de si, a partir de experiências e associações que ela própria descreve. A sombra é um conceito histórico da psicologia analítica, não um rótulo moral nem prova de conteúdo inconsciente.",
+      "classification": "trecho primário",
+      "locators": [
+        "https://press.princeton.edu/books/hardcover/9780691097596/collected-works-of-c-g-jung-volume-9-part-2"
+      ],
+      "review_section": "The Shadow, §§ 13–16",
+      "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor"
+    }
+  ],
+  "chapters": [
+    {
+      "id": "escuta",
+      "title": "Escuta clínica, associação livre e enquadre",
+      "author": "Freud",
+      "reference": "Recomendações aos médicos que exercem a psicanálise (1912); Sobre o início do tratamento (1913)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Na associação livre, o convite é falar sem selecionar previamente aquilo que parece relevante. A atenção flutuante é a contrapartida do analista: não decidir de antemão quais elementos confirmam uma teoria. O enquadre oferece continuidade, limites e previsibilidade. A escuta não consiste em preencher categorias a qualquer custo."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Um silêncio pode acompanhar reflexão, desconforto, cansaço, privacidade ou dificuldade para encontrar palavras. Registre a ocorrência e a própria explicação da pessoa, caso a ofereça. Não transforme a ausência de resposta em sinal de resistência."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: alguém diz que não tem nada importante para contar e menciona uma conversa banal com a irmã. Uma intervenção possível é perguntar o que lhe veio à mente ao lembrar a conversa. Compare o sentido atribuído hoje ao que apareceu em encontros anteriores."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Convite aberto, sem exigir lembranças; distinguir nota do profissional de fala literal; consultar o acordo de atendimento antes de alterar o enquadre."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "O que ficou de fora desta escuta? O relato admite uma explicação cotidiana? O paciente reconhece a formulação?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "transferencia",
+      "title": "Transferência, repetição e elaboração",
+      "author": "Freud",
+      "reference": "A dinâmica da transferência (1912); Recordar, repetir e elaborar (1914)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Transferência é uma hipótese sobre modalidades de vínculo atualizadas na relação analítica, não um nome para qualquer reação ao terapeuta. Repetição envolve padrões que podem surgir em ações e relações. Elaboração é trabalho ao longo do tempo, não um efeito garantido por uma interpretação isolada."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Distinguir expectativa expressa na relação atual, episódios anteriores narrados e hipótese de conexão. Considerar fatos do próprio atendimento: atraso, desencontro, falha de comunicação, diferença cultural e condições materiais."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma pessoa teme que o terapeuta desmarque uma sessão após uma divergência. Em outro encontro relata medo de perder amizades ao discordar. As duas falas sugerem uma pergunta, não provam identidade de causas."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Registrar a expectativa com sua fonte; explorar sem confrontar; procurar episódios incompatíveis com a hipótese; acompanhar mudanças espontâneas."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Como foi a experiência concreta do encontro? Em quais relações discordar foi seguro? O que mudou quando a pessoa retomou o assunto?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "sonhos",
+      "title": "Sonhos, trabalho onírico e associações",
+      "author": "Freud · Jung",
+      "reference": "Freud: A interpretação dos sonhos (1900); Jung: Aspectos gerais da psicologia do sonho (1916, revisado posteriormente)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Freud distingue conteúdo manifesto e pensamentos latentes, investigados por associações e pelo contexto do sonhador. Condensação e deslocamento descrevem operações teóricas do trabalho do sonho. Jung desenvolveu historicamente a hipótese compensatória: a relação entre o sonho e a orientação consciente deve ser investigada, não presumida. Freud explora o trabalho do sonho e, na formulação de 1900, o cumprimento de desejo; Jung não reduz o sonho a essa função. Ambas são teorias históricas, não testes diagnósticos."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "O relato lembrado não é registro integral do sonho. Anote imagens, sequência, personagens e afetos nomeados; deixe ausentes os elementos que não foram descritos. Uma associação posterior pertence a um registro distinto do relato inicial."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma casa sem portas aparece em dois sonhos. Em um, a pessoa relata curiosidade; no outro, medo. A repetição da imagem não implica estabilidade de significado. Convide a pessoa a associar livremente casa e portas."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Comparar imagens ao longo do tempo e preservar contextos distintos. Apresentar leituras como perguntas opcionais e não como chaves universais. Não sugerir memórias traumáticas a partir de símbolos."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "O que a imagem evoca? Qual a diferença entre os dois sonhos? Que acontecimentos a pessoa considera relacionados?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "lacan",
+      "title": "Significante, demanda e posição do sujeito",
+      "author": "Lacan",
+      "reference": "Função e campo da fala e da linguagem em psicanálise (1953); A direção do tratamento e os princípios de seu poder (1958)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Na orientação lacaniana, a fala é considerada em sua articulação e nas relações entre significantes, não apenas como informação comunicada. Demanda não se reduz à solicitação explícita. O desejo não é um atributo que um sistema possa extrair automaticamente de uma frase."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Observar palavras repetidas, equívocos percebidos pelo próprio sujeito, mudanças de pronome e formulações recorrentes. A polissemia depende do contexto e não justifica atribuição automática de sentido."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: alguém usa repetidamente a expressão 'dar conta' ao falar de trabalho e família. Perguntar o que significa dar conta naquele momento pode abrir associações. A frequência lexical é apenas uma pista."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Registrar expressão exata, contexto e associação posterior. Não inferir estrutura clínica, desejo inconsciente ou diagnóstico por padrões de linguagem."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "A palavra tem o mesmo sentido nos contextos? Quem formula a expectativa? Há ocasiões em que a pessoa não usa essa expressão?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "winnicott",
+      "title": "Ambiente facilitador, brincar e experiência de continuidade",
+      "author": "Winnicott",
+      "reference": "A teoria do relacionamento paterno-infantil (1960); O brincar e a realidade (1971)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Holding descreve, na teoria do desenvolvimento, condições ambientais de sustentação e continuidade. O brincar e os fenômenos transicionais permitem pensar a relação entre experiência subjetiva e realidade compartilhada. A aplicação clínica exige cuidado com analogias entre infância e situação adulta."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Não deduzir falhas ambientais históricas de um sintoma presente. Considerar circunstâncias concretas, recursos atuais, vínculos protetores e experiências de espontaneidade relatadas."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma pessoa diz sentir-se obrigada a representar um papel em todos os encontros, mas relata liberdade ao tocar um instrumento. Explore as condições que tornam a atividade diferente sem concluir que exista falso self patológico."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Oferecer um enquadre previsível; respeitar o ritmo; perguntar sobre experiências de espontaneidade e apoio; não prescrever dependência do terapeuta."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Onde há espaço para experimentar sem avaliação? O que torna certas relações mais previsíveis? Que exceções existem?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "klein",
+      "title": "Relações de objeto, ambivalência e reparação",
+      "author": "Klein",
+      "reference": "Notas sobre alguns mecanismos esquizoides (1946); Uma contribuição à psicogênese dos estados maníaco-depressivos (1935)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Na teoria kleiniana, objetos internos e fantasias inconscientes ajudam a pensar a organização da experiência emocional. As posições esquizoparanoide e depressiva são conceitos teóricos, não diagnósticos produzidos por análise de texto. Ambivalência pode envolver sentimentos distintos em relação à mesma pessoa."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Uma fala de raiva não comprova cisão ou projeção. Investigar a sequência, o contexto relacional e o relato de sentimentos simultâneos, sem impor uma interpretação da infância."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma pessoa descreve irritação com uma amiga e preocupação após uma discussão. Perguntar como compreende os dois afetos permite explorar a coexistência deles."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Separar observação, associação e hipótese; não converter categorias históricas em escala de gravidade; reconhecer conflitos reais na relação."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Como a pessoa descreve os sentimentos coexistentes? A preocupação surgiu antes ou depois do conflito? Que outros aspectos da relação aparecem?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "bion",
+      "title": "Continência, função alfa e tolerância à incerteza",
+      "author": "Bion",
+      "reference": "Aprendendo com a experiência (1962); Elementos de psicanálise (1963)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "A relação continente-conteúdo e a função alfa constituem modelos teóricos sobre a transformação da experiência emocional e a possibilidade de pensar. Continência não é sinônimo de tranquilizar nem uma técnica automatizada de regulação emocional."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Evitar tratar dificuldade de nomear uma experiência como prova de ausência de pensamento. Considerar linguagem, contexto, confiança, condições sensoriais e fatores médicos quando pertinentes."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: alguém relata uma sensação corporal difícil de descrever e depois encontra uma imagem para ela. O profissional acompanha a passagem da descrição corporal à imagem sem decidir seu significado."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Escutar o modo como a pessoa encontra palavras; tolerar material incompleto; avaliar risco e necessidades de encaminhamento de maneira independente de hipóteses teóricas."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Que descrição parece mais próxima da experiência? O que ainda não pode ser nomeado? O que mudou quando a imagem apareceu?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "longitudinal",
+      "title": "Formulação longitudinal, evidência e contraponto",
+      "author": "Método clínico ECO",
+      "reference": "Síntese didática original: não atribuída a um autor psicanalítico",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Uma formulação longitudinal reúne questões de trabalho provisórias, fontes e alternativas. O registro deve distinguir transcrição, nota profissional, relato de terceiro e interpretação. Recorrência textual não equivale a mecanismo psíquico nem a relação causal."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Uma hipótese deve admitir revisão. Registre uma evidência favorável, uma contrária ou ausência de confirmação, alternativas contextuais e data de revisão. Não trate indicadores de software como instrumentos diagnósticos validados."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: atrasos são mencionados em três sessões. Há explicação de transporte em duas e uma divergência de agenda na terceira. Uma interpretação de resistência não está demonstrada. A formulação mantém as explicações concretas e a possibilidade de investigação posterior."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Verificar a fonte e falante; obter consentimento e respeitar o escopo de atuação; guardar apenas informação necessária; discutir incerteza com supervisão quando apropriado."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Qual fato contrariaria a hipótese? Qual fonte mudou? Existe explicação alternativa mais simples? A hipótese ainda é útil?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "metapsicologia",
+      "title": "Metapsicologia freudiana: modelos e limites",
+      "author": "Freud",
+      "reference": "O inconsciente (1915); O eu e o id (1923); Inibições, sintomas e ansiedade (1926)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Os modelos tópico, dinâmico e econômico representam tentativas teóricas de descrever processos psíquicos. A primeira tópica distingue consciente, pré-consciente e inconsciente; a segunda formula id, eu e supereu. Elas não correspondem a regiões cerebrais nem a medidas que um algoritmo possa extrair de falas."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Distinguir conflito narrado de conflito inferido. A dificuldade em dormir pode estar associada a preocupações, rotina, substâncias ou condições clínicas. A metapsicologia oferece perguntas, não exclusão dessas possibilidades."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma pessoa relata cobrança intensa por desempenho e medo de errar. Em vez de atribuir automaticamente um supereu severo, investigam-se as expectativas concretas, sua história e o significado que ela atribui a elas."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Registrar condições, descrições e alternativas antes de propor uma formulação; procurar exceções e revisar hipóteses ao longo do atendimento."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Que aspectos pertencem ao relato? Quais são construções teóricas? Que observação poderia contrariá-las?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "jung",
+      "title": "Psicologia analítica: complexos, imagens e individuação",
+      "author": "Jung",
+      "reference": "Dois ensaios sobre psicologia analítica; Os arquétipos e o inconsciente coletivo; Aion (1951)",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Jung descreve complexos como organizações afetivamente carregadas e desenvolve conceitos de persona, sombra, self e individuação. O trabalho com imagens considera associações pessoais e paralelos culturais. A amplificação não substitui a história singular."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Não tratar um símbolo cultural como chave universal. A noção de sombra não designa necessariamente algo mau, e a individuação não é um escore de maturidade."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma professora sonha que está em um palco sem conseguir falar. A imagem pode evocar trabalho, exposição ou uma lembrança específica. O sentido deve ser construído com a pessoa, não atribuído pelo aplicativo."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Registrar imagem, afeto, sequência e associações em campos distintos. Oferecer leituras teóricas apenas como material de estudo e perguntas abertas."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Que elementos a pessoa associa espontaneamente? O que o contexto modifica? Qual leitura alternativa seria possível?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "anamnese",
+      "title": "Anamnese, demanda e construção da história clínica",
+      "author": "Método clínico ECO",
+      "reference": "Síntese didática original sobre organização de registros; sem atribuição a um autor específico",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "A anamnese organiza informações úteis ao acompanhamento: motivo da procura, história, vínculos, recursos, saúde, rotina, objetivos e contexto. Sua construção é progressiva, não uma entrevista que precisa esgotar todas as categorias."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Diferenciar informação ausente, recusada, incerta e relatada. Uma ausência no prontuário não implica ausência na vida. Registros devem preservar a fonte e evitar detalhes desnecessários."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma pessoa menciona insônia e trabalho em turnos, mas não deseja falar sobre a família. O registro mantém a informação oferecida e respeita a preferência, sem preencher hipóteses familiares."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Utilizar perguntas abertas, solicitar esclarecimento quando necessário, confirmar a interpretação do registro e revisar dados que se modificam."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Que dados são pertinentes à finalidade? O que ainda não foi confirmado? Que informações mudaram desde a última sessão?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "vinculos",
+      "title": "Genograma, rede social e história relacional",
+      "author": "Método clínico ECO",
+      "reference": "Síntese didática original de documentação relacional; referências específicas de genograma a conferir",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "O genograma representa parentesco e relações familiares ao longo de gerações. A rede social inclui pessoas, grupos e instituições relevantes, independentemente de parentesco. A cronologia registra eventos com suas datas ou intervalos aproximados."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Relação familiar e qualidade do vínculo são dimensões distintas. Não presumir apoio, conflito, proximidade ou causalidade a partir de uma linha no gráfico."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: a pessoa descreve pouco contato com um irmão e apoio importante de uma colega. O genograma documenta o parentesco, e a rede social registra ambos os vínculos conforme relatados."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Utilizar iniciais quando suficientes, registrar a origem das informações e revisar o mapa quando a pessoa relata mudança."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Quem pertence à rede atual? Quem oferece apoio segundo o relato? O que é desconhecido ou precisa de atualização?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "documentacao",
+      "title": "Registro clínico, retificação e supervisão",
+      "author": "Método clínico ECO",
+      "reference": "Síntese didática original de documentação e revisão de fontes",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "O prontuário deve distinguir relato, observação do profissional, intervenção, plano e hipótese. Retificação preserva a origem e a versão anterior quando aplicável. Supervisão exige finalidade definida, minimização e atenção a informações reidentificáveis."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Pseudônimo não é garantia de anonimato. Uma minuta produzida por IA pode alterar o sentido de um relato. A revisão precisa conferir cada afirmação e evitar inferências não sustentadas."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: uma síntese escreve que a pessoa perdeu o emprego, mas a fonte dizia que temia perdê-lo. A retificação corrige a diferença entre fato e hipótese e preserva a rastreabilidade."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Conferir contexto, data, falante e modalidade. Separar documentos internos de externos e selecionar apenas seções necessárias. Não imprimir conteúdo desnecessário."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "Qual informação sustenta cada afirmação? O documento está adequado à finalidade? Quais detalhes podem identificar alguém?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    },
+    {
+      "id": "entrevista",
+      "title": "Perguntas abertas, intervenções e acompanhamento",
+      "author": "Método clínico ECO",
+      "reference": "Síntese didática original de técnicas de entrevista e registro; não é protocolo clínico validado",
+      "blocks": [
+        {
+          "role": "conceitos",
+          "text": "Perguntas abertas convidam a descrever experiências sem oferecer uma resposta esperada. Esclarecimento, retomada e resumo podem apoiar a compreensão. Uma interpretação é uma proposta situada, não uma constatação de software."
+        },
+        {
+          "role": "distinções e limites",
+          "text": "Evitar perguntas que presumam abuso, trauma, intenção ou lembrança. Recusa, silêncio e mudanças na narrativa não demonstram resistência ou mentira. Respeitar limites e avaliar riscos por meios profissionais apropriados."
+        },
+        {
+          "role": "caso fictício",
+          "text": "Caso fictício: alguém diz que não gosta de visitar parentes. Em vez de perguntar qual trauma explica a recusa, pergunta-se como são as visitas e quais situações a pessoa considera difíceis."
+        },
+        {
+          "role": "aplicação editorial",
+          "text": "Registrar a pergunta, a resposta ou motivo de adiamento e os temas que a pessoa deseja retomar. Considerar explicações concretas e alternativas."
+        },
+        {
+          "role": "questões editoriais",
+          "text": "A pergunta deixa espaço para resposta inesperada? A pessoa deseja explorar o tema? Que acompanhamento foi acordado?"
+        }
+      ],
+      "classification": "mapa de atribuição ecoChapterAttribution; conceito composto, demais blocos próprios",
+      "result": "revisão didática por bloco; fonte primária integral não certificada"
+    }
+  ]
+}
