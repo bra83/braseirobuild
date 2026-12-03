@@ -548,7 +548,7 @@ object MotorBarbaraFirewall {
 
         is MotorAction.PresentNpcs -> {
           val cast=action.ids.distinct().mapNotNull { id -> gm.npcs[id]?.let { SceneNpc(it.id,it.name) } }
-          if(cast.size!=action.ids.distinct().size || cast.any { npc -> state.group.members.any { it.name.equals(npc.name,true) } }) rejected+="Elenco físico inválido."
+          if(cast.size!=action.ids.distinct().size || cast.any { npc -> state.group.members.any { it.name.equals(npc.name,true) } || gm.npcs[npc.id]?.status=="unavailable" }) rejected+="Elenco físico inválido."
           else { state=state.copy(scene=state.scene.copy(presentNpcs=cast)); accepted++ }
         }
         is MotorAction.CompanionSuggestion -> {

@@ -12,7 +12,9 @@ object WorldRuntime {
     val agenda=NpcAgenda.project(before,old,local.game,local.gm,pkg)
     val social=SocialWorld.project(before,old,agenda.game,agenda.privateState,intent,packet)
     val civic=CivicWorld.project(before,old,social.game,social.gm)
-    val events=WorldOccurrences.project(before,old,civic.game,civic.gm,observable &&
+    val consequences=ThreatConsequences.project(before,old,civic.game,civic.gm,packet)
+    if(consequences.errors.isNotEmpty())return Projection(before,old,false,consequences.errors)
+    val events=WorldOccurrences.project(before,old,consequences.game,consequences.gm,observable &&
       packet.actions.any{it is MotorAction.Narration} && civic.game.activeTest==null &&
       civic.game.worldElapsedMinutes>before.worldElapsedMinutes)
     val resolution=AgencyResolution.project(before,old,events.game,events.gm,intent,packet)

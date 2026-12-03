@@ -281,6 +281,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val inst=currentAdventureInstanceId?.let(adventureRepo::loadInstance)
     val pkg=inst?.let{adventureRepo.getPackage(it.packageId)}
     val events=WorldRuntime.project(before,old,before.copy(scene=before.scene.copy(presentNpcs=emptyList())),old,intent,packet,pkg,false)
+    if(events.errors.isNotEmpty()){_dataStatus.value=events.errors.joinToString("; ");return false}
     gmPrivateState=events.gm
     _state.value=events.game.copy(narrativeJournal=before.narrativeJournal+NarrativeBeat("Mestre","Intervalo autorizado",before.scene.location,"Passaram "+minutes+" minutos. Nenhuma ação dos personagens foi presumida."))
     persistAutosave();_dataStatus.value="Intervalo concluído.";return true
