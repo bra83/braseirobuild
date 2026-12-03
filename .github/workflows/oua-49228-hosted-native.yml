@@ -100,6 +100,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Restore established Braseiro signing configuration
+        uses: actions/checkout@v4
+        with:
+          ref: b5d911c05c828aa3e0ac65adb41b79f7f65ac82c
+          path: oua-signing-reference
+          sparse-checkout: build-signing
+          persist-credentials: false
+      - name: Restore stable debug key on ephemeral runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.android"
+          base64 -d "$GITHUB_WORKSPACE/oua-signing-reference/build-signing/braseiro-stable-debug.keystore.b64" > "$HOME/.android/debug.keystore"
+          test -s "$HOME/.android/debug.keystore"
       - name: Compile native Android
         shell: bash
         run: |
@@ -137,19 +152,20 @@ jobs:
           fi
           cat "$out/base-signature.txt" "$out/new-signature.txt"
           digest() {
-            python -c 'import re,sys; s=open(sys.argv[1]).read(); d=re.findall(r"(?im)^\s*Signer\s+#?\d+\s+certificate\s+SHA-256\s+digest:\s*([0-9a-f]{64})\s*$",s); print("\n".join(sorted(x.lower() for x in d))); sys.exit(0 if d else 1)' "$1"
+            python -c 'import re,sys; s=open(sys.argv[1]).read(); d=set(x.lower() for x in re.findall(r"(?im)^\s*(?:V[\d.]+\s+Signer(?:\s+#?\d+)?|Signer\s+#?\d+)\s*:\s*certificate\s+SHA-256\s+digest:\s*([0-9a-f]{64})\s*$",s)+re.findall(r"(?im)^\s*Signer\s+#?\d+\s+certificate\s+SHA-256\s+digest:\s*([0-9a-f]{64})\s*$",s)); print("\n".join(sorted(d))); sys.exit(0 if d else 1)' "$1"
           }
           old="$(digest "$out/base-signature.txt")" || { echo '::error::Cannot identify original signer digest'; exit 1; }
           new="$(digest "$out/new-signature.txt")" || { echo '::error::Cannot identify new signer digest'; exit 1; }
           printf 'Original SHA256: %s\nNew SHA256: %s\n' "$old" "$new" | tee "$out/certificate-comparison.txt"
-          if [[ "$old" == "$new" ]]; then
+          expected='6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3'
+          if [[ "$old" == "$expected" && "$new" == "$expected" ]]; then
             mkdir -p "$RUNNER_TEMP/oua-compatible"
             cp "$apk" "$RUNNER_TEMP/oua-compatible/BRASEIRO_O_UM_ANEL_4.9.228_UPDATE.apk"
             (cd "$RUNNER_TEMP/oua-compatible" && sha256sum *.apk > SHA256.txt)
             printf 'Original certificate match: PASS\nPhysical device: NOT TESTED\n' | tee "$out/verification.txt"
             echo 'compatible=true' >> "$GITHUB_OUTPUT"
           else
-            printf 'Native build: PASS\nOriginal certificate match: FAIL\nAPK withheld; BRELGA signing required.\n' | tee "$out/verification.txt"
+            printf 'Native build: PASS\nOriginal certificate match: FAIL\nAPK withheld; original certificate required.\n' | tee "$out/verification.txt"
             echo 'compatible=false' >> "$GITHUB_OUTPUT"
           fi
       - name: Retain native build verification evidence
@@ -168,3 +184,9 @@ jobs:
           name: OUA-4.9.228-UPDATE-HOSTED
           path: ${{ runner.temp }}/oua-compatible/
           if-no-files-found: error
+      - name: Remove temporary signing material
+        if: always()
+        shell: bash
+        run: |
+          rm -f "$HOME/.android/debug.keystore"
+          rm -rf "$GITHUB_WORKSPACE/oua-signing-reference"
