@@ -15,12 +15,22 @@ with sync_playwright() as p:
   assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),name
  page.evaluate("openTableScreen('Missões')")
  page.fill('#quest-title','O emissor');page.fill('#quest-goal','Encontrar a fonte.')
- page.locator('[data-act=quest-add]').click();page.locator('[data-act^=quest-complete-]').click()
+ page.locator('[data-act=quest-add]').click()
+ page.once('dialog',lambda d:d.accept('Localizamos a fonte.'))
+ page.locator('[data-act^=quest-progress-]').click()
+ assert page.evaluate("world().quests[0].notes[0]")=='Localizamos a fonte.'
+ page.locator('[data-act^=quest-complete-]').click()
  assert page.evaluate('world().quests[0].done')
  page.evaluate("openTableScreen('Config')");page.locator('#table-theme').select_option('gb_07b')
  assert page.evaluate('nativePalette[0]===BraseiroThemes.colors("gb_07b").bg')
  page.reload();assert page.evaluate('world().quests[0].done')
  assert page.evaluate("document.documentElement.dataset.theme==='gb_07b'")
+ page.evaluate("openTableScreen('Config')")
+ page.locator('#next-adventure').select_option('nave-semeadora')
+ page.once('dialog',lambda d:d.accept())
+ page.locator('[data-act=next]').click()
+ assert page.evaluate('world().quests[0].done')
+ assert page.evaluate("world().quests[0].notes[0]")=='Localizamos a fonte.'
  assert not errors,errors
  b.close()
  print('PASS: 15 destinos nativos, missões secundárias e paleta sincronizada')
