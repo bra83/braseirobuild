@@ -6901,4 +6901,57 @@ window.nativeSemanticResult=function(raw){
 };
 window.nativeSemanticUnlocked=function(){ecoPrivateTranslationCancel();ecoPrivateLibraryResults=[];return ecoPrivateUnlockPrior();};
 
+
+/* Do Zero ao Divã: isolated educational import; never write clinical collections. */
+function ecoDivaParse(raw){
+ const fail=()=>{throw Error("Pacote educacional inválido ou não suportado.");};
+ const obj=x=>x!==null&&typeof x==="object"&&!Array.isArray(x);
+ const keys=(x,required,optional=[])=>obj(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k));
+ const str=(x,max=10000,empty=false)=>typeof x==="string"&&x.length<=max&&!x.includes("\u0000")&&(empty||x.trim().length>0);
+ if(typeof raw!=="string"||raw.length>250000)fail();
+ let p;try{p=JSON.parse(raw.replace(/^\uFEFF/,""));}catch(e){fail();}
+ if(!keys(p,["schema","purpose","card","references","review"])||p.schema!=="do-zero-ao-diva.educacional.v1"||!str(p.purpose,500))fail();
+ const c=p.card;
+ if(!keys(c,["id","title","question","answer","explanation"])||!/^M(?:0[1-9]|[1-5]\d|60)\.[A-D]$/.test(c.id)||!str(c.title,160)||!["question","answer","explanation"].every(k=>str(c[k])))fail();
+ if(!Array.isArray(p.references)||p.references.length>40)fail();
+ const refs=new Set();
+ for(const r of p.references){
+  if(!keys(r,["id","author","title","year","locator"])||!str(r.id,100)||refs.has(r.id)||!str(r.author,500)||!str(r.title,500)||!(str(r.year,100,true)||Number.isInteger(r.year))||!str(r.locator,1000,true))fail();
+  refs.add(r.id);
+ }
+ const v=p.review;
+ if(v!==null){
+  if(!keys(v,["date","status","passages","limits"])||!str(v.date,50)||!/^\d{4}-\d{2}-\d{2}$/.test(v.date)||!["parcial","núcleo sustentado"].includes(v.status)||!str(v.limits,10000,true)||!Array.isArray(v.passages)||v.passages.length>50)fail();
+  for(const q of v.passages){
+   if(!keys(q,["source","edition","locator","url","claim"],["evidence"])||!refs.has(q.source)||!["edition","locator","claim"].every(k=>str(q[k],10000))||!str(q.url,3000)||!/^https?:\/\/[^\s]+$/i.test(q.url)||Object.hasOwn(q,"evidence")&&!str(q.evidence,10000,true))fail();
+  }
+ }
+ const lines=["MATERIAL EDUCACIONAL IMPORTADO DO ZERO AO DIVÃ — não é prontuário, orientação clínica individual ou fonte primária.", "Pergunta: "+c.question,"Resposta: "+c.answer,"Explicação: "+c.explanation,"Referências declaradas pelo Divã:",...p.references.map(r=>r.id+" — "+r.author+". "+r.title+" ("+r.year+"). "+r.locator)];
+ if(v){lines.push("Conferência do Divã ("+v.date+"): "+v.status,"Limites: "+v.limits,...v.passages.map(q=>[q.source,q.edition,q.locator,q.claim,q.evidence||"",q.url].filter(Boolean).join(" · ")));}
+ else lines.push("Sem conferência bibliográfica individual registrada.");
+ const body=lines.join("\n\n");if(body.length>100000)fail();
+ return {id:"diva-study-"+c.id,title:"Divã · "+c.id+" · "+c.title,ref:"Do Zero ao Divã — pacote educacional v1, "+c.id+"; referências e limites no texto.",body,author:"",semanticConfirmed:false};
+}
+function ecoDivaImport(raw){
+ if(errorLocked||!state||screen!=="study")return;
+ try{
+  const row=ecoDivaParse(raw),old=(state.ecoPersonalLibrary||[]).find(x=>x.id===row.id);
+  if(old&&old.body===row.body&&old.ref===row.ref){notify("Este cartão já está na biblioteca pessoal.");return;}
+  if(!window.confirm((old?"Atualizar o cartão educacional existente? ":"Importar este cartão para a biblioteca pessoal? ")+row.title+"\nNenhum prontuário será criado. Pesquisa neural desativada por padrão."))return;
+  const ok=change(()=>{
+   const rows=state.ecoPersonalLibrary||[];
+   state.ecoPersonalLibrary=old?rows.map(x=>x.id===row.id?{...row,createdAt:x.createdAt||new Date().toISOString(),archived:!!x.archived}:x):[...rows,{...row,createdAt:new Date().toISOString()}];
+  });
+  if(ok)notify("Cartão educacional salvo na biblioteca pessoal.");
+ }catch(e){notify(e.message||"Pacote inválido.","red");}
+}
+window.nativeDivaStudyImport=ecoDivaImport;
+const ecoDivaStudyPrior=studyScreen;
+studyScreen=function(){return '<section class="card"><h2>Importar cartão do Zero ao Divã</h2><p class="small muted">Pacote educacional JSON v1, separado de prontuários e da pesquisa neural. Preserve os avisos e as referências da versão exportada.</p>'+btn("Selecionar JSON do Divã","ecoDivaPick","secondary")+'<details><summary>Alternativa: colar JSON</summary><div class="field"><label>Conteúdo do arquivo JSON</label><textarea id="ecoDivaJson" rows="5" maxlength="250000"></textarea></div>'+btn("Importar JSON colado","ecoDivaPaste","secondary")+'</details></section>'+ecoDivaStudyPrior();};
+const ecoDivaActPrior=act;
+act=function(name,id,button){
+ if(name==="ecoDivaPick"&&screen==="study"){if(typeof window.NativeVault?.importDivaStudy==="function")window.NativeVault.importDivaStudy();else notify("Use a alternativa de colar JSON nesta versão.","red");return;}
+ if(name==="ecoDivaPaste"&&screen==="study"){ecoDivaImport(String(document.getElementById("ecoDivaJson")?.value||""));return;}
+ return ecoDivaActPrior(name,id,button);
+};
 </script></body></html>
