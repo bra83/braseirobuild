@@ -465,7 +465,8 @@ try{
  assert.equal(await page.evaluate(()=>JSON.parse(window.NativeVault.readSelfAnalysis()).profile.people.length),3);
  const profileBeforeReopen=await page.evaluate(()=>JSON.parse(window.NativeVault.readSelfAnalysis()).profile);
  await page.evaluate(()=>{act('nav','home');act('nav','selfAnalysis');});
- await personalMenu('genograma');
+ // Opening the personal workspace resets the view to its hub; no back button is present there.
+ await page.locator('[data-act="ecoSelfHubView"][data-id="genograma"]').click();
  assert.match(await page.locator('#app').textContent(),/Mãe fictícia/);
  assert.equal(await page.locator('.eco-self-union').count(),1);
  await personalMenu('vinculos');
