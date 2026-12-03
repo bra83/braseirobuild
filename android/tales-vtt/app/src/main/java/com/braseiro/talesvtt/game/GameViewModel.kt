@@ -215,6 +215,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     requestMotor(MotorIntent("world_beat","Uma reação causal nova do mundo sem decidir pelos personagens."))
   }
 
+  fun assignMapPosition(name:String,x:Float,y:Float) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    runCatching { RevealedGeography.assign(_state.value,name,x,y) }.onSuccess { _state.value=it; persistAutosave() }.onFailure { _dataStatus.value=it.message.orEmpty() }
+  }
+
   fun submitTravelIntent(text: String) {
     if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || HumanMasterTurn.control(_state.value)!=CharacterControl.MANUAL) return
     dispatch(GameEvent.PlayerActionDeclared(text))

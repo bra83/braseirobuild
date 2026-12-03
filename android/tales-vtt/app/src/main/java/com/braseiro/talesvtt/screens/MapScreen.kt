@@ -83,9 +83,13 @@ fun MapScreen(
   onNavigate: (AppDestination) -> Unit,
   gameState: GameState,
   onDeclareTravelIntent: (String) -> Unit,
+  onAssignPosition:(String,Float,Float)->Unit={_,_,_->},
   modifier: Modifier = Modifier
 ) {
   var selectedPoiName by rememberSaveable { mutableStateOf<String?>(null) }
+  var placing by rememberSaveable { mutableStateOf<String?>(null) }
+  val pois=campaignPois(gameState)
+  fun lookup(raw:String)=pois.firstOrNull { it.name.equals(raw,true) }
   var filterModeName by rememberSaveable { mutableStateOf(MapFilterMode.REVEALED.name) }
   var showConnections by rememberSaveable { mutableStateOf(true) }
   var showNotes by rememberSaveable { mutableStateOf(false) }
@@ -97,10 +101,10 @@ fun MapScreen(
     ContextItemData("map_light", "Luz do Dia", gameState.scene.daylight, ContextIconType.DAYLIGHT)
   )
 
-  val revealedNames = gameState.revealed.locations.mapNotNull(::poiForLocation).map { it.name }.toSet()
-  val visitedNames = gameState.routeHistory.mapNotNull(::poiForLocation).map { it.name }.toSet()
-  val currentPoi = poiForLocation(gameState.scene.location)
-  val selectedPoi = approvedPois.firstOrNull { it.name == selectedPoiName }
+  val revealedNames = gameState.revealed.locations.mapNotNull(::lookup).map { it.name }.toSet()
+  val visitedNames = gameState.routeHistory.mapNotNull(::lookup).map { it.name }.toSet()
+  val currentPoi = lookup(gameState.scene.location)
+  val selectedPoi = pois.firstOrNull { it.name == selectedPoiName }
 
   AppShell(
     currentDestination = AppDestination.MAP,
@@ -116,8 +120,15 @@ fun MapScreen(
     onNavigate = onNavigate,
     modifier = modifier
   ) {
+    if(placing!=null) {
+      Text("Toque no mapa para marcar ${placing}. A posição é uma anotação sua, não uma distância oficial.",style=AppTheme.typography.bodySmall)
+      SecondaryButton(text="CANCELAR POSICIONAMENTO",onClick={placing=null},modifier=Modifier.fillMaxWidth())
+    }
     InteractiveMapCanvas(
       gameState = gameState,
+      pois=pois,
+      placing=placing!=null,
+      onPlace={x,y -> placing?.let { name -> onAssignPosition(name,x,y);selectedPoiName=name };placing=null },
       filterMode = filterMode,
       showConnections = showConnections,
       showNotes = showNotes,
@@ -152,7 +163,7 @@ fun MapScreen(
     SectionHeader(title = "LOCAIS REVELADOS", color = AppTheme.colors.accentCyan)
     Spacer(modifier = Modifier.height(Dimens.spacing6))
 
-    val cards = approvedPois.filter { poi ->
+    val cards = pois.filter { poi ->
       poi.name in revealedNames || poi.name in visitedNames || currentPoi?.name == poi.name
     }
     if (cards.isNotEmpty()) {
@@ -178,8 +189,7 @@ fun MapScreen(
     }
 
     val unmappedDestinations = com.braseiro.talesvtt.game.RevealedGeography.places(gameState)
-      .filter { poiForLocation(it) == null }
-      .filterNot { it.equals(gameState.scene.location, ignoreCase = true) }
+      .filter { lookup(it) == null }
       .sorted()
 
     if (unmappedDestinations.isNotEmpty()) {
@@ -187,7 +197,9 @@ fun MapScreen(
       SectionHeader(title="LOCAIS SEM COORDENADAS CONFIRMADAS",color=AppTheme.colors.accentCyan)
       Text("Registro persistente de locais descobertos. Sem posição geográfica conhecida, não serão colocados pinos fictícios no mapa.",style=AppTheme.typography.bodySmall)
       unmappedDestinations.forEach { location ->
-        SecondaryButton(
+        Text(location,style=AppTheme.typography.cardTitle)
+        SecondaryButton(text="MARCAR NO MAPA",onClick={placing=location},modifier=Modifier.fillMaxWidth())
+        if(!location.equals(gameState.scene.location,true)) SecondaryButton(
           text = "SOLICITAR VIAGEM · $location",
           onClick = {
             onDeclareTravelIntent("Quero viajar para $location.")
@@ -216,6 +228,9 @@ fun MapScreen(
 @Composable
 private fun InteractiveMapCanvas(
   gameState: GameState,
+  pois:List<MapPoi>,
+  placing:Boolean,
+  onPlace:(Float,Float)->Unit,
   filterMode: MapFilterMode,
   showConnections: Boolean,
   showNotes: Boolean,
@@ -225,10 +240,11 @@ private fun InteractiveMapCanvas(
   onToggleConnections: () -> Unit,
   onToggleNotes: () -> Unit
 ) {
-  val revealedNames = gameState.revealed.locations.mapNotNull(::poiForLocation).map { it.name }.toSet()
-  val visitedNames = gameState.routeHistory.mapNotNull(::poiForLocation).map { it.name }.toSet()
-  val currentPoi = poiForLocation(gameState.scene.location)
-  val visiblePois = approvedPois.filter { poi ->
+  fun lookup(raw:String)=pois.firstOrNull { it.name.equals(raw,true) }
+  val revealedNames = gameState.revealed.locations.mapNotNull(::lookup).map { it.name }.toSet()
+  val visitedNames = gameState.routeHistory.mapNotNull(::lookup).map { it.name }.toSet()
+  val currentPoi = lookup(gameState.scene.location)
+  val visiblePois = pois.filter { poi ->
     when (filterMode) {
       MapFilterMode.REVEALED -> poi.name in revealedNames || poi.name in visitedNames || currentPoi?.name == poi.name
       MapFilterMode.VISITED -> poi.name in visitedNames || currentPoi?.name == poi.name
@@ -250,8 +266,9 @@ private fun InteractiveMapCanvas(
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .pointerInput(visiblePois, mapWidthPx, mapHeightPx) {
+        .pointerInput(visiblePois, mapWidthPx, mapHeightPx,placing) {
           detectTapGestures { tap ->
+            if(placing) { onPlace((tap.x/mapWidthPx).coerceIn(0f,1f),(tap.y/mapHeightPx).coerceIn(0f,1f));return@detectTapGestures }
             val nearest = visiblePois.minByOrNull { poi ->
               hypot(tap.x - mapWidthPx * poi.x, tap.y - mapHeightPx * poi.y)
             }
@@ -270,6 +287,7 @@ private fun InteractiveMapCanvas(
       )
 
       MapTravelRouteOverlay(
+        pois=pois,
         routeHistory = gameState.routeHistory.ifEmpty { listOf(gameState.scene.location) },
         currentLocation = gameState.scene.location,
         modifier = Modifier.fillMaxSize()
@@ -277,6 +295,7 @@ private fun InteractiveMapCanvas(
 
       if (showConnections) {
         MapConnectionsOverlay(
+          pois=pois,
           connections = gameState.revealed.connections,
           modifier = Modifier.fillMaxSize()
         )
@@ -289,7 +308,7 @@ private fun InteractiveMapCanvas(
           isCurrent = currentPoi?.name == poi.name,
           x = mapWidthDp * poi.x,
           y = 531.dp * poi.y,
-          onClick = { onSelectPoi(poi.name) }
+          onClick = { if(placing) onPlace(poi.x,poi.y) else onSelectPoi(poi.name) }
         )
       }
     }
@@ -425,6 +444,7 @@ private fun SelectedLocationPanel(
 
 @Composable
 private fun MapTravelRouteOverlay(
+  pois:List<MapPoi>,
   routeHistory: List<String>,
   currentLocation: String,
   modifier: Modifier = Modifier
@@ -432,12 +452,12 @@ private fun MapTravelRouteOverlay(
   val routeColor = Color(0xFF9E3E31)
   val currentColor = AppTheme.colors.accentAmber
   val points = routeHistory
-    .mapNotNull(::poiForLocation)
+    .mapNotNull { name -> pois.firstOrNull { it.name.equals(name,true) } }
     .fold(mutableListOf<MapPoi>()) { acc, poi ->
       if (acc.lastOrNull()?.name != poi.name) acc += poi
       acc
     }
-  val current = poiForLocation(currentLocation)
+  val current = pois.firstOrNull { it.name.equals(currentLocation,true) }
 
   Canvas(modifier = modifier) {
     if (points.size >= 2) {
@@ -477,12 +497,13 @@ private fun MapTravelRouteOverlay(
 
 @Composable
 private fun MapConnectionsOverlay(
+  pois:List<MapPoi>,
   connections: Set<Pair<String, String>>,
   modifier: Modifier = Modifier
 ) {
   val drawable = connections.mapNotNull { (a, b) ->
-    val p1 = poiForLocation(a)
-    val p2 = poiForLocation(b)
+    val p1 = pois.firstOrNull { it.name.equals(a,true) }
+    val p2 = pois.firstOrNull { it.name.equals(b,true) }
     if (p1 != null && p2 != null) p1 to p2 else null
   }
   val connectionColor = AppTheme.colors.accentCyan.copy(alpha = 0.72f)
@@ -499,21 +520,29 @@ private fun MapConnectionsOverlay(
   }
 }
 
+private fun campaignPois(state:GameState):List<MapPoi> =
+  com.braseiro.talesvtt.game.RevealedGeography.places(state).mapNotNull { name ->
+    val manual=state.mapPositions.entries.firstOrNull { it.key.equals(name,true) }?.value
+    val canonical=poiForLocation(name)
+    if(manual!=null) MapPoi(name,manual.x,manual.y,canonical?.iconRes ?: R.drawable.loc_home,canonical?.imageRes ?: R.drawable.scene_town_square)
+    else canonical?.copy(name=name)
+  }
+
 private fun poiForLocation(raw: String): MapPoi? {
   val n = Normalizer.normalize(raw, Normalizer.Form.NFD)
     .replace(Regex("\\p{Mn}+"), "")
     .lowercase()
 
   val name = when {
-    "escola" in n || "bjorkskolan" in n -> "Escola"
-    "casa" in n && "lasse" in n -> "Casa de Lasse"
-    "praca" in n || ("bjorkasen" in n && "central" in n) -> "Praça Central"
-    "kjell" in n -> "Loja do Kjell"
-    "esconderijo" in n -> "Esconderijo"
-    "torre" in n && ("comunic" in n || "radio" in n) -> "Torre de Comunicação"
-    "loop industries" in n || "portao de servico" in n || ("portao" in n && "loop" in n) -> "Loop Industries"
-    "estrada" in n && ("fechada" in n || "bloque" in n) -> "Estrada Fechada"
-    "pedreira" in n -> "Antiga Pedreira"
+    n in setOf("escola","escola bjorkskolan","bjorkskolan") -> "Escola"
+    n=="casa de lasse" -> "Casa de Lasse"
+    n in setOf("praca central","praca central de bjorkasen") -> "Praça Central"
+    n=="loja do kjell" -> "Loja do Kjell"
+    n=="esconderijo" -> "Esconderijo"
+    n in setOf("torre de comunicacao","torre de radio") -> "Torre de Comunicação"
+    n=="loop industries" -> "Loop Industries"
+    n in setOf("estrada fechada","estrada bloqueada") -> "Estrada Fechada"
+    n=="antiga pedreira" -> "Antiga Pedreira"
     else -> null
   }
   return approvedPois.firstOrNull { it.name == name }

@@ -33,4 +33,11 @@ class PartyPositionTest {
    assertTrue(result.rejected.isNotEmpty())
    assertNull(result.gameState.activeTest?.helperKid)
  }
+ @Test fun manualPinRequiresRevealedLocationAndSurvivesSnapshot() {
+   val s=GameState().let { it.copy(revealed=it.revealed.copy(locations=setOf("Casa de Anita"))) }
+   val marked=RevealedGeography.assign(s,"Casa de Anita",0.3f,0.7f)
+   assertEquals(MapPosition(0.3f,0.7f),GameSnapshotCodec.decode(GameSnapshotCodec.encode(marked))!!.mapPositions["Casa de Anita"])
+   assertTrue(runCatching{RevealedGeography.assign(s,"Local secreto",0.2f,0.2f)}.isFailure)
+   assertTrue(runCatching{RevealedGeography.assign(s,"Casa de Anita",1.2f,0.2f)}.isFailure)
+ }
 }

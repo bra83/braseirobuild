@@ -10,7 +10,8 @@ object PartyPosition {
   fun migrate(s:GameState)=s.copy(group=s.group.copy(members=s.group.members.map { it.copy(location=location(s,it)) }))
   fun move(before:GameState,after:GameState,intent:MotorIntent?):GameState {
     if(before.scene.location.equals(after.scene.location,true)) return after
-    val collective=HumanMasterTurn.fold(intent?.text.orEmpty()).let { Regex("^(?:nos |todos nos |todos juntos |vamos |nosso grupo |quero que todos |quero que nos )").containsMatchIn(it) }
+    val declared=if(intent?.type in setOf("test_result","extended_test_result")) before.lastPlayerAction.orEmpty() else intent?.text.orEmpty()
+    val collective=HumanMasterTurn.fold(declared).let { Regex("^(?:nos |todos nos |todos juntos |vamos |nosso grupo |quero que todos |quero que nos )").containsMatchIn(it) }
     val members=after.group.members.map { m ->
       val old=before.group.members.firstOrNull { it.name.equals(m.name,true) } ?: m
       val from=location(before,old)
@@ -30,7 +31,14 @@ object PartyPosition {
   }
 }
 
+data class MapPosition(val x:Float,val y:Float) {
+  init { require(x.isFinite() && y.isFinite() && x in 0f..1f && y in 0f..1f) }
+}
 object RevealedGeography {
+  fun assign(s:GameState,location:String,x:Float,y:Float):GameState {
+    val known=places(s).firstOrNull { it.equals(location,true) } ?: error("Local não descoberto.")
+    return s.copy(mapPositions=s.mapPositions+(known to MapPosition(x,y)))
+  }
   fun places(s:GameState):List<String> = (s.revealed.locations+s.routeHistory+s.scene.location+ s.group.members.map { PartyPosition.location(s,it) }).filter { it.isNotBlank() }.distinctBy { HumanMasterTurn.fold(it) }
   fun routeSegments(s:GameState):List<Pair<String,String>> = s.routeHistory.zipWithNext().filter { (a,b) -> !a.equals(b,true) }
 }

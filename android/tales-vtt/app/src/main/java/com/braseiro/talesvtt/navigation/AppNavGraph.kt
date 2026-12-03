@@ -156,7 +156,8 @@ fun AppNavGraph(
       MapScreen(
         onNavigate = onNavigate,
         gameState = gameState,
-        onDeclareTravelIntent = gameViewModel::submitTravelIntent
+        onDeclareTravelIntent = gameViewModel::submitTravelIntent,
+        onAssignPosition=gameViewModel::assignMapPosition
       )
     }
     composable(AppDestination.BACKPACK.route) {

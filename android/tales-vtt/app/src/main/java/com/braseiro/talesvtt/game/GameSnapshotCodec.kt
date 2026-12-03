@@ -86,6 +86,7 @@ object GameSnapshotCodec {
     line("master.draft", enc(state.actionDraft))
     line("master.npcPortraits",state.npcPortraits.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
     line("master.characterSheets",state.characterSheets.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
+    line("map.positions",state.mapPositions.entries.joinToString("|"){ enc(it.key)+"~"+it.value.x+"~"+it.value.y })
     line("scene.choices", scene.choices.joinToString("|") { "${enc(it.title)}~${enc(it.description)}" })
 
     val group = state.group
@@ -409,7 +410,8 @@ object GameSnapshotCodec {
       narrativeJournal = records("master.journal",4).map { NarrativeBeat(it[0],it[1],it[2],it[3]) },
       actionDraft = decoded("master.draft"),
       npcPortraits = records("master.npcPortraits",2).associate { it[0] to it[1] },
-      characterSheets = records("master.characterSheets",2).associate { it[0] to it[1] }
+      characterSheets = records("master.characterSheets",2).associate { it[0] to it[1] },
+      mapPositions=records("map.positions",3).mapNotNull { r -> runCatching { r[0] to MapPosition(r[1].toFloat(),r[2].toFloat()) }.getOrNull() }.toMap()
     )
   }.getOrNull()
 }
