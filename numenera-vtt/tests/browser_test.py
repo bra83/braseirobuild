@@ -13,14 +13,21 @@ with sync_playwright() as p:
     def check(txt): assert txt in page.locator('#app').inner_text(),txt
     def read():return page.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1'))")
     def hex(key):page.locator('[data-hex="'+key+'"]').click()
-    page.locator('#name').fill('Ada');click('start');click('ask');check('Meu irmão')
+    page.locator('#name').fill('Ada');click('start')
+    assert page.locator('.scene-status meter').count()==3
+    assert page.locator('#free').is_visible()
+    assert page.locator('#tabs button').count()==8
+    assert page.locator('#tabs').evaluate("e=>e.getBoundingClientRect().height") < 115
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.locator('#free').evaluate("e=>e.getBoundingClientRect().top") < 750
+    click('ask');check('Meu irmão')
     click('inspect');page.locator('#effort').select_option('1');page.reload();check('Saldo previsto 8')
     click('tab-Mestre');page.locator('#question').fill('Esforço?');click('chat');check('3 pontos')
     click('tab-Cena');click('cancel');assert read()['heroes'][0]['reservas']['intelecto']['atual']==10
     click('inspect');page.locator('#effort').select_option('1')
     page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=15;return a}}")
     click('roll');click('collect');click('tab-Grupo');check('Cifra de eco');click('use-heroi~cifra-eco')
-    page.locator('#companion').fill('Lua');click('add');click('tab-Cena');click('opinions');click('approve')
+    page.locator('#companion').fill('Lua');click('add');click('tab-Cena');page.locator('.companion-panel summary').click();click('opinions');click('approve')
     click('cross');click('roll');assert 'Iria' not in page.locator('.tokens').inner_text()
     click('map');assert page.locator('[data-hex]').count()==19
     hex('2,0');assert page.locator('[data-act=travel]').is_disabled()
