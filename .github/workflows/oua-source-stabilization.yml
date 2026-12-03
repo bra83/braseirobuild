@@ -56,9 +56,23 @@ jobs:
               for x in p['results']:
                   if x['status']!='pass':
                       f.write('- '+x['test']+': '+x['status']+'\n')
+                      print('\n--- '+x['test']+' ---', flush=True)
+                      from pathlib import Path
+                      log = Path('../reports/legacy') / (x['test'] + '.log')
+                      if log.is_file():
+                          print(log.read_text(errors='replace')[-8000:], flush=True)
           assert sum(p['summary'].values()) >= 84, 'Historical coverage shrank'
           assert p['summary']['fail']==p['summary']['blocked']==p['summary']['timeout']==0, 'Historical suite still pending'
           PY
+      - name: Retain verified source snapshot for maintenance
+        if: ${{ always() && steps.deps.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: oua-source-maintenance
+          path: |
+            oua-stabilization/source.zip
+            oua-stabilization/source.sha256
+          if-no-files-found: error
       - name: Retain actual test evidence
         if: always()
         uses: actions/upload-artifact@v4
