@@ -1,0 +1,25 @@
+import os,base64
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
+ page=b.new_page(viewport={'width':393,'height':850})
+ page.on('dialog',lambda d:d.accept())
+ page.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
+ def click(a):page.locator('[data-act="'+a+'"]').first.click()
+ page.locator('#name').fill('Ada');click('start');click('tab-Mundo Vivo')
+ page.locator('summary',has_text='Cadastrar NPC para esta cena').click()
+ page.locator('#scene-npc-name').fill('Vara');page.locator('#scene-npc-role').fill('Guia');click('npc-scene-add')
+ page.locator('[data-npc-portrait]').last.set_input_files({'name':'token.png','mimeType':'image/png','buffer':base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII=')})
+ page.wait_for_function("document.querySelector('.token.npc img')!==null")
+ click('tab-Cena');assert page.locator('.tokens .token',has_text='Vara').count()==1
+ page.reload();assert page.locator('.tokens .token',has_text='Vara').locator('img').count()==1
+ click('tab-Mundo Vivo');page.locator('[data-act^=npc-scene-hide-]').click();click('tab-Cena');assert page.locator('.tokens .token',has_text='Vara').count()==0
+ click('tab-Grupo');page.locator('#companion').fill('Lua');click('add')
+ page.locator('article',has_text='Lua').locator('[data-act^=hero-presence-]').click()
+ click('tab-Cena');assert page.locator('.tokens .token',has_text='Lua').count()==0
+ click('tab-Grupo');assert page.locator('article',has_text='Lua').count()==1
+ page.locator('article',has_text='Lua').locator('[data-act^=hero-presence-]').click()
+ click('tab-Cena');assert page.locator('.tokens .token',has_text='Lua').count()==1
+ b.close()
+ print('PASS: NPC, token real, reload e presença independente de ficha')

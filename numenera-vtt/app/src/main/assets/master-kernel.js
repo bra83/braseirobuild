@@ -70,9 +70,18 @@
   else if(kind==='sandbox-baluarte')objective='Explorar as estradas do Baluarte.';
   return {kind,npcs,objective};
  }
- function presentNpcs(s,w){
+ function sceneKey(s,w){return JSON.stringify([s.mission,s.scene,w?.pos||'',w?.side||''])}
+ function validPortrait(p){return typeof p==='string'&&p.length<=400000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p)}
+ function validateSceneRoster(w){
+  const records=w?.sceneNpcs??[],portraits=w?.npcPortraits??{};
+  if(!Array.isArray(records)||records.length>100||!portraits||typeof portraits!=='object'||Array.isArray(portraits)||Object.keys(portraits).length>100)throw Error('Cadastro de NPCs inválido.');
+  const ids=new Set();for(const n of records){if(!n||typeof n.id!=='string'||!/^scene-npc-[a-zA-Z0-9-]+$/.test(n.id)||ids.has(n.id)||typeof n.name!=='string'||!n.name.trim()||n.name.length>100||typeof n.role!=='string'||!n.role.trim()||n.role.length>100||typeof n.description!=='string'||n.description.length>500||typeof n.location!=='string'||n.location.length>400||typeof n.active!=='boolean')throw Error('NPC de cena inválido.');ids.add(n.id)}
+  for(const [id,p] of Object.entries(portraits)){if(!/^[a-zA-Z0-9_-]{1,120}$/.test(id)||!validPortrait(p))throw Error('Retrato de NPC inválido.')}
+ }
+ function presentNpcs(s,w){const base=canonicalNpcs(s,w),custom=(w?.sceneNpcs||[]).filter(n=>n.active&&n.location===sceneKey(s,w)).map(n=>({...n,present:true}));const seen=new Set();return [...base,...custom].filter(n=>{if(seen.has(n.id))return false;seen.add(n.id);return true}).map(n=>({...n,portrait:w?.npcPortraits?.[n.id]||n.portrait}))}
+ function canonicalNpcs(s,w){
   if(w?.atlasData&&w.living){
-   return (w.living.npcs||[]).filter(n=>n.active!==false&&n.hex===w.pos).map(n=>({id:n.id,name:n.name,role:n.role,present:true}));
+   return (w.living.npcs||[]).filter(n=>n.active!==false&&n.hex===w.pos).map(n=>({id:n.id,name:n.name,role:n.role,description:n.description,portrait:n.portrait,present:true}));
   }
   const out=[];
   if(adventureKind(s,w)==='nave-semeadora'){
@@ -248,5 +257,5 @@
   }
  };
 
- return {adventureKind,sceneContext,aidStamp,validAid,isDemo,CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,presentNpcs,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
+ return {adventureKind,sceneContext,aidStamp,validAid,isDemo,CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,presentNpcs,sceneKey,validateSceneRoster,validPortrait,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
 });
