@@ -1,0 +1,85 @@
+name: ECO - regressão sem APK
+
+on:
+  push:
+    branches:
+      - codex/eco-023-takeover-20261125
+    paths:
+      - '.github/workflows/eco-qa-only.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    name: Lógica e interface sem APK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - name: Obter fonte (sparse checkout)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tutor-clinico/android
+            .github/workflows/tutor-clinico-android.yml
+            .github/workflows/eco-qa-only.yml
+            tutor-clinico/docs/auditoria/ECO_CIENTIFICA_CRITERIOS_20261129.json
+          sparse-checkout-cone-mode: false
+          fetch-depth: 1
+      - name: Configurar Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Configurar Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Executar testes de logica
+        run: |
+          python3 qa/eco_security_policy.py
+          mkdir -p /tmp/eco-gguf-import-tests
+          javac -d /tmp/eco-gguf-import-tests app/src/main/java/br/com/tutorclinico/EcoGgufImport.java qa/EcoGgufImportTest.java
+          java -cp /tmp/eco-gguf-import-tests br.com.tutorclinico.EcoGgufImportTest
+          javac -d /tmp/eco-gguf-import-tests app/src/main/java/br/com/tutorclinico/EcoBackupStream.java app/src/main/java/br/com/tutorclinico/EcoBackupImportFormat.java qa/EcoBackupImportFormatTest.java
+          java -cp /tmp/eco-gguf-import-tests br.com.tutorclinico.EcoBackupImportFormatTest
+          mkdir -p /tmp/eco-backup-stream-tests
+          javac -d /tmp/eco-backup-stream-tests app/src/main/java/br/com/tutorclinico/EcoBackupStream.java qa/EcoBackupStreamTest.java
+          java -Xmx32m -cp /tmp/eco-backup-stream-tests br.com.tutorclinico.EcoBackupStreamTest
+          node qa/test.mjs
+          node qa/audit_clinical_generation.mjs --self-test
+          mkdir -p /tmp/eco-spool-tests
+          javac -d /tmp/eco-spool-tests app/src/main/java/br/com/tutorclinico/LiveSpoolInput.java app/src/main/java/br/com/tutorclinico/AuthenticatedSpoolReader.java qa/AuthenticatedSpoolReaderTest.java
+          java -cp /tmp/eco-spool-tests br.com.tutorclinico.AuthenticatedSpoolReaderTest
+          node qa/run_audit_probe.js
+          mkdir -p /tmp/eco-speaker-tests
+          javac -d /tmp/eco-speaker-tests app/src/main/java/br/com/tutorclinico/SpeakerTimeline.java app/src/main/java/br/com/tutorclinico/SpeakerClusters.java qa/SpeakerTimelineTest.java
+          java -cp /tmp/eco-speaker-tests br.com.tutorclinico.SpeakerTimelineTest
+          javac -d /tmp/eco-speaker-tests app/src/main/java/br/com/tutorclinico/SemanticRanking.java qa/SemanticRankingTest.java
+          java -cp /tmp/eco-speaker-tests br.com.tutorclinico.SemanticRankingTest
+          javac -d /tmp/eco-speaker-tests app/src/main/java/br/com/tutorclinico/EcoEmbeddingCache.java qa/EcoEmbeddingCacheTest.java
+          java -cp /tmp/eco-speaker-tests br.com.tutorclinico.EcoEmbeddingCacheTest
+      - name: Validar interface real em Chromium
+        run: |
+          set -euo pipefail
+          export ECO_UI_DEPS="$RUNNER_TEMP/eco-ui-deps"
+          mkdir -p "$ECO_UI_DEPS"
+          npm install --prefix "$ECO_UI_DEPS" --no-audit --no-fund playwright-core@1.51.1
+          "$ECO_UI_DEPS/node_modules/.bin/playwright-core" install chromium
+          export ECO_CHROME="$(node -e "console.log(require(process.env.ECO_UI_DEPS+'/node_modules/playwright-core').chromium.executablePath())")"
+          test -x "$ECO_CHROME"
+          node qa/ui_browser.mjs
+      - name: Publicar evidências visuais de teste
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECO-ui-fixtures
+          path: |
+            tutor-clinico/android/build/eco-ui/*.png
+            tutor-clinico/android/build/eco-ui/*.pdf
+          if-no-files-found: ignore
+          retention-days: 14
