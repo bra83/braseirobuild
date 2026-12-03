@@ -26,8 +26,12 @@ jobs:
           set -euo pipefail
           cd oua-stabilization
           sha256sum -c source.sha256
-          mkdir -p work reports
-          unzip -q source.zip -d work
+          echo '8dc51cf52b588d04d42c9909b01634c5ed212510adb6ab14afb15845cc04bd17  maintenance-84-de-84.zip' | sha256sum -c -
+          mkdir -p work reports stabilized
+          unzip -q maintenance-84-de-84.zip source.zip source.sha256 -d stabilized
+          (cd stabilized && sha256sum -c source.sha256)
+          echo 'd51b03243ed6815ae88fdaae2aace63e92758074641492c4bdc65accf359cc78  stabilized/source.zip' | sha256sum -c -
+          unzip -q stabilized/source.zip -d work
           npm install --prefix "$RUNNER_TEMP/oua-qa-tools" --ignore-scripts --no-save --no-audit --no-fund typescript@5.8.3 jszip@3.10.1
           echo "TYPESCRIPT_MODULE=$RUNNER_TEMP/oua-qa-tools/node_modules/typescript" >> "$GITHUB_ENV"
           echo "NODE_PATH=$RUNNER_TEMP/oua-qa-tools/node_modules" >> "$GITHUB_ENV"
@@ -70,8 +74,8 @@ jobs:
         with:
           name: oua-source-maintenance
           path: |
-            oua-stabilization/source.zip
-            oua-stabilization/source.sha256
+            oua-stabilization/stabilized/source.zip
+            oua-stabilization/stabilized/source.sha256
           if-no-files-found: error
       - name: Retain actual test evidence
         if: always()
