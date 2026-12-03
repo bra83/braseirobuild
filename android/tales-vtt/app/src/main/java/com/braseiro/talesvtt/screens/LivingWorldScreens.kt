@@ -186,6 +186,7 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
       Text("Um intervalo por linha, sem sobreposição. Ex.: 22:00-06:00 | Casa.",style=MaterialTheme.typography.bodySmall)
       OutlinedTextField(n.goal,{draft=n.copy(goal=it)},label={Text("Objetivo individual")},modifier=Modifier.fillMaxWidth())
       OutlinedTextField(n.goalLocation,{draft=n.copy(goalLocation=it)},label={Text("Local do objetivo")},modifier=Modifier.fillMaxWidth())
+      OutlinedTextField(n.goalResult,{draft=n.copy(goalResult=it)},label={Text("Resultado rotineiro autorizado (opcional)")},modifier=Modifier.fillMaxWidth())
       Text("Tempo planejado: ${n.goalMinutes} minutos"); Slider(value=n.goalMinutes.toFloat().coerceIn(15f,480f),onValueChange={draft=n.copy(goalMinutes=it.toInt())},valueRange=15f..480f)
       Text("Sociabilidade: ${n.sociability}"); Slider(value=n.sociability.toFloat(),onValueChange={draft=n.copy(sociability=it.toInt())},valueRange=0f..100f)
       Text("Confiança inicial: ${n.initialTrust}"); Slider(value=n.initialTrust.toFloat(),onValueChange={draft=n.copy(initialTrust=it.toInt())},valueRange=0f..100f)

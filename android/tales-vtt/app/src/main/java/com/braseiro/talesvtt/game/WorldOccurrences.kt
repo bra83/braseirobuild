@@ -25,6 +25,14 @@ object WorldOccurrences {
         val id="threat:"+c.id
         if(id !in events)events[id]=WorldOccurrence(id,"threat",now,"",c.consequence.take(4000))
       }
+      // A configured routine result is a private fact, never a clue/reward or an unearned success.
+      for(n in before.npcDirectory.values.sortedBy{it.id}){
+        val m=gm.social.minds[n.id]?:continue
+        val key=SocialWorld.goalKey(n)
+        if(n.archived||n.goalResult.isBlank()||m.completedGoal!=key||old.social.minds[n.id]?.completedGoal==key)continue
+        val id="goal:"+key
+        if(id !in events)events[id]=WorldOccurrence(id,"npc_activity",now,n.goalLocation,n.name+": "+n.goalResult)
+      }
       // A new lead arises from a real transition of a local service, not a random invented incident.
       for(site in after.civicSites.values.sortedBy{it.id}) {
         val previous=before.civicSites[site.id]?:continue

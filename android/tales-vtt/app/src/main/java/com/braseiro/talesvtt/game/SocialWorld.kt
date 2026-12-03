@@ -6,9 +6,9 @@ import kotlin.math.abs
 
 /** All cognition and unreported knowledge are GM-private and persist with the campaign. */
 data class NpcMind(val trust:Int=50,val fear:Int=0,val suspicion:Int=0,val emotion:String="calmo",
-  val goalMinutes:Int=0,val lastContact:String="",val memories:List<String> = emptyList(),val known:Map<String,Int> = emptyMap()) {
+  val goalMinutes:Int=0,val lastContact:String="",val memories:List<String> = emptyList(),val known:Map<String,Int> = emptyMap(),val goalKey:String="",val completedGoal:String="") {
   fun json()=JSONObject().put("trust",trust).put("fear",fear).put("suspicion",suspicion).put("emotion",emotion)
-    .put("goalMinutes",goalMinutes).put("lastContact",lastContact).put("memories",JSONArray(memories)).put("known",JSONObject(known))
+    .put("goalMinutes",goalMinutes).put("lastContact",lastContact).put("memories",JSONArray(memories)).put("known",JSONObject(known)).put("goalKey",goalKey).put("completedGoal",completedGoal)
   companion object {
     fun read(o:JSONObject):NpcMind {
       val k=o.optJSONObject("known")?:JSONObject()
@@ -17,7 +17,7 @@ data class NpcMind(val trust:Int=50,val fear:Int=0,val suspicion:Int=0,val emoti
         o.optInt("suspicion").coerceIn(0,100),o.optString("emotion","calmo").take(80),
         o.optInt("goalMinutes").coerceAtLeast(0),o.optString("lastContact").take(240),
         (0 until m.length()).map{m.optString(it).take(300)}.takeLast(30),
-        k.keys().asSequence().take(100).associateWith{k.optInt(it).coerceIn(0,100)})
+        k.keys().asSequence().take(100).associateWith{k.optInt(it).coerceIn(0,100)},o.optString("goalKey"),o.optString("completedGoal"))
     }
   }
 }
@@ -39,6 +39,7 @@ data class SocialWorldState(val minds:Map<String,NpcMind> = emptyMap(),val facts
   }}
 }
 object SocialWorld {
+  fun goalKey(p:NpcDirectoryEntry):String=java.util.UUID.nameUUIDFromBytes((p.id+"|"+p.goal+"|"+p.goalLocation+"|"+p.goalMinutes+"|"+p.goalResult).toByteArray(Charsets.UTF_8)).toString()
   data class Projection(val game:GameState,val gm:GmPrivateState)
   fun project(before:GameState,old:GmPrivateState,after:GameState,gm:GmPrivateState,intent:MotorIntent,packet:MotorPacket):Projection {
     val elapsed=(after.worldElapsedMinutes-before.worldElapsedMinutes).coerceIn(0,1440).toInt()
@@ -59,6 +60,10 @@ object SocialWorld {
     for(n in active) {
       var m=minds[n.id]?:seed(n)
       val profile=before.npcDirectory[n.id]
+      if(profile!=null && profile.goal.isNotBlank()){
+        val key=goalKey(profile)
+        if(m.goalKey!=key)m=m.copy(goalKey=key,goalMinutes=if(m.goalKey.isBlank())m.goalMinutes else 0,completedGoal="")
+      }
       // Contact is evidenced by persistent physical presence and a named, social action.
       val contacted=n.id in actuallyPresent && HumanMasterTurn.mentions(spoken,n.name) &&
         Regex("\\b(converso|conversar|falo|pergunto|perguntar|ajudo|ajudar|ameaco|ameacar)\\b").containsMatchIn(HumanMasterTurn.fold(spoken))
@@ -79,8 +84,8 @@ object SocialWorld {
       if(stable && !crossed && n.id !in observed && profile!=null && profile.goal.isNotBlank() && goalPlace.isNotBlank() && location(n).equals(goalPlace,true)) {
         val cap=profile.goalMinutes.coerceIn(1,10080)
         val next=(m.goalMinutes+elapsed).coerceAtMost(cap)
-        if(m.goalMinutes<cap && next==cap) m=memory(m,"Tempo planejado dedicado a: "+profile.goal+"; resultado ainda não confirmado.")
-        m=m.copy(goalMinutes=next)
+        if(m.goalMinutes<cap && next==cap) m=memory(m,if(profile.goalResult.isNotBlank()) "Atividade concluída: "+profile.goalResult else "Tempo planejado dedicado a: "+profile.goal+"; resultado ainda não confirmado.")
+        m=m.copy(goalMinutes=next,completedGoal=if(next==cap&&profile.goalResult.isNotBlank())m.goalKey else m.completedGoal)
       }
       m=m.copy(emotion=when{m.fear>=65->"assustado";m.suspicion>=65->"desconfiado";m.trust>=75->"receptivo";else->"calmo"})
       minds[n.id]=m

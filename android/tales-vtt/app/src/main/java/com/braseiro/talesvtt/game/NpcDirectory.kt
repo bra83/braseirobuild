@@ -23,20 +23,21 @@ data class NpcDirectoryEntry(
   val sociability:Int=50,
   val initialTrust:Int=50,
   val initialFear:Int=0,
-  val initialSuspicion:Int=0
+  val initialSuspicion:Int=0,
+  val goalResult:String=""
 ) {
   fun toJson(): JSONObject = JSONObject().put("id",id).put("name",name).put("role",role)
     .put("description",description).put("residence",residence).put("routine",routine)
     .put("relationships",relationships).put("specialAttributes",specialAttributes)
     .put("lastSeen",lastSeen).put("notes",notes).put("archived",archived).put("schedule",schedule).put("goal",goal).put("goalLocation",goalLocation).put("goalMinutes",goalMinutes)
-    .put("sociability",sociability).put("initialTrust",initialTrust).put("initialFear",initialFear).put("initialSuspicion",initialSuspicion)
+    .put("sociability",sociability).put("initialTrust",initialTrust).put("initialFear",initialFear).put("initialSuspicion",initialSuspicion).put("goalResult",goalResult)
   fun validate(): NpcDirectoryEntry {
     require(id.isNotBlank() && id.length<=120 && name.trim().isNotEmpty() && name.length<=180) { "Informe um nome válido." }
     require(role.length<=240 && residence.length<=240 && lastSeen.length<=240) { "Papel ou local muito longo." }
     require(listOf(description,routine,relationships,specialAttributes,notes).all { it.length<=2000 }) { "Limite de 2000 caracteres por campo." }
     require(schedule.length<=8000) { "Agenda muito longa." }
     LocalLivingWorld.slots(schedule)
-    require(goal.length<=500 && goalLocation.length<=240 && goalMinutes in 1..10080) { "Objetivo inválido." }
+    require(goal.length<=500 && goalResult.length<=500 && goalLocation.length<=240 && goalMinutes in 1..10080) { "Objetivo inválido." }
     require(listOf(sociability,initialTrust,initialFear,initialSuspicion).all{it in 0..100}) { "Traços devem estar entre 0 e 100." }
     return copy(name=name.trim(),role=role.trim())
   }
@@ -51,7 +52,7 @@ data class NpcDirectoryEntry(
       specialAttributes=o.optString("specialAttributes"),lastSeen=o.optString("lastSeen"),
       notes=o.optString("notes"),archived=o.optBoolean("archived",false),schedule=o.optString("schedule"),
       goal=o.optString("goal"),goalLocation=o.optString("goalLocation"),goalMinutes=o.optInt("goalMinutes",120),
-      sociability=o.optInt("sociability",50),initialTrust=o.optInt("initialTrust",50),initialFear=o.optInt("initialFear",0),initialSuspicion=o.optInt("initialSuspicion",0)).validate()
+      sociability=o.optInt("sociability",50),initialTrust=o.optInt("initialTrust",50),initialFear=o.optInt("initialFear",0),initialSuspicion=o.optInt("initialSuspicion",0),goalResult=o.optString("goalResult")).validate()
     /** Editing a public sheet must not teleport an existing NPC or clear private status. */
     fun mergePrivate(entry:NpcDirectoryEntry,existing:PrivateNpc?,time:String):PrivateNpc {
       if(existing==null)return PrivateNpc(entry.id,entry.name,entry.role,entry.privateDescription(),

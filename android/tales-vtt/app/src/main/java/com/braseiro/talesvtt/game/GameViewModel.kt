@@ -1295,9 +1295,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           source.mark(4)
           val isZip=source.read()==80 && source.read()==75
           source.reset()
-          if(isZip) NpcBatchImport.readZip(source) else listOf(NpcBatchImport.readJson(source))
+          if(isZip) NpcBatchImport.readPack(source) else NpcBatchImport.Pack(listOf(NpcBatchImport.readJson(source)))
         } ?: error("Arquivo indisponível.")
-      }}.onSuccess { entries ->
+      }}.onSuccess { pack ->
+        val entries=pack.npcs
         if(campaign!=currentAdventureInstanceId || profile!=_state.value.rulesProfile || world!=worldIdNow()) {
           _dataStatus.value="Campanha mudou durante a importação."; return@onSuccess
         }
@@ -1309,6 +1310,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           val directory=s.npcDirectory.toMutableMap()
           val portraits=s.npcPortraits.toMutableMap()
           val privateNpcs=gmPrivateState.npcs.toMutableMap()
+          val remap=mutableMapOf<String,String>()
           for((source,portrait) in entries) {
             val same=directory.values.filter { HumanMasterTurn.fold(it.name)==HumanMasterTurn.fold(source.name) }
             require(same.size<=1) { "NPC ambíguo: "+source.name }
@@ -1327,15 +1329,25 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
               portraits[id]=portrait
             }
             directory[id]=n
+            remap[source.id]=id
             val existing=privateNpcs[id]
             privateNpcs[id]=NpcDirectoryEntry.mergePrivate(n,existing,s.scene.time)
           }
           require(directory.size<=500 && privateNpcs.size<=500) { "Limite de 500 NPCs." }
+          val sites=s.civicSites.toMutableMap()
+          for(site in pack.sites){
+            val id="civic-"+java.util.UUID.nameUUIDFromBytes((world+"|"+profile.name+"|"+site.id).toByteArray(Charsets.UTF_8))
+            val prior=sites[id]
+            val n=site.copy(id=id,members=site.members.map{remap.getValue(it)}.toSet(),open=CivicWorld.isOpen(site,s.scene.time),lastDay=s.worldDay,
+              budgetCents=prior?.budgetCents?:site.budgetCents,reserve=prior?.reserve?:site.reserve,workload=prior?.workload?:0,visits=prior?.visits?:0).validate()
+            sites[id]=n
+          }
+          require(sites.size<=100) { "Limite de 100 organizações." }
           gmPrivateState=gmPrivateState.copy(npcs=privateNpcs)
-          _state.value=s.copy(npcDirectory=directory,npcPortraits=portraits,
+          _state.value=s.copy(npcDirectory=directory,npcPortraits=portraits,civicSites=sites,
             scene=s.scene.copy(presentNpcs=s.scene.presentNpcs.filterNot{directory[it.id]?.archived==true}.map{npc->directory[npc.id]?.let{npc.copy(name=it.name)}?:npc}))
           persistAutosave()
-          _dataStatus.value="${entries.size} NPC(s) importados."
+          _dataStatus.value="${entries.size} NPC(s) e ${pack.sites.size} organização(ões) importados."
         }.onFailure { _dataStatus.value=it.message ?: "Importação rejeitada." }
       }.onFailure { _dataStatus.value=it.message ?: "Falha na importação." }
     }
