@@ -1495,9 +1495,10 @@
     "author": "Freud",
     "title": "Realidade psíquica",
     "ref": "Conferências introdutórias à psicanálise (1916–1917)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://www.cyberlibrary.org/en/books/introductory-lectures-on-psycho-analysis-75810/chapters/33/"
+      "https://www.cyberlibrary.org/en/books/introductory-lectures-on-psycho-analysis-75810/chapters/33/",
+      "https://redlectern.com/read/introductory-lectures-on-psycho-analysis-b-a-course-of-twent"
     ],
     "supporting_review": {
       "date": "2026-12-03",
@@ -1507,6 +1508,19 @@
       "assessment": "A distinção entre realidade psíquica e material aparece no exame das fantasias e dos sintomas. Não converte relatos ou lembranças em fatos históricos comprovados.",
       "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica. A página integral não abriu nesta rodada: apenas trecho indexado da passagem.",
       "result": "corroboração parcial; conferência integral da referência pendente"
+    },
+    "primary_review": {
+      "title": "Realidade psíquica",
+      "ref": "Conferências introdutórias à psicanálise (1916–1917)",
+      "author": "Freud",
+      "date": "2026-12-03",
+      "url": "https://redlectern.com/read/introductory-lectures-on-psycho-analysis-b-a-course-of-twent",
+      "edition": "Introductory Lectures on Psycho-Analysis, tradução Joan Riviere, 1922, versão digital",
+      "section": "Conferência XXIII, parágrafos que distinguem psychical reality e material reality",
+      "assessment": "A fantasia tem realidade psíquica na formulação freudiana, distinta da comprovação histórica do acontecimento. A definição do ECO preserva essa distinção; não deve ser usada para desqualificar relatos de violência.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1782,14 +1796,46 @@
     "author": "Lacan",
     "title": "Simbólico",
     "ref": "O simbólico, o imaginário e o real (1953)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.apdeba.org/wp-content/uploads/conferencia-Lacan-SIR.pdf#page=11"
+    ],
+    "primary_review": {
+      "title": "Simbólico",
+      "ref": "O simbólico, o imaginário e o real (1953)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://www.apdeba.org/wp-content/uploads/conferencia-Lacan-SIR.pdf#page=11",
+      "edition": "Conferência de 8/7/1953, versão crítica em espanhol de Ricardo E. Rodríguez Ponte",
+      "section": "pp. 11–13 e 18–19, organização dos símbolos na linguagem e função inter-humana",
+      "assessment": "O simbólico remete a relações organizadas no sistema da linguagem, não a um significado universal de metáforas. A passagem textual foi acessível; a captura de imagem não abriu.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Imaginário",
     "ref": "O estádio do espelho (1949)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/"
+    ],
+    "primary_review": {
+      "title": "Imaginário",
+      "ref": "O estádio do espelho (1949)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/",
+      "edition": "Écrits, Seuil 1966, transcrição do escrito de 1949",
+      "section": "pp. 94–98, identificação especular, imago e identificação ao semelhante",
+      "assessment": "A identificação à imagem e os efeitos constitutivos atribuídos à imago sustentam o núcleo do verbete. A formulação do registro imaginário será desenvolvida posteriormente, em especial em 1953. Não equivale a fantasia falsa.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1817,9 +1863,10 @@
     "author": "Jung",
     "title": "Persona",
     "ref": "Dois ensaios sobre psicologia analítica",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/"
+      "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/",
+      "https://ronliskey.com/docs/collected-Works-07-Analytical-Psychology-by-C-G-Jung.pdf#page=163"
     ],
     "supporting_review": {
       "date": "2026-12-03",
@@ -1828,6 +1875,19 @@
       "assessment": "Resumo institucional sustenta a distinção entre papel social e individualidade; texto primário integral não consultado.",
       "scope": "Localização ou corroboração documental parcial; não conferência primária.",
       "result": "corroboração parcial"
+    },
+    "primary_review": {
+      "title": "Persona",
+      "ref": "Dois ensaios sobre psicologia analítica",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://ronliskey.com/docs/collected-Works-07-Analytical-Psychology-by-C-G-Jung.pdf#page=163",
+      "edition": "Collected Works 7, Two Essays on Analytical Psychology, edição inglesa",
+      "section": "The Persona as a Segment of the Collective Psyche, §§245–247, página PDF 163",
+      "assessment": "A persona é elaborada como relação entre apresentação individual e expectativas sociais. A passagem não justifica acusar uma pessoa de falsidade deliberada.",
+      "scope": "Conferência pontual do núcleo conceitual com a passagem primária indicada. Não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
