@@ -58,6 +58,7 @@
   return {channel:'NARRATIVA',intent:'acao_livre',requiresTurn:true};
  }
 
+ function isDemo(s){return s.mission==='ponte'||/^vale-|^ramo-/.test(s.mission)||/^margem-|^hex-/.test(s.scene)}
  function presentNpcs(s,w){
   if(w?.atlasData&&w.living){
    return (w.living.npcs||[]).filter(n=>n.active!==false&&n.hex===w.pos).map(n=>({id:n.id,name:n.name,role:n.role,present:true}));
@@ -65,13 +66,14 @@
   const out=[];
   if(s.mission==='nave-semeadora'){
    if(s.scene==='druissi-praca'){
-    out.push({id:'npc-geirn',name:'Geirn',role:'prefeito de Druissi',present:true});
+    out.push({id:'npc-geirn',name:'Geirn',role:'morador desesperado',present:true});
     out.push({id:'npc-theybis',name:'Theybis',role:'iniciado Hozai',present:true});
    }
    return out;
   }
   if(s.mission==='sandbox-baluarte')return out;
   if(!w?.atlasData){
+   if(!isDemo(s))return out;
    if(w?.pos==='0,0'&&w.side==='oeste')out.push({id:'npc-iria',name:'Iria',role:'irmã de Teren',present:true});
    if(w?.pos==='1,0'&&w?.story?.rescued)out.push({id:'npc-teren',name:'Teren',role:'técnico resgatado',present:true});
    if(w?.pos==='-1,1')out.push({id:'npc-sela',name:'Sela',role:'cartógrafa do vale',present:true});
@@ -98,11 +100,11 @@
   };
  }
 
- function validateSuggestion(s,w,cmd){
+ function validateCandidate(s,w,cmd){
   if(!cmd||!cmd.actionId||!cmd.route||!cmd.label)return {valid:false,reason:'Comando incompleto'};
   if(cmd.campaignId!==s.id||cmd.missionId!==s.mission||cmd.sceneId!==s.scene||cmd.expectedRevision!==s.rev)return {valid:false,reason:'Snapshot desatualizado'};
   const actor=s.heroes.find(h=>h.id===cmd.actorId);
-  if(!actor||!s.present.includes(cmd.actorId))return {valid:false,reason:'Ator ausente'};
+  if(!actor||!s.present.includes(cmd.actorId)||actor.damageStage===3||(!Number.isInteger(actor.damageStage)&&actor.reservas&&Object.values(actor.reservas).every(p=>p.atual===0)))return {valid:false,reason:'Ator ausente'};
   if(cmd.targetId===cmd.actorId)return {valid:false,reason:'Não pode mirar em si mesmo'};
   if(cmd.intent==='dialogo'&&cmd.targetId){
    const npcs=presentNpcs(s,w);
@@ -115,31 +117,32 @@
   return {valid:true,reason:null};
  }
 
+ function validateSuggestion(s,w,cmd){const basic=validateCandidate(s,w,cmd);if(!basic.valid)return basic;const expected=suggestActions(s,w,cmd.actorId).find(c=>c.actionId===cmd.actionId);if(!expected||['route','intent','targetId','actorId','location','ruleCategory'].some(k=>expected[k]!==cmd[k]))return {valid:false,reason:'Ação ou destino indisponível neste estado'};return basic}
  function suggestActions(s,w,actorId){
   const hid=actorId||s.present[0];
   const cmds=[];
   if(s.pending){
    cmds.push(makeCmd(s,s.pending.actor,{actionId:'roll',intent:'resolver_teste',ruleCategory:'teste',route:'ui:roll',label:'Rolar d20 para '+s.pending.description}));
    cmds.push(makeCmd(s,s.pending.actor,{actionId:'cancel',intent:'cancelar_teste',ruleCategory:'teste',route:'ui:cancel',label:'Cancelar teste pendente'}));
-   return cmds.filter(c=>validateSuggestion(s,w,c).valid);
+   return cmds.filter(c=>validateCandidate(s,w,c).valid);
   }
   if(w?.recoveryDraft){
-   cmds.push(makeCmd(s,w.recoveryDraft.actor,{actionId:'recover-confirm',intent:'resolver_recuperacao',ruleCategory:'recuperacao',route:'ui:recover-confirm',label:'Confirmar distribuição de recuperação'}));
-   return cmds.filter(c=>validateSuggestion(s,w,c).valid);
+   cmds.push(makeCmd(s,w.recoveryDraft.actor,{actionId:'tab-Grupo',intent:'resolver_recuperacao',ruleCategory:'recuperacao',route:'ui:tab-Grupo',label:'Abrir distribuição de recuperação'}));
+   return cmds.filter(c=>validateCandidate(s,w,c).valid);
   }
   if(w?.intrusionDraft){
    cmds.push(makeCmd(s,w.intrusionDraft.actor,{actionId:'intrusion-accept',intent:'aceitar_intrusao',ruleCategory:'intrusao',route:'ui:intrusion-accept',label:'Aceitar Intromissão (+1 XP para dois heróis)'}));
    cmds.push(makeCmd(s,w.intrusionDraft.actor,{actionId:'intrusion-refuse',intent:'recusar_intrusao',ruleCategory:'intrusao',route:'ui:intrusion-refuse',label:'Recusar Intromissão (1 XP)'}));
-   return cmds.filter(c=>validateSuggestion(s,w,c).valid);
+   return cmds.filter(c=>validateCandidate(s,w,c).valid);
   }
   if(w?.living?.pending?.length){
    const encId=w.living.pending[0];
-   cmds.push(makeCmd(s,hid,{actionId:'world-resolve-'+encId,intent:'resolver_encontro',targetId:encId,ruleCategory:'mundo_vivo',route:'ui:world-resolve-'+encId,label:'Resolver encontro pendente no Mundo Vivo'}));
-   return cmds.filter(c=>validateSuggestion(s,w,c).valid);
+   cmds.push(makeCmd(s,hid,{actionId:'tab-Mundo Vivo',intent:'resolver_encontro',targetId:encId,ruleCategory:'mundo_vivo',route:'ui:tab-Mundo Vivo',label:'Abrir encontro pendente no Mundo Vivo'}));
+   return cmds.filter(c=>validateCandidate(s,w,c).valid);
   }
   if(s.combat?.active){
    cmds.push(makeCmd(s,hid,{actionId:'tab-Combate',intent:'combate',ruleCategory:'combate',route:'ui:tab-Combate',label:'Abrir painel de combate ativo'}));
-   return cmds.filter(c=>validateSuggestion(s,w,c).valid);
+   return cmds.filter(c=>validateCandidate(s,w,c).valid);
   }
   if(w?.atlasData){
    cmds.push(makeCmd(s,hid,{actionId:'survey',intent:'exploracao',ruleCategory:'percepcao',route:'ui:survey',label:'Reconhecer o terreno ao redor'}));
@@ -177,7 +180,7 @@
   }else if(s.mission==='sandbox-baluarte'){
    cmds.push(makeCmd(s,hid,{actionId:'survey',intent:'exploracao',ruleCategory:'percepcao',route:'ui:survey',label:'Explorar arredores do Baluarte'}));
    cmds.push(makeCmd(s,hid,{actionId:'map',intent:'viagem',ruleCategory:'atlas',route:'ui:map',label:'Escolher rumo no atlas'}));
-  }else{
+  }else if(isDemo(s)){
    const npcs=presentNpcs(s,w);
    if(w?.pos==='0,0'){
     if(npcs.some(n=>n.id==='npc-iria'))cmds.push(makeCmd(s,hid,{actionId:'ask',intent:'dialogo',targetId:'npc-iria',ruleCategory:'social',route:'ui:ask',label:'Perguntar a Iria quem atravessou'}));
@@ -197,7 +200,7 @@
    }
    cmds.push(makeCmd(s,hid,{actionId:'map',intent:'viagem',ruleCategory:'atlas',route:'ui:map',label:'Escolher rumo no atlas'}));
   }
-  return cmds.filter(c=>validateSuggestion(s,w,c).valid).slice(0,5);
+  return cmds.filter(c=>validateCandidate(s,w,c).valid).slice(0,5);
  }
 
  const TurnDirector={
@@ -225,14 +228,14 @@
 
  const PartyDirector={
   evaluateCompanions(s,w,activeHeroId){
-   const companions=s.heroes.filter(h=>h.id!==activeHeroId&&s.present.includes(h.id));
+   const companions=s.heroes.filter(h=>h.id!==activeHeroId&&s.present.includes(h.id)&&h.damageStage!==3);
    return companions.map(h=>{
     const mode=h.controle;
-    const opinion=w?.atlasData?'Vou observar os sinais do terreno e manter cobertura.':w?.pos==='1,0'&&!w?.story?.rescued?'As batidas vêm de baixo da comporta. Posso ajudar a forçar ou escutar.':'Estou atento ao movimento ao redor enquanto vocês decidem.';
+    const opinion=s.mission==='nave-semeadora'?'Vou vigiar a passagem e procurar sinais de perigo nesta câmara.':s.mission==='sandbox-baluarte'?'Vou observar os arredores e procurar uma rota segura.':w?.atlasData?'Vou observar os sinais do terreno e manter cobertura.':w?.pos==='1,0'&&!w?.story?.rescued?'As batidas vêm de baixo da comporta. Posso ajudar a forçar ou escutar.':'Estou atento ao movimento ao redor enquanto vocês decidem.';
     return {id:h.id,nome:h.nome,mode,opinion,canPropose:mode==='curadoria',canActAutonomously:mode==='mestre'};
    });
   }
  };
 
- return {CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,presentNpcs,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
+ return {isDemo,CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,presentNpcs,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
 });
