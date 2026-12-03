@@ -2039,6 +2039,15 @@ test('ECO cronologia e contrastes cobrem todos os autores sem ampliar RAG',()=>{
  assert.match(js('ecoHistoricalComparisonPanel()'),/Bateman.*mesmo guia de 2016/);
  assert.match(js('ecoHistoricalComparisonPanel()'),/Não confundir descrição técnica e evidência de eficácia/);
 });
+test('ECO seis verbetes com acesso parcial exibem fonte sem certificacao primaria',()=>{
+ for(const title of ['Amplificação','Outro','Real','Gozo','Preocupação materna primária','Atenção à incerteza']){
+  context.partialGloss=js('ecoLibraryChunks()').find(x=>x.title===title);
+  assert.ok(context.partialGloss);
+  assert.equal(js('ecoPrimaryReviewFor(partialGloss)'),null);
+  assert.match(js('ecoTheoryStatus(partialGloss)'),/Corroboração parcial/);
+ }
+ assert.match(js('ecoTheoryStatus(ecoLibraryChunks().find(x=>x.title==="Gozo"))'),/localizador bibliográfico/);
+});
 test('ECO revisao editorial dos 61 verbetes preserva texto e referencia original',()=>{
  assert.equal(js('ecoGlossaryEditorialLimits.length'),61);
  const rows=js('ecoLibraryChunks().filter(x=>!!ecoGlossaryEditorialLimit(x))');assert.equal(rows.length,61);
@@ -2070,7 +2079,7 @@ test('ECO atribuição de clarificação e confronto não é escola freudiana',(
 test('ECO perguntas pessoais rejeitam pressupostos e duplicação',()=>{assert.equal(js("ecoDreamWorkQuestionGate('Quando você percebeu que a porta escondia algo?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?\\nQue lembrança a porta lhe traz?',['Vi uma porta.'])").length,0);assert.equal(js("ecoDreamWorkQuestionGate('Que lembrança a porta lhe traz?',['Vi uma porta.'])").length,1);});
 test('ECO inventário diferencia 217 passagens de estudo e 175 elegíveis ao RAG',()=>{assert.equal(js('ecoLibraryChunks().filter(x=>!x.personalId).length'),217);assert.equal(js('ecoGroundingChunks().filter(x=>!x.personalId).length'),175);});
 
-test('ECO diferencia texto primário de corroboração parcial',()=>{assert.equal(js('ecoSupportingReview.length'),15);assert.match(js("ecoTheoryStatus({title:'Falso self',author:'Winnicott',ref:'Distorção do ego em termos de verdadeiro e falso self (1960)'})"),/Núcleo conceitual conferido/);assert.match(js("ecoTheoryStatus({title:'Transferência e relações objetais',author:'Klein',ref:'The Origins of Transference (1952)'})"),/Corroboração parcial/);assert.match(js("ecoTheoryStatus({title:'Recalque',author:'Freud',ref:'O recalque (1915)'})"),/Núcleo conceitual conferido/);});
+test('ECO diferencia texto primário de corroboração parcial',()=>{assert.equal(js('ecoSupportingReview.length'),21);assert.match(js("ecoTheoryStatus({title:'Falso self',author:'Winnicott',ref:'Distorção do ego em termos de verdadeiro e falso self (1960)'})"),/Núcleo conceitual conferido/);assert.match(js("ecoTheoryStatus({title:'Transferência e relações objetais',author:'Klein',ref:'The Origins of Transference (1952)'})"),/Corroboração parcial/);assert.match(js("ecoTheoryStatus({title:'Recalque',author:'Freud',ref:'O recalque (1915)'})"),/Núcleo conceitual conferido/);});
 
 test('ECO corpus inicial de recuperação tem alvos reais e distintos',()=>{const b=JSON.parse(fs.readFileSync(new URL('./corpus/theory_retrieval_ptbr.json',import.meta.url),'utf8'));assert.equal(b.cases.length,20);assert.equal(b.clinical_validation,false);for(const x of b.cases){context.fixtureTheory=x;assert.ok(js('ecoGroundingChunks().some(t=>t.title===fixtureTheory.title&&t.author===fixtureTheory.author)'));}});
 
