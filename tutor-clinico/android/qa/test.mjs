@@ -2089,6 +2089,20 @@ test('ECO revisão documental por seção mantém identidade, escopo e proveniê
  assert.match(js('ecoTheoryStatus(ecoPerspectiveCatalogRows("Bateman").find(x=>x.title==="Mentalização no vínculo"))'),/obra complementar/);
  assert.equal(js('ecoEvidenceClass(ecoPerspectiveCatalogRows("Winnicott").find(x=>x.title==="Ambiente facilitador")).level'),'não avaliada');
 });
+test('ECO notas revisadas entram no Qwen sem mudar os excertos nem promover fontes secundárias',()=>{
+ context.reviewedTheory=js('ecoPerspectiveCatalogRows("Freud").find(x=>x.title==="Conflito e defesa")');
+ context.reviewedTheory={...context.reviewedTheory,sourceScope:'teoria'};
+ const p=js('ecoTheoryModelPayload(reviewedTheory,"REFERÊNCIA TEÓRICA","")');
+ assert.ok(p.text.includes(context.reviewedTheory.text));assert.ok(p.review&&p.text.endsWith(p.review));assert.match(p.review,/não é citação literal nem fato pessoal/);
+ assert.match(js('ecoAiSourcePayload({rows:[reviewedTheory],scope:"integrado"},{i:0}).text'),/Nota editorial de revisão/);
+ assert.match(js('ecoSelfTheoryPayload("Relato fictício",[reviewedTheory]).sources[1].text'),/Nota editorial de revisão/);
+ assert.equal(js('ecoTheoryReviewNote({...reviewedTheory,personalId:"p"})'),'');
+ assert.equal(js('ecoTheoryReviewNote({...reviewedTheory,privateLibrary:true})'),'');
+ assert.equal(js('ecoTheoryReviewNote({...reviewedTheory,author:"Anna Freud"})'),'');
+ assert.equal(js('ecoTheoryReviewNote(ecoPerspectiveCatalogRows("Klein").find(x=>x.title==="Transferência e relações objetais"))'),'');
+ const original=js('ecoTheoryModelPayload({privateLibrary:true,author:"Freud",ref:"arquivo",text:"Texto literal"},"EXCERTO ORIGINAL")');assert.equal(original.review,undefined);assert.ok(original.text.endsWith("Texto literal"));
+ const long=js('ecoTheoryModelPayload({...reviewedTheory,text:"x".repeat(1700)},"REFERÊNCIA TEÓRICA")');assert.equal(long.review,undefined);assert.ok(long.text.endsWith("x".repeat(1700)));
+});
 test('ECO 44 perspectivas têm trilha documental sem converter fonte secundária em primária',()=>{
  assert.equal(js('ecoPublicSectionReviews.length'),11);
  assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPublicSectionReviewFor(x)).length'),11);
