@@ -256,7 +256,7 @@ public final class MainActivity extends Activity {
         private File file(String key) throws Exception {
             if (key == null || key.length() > 512 ||
                 !(key.equals("braseiro.cypher.save.v1") ||
-                  key.startsWith("braseiro.campaign") ||
+                  key.equals("braseiro.cypher.campaigns.v1") ||
                   key.startsWith("braseiro.atlas.image.v1."))) throw new IllegalArgumentException("Chave inválida");
             File dir = new File(getFilesDir(), "mesa-state");
             if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("Diretório indisponível");
