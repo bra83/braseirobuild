@@ -1284,7 +1284,19 @@
     "author": "Jung",
     "title": "Amplificação",
     "ref": "Textos sobre sonhos, Obras completas, vols. 8 e 16",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
+      "edition": "Collected Works 8, On the Nature of the Psyche, transcrição pública",
+      "section": "§404",
+      "assessment": "A amplificação é associada à exploração das imagens para além de uma redução a causa simples. Esta conferência cobre a formulação no vol. 8; não cobre o vol. 16 citado conjuntamente.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica. Referência composta parcialmente conferida.",
+      "result": "corroboração parcial; conferência integral da referência pendente"
+    }
   },
   {
     "module": "verbete",
@@ -1410,9 +1422,10 @@
     "author": "Klein",
     "title": "Posição depressiva",
     "ref": "A contribution to the psychogenesis of manic-depressive states (1935)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://melanie-klein-trust.org.uk/theory/depressive-position/"
+      "https://melanie-klein-trust.org.uk/theory/depressive-position/",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Contribution.pdf#page=7"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1421,6 +1434,19 @@
       "section": "Verbete institucional; discussão das ansiedades depressivas, culpa e reparação",
       "assessment": "Integração de aspectos do objeto, preocupação e reparação; não equivale a depressão clínica.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Posição depressiva",
+      "ref": "A contribution to the psychogenesis of manic-depressive states (1935)",
+      "author": "Klein",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Contribution.pdf#page=7",
+      "edition": "Writings of Melanie Klein 1921–1945, Free Press, 1975",
+      "section": "pp. 272–273, contraste entre ansiedades depressivas e persecutórias",
+      "assessment": "A discussão da preocupação com o objeto amado e sua integridade distingue a ansiedade depressiva da persecutória. Posição teórica não é diagnóstico de depressão.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1451,14 +1477,37 @@
     "author": "Bion",
     "title": "Continente-conteúdo",
     "ref": "Learning from Experience (1962)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "section": "Learning from Experience, 1962, apresentação institucional",
+      "assessment": "O conceito está identificado na obra; a passagem primária específica permanece a conferir.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Freud",
     "title": "Realidade psíquica",
     "ref": "Conferências introdutórias à psicanálise (1916–1917)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.cyberlibrary.org/en/books/introductory-lectures-on-psycho-analysis-75810/chapters/33/"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.cyberlibrary.org/en/books/introductory-lectures-on-psycho-analysis-75810/chapters/33/",
+      "edition": "Introductory Lectures on Psycho-Analysis, versão digital inglesa",
+      "section": "Conferência XXIII, The Paths to the Formation of Symptoms, trecho indexado",
+      "assessment": "A distinção entre realidade psíquica e material aparece no exame das fantasias e dos sintomas. Não converte relatos ou lembranças em fatos históricos comprovados.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica. A página integral não abriu nesta rodada: apenas trecho indexado da passagem.",
+      "result": "corroboração parcial; conferência integral da referência pendente"
+    }
   },
   {
     "module": "verbete",
@@ -1715,7 +1764,18 @@
     "author": "Lacan",
     "title": "Outro",
     "ref": "O seminário, livro 2 (1954–1955)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan",
+      "section": "Seminário II, aula de 25/05/1955",
+      "assessment": "A sessão é identificada como introdução do grande Outro; a edição primária integral não foi confrontada.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
@@ -1757,30 +1817,74 @@
     "author": "Jung",
     "title": "Persona",
     "ref": "Dois ensaios sobre psicologia analítica",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-7-two-essays-analytical-psychology/",
+      "section": "CW 7, pp. 156–162, resumo 000171",
+      "assessment": "Resumo institucional sustenta a distinção entre papel social e individualidade; texto primário integral não consultado.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Complexo",
     "ref": "Considerações gerais sobre a teoria dos complexos (1934)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.assisiinstitute.com/uploads/1/2/8/4/128471677/jung-_a_review_of_the_complex_theory.pdf#page=1"
+    ],
+    "primary_review": {
+      "title": "Complexo",
+      "ref": "Considerações gerais sobre a teoria dos complexos (1934)",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.assisiinstitute.com/uploads/1/2/8/4/128471677/jung-_a_review_of_the_complex_theory.pdf#page=1",
+      "edition": "Collected Works 8, A Review of the Complex Theory (1934, rev. 1948)",
+      "section": "pp. 92–93, §§194–198",
+      "assessment": "O autor descreve complexos afetivamente carregados que influenciam associações. Frequência lexical isolada não permite identificá-los.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Arquétipo",
     "ref": "Os arquétipos e o inconsciente coletivo",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://pup-assets.imgix.net/onix/images/9781400850969/9780691018331.pdf?fm=pdf#page=7"
+    ],
+    "primary_review": {
+      "title": "Arquétipo",
+      "ref": "Os arquétipos e o inconsciente coletivo",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://pup-assets.imgix.net/onix/images/9781400850969/9780691018331.pdf?fm=pdf#page=7",
+      "edition": "Collected Works 9, parte 1, Princeton University Press, capítulo 1",
+      "section": "p. 5, §6 e nota 9",
+      "assessment": "O modelo hipotético é distinguido das imagens e ideias arquetípicas, que assumem formas individuais e culturais. Não sustenta um dicionário universal de símbolos.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Compensação onírica",
     "ref": "Aspectos gerais da psicologia do sonho",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/"
+      "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/",
+      "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1789,6 +1893,19 @@
       "section": "Revisão histórica do desenvolvimento da teoria de Jung",
       "assessment": "Compensação como hipótese histórica que se desenvolveu ao longo da obra, não regra universal.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Compensação onírica",
+      "ref": "Aspectos gerais da psicologia do sonho",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
+      "edition": "Collected Works 8, General Aspects of Dream Psychology, transcrição pública",
+      "section": "§§487–491",
+      "assessment": "A hipótese relaciona os sonhos à orientação consciente, sem regra uniforme nem pretensão de esgotar os fenômenos oníricos. Não há motivo para presumir compensação identificável em cada sonho.",
+      "scope": "Conferência pontual do núcleo conceitual no trecho indicado; não certifica a obra integral, tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1906,7 +2023,18 @@
     "author": "Winnicott",
     "title": "Preocupação materna primária",
     "ref": "Preocupação materna primária (1956)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://academic.oup.com/book/1054/chapter-abstract/138187249"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://academic.oup.com/book/1054/chapter-abstract/138187249",
+      "section": "Collected Works, vol. 5, capítulo Primary Maternal Preoccupation",
+      "assessment": "Resumo editorial localiza o conceito histórico associado ao período perinatal; não prova universalidade nem permite avaliar cuidadores.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
@@ -2012,7 +2140,18 @@
     "author": "Bion",
     "title": "Vínculo K",
     "ref": "Aprendendo com a experiência (1962)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://melanie-klein-trust.org.uk/resources/learning-from-experience/"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://melanie-klein-trust.org.uk/resources/learning-from-experience/",
+      "section": "Learning from Experience, 1962, apresentação institucional",
+      "assessment": "A apresentação distingue vínculos L, H, K e -K; não substitui leitura primária das definições.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "verbete",
@@ -2042,7 +2181,18 @@
     "author": "Bion",
     "title": "Atenção à incerteza",
     "ref": "Atenção e interpretação (1970)",
-    "status": "conferência primária pendente"
+    "status": "conferência primária pendente",
+    "locators": [
+      "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158"
+    ],
+    "supporting_review": {
+      "date": "2026-12-03",
+      "url": "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
+      "section": "Attention and Interpretation, 1970, índice: Opacity of Memory and Desire",
+      "assessment": "Localizador editorial da discussão de memória e desejo; índice não equivale a conferência de conteúdo.",
+      "scope": "Localização ou corroboração documental parcial; não conferência primária.",
+      "result": "corroboração parcial"
+    }
   },
   {
     "module": "sonhos",
