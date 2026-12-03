@@ -203,6 +203,7 @@ with sync_playwright() as p:
     click('tab-Atlas')
     assert read()['world']['discoveredPois']==['qa']
     assert read()['world']['hours']==20
+    assert page.locator('#atlas-destination').input_value()=='1,0'
     page.locator('summary').filter(has_text='Revisão cartográfica do Mestre').click()
     page.locator('#hex-terrain').fill('floresta')
     page.locator('#hex-hours').fill('12')

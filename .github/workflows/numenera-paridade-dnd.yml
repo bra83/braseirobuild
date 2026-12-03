@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - run: node --test tests/engine.test.cjs tests/physical_dice.test.cjs tests/media_parity.test.cjs tests/presence_parity.test.cjs tests/master_transport.test.cjs tests/cast_speech.test.cjs tests/world_economy.test.cjs tests/atlas_scale.test.cjs tests/campaign_slots.test.cjs tests/atlas_package.test.cjs tests/ambient_context.test.cjs tests/terrain_review.test.cjs
+      - run: node --test tests/engine.test.cjs tests/physical_dice.test.cjs tests/media_parity.test.cjs tests/presence_parity.test.cjs tests/master_transport.test.cjs tests/cast_speech.test.cjs tests/world_economy.test.cjs tests/atlas_scale.test.cjs tests/campaign_slots.test.cjs tests/atlas_package.test.cjs tests/ambient_context.test.cjs tests/terrain_review.test.cjs tests/provider_response.test.cjs
       - run: |
           python -m venv /tmp/numenera-parity
           /tmp/numenera-parity/bin/pip install playwright
