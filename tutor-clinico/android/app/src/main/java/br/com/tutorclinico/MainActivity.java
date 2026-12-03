@@ -656,8 +656,10 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String getEngineInfo() {
             try {
                 JSONObject info = new JSONObject();
-                info.put("versionName", "0.24.0-arm64-beta");
-                info.put("versionCode", 29);
+                info.put("packageName", getPackageName());
+                android.content.pm.PackageInfo identity=getPackageManager().getPackageInfo(getPackageName(),0);
+                info.put("versionName", identity.versionName);
+                info.put("versionCode", identity.getLongVersionCode());
                 info.put("abi", "arm64-v8a");
                 info.put("debuggable",(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
                 try{
@@ -688,7 +690,7 @@ public final class MainActivity extends Activity {
                 info.put("databaseType", "SQLite-Transactional-AES-GCM-v5");
                 return info.toString();
             } catch (Exception e) {
-                return "{\"versionName\":\"0.24.0-arm64-beta\",\"versionCode\":29}";
+                return "{}"; // Never report an invented installation identity.
             }
         }
 
