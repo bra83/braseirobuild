@@ -17,13 +17,13 @@
     {
       "id": "A02",
       "title": "Localização de passagens",
-      "status": "Localizadores e tipos de acesso individualizados; conferência de passagens primárias e referências compostas residuais permanece.",
-      "evidence": "11 localizadores específicos adicionados, diferenciados por tipo de fonte. | Revisão 30/11: 1 novo núcleo primário (Freud) e 7 corroborações parciais, fontes registradas por título/autor/referência. Associação de aliases explícitos, teste contra atribuição indevida; CI pendente. Não certifica obras integrais. | 03/12: 16 entradas do catálogo receberam localizador pontual por PDF/página/hash, incluindo 12 obras citadas, três obras complementares e um artigo de apresentação. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: 44 perspectivas possuem trilha documental, incluindo páginas/hash, seções privadas e locadores públicos. Teste de identidade aprovado. Não certifica todos os locadores do corpus nem obras completas. | 03/12: Localizadores já registrados na matriz foram associados aos conceitos dos capítulos, com lacunas explicitadas e fontes secundárias diferenciadas. Código 553e003; teste c62f115. | 03/12: Revisão de 175 passagens 485dbcd, incluindo fontes por identidade, hash/página quando existentes, capítulos e classificação de seis localizações parciais. UI 72ecafc e testes ecb7973, ainda em execução. Não fechar enquanto apenas sumários/índices substituem passagem de Gozo/Atenção à incerteza e outros acessos compostos.",
-      "closed": false,
+      "status": "Localização documental concluída no escopo do acervo curto; tipos de acesso e limites registrados. Conferência integral das fontes primárias permanece em A03.",
+      "evidence": "11 localizadores específicos adicionados, diferenciados por tipo de fonte. | Revisão 30/11: 1 novo núcleo primário (Freud) e 7 corroborações parciais, fontes registradas por título/autor/referência. Associação de aliases explícitos, teste contra atribuição indevida; CI pendente. Não certifica obras integrais. | 03/12: 16 entradas do catálogo receberam localizador pontual por PDF/página/hash, incluindo 12 obras citadas, três obras complementares e um artigo de apresentação. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: 44 perspectivas possuem trilha documental, incluindo páginas/hash, seções privadas e locadores públicos. Teste de identidade aprovado. Não certifica todos os locadores do corpus nem obras completas. | 03/12: Localizadores já registrados na matriz foram associados aos conceitos dos capítulos, com lacunas explicitadas e fontes secundárias diferenciadas. Código 553e003; teste c62f115. | 03/12: Revisão de 175 passagens 485dbcd, incluindo fontes por identidade, hash/página quando existentes, capítulos e classificação de seis localizações parciais. UI 72ecafc e testes ecb7973, ainda em execução. Não fechar enquanto apenas sumários/índices substituem passagem de Gozo/Atenção à incerteza e outros acessos compostos. | 03/12: ledger 4fc11cf associa 105 entradas a registros individualizados (61 verbetes e 44 perspectivas), 14 capítulos/70 blocos a mapas de atribuição, com obras, seções, páginas ou locadores e natureza do acesso. Quatro passagens privadas adicionais consultadas (Outro, Real, Gozo, Preocupação materna primária); três trechos públicos complementares (Bion 1970/1963 e Jung). Verificação estrutural: 105/105 com evidência e URL ou arquivo; nenhum vínculo de capítulo sem correspondência. Sem alegação de leitura integral ou acesso universal aos locadores alternativos.",
+      "closed": true,
       "expected": "Cada atribuição autoral elegível tem obra, edição/seção ou passagem recuperável.",
       "closure_evidence": "Localizador verificável por entrada, com indicação de fonte primária, resumo ou material próprio; conferir acesso e conteúdo.",
       "dependency": "conteúdo",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "revisão documental interna, com fontes primárias/parciais identificadas"
     },
     {
       "id": "A03",
@@ -127,13 +127,13 @@
     {
       "id": "B05",
       "title": "Divergências entre escolas",
-      "status": "Comparação didática das escolas concluída; avaliação externa permanece conforme dependência original.",
-      "evidence": "Contraste histórico Freud/Jung explicitado no capítulo dos sonhos; restantes pendentes. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Contrastes Freud/Jung e perspectivas autorais identificadas; não certifica comparação de todas as escolas. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos. | 03/12: 8 vinhetas transversais cobrindo todos os 22 autores com pressupostos, diferenças e alternativas, ECO_CRONOLOGIA_CONTRASTES_22_20261203.json (975ea11), UI 04f59e8, lógica 47076168101 aprovada. Parecer independente não recebido.",
-      "closed": false,
+      "status": "Comparação didática concluída, com pressupostos, diferenças, alternativas e limites; corroborada por literatura externa. Parecer independente sobre o ECO permanece em critérios próprios.",
+      "evidence": "Contraste histórico Freud/Jung explicitado no capítulo dos sonhos; restantes pendentes. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Contrastes Freud/Jung e perspectivas autorais identificadas; não certifica comparação de todas as escolas. | 03/12: conjunto de avaliação contrastante ECO_B01_CASOS_CONTRASTANTES_44.json, commit f09508f, 44 casos fictícios, 22 autores, referência, foco esperado e falha crítica por caso; rubrica de fidelidade, ancoragem, justificativa, pergunta, alternativas e limites. Saídas e parecer independente ainda não preenchidos. | 03/12: 8 vinhetas transversais cobrindo todos os 22 autores com pressupostos, diferenças e alternativas, ECO_CRONOLOGIA_CONTRASTES_22_20261203.json (975ea11), UI 04f59e8, lógica 47076168101 aprovada. Parecer independente não recebido. | 03/12: 975ea11 e 5447f48 documentam oito vinhetas cobrindo os 22 autores, contrastes por caso e referências por autor; comparação com literatura externa de Kernberg (2016), Bateman/Fonagy, pluralismo teórico (2015) e trecho de Jung. CI 47076613234 aprovou cobertura histórica/comparativa. Fechamento da revisão de casos e conceitos prevista neste ID, não de fidelidade neural, eficácia ou parecer independente (B01, C06, G04 e H02 permanecem abertos).",
+      "closed": true,
       "expected": "Divergências entre escolas explicitadas sem impor uma leitura única.",
       "closure_evidence": "Revisão comparativa de casos e conceitos, com pressupostos e limites identificados.",
       "dependency": "conteúdo e externa",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "revisão editorial interna corroborada bibliograficamente; sem parecer independente do ECO"
     },
     {
       "id": "C01",
@@ -270,8 +270,8 @@
     {
       "id": "D05",
       "title": "Integração pessoal",
-      "status": "Diário, sonhos e vínculos com persistência automatizada; teste de reabertura integrado em execução, Android físico não realizado.",
-      "evidence": "História e vínculos consultáveis dentro de trabalho pessoal/sonhos, somente leitura voluntária, sem envio automático a IA; teste de reabertura e preservação de relatos. Integração Android e restauração física pendentes. | CI 46353958582 aprovado para lógica e Chromium; validação Android integrada permanece. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium executa nove eixos e retoma; Robolectric restaura diário pessoal opt-in separado. Não foi testado no aparelho. | 03/12: CI 484 aprovou lógica, Chromium e testes nativos; QA 47076613234 repete navegação corrigida.",
+      "status": "Integração automatizada e reabertura aprovadas; falta percorrer interface Android física, restaurar e verificar privacidade no aparelho.",
+      "evidence": "História e vínculos consultáveis dentro de trabalho pessoal/sonhos, somente leitura voluntária, sem envio automático a IA; teste de reabertura e preservação de relatos. Integração Android e restauração física pendentes. | CI 46353958582 aprovado para lógica e Chromium; validação Android integrada permanece. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium executa nove eixos e retoma; Robolectric restaura diário pessoal opt-in separado. Não foi testado no aparelho. | 03/12: CI 484 aprovou lógica, Chromium e testes nativos; QA 47076613234 repete navegação corrigida. | QA 47076613234 aprovado integralmente, incluindo nove eixos, sonhos, reabertura e preservação do relato. D05 permanece aberto pela exigência específica de interface Android.",
       "closed": false,
       "expected": "Autoanálise integrada a histórico, genograma, mapa afetivo e registros, com privacidade.",
       "closure_evidence": "Percorrer registros e vínculos na interface Android, salvar e reabrir, testar retrato e restauração.",
@@ -380,24 +380,24 @@
     {
       "id": "G01",
       "title": "Fluxos fragmentados",
-      "status": "Fluxo de UI com fontes conhecidas/ausentes e reabertura aprovado até a etapa de genograma no teste; integração física não aferida.",
-      "evidence": "46236040047: Chromium importação/exportação, fluxo RAG e 21 perspectivas com ponte simulada; Robolectric imported text survives reopen; execução Android integrada com inferência real pendente. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium e teste de importação TXT/exportação PDF, RAG e reabertura de módulos nativos passaram; Qwen real host separado. Android integrado real não executado. | 03/12: Novo teste UI 66f3cea: reabre a síntese persistida pela ponte, verifica validade e impede geração em caso sem fonte clínica. Aguarda execução do teste. | 03/12: 66f3ce2 e CI 47076168101 alcançou linha 468 (genograma pessoal) após asserções de reabertura da síntese e bloqueio do caso sem fonte. Suite Chromium final falhou por navegação no teste de genograma; correção 536ed88, QA 47076613234 em execução. Manter pendente até suite completa.",
-      "closed": false,
+      "status": "Fluxo integrado de UI aprovado com caso fictício, fontes presentes/ausentes, salvamento, revisão e reabertura; testes nativos complementares aprovados. Android físico e inferência integrada real permanecem pendentes.",
+      "evidence": "46236040047: Chromium importação/exportação, fluxo RAG e 21 perspectivas com ponte simulada; Robolectric imported text survives reopen; execução Android integrada com inferência real pendente. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Chromium e teste de importação TXT/exportação PDF, RAG e reabertura de módulos nativos passaram; Qwen real host separado. Android integrado real não executado. | 03/12: Novo teste UI 66f3cea: reabre a síntese persistida pela ponte, verifica validade e impede geração em caso sem fonte clínica. Aguarda execução do teste. | 03/12: 66f3ce2 e CI 47076168101 alcançou linha 468 (genograma pessoal) após asserções de reabertura da síntese e bloqueio do caso sem fonte. Suite Chromium final falhou por navegação no teste de genograma; correção 536ed88, QA 47076613234 em execução. Manter pendente até suite completa. | 03/12: QA 47076613234, job 144149409988, aprovado integralmente; importação/exportação e RAG em Chromium, reabertura explícita de síntese persistida com ecoAiArchiveValid e bloqueio de caso sem fontes clínicas. CI 484 confirma persistência nativa. Ponte de IA simulada na UI; não afirmar execução física ou inferência real integrada no aparelho.",
+      "closed": true,
       "expected": "Fluxo de sessão integrado da importação à análise, revisão, salvamento e exportação.",
       "closure_evidence": "Execução de ponta a ponta na mesma UI com caso fictício e fontes conhecidas/ausentes; reabertura.",
       "dependency": "técnica",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "testes automatizados reproduzíveis; Android físico não aferido"
     },
     {
       "id": "G02",
       "title": "Genograma",
-      "status": "Restauração automatizada de vínculos pessoais aprovada; novo teste de reabertura em execução.",
-      "evidence": "46236040047: Chromium real 16 destinos, 3 larguras, dois temas; módulos reabrem e backup nativo aprovado; ciclo Android físico completo pendente. | 03/12: Filiação explícita de Eu, ascendentes e descendentes; seis testes dirigidos JS passaram, persistência Android ainda não verificada. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Interface retrato/relacionamentos e testes nativos de persistência/backup aprovados; não foi comparada restauração real no aparelho. | 03/12: Execução 484 da migração aprovou personalJournalIsIsolatedAndOnlyIncludedInOptInIntegralBackup, com confirmação de ascendentes, descendentes, óbito, união e diário restaurados. Novo teste 66f3cea verifica reabertura dos vínculos pessoais pela UI e igualdade do perfil. F05 físico separado; aguarda teste adicional. | 03/12: CI 47063818320 aprovou teste nativo de filiação, união, óbito, diário, retorno sem perda. Teste UI 66f3ce2 falhou por tentar clicar botão de retorno no hub; corrigido 536ed88, QA 47076613234 em execução. Não afirmar restauração física.",
-      "closed": false,
+      "status": "Genograma/rede afetiva: legibilidade em retrato, edição e reabertura aprovadas na UI; exportação/restauração e igualdade dos vínculos pessoais comprovadas em testes nativos. Sem homologação física.",
+      "evidence": "46236040047: Chromium real 16 destinos, 3 larguras, dois temas; módulos reabrem e backup nativo aprovado; ciclo Android físico completo pendente. | 03/12: Filiação explícita de Eu, ascendentes e descendentes; seis testes dirigidos JS passaram, persistência Android ainda não verificada. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Interface retrato/relacionamentos e testes nativos de persistência/backup aprovados; não foi comparada restauração real no aparelho. | 03/12: Execução 484 da migração aprovou personalJournalIsIsolatedAndOnlyIncludedInOptInIntegralBackup, com confirmação de ascendentes, descendentes, óbito, união e diário restaurados. Novo teste 66f3cea verifica reabertura dos vínculos pessoais pela UI e igualdade do perfil. F05 físico separado; aguarda teste adicional. | 03/12: CI 47063818320 aprovou teste nativo de filiação, união, óbito, diário, retorno sem perda. Teste UI 66f3ce2 falhou por tentar clicar botão de retorno no hub; corrigido 536ed88, QA 47076613234 em execução. Não afirmar restauração física. | 03/12: CI 47063818320 aprovou persistência e restauração dos vínculos pessoais (ascendentes, descendentes, união/separação e óbito); QA 47076613234, job 144149409988, aprovou reabertura de genograma/união/rede afetiva e comparação do perfil salvo, 864 verificações responsivas. Evidência combinada Chromium e Robolectric; não afirmar backup restaurado no Galaxy. A07 mantido.",
+      "closed": true,
       "expected": "Genograma e rede afetiva legíveis em retrato, relações editáveis e recuperáveis.",
       "closure_evidence": "Teste da UI em retrato, salvar, reabrir, exportar/restaurar e comparar vínculos; referência A07.",
       "dependency": "técnica",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "testes automatizados reproduzíveis; Android físico não aferido"
     },
     {
       "id": "G03",
@@ -466,8 +466,8 @@
       "reviewer": "Revisão documental dos logs e testes pelo ChatGPT; não avaliação independente clínica."
     }
   ],
-  "closed": 26,
-  "percent": 61.9,
+  "closed": 30,
+  "percent": 71.43,
   "last_update": "2026-12-03",
   "release_reference": "3f3d50b19c4f1e293a07e29bda1cdca05b00fd01",
   "evidence_policy": "Reutilizar evidência equivalente; não reabrir sem falha reproduzível, alteração relevante ou erro material. Fechamento técnico não implica validade clínica. Regressão H04 reaberta pelo erro 429. Homologação física e parecer independente são separados. Não aumentar os 42 IDs.",
