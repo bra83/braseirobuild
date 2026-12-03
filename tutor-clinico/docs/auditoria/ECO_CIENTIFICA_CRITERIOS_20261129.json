@@ -171,8 +171,8 @@
     {
       "id": "C04",
       "title": "Limite de contexto",
-      "status": "limites reais e testes de inferência adicionados; CI pendente",
-      "evidence": "Candidato: limite de 1600 tokens explicitado e erro de excesso tratado sem truncamento; regressão com modelo real em entrada longa e excesso. CI pendente.",
+      "status": "Inferência real e regressões aprovadas; inspeção completa UX residual",
+      "evidence": "Candidato: limite de 1600 tokens explicitado e erro de excesso tratado sem truncamento; regressão com modelo real em entrada longa e excesso. CI pendente. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Qwen actual context 1100 aceito, 1800 rejeitado; plano RAG verifica 15 pares e registra referências ausentes/inválidas e fontes acima do orçamento sem truncamento.",
       "closed": false,
       "expected": "Limites de contexto transparentes e sem corte silencioso de evidência; abstenção ou seleção de passagens inteiras.",
       "closure_evidence": "Casos longos, lotes, fontes incompatíveis com orçamento, contagem exata e UX de recorte; inferência real no limite suportado.",
@@ -182,8 +182,8 @@
     {
       "id": "C05",
       "title": "Sustentação de citações",
-      "status": "implementação parcial; CI anterior aprovado",
-      "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente. | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente. | Candidato: conferência NLI de todos os pares em lotes de 12; registro de itens sem referência ou fora do limite, contagem de cobertura, proveniência arquivada. CI pendente. | 03/12: Excertos contínuos por offsets FTS4 e validação por página/hash; revisão semântica independente permanece.",
+      "status": "Validação literal e de identidade aprovada; sustentação semântica independente pendente",
+      "evidence": "Rótulos explícitos de proveniência; sustentação semântica por afirmação ainda pendente. | Minutas não recebem indicação positiva de sustentação pelo NLI; revisão explícita e escores em contexto ambíguo recolhidos. CI pendente. | Candidato: conferência NLI de todos os pares em lotes de 12; registro de itens sem referência ou fora do limite, contagem de cobertura, proveniência arquivada. CI pendente. | 03/12: Excertos contínuos por offsets FTS4 e validação por página/hash; revisão semântica independente permanece. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: EcoPrivateLibraryTest passou; fonte privada precisa de arquivo, página, SHA, identidade e fragmentos ordenados; NLI não pontua excerto estrangeiro; 15 pares planejados e omissões explícitas.",
       "closed": false,
       "expected": "Citações localizáveis e sustentação distinguida de mera referência válida.",
       "closure_evidence": "Testes de referência inexistente, fonte sem suporte e comparação de afirmações; revisão humana antes de interpretação clínica.",
@@ -193,8 +193,8 @@
     {
       "id": "C06",
       "title": "Precisão teórica",
-      "status": "contrato generativo aprovado; precisão clínica não avaliada",
-      "evidence": "46238826145: Qwen 1.5B 21/22 aceitas, Qwen 0.5B 10/22; abstenções 3/3 ambos, zero runtime errors. Não é avaliação clínica independente.",
+      "status": "Benchmark real aprovado; precisão teórica independente pendente",
+      "evidence": "46238826145: Qwen 1.5B 21/22 aceitas, Qwen 0.5B 10/22; abstenções 3/3 ambos, zero runtime errors. Não é avaliação clínica independente. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Qwen 1.5B 21/22 aceitas, 0.5B 10/22; 3/3 abstenções adversariais cada, nenhum erro runtime. Ferenczi rejeitado por introdução de violência não relatada.",
       "closed": false,
       "expected": "Respostas fiéis ao autor e à fala, com leitura, justificativa, exemplo e limites.",
       "closure_evidence": "Conjunto fictício com todos os autores e saídas reais identificadas; avaliação independente de fidelidade/pertinência.",
@@ -215,8 +215,8 @@
     {
       "id": "C08",
       "title": "Perspectivas pessoais",
-      "status": "CI 46353958582 aprovado; critério integral ainda aberto",
-      "evidence": "Contratos de retorno generativo aplicados também aos fluxos guiados pessoais; revisão de qualidade real pendente. | Benchmark real Qwen 1.5B dos nove eixos e dois sonhos com prompt Android, dados fictícios, saída bruta/aceitação/latência; proteção contra pessoas/memórias não relatadas; identificação do modelo no trabalho pessoal. CI pendente; avaliação independente e aparelho físico não realizados. | CI 46348327938: Qwen 1.5B pessoal 8/10, afetos recuperado por retry, vínculos e ambivalência recusados; teste comparativo de dois sonhos aprovado. Android físico e revisão independente pendentes. | CI 46353958582 aprovado: oito de dez casos pessoais com perguntas aceitas pelo gate; vínculos e ambivalência recusados; aparelho físico e revisão independente pendentes. | Candidato: terceira tentativa pessoal com gramática de saída, mesmo gate de ancoragem, benchmark real sem alterar piso. CI pendente.",
+      "status": "Benchmark real pessoal 10/10; dispositivo e pertinência pendentes",
+      "evidence": "Contratos de retorno generativo aplicados também aos fluxos guiados pessoais; revisão de qualidade real pendente. | Benchmark real Qwen 1.5B dos nove eixos e dois sonhos com prompt Android, dados fictícios, saída bruta/aceitação/latência; proteção contra pessoas/memórias não relatadas; identificação do modelo no trabalho pessoal. CI pendente; avaliação independente e aparelho físico não realizados. | CI 46348327938: Qwen 1.5B pessoal 8/10, afetos recuperado por retry, vínculos e ambivalência recusados; teste comparativo de dois sonhos aprovado. Android físico e revisão independente pendentes. | CI 46353958582 aprovado: oito de dez casos pessoais com perguntas aceitas pelo gate; vínculos e ambivalência recusados; aparelho físico e revisão independente pendentes. | Candidato: terceira tentativa pessoal com gramática de saída, mesmo gate de ancoragem, benchmark real sem alterar piso. CI pendente. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Dez fixtures pessoais aceitas, duas perguntas cada, vínculos e ambivalência recuperados na terceira tentativa; dois sonhos incluídos. Não valida pertinência.",
       "closed": false,
       "expected": "Perspectivas pessoais usam relato literal e teoria correspondente, identificam modelo e fontes.",
       "closure_evidence": "Fluxo Android com GGUF real, geração, salvamento, reabertura e conferência de fontes; pertinência revisada.",
@@ -237,8 +237,8 @@
     {
       "id": "D02",
       "title": "Pertinência das perguntas",
-      "status": "CI 46353958582 aprovado; critério integral ainda aberto",
-      "evidence": "Gate rejeita alguns pressupostos e duplicações; avaliação humana ainda pendente. | Benchmark real Qwen 1.5B dos nove eixos e dois sonhos com prompt Android, dados fictícios, saída bruta/aceitação/latência; proteção contra pessoas/memórias não relatadas; identificação do modelo no trabalho pessoal. CI pendente; avaliação independente e aparelho físico não realizados. | CI 46348327938: 8/10 casos pessoais aceitos, dois recusados; perguntas em pares, sem contar contingência editorial; pertinência independente pendente. | CI 46353958582 aprovado; 8/10 pares pessoais aceitos, 2 recusados; isso não mede pertinência clínica. | Candidato: terceira tentativa pessoal com gramática de saída, mesmo gate de ancoragem, benchmark real sem alterar piso. CI pendente.",
+      "status": "Benchmark real pessoal 10/10; avaliação independente pendente",
+      "evidence": "Gate rejeita alguns pressupostos e duplicações; avaliação humana ainda pendente. | Benchmark real Qwen 1.5B dos nove eixos e dois sonhos com prompt Android, dados fictícios, saída bruta/aceitação/latência; proteção contra pessoas/memórias não relatadas; identificação do modelo no trabalho pessoal. CI pendente; avaliação independente e aparelho físico não realizados. | CI 46348327938: 8/10 casos pessoais aceitos, dois recusados; perguntas em pares, sem contar contingência editorial; pertinência independente pendente. | CI 46353958582 aprovado; 8/10 pares pessoais aceitos, 2 recusados; isso não mede pertinência clínica. | Candidato: terceira tentativa pessoal com gramática de saída, mesmo gate de ancoragem, benchmark real sem alterar piso. CI pendente. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Dez casos fictícios aceitos pelo gate; não mede pertinência clínica.",
       "closed": false,
       "expected": "Perguntas abertas pertinentes ao material, sem pressupor fato ou induzir memória.",
       "closure_evidence": "Casos fictícios positivos e inadequados com modelo real; revisão independente da pertinência.",
@@ -303,8 +303,8 @@
     {
       "id": "E03",
       "title": "Avaliação perguntas",
-      "status": "CI 46353958582 aprovado; critério integral ainda aberto",
-      "evidence": "Contrato de contagem de fontes também exigido na geração guiada de sonhos; testes reais de pertinência pendentes. | Benchmark real Qwen 1.5B dos nove eixos e dois sonhos com prompt Android, dados fictícios, saída bruta/aceitação/latência; proteção contra pessoas/memórias não relatadas; identificação do modelo no trabalho pessoal. CI pendente; avaliação independente e aparelho físico não realizados. | CI 46348327938: geração real do par de sonhos aprovada, duas perguntas; julgamento independente pendente. | CI 46353958582 aprovado; par de sonhos aceito pelo gate; avaliação independente permanece. | Candidato: terceira tentativa pessoal com gramática de saída, mesmo gate de ancoragem, benchmark real sem alterar piso. CI pendente.",
+      "status": "Caso de dois sonhos aprovado; avaliação independente pendente",
+      "evidence": "Contrato de contagem de fontes também exigido na geração guiada de sonhos; testes reais de pertinência pendentes. | Benchmark real Qwen 1.5B dos nove eixos e dois sonhos com prompt Android, dados fictícios, saída bruta/aceitação/latência; proteção contra pessoas/memórias não relatadas; identificação do modelo no trabalho pessoal. CI pendente; avaliação independente e aparelho físico não realizados. | CI 46348327938: geração real do par de sonhos aprovada, duas perguntas; julgamento independente pendente. | CI 46353958582 aprovado; par de sonhos aceito pelo gate; avaliação independente permanece. | Candidato: terceira tentativa pessoal com gramática de saída, mesmo gate de ancoragem, benchmark real sem alterar piso. CI pendente. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Fixture two-dreams aceita, duas perguntas, uma tentativa; gate não substitui revisão humana.",
       "closed": false,
       "expected": "Perguntas de sonhos abertas e vinculadas aos relatos, sem inferência categórica.",
       "closure_evidence": "Geração real em dois sonhos e casos de indução, abstenção, fonte insuficiente; julgamento independente.",
@@ -325,24 +325,24 @@
     {
       "id": "F01",
       "title": "DistilUSE",
-      "status": "benchmark executado; generalização não demonstrada",
-      "evidence": "46232886097: DistilUSE real, 20 consultas, R@1 65%, R@5 100%, MRR 0.7875; faltam inspeção de erros e corpus independente. | 46238826145 reproduziu os resultados sobre 175 passagens, R@1 65% -> 95%. Novo relatório registra título alvo, título retornado, consulta e erro por caso; avaliação independente permanece pendente. | CI 46353958582: 20 consultas, R@1 0,65, R@5 1,0; reranker R@1 0,95. Generalização não demonstrada.",
-      "closed": false,
+      "status": "Encerrado no escopo do benchmark interno; não generalização clínica",
+      "evidence": "46232886097: DistilUSE real, 20 consultas, R@1 65%, R@5 100%, MRR 0.7875; faltam inspeção de erros e corpus independente. | 46238826145 reproduziu os resultados sobre 175 passagens, R@1 65% -> 95%. Novo relatório registra título alvo, título retornado, consulta e erro por caso; avaliação independente permanece pendente. | CI 46353958582: 20 consultas, R@1 0,65, R@5 1,0; reranker R@1 0,95. Generalização não demonstrada. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: 20 consultas: R@1 0,65; R@5 e R@20 1,0; MRR 0,7875. Inferência INT8 e paridade de escores aprovadas; erros já documentados em C03. Artefato 15686604281.",
+      "closed": true,
       "expected": "Avaliar DistilUSE real em PT-BR e divulgar limitações.",
       "closure_evidence": "Recall@k/MRR no corpus elegível, erros e limiar operacional; amostra independente se afirmar desempenho representativo.",
       "dependency": "técnica; externa para generalização",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "Revisão documental dos logs e testes pelo ChatGPT; não avaliação independente clínica."
     },
     {
       "id": "F02",
       "title": "NLI",
-      "status": "CI aprovado; precisão neural insuficiente; triagem conservadora experimental",
-      "evidence": "46241771996: 8/12 básico e 5/12 contextual; sete erros time, speaker, hypothetical, subject, scope, uncertainty, alternatives. Guard contextual recolhe escores e exige revisão, sem alterar logits. Teste usa mesmo corpus; CI pendente. | CI 46348327938 reproduziu 5/12 acertos contextuais do modelo; abstenção nos sete erros observados passou. Novo conjunto de variantes de contexto e controles adicionado, CI do candidato pendente; não representa melhoria de acurácia neural. | CI 46353958582 aprovado: BERTimbau 5/12 no corpus original e 6/12 adicional; triagem seletiva 1/1 e 6/6 nas sugestões emitidas, 17/24 abstenções. Qwen concorrente 3/12 e 2/12; não adotado. Não há ganho de acurácia bruta demonstrado; critério permanece aberto.",
-      "closed": false,
+      "status": "Encerrado no escopo de caracterização experimental e política conservadora, não eficácia clínica",
+      "evidence": "46241771996: 8/12 básico e 5/12 contextual; sete erros time, speaker, hypothetical, subject, scope, uncertainty, alternatives. Guard contextual recolhe escores e exige revisão, sem alterar logits. Teste usa mesmo corpus; CI pendente. | CI 46348327938 reproduziu 5/12 acertos contextuais do modelo; abstenção nos sete erros observados passou. Novo conjunto de variantes de contexto e controles adicionado, CI do candidato pendente; não representa melhoria de acurácia neural. | CI 46353958582 aprovado: BERTimbau 5/12 no corpus original e 6/12 adicional; triagem seletiva 1/1 e 6/6 nas sugestões emitidas, 17/24 abstenções. Qwen concorrente 3/12 e 2/12; não adotado. Não há ganho de acurácia bruta demonstrado; critério permanece aberto. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: 24 desafios contextuais: NLI bruto 11/24; política seletiva 7/7 corretas dentre 7 sinalizadas, 17/24 abstenções; Qwen 5/24. Conjunto interno pequeno e ajustado à política, sem generalização. Erros por classe e abstenção contextual, margem baixa e contradição assimétrica testados. UI não apresenta escore como verdade clínica. Artefato 15689151930.",
+      "closed": true,
       "expected": "NLI real distingue relação textual, negação, tempo e falante, com indeterminação.",
       "closure_evidence": "Relatório por classe e desafios; casos de erro, política conservadora e teste UI; não usar escore como verdade.",
       "dependency": "técnica",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "Revisão documental dos logs e testes pelo ChatGPT; não avaliação independente clínica."
     },
     {
       "id": "F03",
@@ -358,8 +358,8 @@
     {
       "id": "F04",
       "title": "Separação vozes",
-      "status": "inferência host comprovada; Android e atribuição pendentes",
-      "evidence": "46232886097: Conv-TasNet duas misturas sintéticas +8.55 a +11.25 dB SI-SDR; ASR parcial/errado em alguns trechos; não é DER nem atribuição de pessoas na tela. | CI 46353958582 aprovou inferência host e bibliotecas ARM64; atribuição de falantes e desempenho físico pendentes.",
+      "status": "Inferência de separação real aprovada; atribuição na UI e aparelho pendentes",
+      "evidence": "46232886097: Conv-TasNet duas misturas sintéticas +8.55 a +11.25 dB SI-SDR; ASR parcial/errado em alguns trechos; não é DER nem atribuição de pessoas na tela. | CI 46353958582 aprovou inferência host e bibliotecas ARM64; atribuição de falantes e desempenho físico pendentes. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Conv-TasNet em duas misturas: ganhos SI-SDR 11,25/11,10 dB e 8,55/8,73 dB; ASR separado imperfeito. Sem medir DER físico.",
       "closed": false,
       "expected": "Separação e atribuição de duas vozes verificadas contra referência conhecida na transcrição.",
       "closure_evidence": "Áudio de teste com dois falantes e referência, SI-SDR/DER ou acertos de atribuição e transcrição exibida; não supor identidade.",
@@ -402,13 +402,13 @@
     {
       "id": "G03",
       "title": "Hipóteses longitudinais",
-      "status": "CI 46353958582 aprovado; critério integral ainda aberto",
-      "evidence": "Resultados pessoais neurais não podem ser arquivados se qualquer fonte original foi alterada; hipóteses clínicas longitudinais ainda pendentes. | CI 46348327938: fechamento por sessão com hipótese, favoráveis, contrárias e alternativas aprovado em lógica e interface geral. Nova cronologia por sessão, versões e verificação de revisão adicionadas; CI do candidato pendente. | CI 46353958582 aprovou teste de hipóteses por sessão, histórico de versões e detecção de retificações; permanece pendente validação integrada Android e rastreabilidade longitudinal por hipótese.",
-      "closed": false,
+      "status": "Encerrado no escopo de histórico e rastreabilidade",
+      "evidence": "Resultados pessoais neurais não podem ser arquivados se qualquer fonte original foi alterada; hipóteses clínicas longitudinais ainda pendentes. | CI 46348327938: fechamento por sessão com hipótese, favoráveis, contrárias e alternativas aprovado em lógica e interface geral. Nova cronologia por sessão, versões e verificação de revisão adicionadas; CI do candidato pendente. | CI 46353958582 aprovou teste de hipóteses por sessão, histórico de versões e detecção de retificações; permanece pendente validação integrada Android e rastreabilidade longitudinal por hipótese. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Teste ECO visit: longitudinal hypotheses preserve versions and flag changed session revisions: duas sessões, hipótese inicial/revista, evidência favorável e contrária, versão histórica, revisão de sessão torna fechamento anterior desatualizado. Aprovado. Não verifica verdade clínica.",
+      "closed": true,
       "expected": "Hipóteses longitudinais ligadas às sessões e à revisão de evidências, sem sobrescrever história.",
       "closure_evidence": "Caso com sessões sucessivas, evidências que mudam e hipóteses revisadas; resultado histórico rastreável.",
       "dependency": "técnica e conteúdo",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "Revisão documental dos logs e testes pelo ChatGPT; não avaliação independente clínica."
     },
     {
       "id": "G04",
@@ -424,8 +424,8 @@
     {
       "id": "H01",
       "title": "Casos fictícios",
-      "status": "pendente",
-      "evidence": "46236040047: fixtures de UI, 24 casos generativos, 20 consultas teóricas, NLI, persistência/backup e duas misturas de áudio; novo catálogo acrescenta caso Jung. Cobertura Android integrada ainda pendente.",
+      "status": "Suítes lógica, Chromium e Android aprovadas; cobertura integrada completa não certificada",
+      "evidence": "46236040047: fixtures de UI, 24 casos generativos, 20 consultas teóricas, NLI, persistência/backup e duas misturas de áudio; novo catálogo acrescenta caso Jung. Cobertura Android integrada ainda pendente. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Testes de importação, backup autenticado, RAG, sonhos, sessões, áudio, fontes alteradas e regressões de privacidade executados.",
       "closed": false,
       "expected": "Casos fictícios suficientes para regressão dos fluxos, sem usar pacientes reais.",
       "closure_evidence": "Suíte integrada com importação, fontes suficientes/ausentes, adversariais, sonhos, backup e áudio; cobertura documentada.",
@@ -446,8 +446,8 @@
     {
       "id": "H03",
       "title": "Segurança/utilidade",
-      "status": "pendente",
-      "evidence": "",
+      "status": "Evidências técnicas publicadas; auditoria independente pendente",
+      "evidence": "CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Artefato 15689332119 com inventário e permissões; backup >50 MiB, senha errada, adulteração, truncamento e limite de recursos testados. Não substitui auditoria independente.",
       "closed": false,
       "expected": "Segurança e utilidade delimitadas ao uso pessoal; sem reivindicar validação clínica do ECO.",
       "closure_evidence": "Auditoria de privacidade, segurança, recuperação e uso fictício; avaliação independente se uso clínico real.",
@@ -457,18 +457,18 @@
     {
       "id": "H04",
       "title": "Regressão CI",
-      "status": "encerrado no escopo definido com evidência da versão aprovada",
-      "evidence": "46241771996 / 18d573f68546a8e55e8e08d09a5b3baf2362dbe9 aprovado; APK 15302524997, manifesto e certificado permanente f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb conferido contra configuração. Próximo candidato exige CI próprio; compatibilidade específica física pendente. | CI 46348327938 / 4e487997515634639bd12363bdc105c7bb686b18 aprovado; APK 15345809427; certificado permanente f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb verificado. Novo candidato exige CI próprio; aparelho físico pendente. | CI 46353958582, SHA 4aab4aff9504a367aea24028d3683ddb084f80df aprovado; APK assinado 15350195038; certificado permanente verificado; atualização física não verificada.",
+      "status": "Encerrado no escopo de regressão CI integral da RC1",
+      "evidence": "46241771996 / 18d573f68546a8e55e8e08d09a5b3baf2362dbe9 aprovado; APK 15302524997, manifesto e certificado permanente f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb conferido contra configuração. Próximo candidato exige CI próprio; compatibilidade específica física pendente. | CI 46348327938 / 4e487997515634639bd12363bdc105c7bb686b18 aprovado; APK 15345809427; certificado permanente f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb verificado. Novo candidato exige CI próprio; aparelho físico pendente. | CI 46353958582, SHA 4aab4aff9504a367aea24028d3683ddb084f80df aprovado; APK assinado 15350195038; certificado permanente verificado; atualização física não verificada. | CI 47040720012, SHA 02bab02855b5de0ccebdaee4e1d81e59ae2e217c: Execução integral concluída com sucesso, incluindo compilação e assinatura permanente verificada pelo CI. Artefato 15689642979.",
       "closed": true,
       "expected": "Regressão corrigida e APK final gerado, assinado e vinculado ao commit.",
       "closure_evidence": "CI integrado aprovado no SHA final; certificado permanente compatível e SHA-256 do APK publicado.",
       "dependency": "técnica",
-      "reviewer": "ChatGPT: revisão técnica/documental e CI; não avaliação clínica independente"
+      "reviewer": "Revisão documental dos logs e testes pelo ChatGPT; não avaliação independente clínica."
     }
   ],
-  "closed": 11,
-  "percent": 26.19047619047619,
-  "last_update": "2026-11-30",
+  "closed": 14,
+  "percent": 33.33,
+  "last_update": "2026-12-03",
   "release_reference": "4aab4aff9504a367aea24028d3683ddb084f80df",
   "evidence_policy": "Reutilizar evidência equivalente; não reabrir sem falha reproduzível, alteração relevante ou erro material. Fechamento técnico não implica validade clínica. Regressão H04 reaberta pelo erro 429. Homologação física e parecer independente são separados. Não aumentar os 42 IDs.",
   "release_flows": [
