@@ -7,10 +7,12 @@ import java.security.MessageDigest
 import java.io.ByteArrayOutputStream
 import java.util.zip.GZIPOutputStream
 import java.util.zip.GZIPInputStream
-import java.util.Base64
+import kotlin.io.encoding.Base64
+import kotlin.io.encoding.ExperimentalEncodingApi
 
 /** Private checkpoints are nonrecursive and bounded. Public UI receives indices only. */
 data class JournalCheckpoint(val index:Int,val anchor:String,val instanceId:String?,val compressed:String)
+@OptIn(ExperimentalEncodingApi::class)
 object JournalCheckpoints {
   const val RETENTION=12
   private const val MAX_TOTAL=6_000_000
@@ -30,7 +32,7 @@ object JournalCheckpoints {
     if(existing!=null) return (valid+existing).takeLast(RETENTION)
     val raw=CampaignBackupCodec.encode(s.copy(narrativeJournal=emptyList(),journalRestorePoints=emptySet()),gm.copy(journalCheckpoints=emptyList()),bundle).toByteArray(Charsets.UTF_8)
     require(raw.size<=MAX_UNCOMPRESSED){"Cena grande demais para ponto de retorno."}
-    val compressed=ByteArrayOutputStream().use { out -> GZIPOutputStream(out).use { it.write(raw) }; Base64.getEncoder().encodeToString(out.toByteArray()) }
+    val compressed=ByteArrayOutputStream().use { out -> GZIPOutputStream(out).use { it.write(raw) }; Base64.Default.encode(out.toByteArray()) }
     require(compressed.length<=MAX_TOTAL){"Cena grande demais para ponto de retorno."}
     val list=(valid+JournalCheckpoint(i,anchor(s.narrativeJournal[i]),instanceId,compressed)).takeLast(RETENTION).toMutableList()
     while(list.sumOf { it.compressed.length }>MAX_TOTAL && list.size>1) list.removeAt(0)
@@ -40,7 +42,7 @@ object JournalCheckpoints {
     require(index in available(s,gm,instanceId)){"Este registro não possui estado recuperável."}
     val c=gm.journalCheckpoints.single { it.index==index && it.instanceId==instanceId && it.anchor==anchor(s.narrativeJournal[index]) }
     require(c.compressed.length<=MAX_TOTAL)
-    val raw=GZIPInputStream(Base64.getDecoder().decode(c.compressed).inputStream()).use { input ->
+    val raw=GZIPInputStream(Base64.Default.decode(c.compressed).inputStream()).use { input ->
       ByteArrayOutputStream().use { out ->
         val buffer=ByteArray(8192)
         while(true) { val n=input.read(buffer);if(n<0)break;require(out.size()+n<=MAX_UNCOMPRESSED);out.write(buffer,0,n) }

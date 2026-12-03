@@ -1320,6 +1320,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }.toMap()
     _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets)
     rememberCurrentKid()
+    if(pendingTurn!=null && pendingTurn!!.matches(_state.value,gmPrivateState,currentAdventureInstanceId).not()) {
+      pendingTurn=null; rejectedTurn=null
+      _motorStatus.value=_motorStatus.value.copy(retryAvailable=false)
+    }
     if(_adventureStarted.value && _state.value.narrativeJournal.isNotEmpty() && pendingTurn==null) {
       val current=_state.value
       if(current.narrativeJournal.lastIndex !in JournalCheckpoints.available(current,gmPrivateState,currentAdventureInstanceId)) {
