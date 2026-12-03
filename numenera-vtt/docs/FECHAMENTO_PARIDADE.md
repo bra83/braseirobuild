@@ -13,3 +13,11 @@ CI 47130318815 (deb9ee2): 184 unitários, oito suítes navegador e Java aprovado
 Certificado público extraído via keytool do APK arquivado Braseiro_Numenera_0.9.0-rc1.apk: SHA-256 21660f4a67d38ecc8b311de08f1a2298aacee55ac0291e8c27d2ed4df2b84e5c. Não representa confirmação do certificado atualmente instalado no aparelho. Não permite reconstruir a chave privada. Nenhuma chave privada correspondente localizada.
 
 Nova opção NUMENERA_PREVIOUS_APK: verifica assinatura, pacote e versionCode do APK anterior com ferramentas Android; obtém impressão do certificado diretamente. NUMENERA_KEY_ALIAS, NUMENERA_STORE_PASS, NUMENERA_KEY_PASS aceitam a configuração da chave sem gravar senhas no repositório. Executar primeiro bash scripts/build-sdk.sh --preflight; depois, apenas com os requisitos satisfeitos, bash scripts/build-sdk.sh. QA separado em build/sdk-qa e nome explícito NÃO DISTRIBUIR. A saída final só é publicada no diretório de APK após verificação.
+
+## Assinatura definitiva para uso pessoal (03/12/2026)
+
+RC1 arquivada e RC2 de CI possuíam certificados diferentes (21660f4a… e 9d5d367e…). O usuário rejeitou assinatura manual por versão. Adotado o certificado estável do Braseiro, já usado no OSE: SHA-256 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3. A primeira migração exige backup e reinstalação se o certificado instalado diferir. Não criar chaves novas por versão. Não solicitar assinatura pelo Termux.
+
+A chave preexistente é de desenvolvimento, disponível no repositório, inadequada para distribuição pública ou proteção contra terceiros. Não publicar material privado em artifacts públicos. O script scripts/sign-private.sh automatiza a assinatura após montagem privada do APK, com verificação do certificado e dos assets. Usar NUMENERA_APKSIGNER_JAR se necessário. Para futuras entregas, executar a compilação pública, montagem privada e assinatura estável, sem intervenção do usuário. Não se trata de workflow de publicação automática já provisionado.
+
+APK RC1 efetivamente assinado a partir da base do commit dc97dcb: 11.259.343 bytes, SHA-256 2b8bc0c51ffd0b9ee5db77cf7e9933915211ea2857d850cb3e89946a34b27452. apksigner verificou v2/v3. ZIP CRC e alinhamento de entradas armazenadas a 4 bytes verificados por Python. 8 faixas, 8571 hexes. A CI 47213771973 e build 47213772450 passaram. Homologação física permanece pendente.
