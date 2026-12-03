@@ -58,6 +58,18 @@
   return {channel:'NARRATIVA',intent:'acao_livre',requiresTurn:true};
  }
 
+ // Only unambiguous commands are routed to state-changing local handlers.
+ function localAction(input){
+  const q=String(input||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim().replace(/[.!]+$/,'');
+  if(q.includes('?')||/\b(?:nao|se|talvez|poderia|posso|como|quanto)\b/.test(q))return null;
+  const verb='(?:quero |vou |tento |desejo )?';
+  if(new RegExp('^'+verb+'(?:coletar|coleto|recolher|recolho|buscar|busco|procurar|procuro|pegar|pego)(?: mais)? (?:a |as |os |um pouco de )?(?:sucata(?: numenera)?|componentes(?: locais)?)(?: (?:no terreno|aqui|locais))?$').test(q))return {action:'world-forage'};
+  if(new RegExp('^'+verb+'(?:fabricar|fabrico|fazer|faco|construir|construo) (?:um pacote de |as )?tochas$').test(q))return {action:'workshop-craft'};
+  if(new RegExp('^'+verb+'(?:reconhecer|reconheco|examinar|examino|investigar|investigo) (?:o )?terreno(?: ao redor)?$').test(q))return {action:'survey'};
+  const travel=new RegExp('^'+verb+'(?:viajar|viajo|ir|vou|caminhar|caminho|seguir|sigo) (?:para |ate )?(?:o hex )?(-?\\d{1,5})\\s*,\\s*(-?\\d{1,5})$').exec(q);
+  if(travel)return {action:'travel',hex:Number(travel[1])+','+Number(travel[2])};
+  return null;
+ }
  function adventureKind(s,w){if(w?.atlasData)return 'atlas';if(s.mission==='nave-semeadora'||/^(druissi-|semeadora-)/.test(s.scene))return 'nave-semeadora';if(s.mission==='sandbox-baluarte'||s.scene==='qi-portao')return 'sandbox-baluarte';if(s.mission==='ponte'||/^vale-/.test(s.mission)||/^(margem(?:-|$)|hex-)/.test(s.scene))return 'ponte';return 'unknown'}
  function isDemo(s,w){return adventureKind(s,w)==='ponte'}
  function aidStamp(s,w,id,recipient){return {id,recipient,campaign:s.id,mission:s.mission,scene:s.scene,pos:w.pos,side:w.side}}
@@ -257,5 +269,5 @@
   }
  };
 
- return {adventureKind,sceneContext,aidStamp,validAid,isDemo,CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,presentNpcs,sceneKey,validateSceneRoster,validPortrait,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
+ return {adventureKind,sceneContext,aidStamp,validAid,isDemo,CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,localAction,presentNpcs,sceneKey,validateSceneRoster,validPortrait,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
 });

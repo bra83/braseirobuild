@@ -324,7 +324,7 @@ async function resolve(){let p=s.pending;if(!p)return;const die=p.quote?.automat
  }
  else if(w.atlasData&&kind==='custom'&&!p.outcomes){let h=mapFor(w).get(w.pos);line=ok?'você reconhece o terreno de '+h.name+' e registra sua posição.':'você não consegue esclarecer o terreno; o grupo permanece no mesmo hex.'}
  else line=p.outcomes?.[ok?'success':'failure']||(ok?'você encontra uma passagem segura até o próximo marco.':'o caminho termina junto a uma fenda. Você retorna ao marco de partida.');
- if(p.task.recursos)w.aid=null; n.scene=!w.atlasData&&kind==='cross'&&w.pos==='0,0'?'margem-'+w.side:s.scene;if(p.outcomes?.remoteNarration){await narrateConfirmed(n,narrate(line),{intent:p.description,result:{success:event.success,die:event.die,target:event.quote.alvo,cost:event.cost,stat:event.stat}})}else publish(n,narrate(line))}
+ if(p.task.recursos)w.aid=null; n.scene=!w.atlasData&&kind==='cross'&&w.pos==='0,0'?'margem-'+w.side:s.scene;if(p.outcomes?.remoteNarration){await narrateConfirmed(n,narrate(line),{intent:p.description,result:{success:event.success,die:event.die,target:event.quote.alvo,cost:event.cost,stat:event.stat},arbitratedOutcome:line})}else publish(n,narrate(line))}
 function advice(w){if(w.atlasData)return 'Vou observar o terreno e registrar nosso caminho.';if(w.pos==='1,0'&&!w.story.rescued)return 'As batidas vêm de baixo. Vou escutar junto à dobradiça.';if(w.pos==='0,0')return 'Vou vigiar o intervalo entre as projeções enquanto você cuida do arco.';return 'Vou marcar nossa posição para podermos voltar pelo mesmo caminho.'}
 function opinions(){
  const recipient=hero().id,evals=MasterKernel.PartyDirector.evaluateCompanions(s,world(),recipient);
@@ -358,7 +358,7 @@ async function remote(input,chat,{narrative=false}={}){
  const h=hero();if(!h)throw Error('Não há herói vivo presente para o Mestre conduzir.');
  const baseGuard=globalThis.MasterKernel?MasterKernel.NarrativeGuardService.buildSystemInstruction(w.profile,{presentHeroes:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome).join(', '),armor:C.armorProfile(h).item||'roupas de viagem',presentNpcs:presentNpcsList}):'';
  const instruction=baseGuard+'\n'+(narrative?'Narre em texto simples exclusivamente a ação e o resultado mecânico já confirmados. Dirija-se aos heróis presentes; não altere inventário, posição, XP ou resultados. Não escreva JSON, cabeçalhos, instruções, cálculos ou comentários técnicos. Para fala direta de personagem presente use Nome: “Fala.” em parágrafo separado, sem misturar narrador dentro das aspas. ':chat?'Responda apenas à dúvida fora da cena, em texto simples, sem avançar o jogo.':'Retorne JSON válido. Para ações sem risco: {"kind":"fala","text":"narração"}. Com incerteza e consequência: {"kind":"teste","description":"tentativa","stat":"potencia|velocidade|intelecto","difficulty":3,"success":"narração do sucesso","failure":"narração da falha"}. Nunca conceda itens, XP, viagens ou controle de PNJs por texto.');
- const payload={rules:RulesLibrary.search(input,4).map(e=>({title:e.title,summary:e.summary,source:RulesLibrary.cite(e)})),livingWorld:worldContext(w),atlas:w.atlasData?{name:w.atlasData.name,hex:w.pos,terrain:mapFor(w).get(w.pos).terrain,pois:AtlasCore.visiblePois(mapFor(w).get(w.pos),w),neighbors:AtlasCore.neighbors(mapFor(w),w.pos).map(k=>({hex:k,name:mapFor(w).get(k).name}))}:null,place:place(w),hour:time(w),weather:weather(w),presentNpcs:MasterKernel.presentNpcs(s,w).map(({id,name,role,description})=>({id,name,role,description})),hero:h.nome,present:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>e.text||e.description),input};
+ const payload={rules:RulesLibrary.search(input,4).map(e=>({title:e.title,summary:e.summary,source:RulesLibrary.cite(e)})),livingWorld:worldContext(w),atlas:w.atlasData?{name:w.atlasData.name,hex:w.pos,terrain:mapFor(w).get(w.pos).terrain,pois:AtlasCore.visiblePois(mapFor(w).get(w.pos),w),neighbors:AtlasCore.neighbors(mapFor(w),w.pos).map(k=>({hex:k,name:mapFor(w).get(k).name}))}:null,place:place(w),hour:time(w),weather:weather(w),presentNpcs:MasterKernel.presentNpcs(s,w).map(({id,name,role,description})=>({id,name,role,description})),hero:h.nome,present:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome),story:w.story,current:w.line||intro(w),recent:s.events.filter(e=>e.mission===s.mission).slice(-8).map(e=>({text:e.text||e.description,confirmedOutcome:e.confirmedOutcome,kind:e.kind,success:e.success,die:e.die,cost:e.cost})),input};
  const modelId=String(w.model||'gemini-3.5-flash').replace(/^models\//,'').trim();
  const genConfig={responseMimeType:chat||narrative?'text/plain':'application/json'};
  if(isModel38Text(modelId))genConfig.thinkingConfig={thinkingLevel:'LOW'};
@@ -404,13 +404,14 @@ async function remote(input,chat,{narrative=false}={}){
  }catch(err){if(narrative)hush();if(controller.signal.aborted)throw Error(controller.signal.reason==='cancelled'?'Resposta cancelada.':controller.signal.reason==='idle'?'O provedor ficou 60 segundos sem enviar dados.':controller.signal.reason==='total'?'Tempo máximo de resposta excedido.':'Resposta anterior descartada.');throw err}finally{clearTimeout(idleTimer);clearTimeout(hardTimer);if(activeMasterRequest===controller){activeMasterRequest=null;busy=false;liveNarration='';render();status('')}}
 }
 async function narrateConfirmed(n,fallback,confirmed){
- const eventId=n.events.at(-1).id;world(n).pendingNarration={eventId,fallback};publish(n,'Ação confirmada. O Mestre prepara a narração.',{silent:true});
+ const eventId=n.events.at(-1).id;world(n).pendingNarration={eventId,fallback};n.events.at(-1).confirmedOutcome=fallback;publish(n,fallback,{silent:true});
+ const committedText=s.events.find(e=>e.id===eventId).text;const mechanicalSuffix=committedText.startsWith(fallback)?committedText.slice(fallback.length):'';
  const identity={id:s.id,mission:s.mission,scene:s.scene,rev:s.rev,generation};
  const stillCurrent=()=>s&&s.id===identity.id&&s.mission===identity.mission&&s.scene===identity.scene&&s.rev===identity.rev&&generation===identity.generation;
  try{const words=await remote(JSON.stringify(confirmed),false,{narrative:true});if(!stillCurrent())return;
  const clean=MasterKernel.NarrativeGuardService.sanitize(words);if(!clean||!MasterKernel.NarrativeGuardService.validate(clean).valid)throw Error('Narração inválida.');
- const updated=clone(s);world(updated).line=clean;delete world(updated).pendingNarration;const ev=updated.events.find(e=>e.id===eventId);ev.text=clean;checkpoint(updated);commit(updated);if(world().auto&&world().stream===false)speak(clean,world());
- }catch(err){if(!stillCurrent())return;const updated=clone(s);world(updated).line=fallback;delete world(updated).pendingNarration;updated.events.find(e=>e.id===eventId).text=fallback;checkpoint(updated);commit(updated);status('Narração remota indisponível. Resultado preservado: '+err.message);if(world().auto)speak(fallback,world());}
+ const updated=clone(s);world(updated).line=clean+mechanicalSuffix;delete world(updated).pendingNarration;const ev=updated.events.find(e=>e.id===eventId);ev.text=clean+mechanicalSuffix;checkpoint(updated);commit(updated);if(world().auto&&world().stream===false)speak(clean,world());
+ }catch(err){if(!stillCurrent())return;const updated=clone(s);world(updated).line=committedText;delete world(updated).pendingNarration;updated.events.find(e=>e.id===eventId).text=committedText;checkpoint(updated);commit(updated);status('Narração remota indisponível. Resultado preservado: '+err.message);if(world().auto)speak(committedText,world());}
 }
 async function free(input){
  const w=world(),t=input.trim();if(!t)throw Error('Escreva sua ação.');
@@ -420,6 +421,13 @@ async function free(input){
    const ans=localChat(t)||RulesLibrary.answer(t)||'Consulte a aba Manuais para detalhes da regra.';
    const n=clone(s);world(n).chat.push({role:'Jogador',text:t},{role:'Mestre (regra)',text:ans});tab=window.AndroidTable?'Mestre IA':'Mestre';commit(n);status('Consulta de regra respondida sem avançar o turno.');return;
   }
+ }
+ if(s.pending||s.combat?.active||w.recoveryDraft||w.intrusionDraft)throw Error('Conclua a decisão pendente antes de declarar outra ação.');
+ const local=MasterKernel.localAction(t);
+ if(local){
+  if(local.action==='travel'){if(!w.atlasData)throw Error('Abra o Atlas para escolher um destino.');if(!mapFor(w).get(local.hex)?.passable)throw Error('Destino inexistente ou bloqueado.');pick=local.hex;return handle('travel')}
+  if(local.action==='survey'){if(!available(w).some(([k])=>k==='survey'))throw Error('Reconhecimento indisponível nesta cena.');return handle('survey')}
+  return handle(local.action);
  }
  const known=available(w);let match=known.find(([key,label])=>label.toLowerCase()===t.toLowerCase());
  if(!match){const patterns={inspect:/examin|investig.*emissor/i,cross:/atravess|cruzar/i,ask:/(?:pergunt|convers|fal[oa]r? com).*(?:iria|teren|sela)/i,collect:/recolh|pegar.*cifra/i,rescue:/abrir.*comporta/i,finish:/avisar.*iria|contar.*iria/i};match=known.find(([k])=>patterns[k]?.test(t)&&(k!=='ask'||MasterKernel.presentNpcs(s,w).some(n=>t.toLowerCase().includes(n.name.toLowerCase()))))}
@@ -801,7 +809,7 @@ window.onAndroidMediaImported=function(kind,rawJson){
  }catch(_){}
 };
 function migrate(state){
- if(state.world?.pendingNarration){const pending=state.world.pendingNarration,ev=state.events.find(e=>e.id===pending.eventId);if(ev&&typeof pending.fallback==='string'){ev.text=pending.fallback;state.world.line=pending.fallback}delete state.world.pendingNarration}
+ if(state.world?.pendingNarration){const pending=state.world.pendingNarration,ev=state.events.find(e=>e.id===pending.eventId);if(ev&&typeof pending.fallback==='string'){ev.text=ev.confirmedOutcome&&ev.text?.startsWith(ev.confirmedOutcome)?ev.text:pending.fallback;state.world.line=ev.text}delete state.world.pendingNarration}
  if(!state.world){const w=world(state);w.story.discovered=state.events.some(x=>x.mission===state.mission&&x.description==='Examinar o emissor'&&x.success);w.line=state.events.filter(x=>x.mission===state.mission).at(-1)?.text||''}
 }
 if(s){try{const recovering=!!s.world?.pendingNarration;migrate(s);AtlasCore.validateWorld(s.world);validateLiving(s.world);pick=world(s).pos;selected=livingHeroes(s)[0]?.id||'';if(recovering){saveCampaignSlot(s);storage.setItem(KEY,JSON.stringify(s))}}catch(e){s=null;status('Campanha inválida. Restaure um backup válido.')}}
