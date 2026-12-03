@@ -9,7 +9,7 @@ function prepare(raw,assets,{release=false}={}){
   const data=Buffer.from(t.base64,'base64'),ext=t.name.toLowerCase().endsWith('.wav')?'wav':'mp3';total+=data.length;
   if(!data.length||total>512*1024*1024||crypto.createHash('sha256').update(data).digest('hex')!==t.sha256)throw Error('Hash ou tamanho incorreto: '+t.name);
   if(ext==='wav'?(data.length<44||data.toString('ascii',0,4)!=='RIFF'||data.toString('ascii',8,12)!=='WAVE'):(data.length<4||!(data.toString('ascii',0,3)==='ID3'||data[0]===255&&(data[1]&224)===224)))throw Error('Formato de áudio incorreto: '+t.name);
-  names.add(t.name);t.bases.forEach(x=>covered.add(x));files.push({data,track:{name:t.name,bases:t.bases,period:t.period,duration:t.duration,url:'audio/private/track-'+i+'.'+ext}});
+  names.add(t.name);t.bases.forEach(x=>covered.add(x));files.push({data,track:{name:t.name,bases:t.bases,period:t.period,duration:t.duration,kind:t.bases.length?'ambient':(/sword|door|wood-crackling/i.test(t.name)?'effect':'music'),url:'audio/private/track-'+i+'.'+ext}});
  }
  if(release&&(!['chuva','floresta','rio','cidade','planicie'].every(x=>covered.has(x))||!files.some(x=>x.track.period==='night')))throw Error('Pacote privado sem cobertura ambiental mínima.');
  const dest=path.join(assets,'audio/private');fs.rmSync(dest,{recursive:true,force:true});fs.mkdirSync(dest,{recursive:true});

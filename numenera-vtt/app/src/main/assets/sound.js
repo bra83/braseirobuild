@@ -4,6 +4,9 @@ function currentCast(state,w){return [...state.heroes.filter(h=>state.present.in
 function stopRecording(){if(realTrack){realTrack.pause();realTrack.removeAttribute('src');realTrack.load();realTrack=null}if(realUrl){URL.revokeObjectURL(realUrl);realUrl=null}}
 async function playRecording(name,volume,loop=false,revision=++audioRevision){const blob=await SoundLibrary.get(name);if(revision!==audioRevision)return false;if(!blob)throw Error('Gravação não instalada.');stopRecording();let uri;if(typeof blob==='string'){if(!/^audio\/private\/track-\d+\.(mp3|wav)$/.test(blob))throw Error('Caminho de áudio inválido.');uri=blob}else{realUrl=URL.createObjectURL(blob);uri=realUrl}const audio=new Audio(uri);realTrack=audio;audio.loop=loop;audio.volume=Math.min(1,Math.max(0,volume/100));try{await audio.play()}catch(e){if(realTrack===audio)stopRecording();throw e}return revision===audioRevision}
 
+let effectTrack=null,effectUrl=null,effectRevision=0;
+function stopEffect(){effectRevision++;if(effectTrack){effectTrack.pause();effectTrack.removeAttribute('src');effectTrack.load();effectTrack=null}if(effectUrl){URL.revokeObjectURL(effectUrl);effectUrl=null}}
+async function playEffect(name,volume){stopEffect();const rev=effectRevision,blob=await SoundLibrary.get(name);if(rev!==effectRevision)return false;if(!blob)throw Error('Efeito não instalado.');let uri;if(typeof blob==='string'){if(!/^audio\/private\/track-\d+\.(mp3|wav)$/.test(blob))throw Error('Caminho de áudio inválido.');uri=blob}else{effectUrl=URL.createObjectURL(blob);uri=effectUrl}const a=new Audio(uri);effectTrack=a;a.volume=Math.min(1,Math.max(0,volume/100));a.onended=()=>{if(effectTrack===a)stopEffect()};try{await a.play()}catch(e){if(effectTrack===a)stopEffect();throw e}return rev===effectRevision}
 function stopAmbience(){audioRevision++;stopRecording();if(source){source.stop();source.disconnect();gain.disconnect();source=null}activeSound=''}
 async function ambience(kind,volume){
  if(nativeAmbience)return;
@@ -54,4 +57,4 @@ function speakStreamChunk(chunk,w,speaker){
  const u=new SpeechSynthesisUtterance(clean);u.lang='pt-BR';u.rate=w.rate||1;
  const voice=speechSynthesis.getVoices().find(v=>v.name===name);if(voice)u.voice=voice;speechSynthesis.speak(u);
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience();nativeAmbience=false}else if(typeof s!=='undefined'&&s&&world().volume)ambience(ambientProfile(world()),world().volume).catch(()=>{})});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopEffect();stopAmbience();nativeAmbience=false}else if(typeof s!=='undefined'&&s&&world().volume)ambience(ambientProfile(world()),world().volume).catch(()=>{})});

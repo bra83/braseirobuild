@@ -4,6 +4,7 @@ const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLo
 const aliases={rio:['river','water','rio'],agua:['river','water','rio'],floresta:['forest','woods'],bosque:['forest','woods'],ruina:['cave','drone','ruin','dungeon'],deserto:['desert','wind'],montanha:['mountain','wind'],cidade:['city','town'],vila:['village'],chuva:['rain','chuva'],planicie:['nature','day','wind'],estrada:['nature','wind'],mar:['ocean','sea','waves'],combate:['battle','combat']};
 const bundled=()=>Array.isArray(root.BRASEIRO_PRIVATE_AUDIO)?root.BRASEIRO_PRIVATE_AUDIO:[];
 const bundledTrack=name=>bundled().find(t=>t.name===name);
+function trackKind(name){const t=bundledTrack(name);if(t)return t.kind||(t.bases?.length?'ambient':(/sword|door|wood-crackling/i.test(name)?'effect':'music'));return /footsteps?|running|walk(?:ing)?|impact|attack|shot|swing|pickup|equip|knock|door|hurt|spell|block|hit|roar|growl|sword|batidas|passos/i.test(name)?'effect':'recording'}
 function search(q,available=Object.keys(catalog)){const words=norm(q).split(/\s+/).filter(Boolean);return available.filter(n=>words.every(w=>norm(n+' '+(catalog[n]||[]).join(' ')).includes(w)))}
 function profile(terrain,weather='',period='',place=''){
  const t=norm(terrain),w=norm(weather),p=norm(period),loc=norm(place);
@@ -26,4 +27,4 @@ async function importFiles(files){let count=0;for(const file of files){if(!/\.(m
 async function list(){let local=[];try{local=await transact('readonly',s=>s.getAllKeys())}catch(e){if(!bundled().length)throw e}return [...new Set([...local,...bundled().map(t=>t.name)])]}
 async function get(name){const track=bundledTrack(name);if(track)return track.url;return transact('readonly',s=>s.get(name))}
 async function remove(name){if(bundledTrack(name))throw Error('Gravação incluída no pacote privado.');return transact('readwrite',s=>s.delete(name))}
-const api={catalog,search,match,profile,importFiles,list,get,remove,bundled,bundledTrack};if(typeof module==='object'&&module.exports)module.exports=api;else root.SoundLibrary=api})(globalThis);
+const api={catalog,search,match,profile,importFiles,list,get,remove,bundled,bundledTrack,trackKind};if(typeof module==='object'&&module.exports)module.exports=api;else root.SoundLibrary=api})(globalThis);
