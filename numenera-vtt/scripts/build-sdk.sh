@@ -5,7 +5,17 @@ out=build/sdk
 sdk="${ANDROID_HOME:?Android SDK required}"
 bt="$sdk/build-tools/35.0.0"
 jar="$sdk/platforms/android-35/android.jar"
-mkdir -p "$out/classes" "$out/dex" "$out/apk"
+mkdir -p "$out/apk"
+rm -rf "$out/classes" "$out/dex"
+mkdir -p "$out/classes" "$out/dex"
+keypath="${ANDROID_DEBUG_KEYSTORE:-$out/debug.keystore}"
+if [ "${NUMENERA_QA_LITE:-0}" != "1" ]; then
+ test -n "${ANDROID_DEBUG_KEYSTORE:-}" && test -f "$keypath" || { echo "APK bloqueado: informe a chave original." >&2; exit 1; }
+ expected="$(printf "%s" "${NUMENERA_SIGNER_SHA256:-}" | tr -d ":" | tr "[:upper:]" "[:lower:]")"
+ [[ "$expected" =~ ^[0-9a-f]{64}$ ]] || { echo "APK bloqueado: informe a impressão SHA-256 do certificado instalado em NUMENERA_SIGNER_SHA256." >&2; exit 1; }
+ actual="$(keytool -exportcert -keystore "$keypath" -storepass android -alias androiddebugkey | sha256sum | cut -d " " -f1)"
+ test "$actual" = "$expected" || { echo "APK bloqueado: certificado da chave não corresponde ao instalado." >&2; exit 1; }
+fi
 src=app/src/main
 # Private release assets never enter git. QA-only packages require an explicit opt-in.
 assets="$out/assets"
@@ -29,4 +39,8 @@ if [ ! -f "$keypath" ]; then
  keytool -genkeypair -keystore "$keypath" -storepass android -keypass android -alias androiddebugkey -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
 fi
 "$bt/apksigner" sign --ks "$keypath" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$out/apk/Braseiro_Numenera_0.10.0-dev.apk" "$out/aligned.apk"
-"$bt/apksigner" verify --verbose "$out/apk/Braseiro_Numenera_0.10.0-dev.apk"
+"$bt/apksigner" verify --verbose --print-certs "$out/apk/Braseiro_Numenera_0.10.0-dev.apk"
+if [ "${NUMENERA_QA_LITE:-0}" != "1" ]; then
+ signed="$("$bt/apksigner" verify --print-certs "$out/apk/Braseiro_Numenera_0.10.0-dev.apk" | sed -n "s/^Signer #1 certificate SHA-256 digest: //p")"
+ test "$signed" = "$expected" || { rm -f "$out/apk/Braseiro_Numenera_0.10.0-dev.apk"; echo "Certificado final incorreto." >&2; exit 1; }
+fi
