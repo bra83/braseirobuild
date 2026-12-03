@@ -35,15 +35,15 @@ data class ThreatTimer(val id:String,val nextMinute:Long,val interval:Int=360,va
   companion object { fun read(o:JSONObject)=ThreatTimer(o.getString("id"),o.getLong("nextMinute"),o.optInt("interval",360).coerceIn(60,10080),o.optBoolean("due")) }
 }
 data class CivicPrivate(val timers:Map<String,ThreatTimer> = emptyMap(),val siteLog:List<String> = emptyList(),
-  val occurrences:Map<String,WorldOccurrence> = emptyMap(),val npcMoney:Map<String,Long> = emptyMap()) {
+  val occurrences:Map<String,WorldOccurrence> = emptyMap(),val npcMoney:Map<String,Long> = emptyMap(),val agency:AgencyState=AgencyState()) {
   fun json()=JSONObject().put("timers",JSONArray(timers.values.map{it.json()})).put("siteLog",JSONArray(siteLog))
-    .put("occurrences",JSONArray(occurrences.values.map{it.json()})).put("npcMoney",JSONObject(npcMoney))
+    .put("occurrences",JSONArray(occurrences.values.map{it.json()})).put("npcMoney",JSONObject(npcMoney)).put("agency",agency.json())
   companion object { fun read(o:JSONObject):CivicPrivate {
     val a=o.optJSONArray("timers")?:JSONArray();val b=o.optJSONArray("siteLog")?:JSONArray()
     return CivicPrivate((0 until a.length()).map{ThreatTimer.read(a.getJSONObject(it))}.take(100).associateBy{it.id},
       (0 until b.length()).map{b.getString(it).take(500)}.takeLast(100),
       (o.optJSONArray("occurrences")?:JSONArray()).let{a2->(0 until a2.length()).map{WorldOccurrence.read(a2.getJSONObject(it))}.takeLast(200).associateBy{it.id}},
-      (o.optJSONObject("npcMoney")?:JSONObject()).let{m->m.keys().asSequence().take(500).associateWith{m.optLong(it).coerceIn(0L,1000000000L)}})
+      (o.optJSONObject("npcMoney")?:JSONObject()).let{m->m.keys().asSequence().take(500).associateWith{m.optLong(it).coerceIn(0L,1000000000L)}},o.optJSONObject("agency")?.let{AgencyState.read(it)}?:AgencyState())
   }}
 }
 object CivicWorld {

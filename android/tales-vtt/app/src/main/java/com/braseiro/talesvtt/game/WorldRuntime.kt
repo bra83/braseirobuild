@@ -15,6 +15,7 @@ object WorldRuntime {
     val events=WorldOccurrences.project(before,old,civic.game,civic.gm,observable &&
       packet.actions.any{it is MotorAction.Narration} && civic.game.activeTest==null &&
       civic.game.worldElapsedMinutes>before.worldElapsedMinutes)
-    return Projection(events.game,events.gm,local.invalidCast||agenda.invalidCast)
+    val agency=WorldAgency.project(before,old,events.game,events.gm,intent,observable && events.game.activeTest==null && packet.actions.any{it is MotorAction.Narration})
+    return Projection(agency.game,agency.gm,local.invalidCast||agenda.invalidCast)
   }
 }
