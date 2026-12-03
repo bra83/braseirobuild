@@ -456,7 +456,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           val round=next.companionRound
           if(narration!=null && next.activeTest==null && round?.remaining?.firstOrNull()?.equals(stateSnapshot.kid.name,true)==true && intent.type in setOf("master_turn","test_result","extended_test_result")) next=next.copy(companionRound=round.complete(stateSnapshot.kid.name))
           pendingTurn=null; rejectedTurn=null
-          commitMotorResult(transport.parsed.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=next),intent)
+          val rendered=WorldNarrativeBridge.render(stateSnapshot,next,transport.parsed.packet)
+          commitMotorResult(rendered.packet,transport.parsed.rejectedWireActions,trial.copy(gameState=rendered.game),intent)
           _motorStatus.value=_motorStatus.value.copy(servedModel=transport.servedModel,firstTextMs=transport.firstTextMs,totalMs=transport.totalMs)
           // MASTER uses actual local dice; the narration cannot invent a roll.
           if(HumanMasterTurn.control(_state.value)==CharacterControl.MASTER && _state.value.activeTest!=null && _state.value.testResolution==null && intent.type !in setOf("help_request","item_proposal")) {
