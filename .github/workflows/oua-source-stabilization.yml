@@ -1,0 +1,68 @@
+name: OUA source stabilization
+on:
+  push:
+    branches: [fix/oua-stabilization-final-20261203]
+    paths:
+      - 'oua-stabilization/**'
+      - '.github/workflows/oua-source-stabilization.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare source and isolated QA dependencies
+        id: deps
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd oua-stabilization
+          sha256sum -c source.sha256
+          mkdir -p work reports
+          unzip -q source.zip -d work
+          npm install --prefix "$RUNNER_TEMP/oua-qa-tools" --ignore-scripts --no-save --no-audit --no-fund typescript@5.8.3 jszip@3.10.1
+          echo "TYPESCRIPT_MODULE=$RUNNER_TEMP/oua-qa-tools/node_modules/typescript" >> "$GITHUB_ENV"
+          echo "NODE_PATH=$RUNNER_TEMP/oua-qa-tools/node_modules" >> "$GITHUB_ENV"
+      - name: Mandatory systemic module regression
+        id: systemic
+        working-directory: oua-stabilization/work
+        env:
+          OUA_QA_REPORT_DIR: ../reports/systemic
+        run: node scripts/validate-systemic-49219.mjs
+      - name: Historical behavioral regression
+        id: legacy
+        if: ${{ always() && steps.deps.outcome == 'success' }}
+        working-directory: oua-stabilization/work
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/prepare-systemic-module-probe.cjs "$RUNNER_TEMP/oua-probe"
+          python scripts/triage-legacy-49226.py "$RUNNER_TEMP/oua-probe" ../reports/legacy
+          python - <<'PY'
+          import json, os
+          p=json.load(open('../reports/legacy/results.json'))
+          print(p['summary'])
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## Historical tests (recognized scripts only)\n')
+              f.write(str(p['summary'])+'\n')
+              for x in p['results']:
+                  if x['status']!='pass':
+                      f.write('- '+x['test']+': '+x['status']+'\n')
+          assert sum(p['summary'].values()) >= 84, 'Historical coverage shrank'
+          assert p['summary']['fail']==p['summary']['blocked']==p['summary']['timeout']==0, 'Historical suite still pending'
+          PY
+      - name: Retain actual test evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: oua-source-regression-evidence
+          path: oua-stabilization/reports/
+          if-no-files-found: warn
