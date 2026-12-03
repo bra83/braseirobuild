@@ -2080,9 +2080,9 @@ test('ECO RAG privado: NLI em português não pontua excerto estrangeiro',()=>{
 });
 
 test('ECO revisão documental por seção mantém identidade, escopo e proveniência separados',()=>{
- assert.equal(js('ecoPrivateSectionReviews.length'),6);
- assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)).length'),6);
- assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)&&ecoTheoryStatus(x).includes("Sem verificação de hash nesta revisão")).length'),6);
+ assert.equal(js('ecoPrivateSectionReviews.length'),10);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)).length'),10);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)&&ecoTheoryStatus(x).includes("Sem verificação de hash nesta revisão")).length'),10);
  assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),author:"Freud"})'),null);
  assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),privateLibrary:true})'),null);
  assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),ref:"obra diferente"})'),null);
