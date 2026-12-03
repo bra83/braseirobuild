@@ -2029,6 +2029,19 @@ test('ECO conferência primária é por entrada, não pelo livro inteiro ou auto
  const reviewed=JSON.parse(js('JSON.stringify(ecoPrimaryReview)'));assert.ok(reviewed.length>=17);assert.equal(new Set(reviewed.map(x=>JSON.stringify([x.author,x.title,x.ref]))).size,reviewed.length);for(const x of reviewed){assert.ok(x.author&&x.title&&x.ref&&x.section&&/^https:\/\//.test(x.url));context.reviewedIdentity={title:x.title,author:x.author,ref:x.ref};assert.ok(js('ecoPrimaryReviewFor(reviewedIdentity)'));}for(const title of ['Inconsciente','Compulsão à repetição','Identificação','Ideal do eu','Supereu'])assert.ok(reviewed.some(x=>x.author==='Freud'&&x.title===title),title);assert.ok(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"));assert.equal(js("ecoPrimaryReviewFor({title:'Outro conceito',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"),null);assert.equal(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)',personalId:'x'})"),null);
 });
 
+test('ECO revisao editorial dos 61 verbetes preserva texto e referencia original',()=>{
+ assert.equal(js('ecoGlossaryEditorialLimits.length'),61);
+ const rows=js('ecoLibraryChunks().filter(x=>!!ecoGlossaryEditorialLimit(x))');assert.equal(rows.length,61);
+ context.glossaryFixture=rows.find(x=>x.title==='Recalque');
+ assert.match(js('ecoGlossaryEditorialLimit(glossaryFixture).limit'),/não demonstra recalque/);
+ assert.equal(js('ecoGlossaryEditorialLimit({...glossaryFixture,author:"Jung"})'),null);
+ assert.equal(js('ecoGlossaryEditorialLimit({...glossaryFixture,text:"Outro texto"})'),null);
+ assert.equal(js('ecoGlossaryEditorialLimit({...glossaryFixture,personalId:"fake"})'),null);
+ const payload=js('ecoTheoryModelPayload(glossaryFixture,"REFERÊNCIA")');
+ assert.ok(payload.text.includes(context.glossaryFixture.text));
+ assert.match(payload.text,/limite didático/);
+ assert.match(js('ecoGlossaryLimitMarkup(ecoKnowledgeRows().find(x=>x.title==="Recalque"))'),/Referência e limites da aplicação/);
+});
 test('ECO capítulos separam cada bloco conceitual, exemplo e orientação editorial',()=>{
  assert.equal(js('Object.keys(ecoChapterAttribution).length'),14);
  assert.ok(js('ecoClinicalChapters.every(r=>ecoChapterAttribution[r[0]]&&ecoChapterAttributionMarkup(r).includes("não falas do autor"))'));
