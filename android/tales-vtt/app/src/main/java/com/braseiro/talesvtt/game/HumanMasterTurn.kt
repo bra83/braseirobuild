@@ -87,10 +87,10 @@ object HumanMasterTurn {
       MotorTurnRecovery.requireValid(npc.name.isNotBlank() && s.group.members.none { it.name.equals(npc.name,true) } && (npc.location.equals(loc,true) || npc.location==locId) && fold(npc.status) !in setOf("absent","departed","ausente","saiu","partiu"),"cast_location","Liste somente NPCs presentes no local final, com localização atualizada; nunca Kids/Teens.")
       npc.name
     }
-    val absent=known.values.map { it.name }.filter { name -> present.none { it.equals(name,true) } }
+    val absent=known.values.map { it.name }.filter { name -> present.none { it.equals(name,true) } } + s.group.members.filter { !PartyPosition.isPresent(s,it.name) }.map { it.name }
     for(n in a.filterIsInstance<MotorAction.Narration>()) {
       val speakers=n.text.lines().mapNotNull { Regex("^\\s*([^:]{1,100}):\\s*[—–-]").find(it)?.groupValues?.get(1)?.trim() }
-      require(speakers.none { speaker -> absent.any { it.equals(speaker,true) } || s.group.members.any { it.control!=CharacterControl.MASTER && it.name.equals(speaker,true) } }) { "O Mestre respondeu de forma incompleta." }
+      require(speakers.none { speaker -> absent.any { it.equals(speaker,true) } || s.group.members.any { (it.control!=CharacterControl.MASTER || !PartyPosition.isPresent(s,it.name)) && it.name.equals(speaker,true) } }) { "O Mestre respondeu de forma incompleta." }
     }
     val out=a.filterNot { it is MotorAction.PresentNpcs }.map { x ->
       if(x is MotorAction.Narration) x.copy(text=prose(x.text,s.kid.name,opening),choices=choices(x.choices,s.kid.name,absent)) else x

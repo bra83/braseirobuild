@@ -9,7 +9,7 @@ import java.nio.charset.StandardCharsets
  * GM-private memory is deliberately stored by GameViewModel in a separate private snapshot.
  */
 object GameSnapshotCodec {
-  private const val VERSION = 16
+  private const val VERSION = 17
 
   private fun enc(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8.name())
   private fun dec(value: String): String = URLDecoder.decode(value, StandardCharsets.UTF_8.name())
@@ -95,7 +95,7 @@ object GameSnapshotCodec {
         enc(it.archetype),
         enc(it.portraitAssetKey),
         it.conditions.joinToString(",") { condition -> condition.name },
-        it.broken.toString(), it.control.name
+        it.broken.toString(), it.control.name, enc(it.location)
       ).joinToString("~")
     })
     line("group.relationships", group.relationships.joinToString("|") { listOf(enc(it.left), enc(it.relation), enc(it.right)).joinToString("~") })
@@ -267,7 +267,7 @@ object GameSnapshotCodec {
             }.toSet()
           } else emptySet()
           val memberBroken = if (version >= 4 && parts.size >= 5) parts[4].toBooleanStrictOrNull() ?: false else false
-          GroupMemberState(dec(parts[0]), dec(parts[1]), dec(parts[2]), memberConditions, memberBroken, runCatching { CharacterControl.valueOf(parts.getOrElse(5){"MANUAL"}) }.getOrDefault(CharacterControl.MANUAL))
+          GroupMemberState(dec(parts[0]), dec(parts[1]), dec(parts[2]), memberConditions, memberBroken, runCatching { CharacterControl.valueOf(parts.getOrElse(5){"MANUAL"}) }.getOrDefault(CharacterControl.MANUAL), dec(parts.getOrElse(6){""}))
         } else null
       }.ifEmpty { defaultGroup.members }
       val relationships = map["group.relationships"].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw ->

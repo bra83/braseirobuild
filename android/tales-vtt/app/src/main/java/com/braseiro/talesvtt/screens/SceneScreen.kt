@@ -51,6 +51,7 @@ fun SceneScreen(
   onWorldBeat: () -> Unit = {},
   onNpcPortrait: (String,android.net.Uri) -> Unit = {_,_->},
   onRetryTurn: () -> Unit = {},
+  onNamedCompanionTurn:(String)->Unit={},
   modifier: Modifier = Modifier
 ) {
   val scene = gameState.scene
@@ -68,8 +69,8 @@ fun SceneScreen(
     ),
     ContextItemData(
       id = "kids",
-      label = "Kids Presentes",
-      value = "${gameState.group.members.size} Kids",
+      label = if(gameState.rulesProfile==com.braseiro.talesvtt.game.RulesProfile.FLOOD_TEENS) "Teens presentes" else "Kids presentes",
+      value = "${com.braseiro.talesvtt.game.PartyPosition.present(gameState).size} presentes",
       iconType = ContextIconType.CHARACTERS,
       isHighlighted = true
     ),
@@ -112,6 +113,12 @@ fun SceneScreen(
     Spacer(modifier = Modifier.height(Dimens.spacing12))
     Text("Personagem ativo: ${gameState.kid.name} • ${control.label}",style=AppTheme.typography.bodySmall)
     com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,gameState.npcPortraits,onNpcPortrait)
+    var companionsOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.material3.OutlinedButton(onClick={companionsOpen=!companionsOpen},modifier=Modifier.fillMaxWidth()){Text("COMPANHEIROS • POSIÇÕES E TURNOS")}
+    if(companionsOpen) gameState.group.members.forEach { member ->
+      Text("${member.name} • ${com.braseiro.talesvtt.game.PartyPosition.location(gameState,member)} • ${member.control.label}",style=AppTheme.typography.bodySmall)
+      if(member.control!=com.braseiro.talesvtt.game.CharacterControl.MANUAL && !member.name.equals(gameState.kid.name,true)) androidx.compose.material3.TextButton(onClick={onNamedCompanionTurn(member.name)},enabled=!locked){Text(if(member.control==com.braseiro.talesvtt.game.CharacterControl.CURATED) "Pedir proposta" else "Executar turno do Mestre")}
+    }
     androidx.compose.material3.OutlinedButton(onClick={journalOpen=true},modifier=Modifier.fillMaxWidth()){Text("DIÁRIO DA SESSÃO")}
     if(journalOpen) com.braseiro.talesvtt.components.SessionJournalDialog(gameState){journalOpen=false}
     if(motorStatus.busy && motorStatus.streamingNarrative.isNotBlank()) Text("PRÉVIA DO MESTRE • aguardando validação",style=AppTheme.typography.bodySmall)

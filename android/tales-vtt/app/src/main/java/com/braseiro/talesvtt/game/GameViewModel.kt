@@ -56,7 +56,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   private val restoredAutosave = (prefs.getString(KEY_AUTOSAVE, null) ?: prefs.getString(KEY_AUTOSAVE_V1, null))?.let(GameSnapshotCodec::decode)
   private val _state = MutableStateFlow((restoredAutosave ?: GameState()).let { s ->
-    val restored=s.copy(actionDraft=prefs.getString(KEY_DRAFT,s.actionDraft).orEmpty())
+    val restored=PartyPosition.migrate(s.copy(actionDraft=prefs.getString(KEY_DRAFT,s.actionDraft).orEmpty()))
     if(restoredAutosave!=null && prefs.getBoolean(KEY_ADVENTURE_STARTED,false)) SessionJournal.recover(restored) else restored
   })
   val state: StateFlow<GameState> = _state.asStateFlow()
@@ -181,6 +181,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun requestNamedCompanionTurn(name:String) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
+    val member=_state.value.group.members.firstOrNull { it.name.equals(name,true) } ?: return
+    if(member.control==CharacterControl.MANUAL) return
+    selectGroupKid(member.name)
+    if(_state.value.kid.name.equals(member.name,true)) requestCompanionTurn()
+  }
+
   fun requestCompanionTurn() {
     val s=_state.value
     if(_motorStatus.value.busy || _motorStatus.value.questionBusy || s.activeTest!=null) return
@@ -256,7 +264,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   private fun commitMotorResult(packet:MotorPacket,wireRejected:List<String>,rawResult:MotorApplyResult,intent:MotorIntent?=null):MotorApplyResult {
-    val result=if(rawResult.acceptedActions>0) rawResult.copy(gameState=SessionJournal.commit(_state.value,rawResult.gameState,packet,intent)) else rawResult
+    val result=if(rawResult.acceptedActions>0) rawResult.copy(gameState=SessionJournal.commit(_state.value,PartyPosition.move(_state.value,rawResult.gameState,intent),packet,intent)) else rawResult
     _state.value = result.gameState
     gmPrivateState = result.privateState
     _motorRoute.value = result.routeHint
@@ -399,7 +407,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       return
     }
     val member = current.group.members.firstOrNull { it.name.equals(memberName, ignoreCase = true) }
-    if (member == null || member.broken || member.name.equals(current.kid.name, ignoreCase = true)) {
+    if (member == null || member.broken || !PartyPosition.isPresent(current,member.name) || member.name.equals(current.kid.name, ignoreCase = true)) {
       _dataStatus.value = "Ajudante inválido ou indisponível."
       return
     }
@@ -427,7 +435,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val stored = current.characterSheets[member.name] ?: roster.optString(current.rulesProfile.name + "|" + member.name)
     val selected = stored.takeIf { it.isNotBlank() }?.let { runCatching { KidJsonCodec.decodeForProfile(it, current.rulesProfile) }.getOrNull() }
     if(selected==null || !selected.name.equals(member.name,true)) { _dataStatus.value="Ficha de ${member.name} indisponível ou inválida. Restaure a ficha original; nenhuma ficha aleatória foi criada."; return }
-    _state.value = current.copy(kid = selected, lastError = null)
+    _state.value = PartyPosition.focus(current,selected)
     persistAutosave()
     _dataStatus.value = "Ficha individual selecionada: ${selected.name}."
   }
@@ -713,7 +721,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       routeHistory = listOf(locName)
     )
 
-    _state.value=SessionJournal.begin(_state.value)
+    _state.value=SessionJournal.begin(PartyPosition.initialize(_state.value))
 
     // Store GM-only secrets and world timeline knowledge in private state
     val gmFacts = pkg.secrets.filter { it.visibility.equals("gm_only", ignoreCase = true) }
@@ -988,7 +996,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       revealed = RevealedState(clues = emptySet(), locations = setOf(activeSeed.location), connections = emptySet()),
       routeHistory = listOf(activeSeed.location)
     )
-    _state.value=SessionJournal.begin(_state.value)
+    _state.value=SessionJournal.begin(PartyPosition.initialize(_state.value))
     gmPrivateState = GmPrivateState()
 
     // The player's explicit tap is the authoritative start. Gemini enriches the opening,
@@ -1076,7 +1084,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         payload
       }.onSuccess { payload ->
           if(payload.game.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
-          _state.value = SessionJournal.recover(payload.game)
+          _state.value = SessionJournal.recover(PartyPosition.migrate(payload.game))
           gmPrivateState = payload.gmPrivate
           _adventureStarted.value = true
           prefs.edit().putBoolean(KEY_ADVENTURE_STARTED, true).apply()
@@ -1261,7 +1269,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     runCatching { restoreActiveAdventure(restoredAdventure) }.getOrElse { _dataStatus.value=it.message.orEmpty(); return false }
     if(restored.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
     val restoredAdventureStarted = prefs.getBoolean(KEY_MANUAL_SAVE_ADVENTURE, true)
-    _state.value = if(restoredAdventureStarted) SessionJournal.recover(restored) else restored
+    _state.value = PartyPosition.migrate(if(restoredAdventureStarted) SessionJournal.recover(restored) else restored)
     gmPrivateState = restoredPrivate
     _adventureStarted.value = restoredAdventureStarted
     prefs.edit().putBoolean(KEY_ADVENTURE_STARTED, restoredAdventureStarted).apply()

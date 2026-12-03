@@ -93,7 +93,7 @@ fun MapScreen(
 
   val contextItems = listOf(
     ContextItemData("map_current", "Local Atual", gameState.scene.location, ContextIconType.LOCATION, isHighlighted = true),
-    ContextItemData("map_kids", "Kids Presentes", gameState.group.members.size.toString(), ContextIconType.CHARACTERS),
+    ContextItemData("map_kids", "Personagens presentes", com.braseiro.talesvtt.game.PartyPosition.present(gameState).size.toString(), ContextIconType.CHARACTERS),
     ContextItemData("map_light", "Luz do Dia", gameState.scene.daylight, ContextIconType.DAYLIGHT)
   )
 
@@ -105,7 +105,7 @@ fun MapScreen(
   AppShell(
     currentDestination = AppDestination.MAP,
     screenTitle = "Mälaren",
-    chapterLabel = "MAPA DOS KIDS",
+    chapterLabel = if(gameState.rulesProfile==com.braseiro.talesvtt.game.RulesProfile.FLOOD_TEENS) "MAPA DOS TEENS" else "MAPA DOS KIDS",
     sceneLabel = "Toque nos pinos, filtros e anotações",
     worldStatus = WorldStatusData(
       seasonYear = gameState.scene.seasonYear,
@@ -177,13 +177,15 @@ fun MapScreen(
       }
     }
 
-    val unmappedDestinations = gameState.revealed.locations
+    val unmappedDestinations = com.braseiro.talesvtt.game.RevealedGeography.places(gameState)
       .filter { poiForLocation(it) == null }
       .filterNot { it.equals(gameState.scene.location, ignoreCase = true) }
       .sorted()
 
     if (unmappedDestinations.isNotEmpty()) {
       Spacer(modifier = Modifier.height(8.dp))
+      SectionHeader(title="LOCAIS SEM COORDENADAS CONFIRMADAS",color=AppTheme.colors.accentCyan)
+      Text("Registro persistente de locais descobertos. Sem posição geográfica conhecida, não serão colocados pinos fictícios no mapa.",style=AppTheme.typography.bodySmall)
       unmappedDestinations.forEach { location ->
         SecondaryButton(
           text = "SOLICITAR VIAGEM · $location",
@@ -197,6 +199,16 @@ fun MapScreen(
       }
     }
 
+    SectionHeader(title="POSIÇÕES DO GRUPO",color=AppTheme.colors.accentCyan)
+    gameState.group.members.groupBy { com.braseiro.talesvtt.game.PartyPosition.location(gameState,it) }.forEach { (loc,members) ->
+      Text(loc,style=AppTheme.typography.cardTitle)
+      Text(members.joinToString(" • "){it.name},style=AppTheme.typography.bodySmall)
+    }
+    val segments=com.braseiro.talesvtt.game.RevealedGeography.routeSegments(gameState)
+    if(segments.isNotEmpty()) {
+      SectionHeader(title="TRAJETO REGISTRADO • SEM ESCALA",color=AppTheme.colors.accentCyan)
+      segments.takeLast(12).forEach { (from,to) -> Text("$from → $to",style=AppTheme.typography.bodySmall) }
+    }
     Spacer(modifier = Modifier.height(Dimens.spacing16))
   }
 }

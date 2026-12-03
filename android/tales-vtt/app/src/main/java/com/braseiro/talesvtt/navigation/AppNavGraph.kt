@@ -121,7 +121,8 @@ fun AppNavGraph(
         onReject=gameViewModel::rejectCompanionProposal,
         onWorldBeat=gameViewModel::advanceWorld,
         onNpcPortrait=gameViewModel::setNpcPortrait,
-        onRetryTurn=gameViewModel::retryRejectedTurn
+        onRetryTurn=gameViewModel::retryRejectedTurn,
+        onNamedCompanionTurn=gameViewModel::requestNamedCompanionTurn
       )
     }
     composable(AppDestination.KID.route) {

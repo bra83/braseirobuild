@@ -331,6 +331,7 @@ object MotorBarbaraFirewall {
             it.name.equals(helper, ignoreCase = true) || it.name.substringBefore(' ').equals(helper, ignoreCase = true)
           }
           if (knownMember == null) rejected += "ação[$index] help_approve: ajudante não pertence ao grupo."
+          else if (!PartyPosition.isPresent(state,knownMember.name) || knownMember.broken) rejected += "ação[$index] help_approve: ajudante ausente ou indisponível."
           else if (knownMember.name.equals(activeKidName, ignoreCase = true)) rejected += "ação[$index] help_approve: o Kid não pode ajudar a si mesmo."
           else if (reduce(GameEvent.ApplyHelp(knownMember.name), "help_approve")) raiseRoute(MotorRouteHint.TROUBLE)
         }
@@ -548,7 +549,7 @@ object MotorBarbaraFirewall {
         }
         is MotorAction.CompanionSuggestion -> {
           val member=state.group.members.firstOrNull { it.name.equals(action.actor,true) && it.control==CharacterControl.CURATED }
-          if(member==null || action.action.isBlank() || HumanMasterTurn.selfTalk(action.action,action.actor)) rejected+="Proposta inválida."
+          if(member==null || !PartyPosition.isPresent(state,action.actor) || action.action.isBlank() || HumanMasterTurn.selfTalk(action.action,action.actor)) rejected+="Proposta inválida."
           else { state=state.copy(companionProposals=(state.companionProposals.filterNot { it.actor.equals(member.name,true) }+CompanionProposal(member.name,action.action)).takeLast(4)); accepted++ }
         }
         is MotorAction.Message -> {

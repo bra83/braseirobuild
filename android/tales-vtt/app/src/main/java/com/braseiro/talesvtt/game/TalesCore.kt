@@ -112,7 +112,8 @@ data class GroupMemberState(
   val portraitAssetKey: String,
   val conditions: Set<Condition> = emptySet(),
   val broken: Boolean = false,
-  val control: CharacterControl = CharacterControl.MANUAL
+  val control: CharacterControl = CharacterControl.MANUAL,
+  val location:String=""
 )
 
 data class GroupRelationshipState(

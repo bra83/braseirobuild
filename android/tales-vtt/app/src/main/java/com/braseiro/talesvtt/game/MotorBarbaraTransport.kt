@@ -120,7 +120,7 @@ class MotorBarbaraTransport(private val context: Context) {
       val readOnly = intent.type in setOf("gm_question","observation","curated_plan")
       val requestedAt = android.os.SystemClock.elapsedRealtime()
       val requestJson = JSONObject()
-        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) "Responda somente em português brasileiro, texto natural, sem JSON, diretivas, mutações ou segredos. Não execute ações." else SYSTEM_PROMPT + "\n" + HumanMasterTurn.PROFILE + "\nSe player_intent.curation_approved=true, somente a ação aprovada está autorizada."))))
+        .put("systemInstruction", JSONObject().put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) "Responda somente em português brasileiro, texto natural, sem JSON, diretivas, mutações ou segredos. Não execute ações." else SYSTEM_PROMPT + "\n" + HumanMasterTurn.PROFILE + "\nPosições físicas do grupo são autoridade. Uma ação individual desloca apenas o ator; ação coletiva expressa desloca os manuais presentes, não force os outros. Não descreva ausentes como presentes." + "\nSe player_intent.curation_approved=true, somente a ação aprovada está autorizada."))))
         .put("contents", JSONArray().put(
           JSONObject()
             .put("role", "user")
@@ -384,6 +384,8 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("group", JSONObject()
         .put("members", JSONArray(state.group.members.map { it.name }))
         .put("control_modes", JSONObject(state.group.members.associate { it.name to it.control.name }))
+        .put("physical_positions",JSONObject(state.group.members.associate { it.name to PartyPosition.location(state,it) }))
+        .put("present_members",JSONArray(PartyPosition.present(state).map { it.name }))
         .put("active_actor",state.kid.name)
         .put("active_control",HumanMasterTurn.control(state).name)
         .put("hideout", state.group.hideoutName)
