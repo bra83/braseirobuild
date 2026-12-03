@@ -414,10 +414,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           val rawTrial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
           val inst=currentAdventureInstanceId?.let(adventureRepo::loadInstance)
           val pkg=inst?.let { adventureRepo.getPackage(it.packageId) }
-          val projected=com.braseiro.talesvtt.life.NpcAgenda.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,pkg)
+          val localWorld=LocalLivingWorld.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,intent,transport.parsed.packet)
+          val projected=com.braseiro.talesvtt.life.NpcAgenda.project(stateSnapshot,privateSnapshot,localWorld.game,localWorld.gm,pkg)
           val trial=rawTrial.copy(gameState=projected.game,privateState=projected.privateState)
           val atFinal=inst?.let { it.copy(currentLocationId=pkg?.locations?.firstOrNull { l -> l.name==trial.gameState.scene.location }?.id ?: it.currentLocationId) }
-          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(projected.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
+          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(projected.invalidCast || localWorld.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty() || progressErrors.isNotEmpty()) {
             rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions)+(if(progressErrors.isNotEmpty()) "; "+progressErrors.joinToString("; ") else ""),retryIncomplete)
             return@onSuccess
@@ -774,13 +775,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       npcDirectory = if(keepDirectory) previousWorld.npcDirectory else emptyMap(),
       npcPortraits = if(keepDirectory) previousWorld.npcPortraits.filterKeys { it in previousWorld.npcDirectory } else emptyMap(),
       worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
+      worldDay=if(keepDirectory) previousWorld.worldDay else 1,
+      worldElapsedMinutes=if(keepDirectory) previousWorld.worldElapsedMinutes else 0L,
       scene = SceneState(
         title = pkg.title,
         chapter = if (targetProfile == RulesProfile.FLOOD_TEENS) "MISTÉRIO IMPORTADO • FLOOD" else "MISTÉRIO IMPORTADO • TALES",
         seasonYear = season,
         location = locName,
         weather = weather,
-        time = "16:30",
+        time = if(keepDirectory && previousWorld.worldElapsedMinutes>0) previousWorld.scene.time else "16:30",
         daylight = "Crepúsculo",
         visualAssetKey = "approved_scene_outono_loop",
         narrative = startNarrative,
@@ -1060,13 +1063,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       npcDirectory = if(keepDirectory) previousWorld.npcDirectory else emptyMap(),
       npcPortraits = if(keepDirectory) previousWorld.npcPortraits.filterKeys { it in previousWorld.npcDirectory } else emptyMap(),
       worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
+      worldDay=if(keepDirectory) previousWorld.worldDay else 1,
+      worldElapsedMinutes=if(keepDirectory) previousWorld.worldElapsedMinutes else 0L,
       scene = SceneState(
         title = activeSeed.title,
         chapter = if(profile==RulesProfile.FLOOD_TEENS) "NOVO MISTÉRIO • FLOOD" else "NOVA AVENTURA",
         seasonYear = activeSeed.seasonYear,
         location = activeSeed.location,
         weather = activeSeed.weather,
-        time = activeSeed.time,
+        time = if(keepDirectory && previousWorld.worldElapsedMinutes>0) previousWorld.scene.time else activeSeed.time,
         daylight = activeSeed.daylight,
         visualAssetKey = activeSeed.visualAsset,
         narrative = activeSeed.localOpeningNarrative(),
@@ -1199,7 +1204,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     s.scene.title + " • " + it.location + " • " + it.action + ": " + it.prose.take(1600)
   }).takeLast(300)
   private fun directoryPrivateNpcs(entries:Map<String,NpcDirectoryEntry>):Map<String,PrivateNpc> =
-    entries.values.associate { n -> n.id to PrivateNpc(n.id,n.name,n.role,n.privateDescription(),n.lastSeen.ifBlank { n.residence },if(n.archived) "archived" else "active") }
+    entries.values.associate { n -> n.id to PrivateNpc(n.id,n.name,n.role,n.privateDescription(),LocalLivingWorld.destination(n,_state.value.scene.time) ?: n.lastSeen.ifBlank { n.residence },if(n.archived) "archived" else "active") }
 
   /** Explicit player-authored entries; no hidden NPCs or secret facts are returned. */
   fun saveDirectoryNpc(entry:NpcDirectoryEntry, portrait:String?=null):Boolean {
@@ -1235,29 +1240,59 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun importDirectoryNpc(uri:Uri) {
+    val campaign=currentAdventureInstanceId
+    val profile=_state.value.rulesProfile
+    val world=worldIdNow()
     viewModelScope.launch {
-      runCatching {
-        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-          val raw=getApplication<Application>().contentResolver.openInputStream(uri)?.use { stream ->
-            val out=ByteArrayOutputStream()
-            val buffer=ByteArray(8192)
-            while(true) {
-              val count=stream.read(buffer)
-              if(count<0) break
-              require(out.size()+count<=524288) { "Arquivo de NPC muito grande." }
-              out.write(buffer,0,count)
-            }
-            out.toString("UTF-8")
-          } ?: error("Arquivo indisponível.")
-          val o=JSONObject(raw)
-          require(o.optString("schema")=="braseiro.npc/v1") { "Formato esperado: braseiro.npc/v1." }
-          val n=NpcDirectoryEntry.fromJson(o.getJSONObject("npc"))
-          n to o.optString("portrait").takeIf { it.isNotBlank() }
+      runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val resolver=getApplication<Application>().contentResolver
+        resolver.openInputStream(uri)?.buffered()?.use { source ->
+          source.mark(4)
+          val isZip=source.read()==80 && source.read()==75
+          source.reset()
+          if(isZip) NpcBatchImport.readZip(source) else listOf(NpcBatchImport.readJson(source))
+        } ?: error("Arquivo indisponível.")
+      }}.onSuccess { entries ->
+        if(campaign!=currentAdventureInstanceId || profile!=_state.value.rulesProfile || world!=worldIdNow()) {
+          _dataStatus.value="Campanha mudou durante a importação."; return@onSuccess
         }
-      }.onSuccess { (n,portrait) ->
-        val safe=if(n.id in _state.value.npcDirectory) n else n.copy(id="local-npc-"+java.util.UUID.randomUUID())
-        saveDirectoryNpc(safe,portrait)
-      }.onFailure { _dataStatus.value=it.message ?: "Falha na importação do NPC." }
+        if(archiveBusy || pendingTurn!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy) {
+          _dataStatus.value="Finalize o turno antes de importar NPCs."; return@onSuccess
+        }
+        runCatching {
+          val s=_state.value
+          val directory=s.npcDirectory.toMutableMap()
+          val portraits=s.npcPortraits.toMutableMap()
+          val privateNpcs=gmPrivateState.npcs.toMutableMap()
+          for((source,portrait) in entries) {
+            val same=directory.values.filter { HumanMasterTurn.fold(it.name)==HumanMasterTurn.fold(source.name) }
+            require(same.size<=1) { "NPC ambíguo: "+source.name }
+            val old=directory[source.id] ?: same.singleOrNull()
+            val id=old?.id ?: "local-npc-"+java.util.UUID.nameUUIDFromBytes((world+"|"+profile.name+"|"+source.id).toByteArray(Charsets.UTF_8))
+            require(old!=null || id !in privateNpcs) { "Identificador indisponível." }
+            require(s.group.members.none{it.name.equals(source.name,true)}) { "Nome de personagem jogável: "+source.name }
+            val n=source.copy(id=id).validate()
+            if(portrait!=null) {
+              require(portrait.length<=400000)
+              val bytes=Base64.decode(portrait,Base64.DEFAULT)
+              require(bytes.size in 1..300000)
+              val opts=BitmapFactory.Options().apply{inJustDecodeBounds=true}
+              BitmapFactory.decodeByteArray(bytes,0,bytes.size,opts)
+              require(opts.outWidth in 1..512 && opts.outHeight in 1..512) { "Retrato inválido." }
+              portraits[id]=portrait
+            }
+            directory[id]=n
+            val existing=privateNpcs[id]
+            privateNpcs[id]=if(existing!=null && !id.startsWith("local-npc-")) existing
+              else directoryPrivateNpcs(mapOf(id to n)).getValue(id)
+          }
+          require(directory.size<=500 && privateNpcs.size<=500) { "Limite de 500 NPCs." }
+          gmPrivateState=gmPrivateState.copy(npcs=privateNpcs)
+          _state.value=s.copy(npcDirectory=directory,npcPortraits=portraits)
+          persistAutosave()
+          _dataStatus.value="${entries.size} NPC(s) importados."
+        }.onFailure { _dataStatus.value=it.message ?: "Importação rejeitada." }
+      }.onFailure { _dataStatus.value=it.message ?: "Falha na importação." }
     }
   }
 

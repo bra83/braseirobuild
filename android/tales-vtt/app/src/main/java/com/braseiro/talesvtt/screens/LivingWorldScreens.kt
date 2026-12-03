@@ -36,7 +36,7 @@ fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,o
   WorldPage("Mundo Vivo",onBack) {
     Text(if(started) state.scene.title else "Nenhuma aventura ativa",style=MaterialTheme.typography.titleMedium)
     if(started) {
-      Text("${state.scene.seasonYear} • ${state.scene.time} • ${state.scene.weather}")
+      Text("Dia ${state.worldDay} • ${state.scene.seasonYear} • ${state.scene.time} • ${state.scene.weather}")
       Text("Local: "+state.scene.location)
       Text("Luz: "+state.scene.daylight)
     }
@@ -100,7 +100,7 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
           finally { generating=false }
         }
       },enabled=!locked&&!generating,modifier=Modifier.fillMaxWidth()) { Text(if(generating) "Gerando..." else "GERAR NPC COM BÁRBARA") }
-      OutlinedButton(onClick={importLauncher.launch(arrayOf("application/json","text/plain","application/octet-stream"))},enabled=!locked,modifier=Modifier.fillMaxWidth()) { Text("IMPORTAR NPC JSON") }
+      OutlinedButton(onClick={importLauncher.launch(arrayOf("application/json","text/plain","application/octet-stream","application/zip","application/x-zip-compressed"))},enabled=!locked,modifier=Modifier.fillMaxWidth()) { Text("IMPORTAR NPC JSON / PACOTE ZIP") }
       OutlinedTextField(query,{query=it},label={Text("Buscar NPC")},modifier=Modifier.fillMaxWidth(),singleLine=true)
       val entries=state.npcDirectory.values.filter { it.name.contains(query,true)||it.role.contains(query,true) }.sortedWith(compareBy<NpcDirectoryEntry>{it.archived}.thenBy{it.name})
       if(entries.isEmpty()) Text("Nenhum NPC encontrado.")
@@ -131,6 +131,8 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
       OutlinedTextField(n.description,{draft=n.copy(description=it)},label={Text("Aparência, personalidade e motivações públicas")},modifier=Modifier.fillMaxWidth(),minLines=3)
       OutlinedTextField(n.residence,{draft=n.copy(residence=it)},label={Text("Residência")},modifier=Modifier.fillMaxWidth())
       OutlinedTextField(n.routine,{draft=n.copy(routine=it)},label={Text("Rotina diária (descrição)")},modifier=Modifier.fillMaxWidth(),minLines=2)
+      OutlinedTextField(n.schedule,{draft=n.copy(schedule=it)},label={Text("Agenda automática")},placeholder={Text("08:00-12:00 | Escola")},modifier=Modifier.fillMaxWidth(),minLines=3)
+      Text("Um intervalo por linha, sem sobreposição. Ex.: 22:00-06:00 | Casa.",style=MaterialTheme.typography.bodySmall)
       OutlinedTextField(n.relationships,{draft=n.copy(relationships=it)},label={Text("Relações")},modifier=Modifier.fillMaxWidth(),minLines=2)
       OutlinedTextField(n.specialAttributes,{draft=n.copy(specialAttributes=it)},label={Text("Atributos especiais / capacidades conhecidas")},modifier=Modifier.fillMaxWidth())
       OutlinedTextField(n.lastSeen,{draft=n.copy(lastSeen=it)},label={Text("Último local conhecido")},modifier=Modifier.fillMaxWidth())

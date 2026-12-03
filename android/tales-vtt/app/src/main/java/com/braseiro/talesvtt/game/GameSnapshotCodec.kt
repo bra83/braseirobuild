@@ -87,6 +87,8 @@ object GameSnapshotCodec {
     line("master.npcPortraits",state.npcPortraits.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
     line("world.npcDirectory",state.npcDirectory.values.joinToString("|"){ enc(it.toJson().toString()) })
     line("world.archive",state.worldArchive.joinToString("|",transform=::enc))
+    line("world.day",state.worldDay.toString())
+    line("world.elapsedMinutes",state.worldElapsedMinutes.toString())
     line("master.characterSheets",state.characterSheets.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
     line("map.positions",state.mapPositions.entries.joinToString("|"){ enc(it.key)+"~"+it.value.x+"~"+it.value.y })
     line("journal.restorePoints",state.journalRestorePoints.joinToString(","))
@@ -417,6 +419,8 @@ object GameSnapshotCodec {
       npcPortraits = records("master.npcPortraits",2).associate { it[0] to it[1] },
       npcDirectory = map["world.npcDirectory"].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw -> runCatching { NpcDirectoryEntry.fromJson(org.json.JSONObject(dec(raw))) }.getOrNull() }.associateBy { it.id },
       worldArchive = map["world.archive"].orEmpty().split('|').filter { it.isNotBlank() }.map(::dec),
+      worldDay=map["world.day"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+      worldElapsedMinutes=map["world.elapsedMinutes"]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
       characterSheets = records("master.characterSheets",2).associate { it[0] to it[1] },
       mapPositions=records("map.positions",3).mapNotNull { r -> runCatching { r[0] to MapPosition(r[1].toFloat(),r[2].toFloat()) }.getOrNull() }.toMap(),
       journalRestorePoints=map["journal.restorePoints"].orEmpty().split(',').mapNotNull{it.toIntOrNull()?.takeIf{n->n>=0}}.toSet(),
