@@ -26,7 +26,7 @@ object NpcAgenda {
       else -> null
     }
     if(target!=null) return target==period(time)
-    val parts=value.split(Regex("\\s*[-–]\\s*"))
+    val parts=raw.trim().split(Regex("\\s*[-–—]\\s*"))
     if(parts.size!=2) return false
     val start=minute(parts[0])?:return false;val end=minute(parts[1])?:return false;val now=minute(time)?:return false
     return if(start<end) now in start until end else if(start>end) now>=start || now<end else false
