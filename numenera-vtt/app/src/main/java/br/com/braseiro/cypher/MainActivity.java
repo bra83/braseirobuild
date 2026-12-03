@@ -251,6 +251,55 @@ public final class MainActivity extends Activity {
         return obj;
     }
 
+    // Private, atomic storage; no WebView localStorage quota for atlases or campaigns.
+    private final class AndroidStore {
+        private File file(String key) throws Exception {
+            if (key == null || key.length() > 512 ||
+                !(key.equals("braseiro.cypher.save.v1") ||
+                  key.startsWith("braseiro.campaign") ||
+                  key.startsWith("braseiro.atlas.image.v1."))) throw new IllegalArgumentException("Chave inválida");
+            File dir = new File(getFilesDir(), "mesa-state");
+            if (!dir.isDirectory() && !dir.mkdirs()) throw new java.io.IOException("Diretório indisponível");
+            byte[] hash = java.security.MessageDigest.getInstance("SHA-256").digest(key.getBytes(StandardCharsets.UTF_8));
+            StringBuilder name = new StringBuilder();
+            for (byte b : hash) name.append(String.format(Locale.ROOT, "%02x", b & 255));
+            return new File(dir, name.toString());
+        }
+        @JavascriptInterface public synchronized String read(String key) {
+            try {
+                android.util.AtomicFile af = new android.util.AtomicFile(file(key));
+                try (FileInputStream in = af.openRead(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                    byte[] chunk = new byte[32768]; int n, total = 0;
+                    while ((n = in.read(chunk)) != -1) {
+                        total += n;
+                        if (total > 96 * 1024 * 1024) return "";
+                        out.write(chunk, 0, n);
+                    }
+                    return new String(out.toByteArray(), StandardCharsets.UTF_8);
+                }
+            } catch (java.io.FileNotFoundException ex) { return ""; }
+              catch (Exception ex) { return ""; }
+        }
+        @JavascriptInterface public synchronized boolean write(String key, String value) {
+            if (value == null || value.length() > 32 * 1024 * 1024) return false;
+            android.util.AtomicFile af = null; FileOutputStream out = null;
+            try {
+                af = new android.util.AtomicFile(file(key));
+                out = af.startWrite();
+                out.write(value.getBytes(StandardCharsets.UTF_8));
+                af.finishWrite(out);
+                return true;
+            } catch (Exception ex) {
+                if (af != null && out != null) af.failWrite(out);
+                return false;
+            }
+        }
+        @JavascriptInterface public synchronized boolean remove(String key) {
+            try { new android.util.AtomicFile(file(key)).delete(); return true; }
+            catch (Exception ex) { return false; }
+        }
+    }
+
     private final class AndroidMedia {
         @JavascriptInterface public void importImage(String kind) {
             runOnUiThread(() -> {
@@ -322,6 +371,17 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @Override public void onBackPressed() {
+        // Navigate inside the tabletop before offering to leave the app.
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("Boolean(window.braseiroBack && window.braseiroBack())", result -> {
+            if (!"true".equals(result)) new AlertDialog.Builder(this)
+                .setMessage("Sair do Braseiro? A campanha permanece salva.")
+                .setNegativeButton("Continuar", null)
+                .setPositiveButton("Sair", (dialog, which) -> finish()).show();
+        });
+    }
+
     @Override protected void onPause() { super.onPause(); if (tts != null) tts.stop(); }
     @Override protected void onDestroy() { if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); handleIncomingIntent(intent); }
@@ -376,6 +436,7 @@ public final class MainActivity extends Activity {
         initTts(prefs.getString(PREF_ENGINE, ""));
         web.addJavascriptInterface(new Voice(), "AndroidVoice");
         web.addJavascriptInterface(new AndroidMedia(), "AndroidMedia");
+        web.addJavascriptInterface(new AndroidStore(), "AndroidStore");
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
