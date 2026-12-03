@@ -493,9 +493,10 @@
       "classification": "corroboração parcial",
       "locators": [
         "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
-        "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/"
+        "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/",
+        "https://www.jungpage.org/learn/articles/analytical-psychology/86-on-the-nature-of-dreams"
       ],
-      "review_section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP",
+      "review_section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP | On the Nature of Dreams (1945), CW 8; excerto publicado em Dreams (1974), pp. 71–78",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -507,6 +508,17 @@
           "sha": null,
           "url": "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/",
           "assessment": "Localiza discussão da compreensão do sonho por reflexão conjunta. Não é confirmação direta da técnica de amplificação no vol. 16."
+        },
+        {
+          "type": "excerto primário público parcial",
+          "kind": "trecho acessível",
+          "section": "On the Nature of Dreams (1945), CW 8; excerto publicado em Dreams (1974), pp. 71–78",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.jungpage.org/learn/articles/analytical-psychology/86-on-the-nature-of-dreams",
+          "assessment": "Associações pessoais para estabelecer contexto e distinção entre imagens individuais e coletivas; corroboração parcial, não certificação integral da técnica.",
+          "access": "Trecho público consultado; não certifica obra integral."
         }
       ]
     },
@@ -1061,7 +1073,7 @@
       "locators": [
         "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan"
       ],
-      "review_section": "Seminário II, 25/05/1955, pp. 243–244, tradução Tomaselli, excerto e comentário",
+      "review_section": "Seminário II, 25/05/1955, pp. 243–244, tradução Tomaselli, excerto e comentário | Seminário II, sessão XIX, 25/05/1955, Introduction du grand Autre; distinção A/a e função da fala",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -1073,6 +1085,17 @@
           "sha": null,
           "url": "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan",
           "assessment": "O excerto distingue o plano especular e o da linguagem; a definição integral do grande Outro permanece a conferir."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Seminário II, sessão XIX, 25/05/1955, Introduction du grand Autre; distinção A/a e função da fala",
+          "file": "Lacan-Seminarios-1953-1957-ALI.pdf",
+          "page": null,
+          "sha": null,
+          "url": null,
+          "assessment": "Distingue o Outro da imagem do semelhante e o associa à função da fala; não autoriza inferência clínica individual.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
         }
       ]
     },
@@ -1139,7 +1162,7 @@
       "locators": [
         "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/"
       ],
-      "review_section": "Seminário XI, Seuil 1973, pp. 53–54, citação em comentário NLS",
+      "review_section": "Seminário XI, Seuil 1973, pp. 53–54, citação em comentário NLS | Seminário XI, lição IV, 05/02/1964, final da página impressa 61",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -1151,6 +1174,17 @@
           "sha": null,
           "url": "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/",
           "assessment": "A passagem citada distingue encontro com o real e repetição; o comentário não substitui o capítulo integral."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Seminário XI, lição IV, 05/02/1964, final da página impressa 61",
+          "file": "Lacan-Seminarios-1964-1967-ALI.pdf",
+          "page": 61,
+          "sha": null,
+          "url": null,
+          "assessment": "Distingue automaton, rede de significantes, de tuché, encontro com o real; não certifica toda a formulação do registro do real.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
         }
       ]
     },
@@ -1191,7 +1225,7 @@
       "locators": [
         "https://www.lacan.com/seminars1b.htm"
       ],
-      "review_section": "Seminário VII, 1959–1960, índice de sessões, incluindo Jouissance and debt",
+      "review_section": "Seminário VII, 1959–1960, índice de sessões, incluindo Jouissance and debt | Seminário VII, 1959–1960, discussão de Kant, lei moral, prazer e gozo, páginas impressas 302–303",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -1203,6 +1237,17 @@
           "sha": null,
           "url": "https://www.lacan.com/seminars1b.htm",
           "assessment": "Localização bibliográfica do conceito; sem leitura da passagem primária nesta rodada."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Seminário VII, 1959–1960, discussão de Kant, lei moral, prazer e gozo, páginas impressas 302–303",
+          "file": "Lacan-Seminarios-1958-1963-ALI.pdf",
+          "page": 302,
+          "sha": null,
+          "url": null,
+          "assessment": "Diferencia prazer e gozo no argumento sobre a lei moral; não permite atribuir motivos ao paciente.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
         }
       ]
     },
@@ -1460,7 +1505,7 @@
         "https://academic.oup.com/book/1054/chapter-abstract/138187249",
         "https://stage.pep-web.org/content/IPL.100.0300A"
       ],
-      "review_section": "Primary Maternal Preoccupation, p. 300, abertura acessível",
+      "review_section": "Primary Maternal Preoccupation, p. 300, abertura acessível | Through Paediatrics to Psycho-Analysis, edição 1975, primeira 1958, capítulo XXIV (1956), páginas impressas 302–303",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -1472,6 +1517,17 @@
           "sha": null,
           "url": "https://stage.pep-web.org/content/IPL.100.0300A",
           "assessment": "O início descreve a orientação para as necessidades do bebê; restante restrito. Não sustenta universalidade biológica."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Through Paediatrics to Psycho-Analysis, edição 1975, primeira 1958, capítulo XXIV (1956), páginas impressas 302–303",
+          "file": "Winnicott-1958-Da-pediatria-a-psicanalise.pdf",
+          "page": 302,
+          "sha": null,
+          "url": null,
+          "assessment": "Formula sensibilidade intensificada no fim da gestação e primeiras semanas, seguida de recuperação; conceito histórico, não obrigação biológica universal nem justificativa para culpabilizar cuidadores.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
         }
       ]
     },
@@ -1667,9 +1723,10 @@
       "context_limit": "Localizador parcial: abertura à incerteza não significa ignorar fatos ou responsabilidade.",
       "classification": "corroboração parcial",
       "locators": [
-        "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158"
+        "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
+        "https://stage.pep-web.org/content/ZBK.002.0041A"
       ],
-      "review_section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire",
+      "review_section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire | Attention and Interpretation (1970), capítulo 4, Opacity of Memory and Desire, pp. 41–54, abertura pública",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -1681,6 +1738,17 @@
           "sha": null,
           "url": "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
           "assessment": "Índice editorial localizado; passagem primária indisponível."
+        },
+        {
+          "type": "excerto primário público parcial",
+          "kind": "trecho acessível",
+          "section": "Attention and Interpretation (1970), capítulo 4, Opacity of Memory and Desire, pp. 41–54, abertura pública",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://stage.pep-web.org/content/ZBK.002.0041A",
+          "assessment": "Contenção da preocupação com memória e desejo para manter abertura à experiência; não equivale a desprezar registro factual.",
+          "access": "Trecho público consultado; não certifica obra integral."
         }
       ]
     }
@@ -2988,7 +3056,44 @@
           "https://www.textlog.de/freud/aufsaetze/ratschlaege-fuer-den-arzt-bei-der-psychoanalytischen-behandlung"
         ],
         "limit": "Núcleos de associação livre e atenção flutuante registrados na matriz; não certifica o capítulo integral."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Associação livre",
+          "author": "Freud",
+          "reference": "Sobre o início do tratamento (1913)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Grundregel, parágrafos sobre início da narrativa e regra fundamental",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.freudedition.net/werke/zur-einleitung-der-behandlung/druckschrift",
+              "assessment": null
+            }
+          ]
+        },
+        {
+          "title": "Atenção flutuante",
+          "author": "Freud",
+          "reference": "Recomendações aos médicos que exercem a psicanálise (1912)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Seção a, atenção gleichschwebende e seleção do material",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://dravni.co.il/wp-content/uploads/2014/02/Freud-S.-1912.-Recommendations-to-Physicians-Practising-Psycho-Analysis.pdf",
+              "assessment": null
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "transferencia",
@@ -3026,7 +3131,44 @@
           "https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift"
         ],
         "limit": "Conferências pontuais registradas para transferência, repetição e elaboração."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Transferência",
+          "author": "Freud",
+          "reference": "A dinâmica da transferência (1912)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Impressão 1912.2; discussão da transferência positiva e negativa",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.freudedition.net/werke/zur-dynamik-der-ubertragung/druckschrift-0",
+              "assessment": null
+            }
+          ]
+        },
+        {
+          "title": "Elaboração",
+          "author": "Freud",
+          "reference": "Recordar, repetir e elaborar (1914)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Parágrafos sobre Agieren, Wiederholung, Widerstand e Durcharbeiten",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.freudedition.net/werke/erinnern-wiederholen-und-durcharbeiten/reinschrift",
+              "assessment": null
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "sonhos",
@@ -3065,7 +3207,78 @@
           "https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/"
         ],
         "limit": "Último localizador é estudo secundário sobre Jung; não certifica texto primário de Jung."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Conteúdo manifesto",
+          "author": "Freud",
+          "reference": "A interpretação dos sonhos (1900)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm",
+              "assessment": null
+            }
+          ]
+        },
+        {
+          "title": "Condensação",
+          "author": "Freud",
+          "reference": "A interpretação dos sonhos (1900)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm",
+              "assessment": null
+            }
+          ]
+        },
+        {
+          "title": "Deslocamento",
+          "author": "Freud",
+          "reference": "A interpretação dos sonhos (1900)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Capítulo VI, The Dream-Work, abertura e seções A e B",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://psychclassics.yorku.ca/Freud/Dreams/dreams6a.htm",
+              "assessment": null
+            }
+          ]
+        },
+        {
+          "title": "Sonho e compensação",
+          "author": "Jung",
+          "reference": "General Aspects of Dream Psychology, Collected Works 8, seção do capítulo",
+          "evidence": [
+            {
+              "type": "revisão documental pública",
+              "kind": "fonte secundária",
+              "section": "Resumo 000195, General aspects of dream psychology, CW 8, pp. 237–280",
+              "file": "Abstracts of the Collected Works of C.G. Jung",
+              "page": null,
+              "sha": null,
+              "url": "https://www.jungpage.com/learn/resources/jung-s-collected-works-abstracts/854-abstracts-of-the-collected-works-of-cg-jung",
+              "assessment": "O resumo contrasta realização de desejo em Freud com compensação em Jung. É relato secundário de teoria histórica, não valida um significado fixo de sonhos nem substitui a leitura primária."
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "lacan",
@@ -3102,7 +3315,44 @@
           "https://catdir.loc.gov/catdir/toc/ecip0513/2005014598.html"
         ],
         "limit": "Localizador de sumário e revisão pontual da direção do tratamento na matriz; confronto integral pendente."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Significante e discurso",
+          "author": "Lacan",
+          "reference": "The Function and Field of Speech and Language in Psychoanalysis (1953)",
+          "evidence": [
+            {
+              "type": "confronto privado com hash",
+              "kind": "obra citada",
+              "section": null,
+              "file": "Lacan-1953-Funcao-e-campo-da-fala.pdf",
+              "page": 30,
+              "sha": "c559fbd04818a16ea36bd593320f465afa6765e87a80f132c008f2ae35bea9e8",
+              "url": null,
+              "assessment": "Discute estereótipos do discurso e distinção entre falar e ser falado; sustenta atenção à linguagem, não um decodificador de sentidos universais."
+            }
+          ]
+        },
+        {
+          "title": "Desejo e posição do sujeito",
+          "author": "Lacan",
+          "reference": "The Direction of the Treatment and the Principles of Its Power (1958)",
+          "evidence": [
+            {
+              "type": "revisão documental privada",
+              "kind": "obra citada",
+              "section": "La direction de la cure et les principes de son pouvoir, seção I, início; discussão de interpretação e transferência",
+              "file": "1958-07-10.pdf",
+              "page": null,
+              "sha": null,
+              "url": null,
+              "assessment": "Lacan distingue conduzir a análise de dirigir a vida do analisando e examina a responsabilidade do analista pelos efeitos das intervenções. A elaboração do desejo no texto é conceitual, não licença para decifrar intenções ocultas."
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "winnicott",
@@ -3140,7 +3390,61 @@
           "https://academic.oup.com/book/1054/chapter-abstract/138204120"
         ],
         "limit": "Registro de artigo e texto relacionado aos fenômenos transicionais; não equivale à leitura integral de O brincar e a realidade."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Ambiente facilitador",
+          "author": "Winnicott",
+          "reference": "The Theory of the Parent-Infant Relationship (1960)",
+          "evidence": [
+            {
+              "type": "revisão documental privada",
+              "kind": "obra citada",
+              "section": "International Journal of Psycho-Analysis 41, pp. 585–588; introdução, Historical, A. The Infant",
+              "file": "Winnicott-D.-1960.-The-Theory-of-the-Parent-Infant-Relationship.-International-Journal-of-Psycho-Analysis.-411.-pp.585-595-1.pdf",
+              "page": null,
+              "sha": null,
+              "url": null,
+              "assessment": "O texto enfatiza a dependência inicial, a unidade bebê-cuidado e a passagem gradual para relativa independência; distingue realidade ambiental e interpretação transferencial. A confiabilidade do enquadre pode ser central em certos casos. Não autoriza deduzir falhas parentais a partir de uma fala isolada."
+            }
+          ]
+        },
+        {
+          "title": "Brincar",
+          "author": "Winnicott",
+          "reference": "Playing and Reality (1971)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "cap. Playing: A Theoretical Statement, pp. 40–41",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2",
+              "assessment": "O brincar é descrito como atividade que ultrapassa a interpretação de conteúdos e que participa da comunicação, inclusive em adultos. Sustenta o foco didático em experiência e criatividade."
+            }
+          ]
+        },
+        {
+          "title": "Espaço potencial",
+          "author": "Winnicott",
+          "reference": "O brincar e a realidade (1971)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 40–41, Playing in Time and Space",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.justinecassell.com/CC_Winter05/pdfs/winnicott_playing.pdf#page=2",
+              "assessment": "O espaço potencial varia com as experiências de cuidado e é diferenciado do mundo interno e da realidade compartilhada. Não é um espaço físico literal."
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "klein",
@@ -3178,7 +3482,81 @@
           "https://pmc.ncbi.nlm.nih.gov/articles/PMC3330415/"
         ],
         "limit": "Confronto registrado do texto de 1946; não comprova conferência integral da obra de 1935."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Posição depressiva",
+          "author": "Klein",
+          "reference": "A contribution to the psychogenesis of manic-depressive states (1935)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 272–273, contraste entre ansiedades depressivas e persecutórias",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Contribution.pdf#page=7",
+              "assessment": "A discussão da preocupação com o objeto amado e sua integridade distingue a ansiedade depressiva da persecutória. Posição teórica não é diagnóstico de depressão."
+            },
+            {
+              "type": "corroboração parcial",
+              "kind": "secondary",
+              "section": "Verbete institucional; discussão das ansiedades depressivas, culpa e reparação",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://melanie-klein-trust.org.uk/theory/depressive-position/",
+              "assessment": "Integração de aspectos do objeto, preocupação e reparação; não equivale a depressão clínica."
+            }
+          ]
+        },
+        {
+          "title": "Posição esquizoparanoide",
+          "author": "Klein",
+          "reference": "Notes on some schizoid mechanisms (1946)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 4–5, Certain Problems of the Early Ego; resumo da autora na republicação de 1996 (PMC3330415)",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4",
+              "assessment": "A autora articula ansiedade persecutória e defesas do eu inicial, como cisão e projeção. A posição é construção teórica do desenvolvimento, não categoria diagnóstica."
+            },
+            {
+              "type": "corroboração parcial",
+              "kind": "secondary",
+              "section": "Verbete institucional de especialista; obra original 1946",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://melanie-klein-trust.org.uk/theory/paranoid-schizoid-position/",
+              "assessment": "Constelação de ansiedades, defesas e relações objetais, não categoria diagnóstica."
+            }
+          ]
+        },
+        {
+          "title": "Cisão",
+          "author": "Klein",
+          "reference": "Notas sobre alguns mecanismos esquizoides (1946)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 4–5, Splitting Processes in Relation to the Object",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Klein_Notes_on_Some_Schizoid_Mechanisms.pdf#page=4",
+              "assessment": "A autora propõe divisão de aspectos do objeto e do próprio eu diante da ansiedade. Uma avaliação negativa ou contradição isolada não confirma cisão."
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "bion",
@@ -3215,7 +3593,77 @@
           "https://content.www.wellcomecollection.org/works/nmgmp2se"
         ],
         "limit": "Localizador bibliográfico, não confronto integral dos livros."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Função alfa",
+          "author": "Bion",
+          "reference": "Learning from Experience (1962)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Cap. III, §§1–3, reprodução p. 1",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1",
+              "assessment": "Modelo de transformação da experiência sensorial e emocional em material disponível para pensamento. Não corresponde a função cerebral mensurável por transcrição."
+            }
+          ]
+        },
+        {
+          "title": "Continente-conteúdo",
+          "author": "Bion",
+          "reference": "Learning from Experience (1962)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "cap. 27, §§5–6, p. 356 da reprodução",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.scribd.com/document/808566245/Learning-from-Experience-1962-24-09-02-17-41-05",
+              "assessment": "O autor abstrai da identificação projetiva um modelo de relação entre continente e conteúdo, no qual a experiência projetada pode tornar-se tolerável. Não é uma propriedade mensurável da pessoa a partir de uma fala."
+            }
+          ]
+        },
+        {
+          "title": "Continência e função alfa",
+          "author": "Bion",
+          "reference": "Learning from Experience (1962)",
+          "evidence": [
+            {
+              "type": "revisão documental privada",
+              "kind": "obra complementar",
+              "section": "Attacks on Linking, passagem clínica sobre medos de morte projetados e modificados na relação analítica",
+              "file": "Bion-1959-Ataques-ao-vinculo.pdf",
+              "page": null,
+              "sha": null,
+              "url": null,
+              "assessment": "O texto descreve uma hipótese clínica em que experiências emocionais difíceis de suportar são recebidas e modificadas pelo analista. Antecede a formulação de função alfa; não substitui a leitura da obra de 1962 nem permite diagnosticar falhas de continência."
+            },
+            {
+              "type": "corroboração parcial",
+              "kind": "secondary",
+              "section": "Entrada Learning from Experience (1962)",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
+              "assessment": "A fonte confirma a teoria continente/contido; não confirma especificamente toda a função alfa. A conferência do segundo conceito fica aberta."
+            }
+          ]
+        },
+        {
+          "reference": "Elements of Psycho-Analysis (1963)",
+          "url": "https://stage.pep-web.org/content/ZBK.004.0022A",
+          "section": "cap. 6, pp.22–27, trecho público",
+          "assessment": "Função alfa e elementos alfa/beta são construções hipotéticas; não fatos diretamente observáveis."
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "longitudinal",
@@ -3250,7 +3698,9 @@
         "concept": "Método editorial ECO de registro, contraponto, alternativas e revisão de fontes.",
         "refs": [],
         "limit": "Não atribuído a escola ou autor; não é protocolo clínico validado."
-      }
+      },
+      "source_links": [],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "metapsicologia",
@@ -3289,7 +3739,61 @@
           "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/chapter/8/"
         ],
         "limit": "Núcleos registrados na matriz; capítulo composto não integralmente conferido."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Inconsciente",
+          "author": "Freud",
+          "reference": "O inconsciente (1915)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Introdução, parágrafos iniciais sobre Verdrängung e Unbewußtes",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.textlog.de/freud/abhandlungen/das-unbewusste",
+              "assessment": "Freud distingue inconsciente de recalcado: o recalcado é uma parte do inconsciente e representações inconscientes podem produzir efeitos. A definição do ECO é compatível; esquecimento isolado não identifica esse mecanismo."
+            }
+          ]
+        },
+        {
+          "title": "Supereu",
+          "author": "Freud",
+          "reference": "O eu e o id (1923)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Capítulo III, Das Ich und das Über-Ich (Ichideal), parágrafos sobre exigência, proibição e consciência moral",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.textlog.de/freud/abhandlungen/iii-das-ich-und-das-ueber-ich-ichideal",
+              "assessment": "O texto associa o supereu a exigências e interdições e discute a relação com o ideal do eu. A formulação do ECO é compatível como hipótese histórica, não entidade medida por frequência de palavras."
+            }
+          ]
+        },
+        {
+          "title": "Angústia-sinal",
+          "author": "Freud",
+          "reference": "Inibições, sintomas e ansiedade (1926)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "Capítulo digital 8, adendo sobre angústia, pp. 299–300",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://projekt-gutenberg.org/authors/sigmund-freud/books/sigmund-freud-hemmung-symptom-und-angst/chapter/8/",
+              "assessment": "Distingue reação automática diante do perigo e angústia produzida pelo eu como advertência. A formulação metapsicológica não substitui avaliação de causas clínicas ou situacionais."
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "jung",
@@ -3327,7 +3831,112 @@
           "https://www.jstor.org/stable/j.ctt5hhqh6.7"
         ],
         "limit": "Localizadores de Aion; não certificam os demais textos."
-      }
+      },
+      "source_links": [
+        {
+          "title": "Persona",
+          "author": "Jung",
+          "reference": "Dois ensaios sobre psicologia analítica",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "The Persona as a Segment of the Collective Psyche, §§245–247, página PDF 163",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://ronliskey.com/docs/collected-Works-07-Analytical-Psychology-by-C-G-Jung.pdf#page=163",
+              "assessment": "A persona é elaborada como relação entre apresentação individual e expectativas sociais. A passagem não justifica acusar uma pessoa de falsidade deliberada."
+            }
+          ]
+        },
+        {
+          "title": "Individuação",
+          "author": "Jung",
+          "reference": "Dois ensaios sobre psicologia analítica",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 173–187, The Function of the Unconscious, abertura acessível",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.jstor.org/stable/j.ctt5hhr7s.20",
+              "assessment": "O autor apresenta individuação como tornar-se si mesmo e diferencia esse processo da alienação em um papel externo. Não é escala de progresso nem sinônimo de individualismo."
+            }
+          ]
+        },
+        {
+          "title": "Arquétipo",
+          "author": "Jung",
+          "reference": "Os arquétipos e o inconsciente coletivo",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "p. 5, §6 e nota 9",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://pup-assets.imgix.net/onix/images/9781400850969/9780691018331.pdf?fm=pdf#page=7",
+              "assessment": "O modelo hipotético é distinguido das imagens e ideias arquetípicas, que assumem formas individuais e culturais. Não sustenta um dicionário universal de símbolos."
+            }
+          ]
+        },
+        {
+          "title": "Sombra",
+          "author": "Jung",
+          "reference": "Aion (1951)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 8–10, The Shadow, abertura acessível",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.jstor.org/stable/j.ctt5hhqh6.8",
+              "assessment": "O autor vincula a sombra a conteúdos do inconsciente pessoal e ao efeito sobre o eu; a descrição do ECO é compatível como síntese histórica, não identificação de conteúdo oculto em uma fala."
+            }
+          ]
+        },
+        {
+          "title": "Self",
+          "author": "Jung",
+          "reference": "Aion (1951)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 3–7, The Ego, abertura acessível",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.jstor.org/stable/j.ctt5hhqh6.7",
+              "assessment": "Distingue self de eu e situa o eu dentro de um conceito mais abrangente. A totalidade psíquica não equivale à identidade cotidiana nem a uma medida clínica."
+            }
+          ]
+        },
+        {
+          "title": "Complexo",
+          "author": "Jung",
+          "reference": "Considerações gerais sobre a teoria dos complexos (1934)",
+          "evidence": [
+            {
+              "type": "confronto primário registrado",
+              "kind": null,
+              "section": "pp. 92–93, §§194–198",
+              "file": null,
+              "page": null,
+              "sha": null,
+              "url": "https://www.assisiinstitute.com/uploads/1/2/8/4/128471677/jung-_a_review_of_the_complex_theory.pdf#page=1",
+              "assessment": "O autor descreve complexos afetivamente carregados que influenciam associações. Frequência lexical isolada não permite identificá-los."
+            }
+          ]
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "anamnese",
@@ -3362,7 +3971,9 @@
         "concept": "Roteiro original de organização de relatos e história clínica.",
         "refs": [],
         "limit": "Sem atribuição a autor específico; não protocolo validado."
-      }
+      },
+      "source_links": [],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "vinculos",
@@ -3397,7 +4008,15 @@
         "concept": "Documentação relacional inspirada no método de McGoldrick, Gerson e Petry, Genograms: Assessment and Intervention, 3ª ed., 2008, capítulos Creating Genograms e The Genogram Interview.",
         "refs": [],
         "limit": "Registro metodológico NLM 101297310 já conferido na matriz A07; rede afetiva e exemplos são adaptação ECO."
-      }
+      },
+      "source_links": [
+        {
+          "reference": "McGoldrick, Gerson e Petry, Genograms: Assessment and Intervention",
+          "url": "https://www.ncbi.nlm.nih.gov/nlmcatalog/101297310",
+          "access": "registro bibliográfico NLM; adaptação editorial própria, não conferência integral"
+        }
+      ],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "documentacao",
@@ -3432,7 +4051,9 @@
         "concept": "Método editorial ECO de registro, retificação e revisão de fontes.",
         "refs": [],
         "limit": "Não constitui parecer jurídico, certificação de prontuário ou protocolo validado."
-      }
+      },
+      "source_links": [],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     },
     {
       "id": "entrevista",
@@ -3467,7 +4088,15 @@
         "concept": "Roteiro editorial de perguntas abertas e revisão; não atribuído a autor individual.",
         "refs": [],
         "limit": "Não constitui protocolo terapêutico validado."
-      }
+      },
+      "source_links": [],
+      "editorial_attribution": "Blocos de exemplo, aplicação, limites e perguntas são produção editorial própria; não citações literais."
     }
-  ]
+  ],
+  "location_review": {
+    "date": "2026-12-03",
+    "scope": "Localização documental: 105 entradas individualizadas e 14 mapas de capítulos para 70 blocos; tipo de acesso explícito. Não equivale a leitura integral nem validação de todos os locadores alternativos. A03 permanece separado.",
+    "new_private": 4,
+    "new_public_partial": 3
+  }
 }
