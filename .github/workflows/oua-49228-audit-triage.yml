@@ -1,0 +1,186 @@
+name: OUA 4.9.228 extended audit triage
+on:
+  push:
+    branches: [fix/oua-stabilization-final-20261203]
+    paths:
+      - '.github/workflows/oua-49228-audit-triage.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve and verify exact Antigravity source and stabilized snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check gdown==5.2.0
+          mkdir -p "$RUNNER_TEMP/oua-full" "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-full"
+          gdown 1_TJTvvTXUVXUvlu5uWvO4jLztz72dIMI -O base.zip
+          echo '80db28bbeb3e5a6be98c1f0eb5309156084324ddf79fe47aca973a92d588634d  base.zip' | sha256sum -c -
+          cd "$GITHUB_WORKSPACE/oua-stabilization"
+          echo '8dc51cf52b588d04d42c9909b01634c5ed212510adb6ab14afb15845cc04bd17  maintenance-84-de-84.zip' | sha256sum -c -
+          unzip -q maintenance-84-de-84.zip source.zip source.sha256 -d "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-overlay"
+          sha256sum -c source.sha256
+          echo 'd51b03243ed6815ae88fdaae2aace63e92758074641492c4bdc65accf359cc78  source.zip' | sha256sum -c -
+      - name: Integrate code without deleting original resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil, stat, zipfile
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          def extract(src, dest):
+              dest.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(src) as z:
+                  for entry in z.infolist():
+                      name = pathlib.PurePosixPath(entry.filename)
+                      if name.is_absolute() or '..' in name.parts or '\\' in entry.filename or stat.S_ISLNK(entry.external_attr >> 16):
+                          raise ValueError('Unsafe archive member: ' + entry.filename)
+                  z.extractall(dest)
+          def root(folder):
+              matches = [p.parent for p in folder.rglob('App.tsx') if (p.parent/'package.json').is_file() and 'node_modules' not in p.parts]
+              if len(matches) != 1:
+                  raise ValueError('Expected one application root, found: ' + str(matches))
+              return matches[0]
+          def sha(p):
+              return hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          extract(tmp/'oua-full/base.zip', tmp/'oua-full/base')
+          extract(tmp/'oua-overlay/source.zip', tmp/'oua-overlay/code')
+          base, overlay = root(tmp/'oua-full/base'), root(tmp/'oua-overlay/code')
+          excluded = {'.git', 'node_modules', 'dist', 'build', '.gradle', '.offline-vendor'}
+          def permitted(rel):
+              return not any(p in excluded for p in rel.parts) and rel.suffix.lower() not in {'.apk','.aab','.jks','.keystore','.p12','.pem'} and not rel.name.startswith('.env')
+          before = {p.relative_to(base):sha(p) for p in base.rglob('*') if p.is_file() and permitted(p.relative_to(base))}
+          changed = []
+          for p in sorted(overlay.rglob('*')):
+              if not p.is_file(): continue
+              rel = p.relative_to(overlay)
+              if not permitted(rel): raise ValueError('Unexpected sensitive or generated overlay member: ' + str(rel))
+              target = base/rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              digest = sha(p)
+              if not target.is_file() or sha(target) != digest:
+                  shutil.copyfile(p,target)
+                  changed.append(rel.as_posix())
+              assert sha(target) == digest
+          changed_set = set(changed)
+          for rel, digest in before.items():
+              if rel.as_posix() not in changed_set:
+                  assert (base/rel).is_file() and sha(base/rel) == digest, str(rel)
+          assert (base/'android/app/build.gradle.kts').is_file()
+          report = {'base_files_verified':len(before),'overlay_changed_files':changed,'unchanged_original_files':sum(rel.as_posix() not in changed_set for rel in before)}
+          (tmp/'oua-full/integration.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          with open(os.environ['GITHUB_ENV'],'a') as f: f.write('OUA_ROOT='+str(base)+'\n')
+          PY
+      - name: Install application dependencies and validate integrated runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
+          npm run lint
+          npm run build
+          node scripts/sync-android-assets.mjs
+      - name: Read complete previous audit findings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/oua-triage"
+          gh run download 47069049714 --repo "$GITHUB_REPOSITORY" --name OUA-4.9.228-full-audit-evidence --dir "$RUNNER_TEMP/prior-audit"
+          python - <<'PY'
+          import pathlib,json,os,xml.etree.ElementTree as ET,collections
+          root=pathlib.Path(os.environ['RUNNER_TEMP'])/'prior-audit'
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'oua-triage'
+          for p in root.rglob('lint-results*.xml'):
+              print('ANDROID LINT:',p.name)
+              issues=[]
+              for x in ET.parse(p).getroot().findall('issue'):
+                  loc=x.find('location')
+                  issue={'id':x.get('id'),'severity':x.get('severity'),'message':x.get('message'),'file':loc.get('file') if loc is not None else '', 'line':loc.get('line') if loc is not None else ''}
+                  issues.append(issue)
+                  if issue['severity'] in ('Error','Fatal'):print(json.dumps(issue,ensure_ascii=False))
+              print('Severity:',dict(collections.Counter(x['severity'] for x in issues)))
+              (out/'android-lint-issues.json').write_text(json.dumps(issues,indent=2))
+          for p in root.rglob('npm-audit.json'):
+              d=json.loads(p.read_text())
+              print('NPM AUDIT:',json.dumps(d.get('metadata',d.get('error',{}))))
+              for k,v in d.get('vulnerabilities',{}).items():
+                  print(json.dumps({'package':k,'severity':v.get('severity'),'range':v.get('range'),'fixAvailable':v.get('fixAvailable'),'via':[x if isinstance(x,str) else {'title':x.get('title'),'url':x.get('url'),'severity':x.get('severity')} for x in v.get('via',[])]}))
+              (out/'npm-audit.json').write_text(json.dumps(d,indent=2))
+          for p in root.rglob('inventory.json'):
+              d=json.loads(p.read_text())
+              for k in ['unsafe_html','dynamic_eval','silent_catch','webview_security','todo']:
+                  hits=d.get('review_candidates',{}).get(k,[])
+                  print(k,len(hits),json.dumps(hits if k!='silent_catch' else hits[:10]))
+          PY
+      - name: Run every distinct declared test command independently
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          python - <<'PY'
+          import pathlib,subprocess,json,os,collections,concurrent.futures,shutil,time,re
+          root=pathlib.Path.cwd()
+          temp=pathlib.Path(os.environ['RUNNER_TEMP'])
+          out=temp/'oua-triage'
+          logs=out/'test-logs'; logs.mkdir(exist_ok=True)
+          scripts=json.loads((root/'package.json').read_text()).get('scripts',{})
+          groups={}
+          for name,cmd in scripts.items():
+              if name=='test' or name.startswith('test:'):groups.setdefault(cmd,[]).append(name)
+          print('Declared tests:',sum(map(len,groups.values())),'unique commands:',len(groups),flush=True)
+          # Four disposable working trees; no test runs against the release checkout.
+          buckets=[[] for _ in range(4)]
+          for i,(cmd,names) in enumerate(groups.items()):buckets[i%4].append((cmd,names))
+          def worker(pair):
+              i,bucket=pair
+              work=temp/('oua-test-worker-'+str(i))
+              shutil.copytree(root,work,ignore=shutil.ignore_patterns('node_modules','.git','.gradle','build'),symlinks=True)
+              (work/'node_modules').symlink_to(root/'node_modules',target_is_directory=True)
+              results=[]
+              for cmd,names in bucket:
+                  name=names[0]
+                  start=time.monotonic()
+                  log=logs/(re.sub(r'[^A-Za-z0-9._-]','_',name)+'.log')
+                  try:
+                      with log.open('wb') as f:
+                          p=subprocess.run(['npm','run',name],cwd=work,stdout=f,stderr=subprocess.STDOUT,timeout=60,env={**os.environ,'CI':'true','TYPESCRIPT_MODULE':str(root/'node_modules/typescript'),'NODE_PATH':str(root/'node_modules')})
+                      status='pass' if p.returncode==0 else 'fail'
+                  except subprocess.TimeoutExpired:status='timeout'
+                  result={'names':names,'status':status,'seconds':round(time.monotonic()-start,2),'log':log.name}
+                  results.append(result)
+                  print(json.dumps(result),flush=True)
+              shutil.rmtree(work)
+              return results
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              results=[r for group in pool.map(worker,enumerate(buckets)) for r in group]
+          summary=dict(collections.Counter(r['status'] for r in results))
+          (out/'declared-tests.json').write_text(json.dumps({'summary':summary,'results':results},indent=2))
+          print('DECLARED TEST SUMMARY:',summary)
+          print('Failures need triage: historical version assertions, missing fixtures and actual functional failures are distinct.')
+          PY
+      - name: Upload detailed triage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OUA-4.9.228-extended-audit
+          path: ${{ runner.temp }}/oua-triage/
+          if-no-files-found: error
