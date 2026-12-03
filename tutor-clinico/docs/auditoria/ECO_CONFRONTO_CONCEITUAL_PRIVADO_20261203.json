@@ -1,0 +1,309 @@
+{
+  "data": "2026-12-03",
+  "base": "75e22a5650765ffcf664a53140a7ecb4617e43c9",
+  "scope": "Conferência conceitual pontual de 16 entradas, realizada na camada textual do acervo privado. Não equivale à revisão integral dos PDFs, tradução certificada ou validação independente.",
+  "entries": [
+    {
+      "author": "Freud",
+      "title": "Repetição e elaboração",
+      "ref": "Recordar, repetir e elaborar (1914)",
+      "file": "Freud-Gesammelte-Werke-10.pdf",
+      "page": 134,
+      "sha": "5075c6e95b92c7dfe5a11f44f267ce2fb733e0e8568fa339bd7f68790bf8d4aa",
+      "kind": "obra citada",
+      "assessment": "Relaciona resistência e substituição da recordação pela repetição atuada; não permite identificar a causa de uma repetição a partir de uma fala."
+    },
+    {
+      "author": "Anna Freud",
+      "title": "Defesas do eu",
+      "ref": "The Ego and the Mechanisms of Defence (1936)",
+      "file": "Anna freud - O EGO E OS MECANISMOS DE DEFESA - completo.pdf",
+      "page": 14,
+      "sha": "a379e741893f2f877525bdf30d49a8208fee8bdc79076b180c1aef155e120d2b",
+      "kind": "obra citada",
+      "assessment": "Descreve as medidas defensivas do eu como parte do compromisso observado no material analítico; a identificação de mecanismos exige análise, não classificação isolada."
+    },
+    {
+      "author": "Klein",
+      "title": "Ambivalência e perda",
+      "ref": "A Contribution to the Psychogenesis of Manic-Depressive States (1935)",
+      "file": "Klein-1935-Psicogenese.pdf",
+      "page": 6,
+      "sha": "00ab9eecd5b9d1541a7e7984613c4d5ce2f1f84c2927d7b378d8ab4b1fc46e4d",
+      "kind": "obra citada",
+      "assessment": "Relaciona ansiedade pelo objeto amado, culpa e temor de perda ou dano na posição depressiva; a hipótese não corresponde a um diagnóstico de depressão."
+    },
+    {
+      "author": "Winnicott",
+      "title": "Verdadeiro e falso self",
+      "ref": "Ego Distortion in Terms of True and False Self (1960)",
+      "file": "Winnicott-1960-Verdadeiro-Falso-Self.pdf",
+      "page": 6,
+      "sha": "897e145e73eddc649a20c59c08a0021917122e912f9cd5840ea9a07341ce95bb",
+      "kind": "obra citada",
+      "assessment": "Articula gesto espontâneo, experiência de realidade pessoal e função do falso self; não sustenta rotular moralmente uma pessoa."
+    },
+    {
+      "author": "Bion",
+      "title": "Ataques ao vínculo",
+      "ref": "Attacks on Linking (1959)",
+      "file": "Bion-1959-Ataques-ao-vinculo.pdf",
+      "page": 2,
+      "sha": "827d849641b3697b0de51834be527f6a356d91a40f565ffaeef2dbcad63a8592",
+      "kind": "obra citada",
+      "assessment": "Distingue ataques à ligação entre objetos da resistência típica à interpretação; descreve o vínculo analítico como situação de observação. Não generalizar para toda dificuldade de comunicação."
+    },
+    {
+      "author": "André Green",
+      "title": "Ausência e desinvestimento",
+      "ref": "The Dead Mother (1980; publicado em On Private Madness, 1986)",
+      "file": "Green_Dead_Mother.pdf",
+      "page": 3,
+      "sha": "c50e22fd5db3151a2e3adf2f6d6ecf53c08b8d38b70c8633ee676802f142c8f1",
+      "kind": "obra citada",
+      "assessment": "Diferencia morte real da mãe e transformação da imago materna em contexto de depressão; não autoriza inferir história materna sem relato."
+    },
+    {
+      "author": "Benjamin",
+      "title": "Terceiridade e reparação",
+      "ref": "Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464",
+      "file": "Benjamin_Beyond_Doer_and_Done_to.pdf",
+      "page": 4,
+      "sha": "b2d30cf86fd2fec64d0a6532514c924487954b876d5463e9953a208366773178",
+      "kind": "obra citada",
+      "assessment": "Relaciona terceiridade, reconhecimento da diferença e abandono da coerção. Não demonstra que as responsabilidades sejam equivalentes."
+    },
+    {
+      "author": "Bromberg",
+      "title": "Estados do self",
+      "ref": "Standing in the Spaces: Essays on Clinical Process, Trauma, and Dissociation (1998)",
+      "file": "Bromberg-1996-Standing-in-the-Spaces.pdf",
+      "page": 4,
+      "sha": "68fe4748a69014f614999afb7e046c58223118835ea8f55c59f84564107700d6",
+      "kind": "obra complementar",
+      "assessment": "Artigo de 1996 aborda multiplicidade dos estados do self e continuidade da identidade; não é conferência da coletânea de 1998 citada."
+    },
+    {
+      "author": "Bowlby",
+      "title": "Apego e separação",
+      "ref": "Attachment and Loss, vol. 1: Attachment (1969)",
+      "file": "Bowlby-1960-Angustia-de-separacao.pdf",
+      "page": 2,
+      "sha": "e5f1e9760505fc0dde981eecfdfa0ceba4c2b6015cae5f1d35b3d6bd2cbcc817",
+      "kind": "obra complementar",
+      "assessment": "Descreve protesto, desespero e afastamento como fases que se sobrepõem em observações de crianças separadas; não equivale a classificar apego adulto. Não é a obra de 1969."
+    },
+    {
+      "author": "Bateman",
+      "title": "Postura de não saber",
+      "ref": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
+      "file": "Fonagy_MBT chapter for Kaplan and Sadock complete 071015.pdf",
+      "page": 15,
+      "sha": "a2a372cf42923b08bfeca551b730bdf85d0a2e828d35703cf2fa4a4dc04f99ce",
+      "kind": "obra complementar",
+      "assessment": "Bateman e Fonagy defendem curiosidade e respeito pela incerteza dos estados mentais; capítulo distinto do guia de 2016 citado."
+    },
+    {
+      "author": "Luyten",
+      "title": "Processo e evidência",
+      "ref": "The role of mentalizing in psychological interventions in adults: Systematic review and recommendations for future research (2024), PMID 38262188",
+      "file": "Luyten-2024-Mentalizacao.pdf",
+      "page": 19,
+      "sha": "458ae8ff5c7b9c55fa524501b9912230b0c90f1c6744fbe57339526041fb8485",
+      "kind": "obra citada",
+      "assessment": "A revisão descreve evidência mista e insuficiência de estudos heterogêneos para conclusões fortes sobre mecanismos de mudança. Não demonstra efeito individual."
+    },
+    {
+      "author": "Solms",
+      "title": "Neuropsicanálise e motivação",
+      "ref": "The Conscious Id (2013), Neuropsychoanalysis 15(1)",
+      "file": "Solms-2013-Id-Consciente.pdf",
+      "page": 3,
+      "sha": "b4b21f1aaa011ae71a2ae7dbc60f1a3a0a87c1d659078fc96e80f187a61ddfde",
+      "kind": "obra citada",
+      "assessment": "Apresenta a experiência afetiva como estado subjetivo associado a condições internas e motivação; proposição teórica não permite localização cerebral individual."
+    },
+    {
+      "author": "Shedler",
+      "title": "Escuta da experiência emocional",
+      "ref": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378",
+      "file": "Shedler-2010-Eficacia.pdf",
+      "page": 2,
+      "sha": "892c84823a05ba1cfc27ee12cb229b83ac9d6cf595023b818d4e6816d79771dd",
+      "kind": "obra citada",
+      "assessment": "Caracteriza a exploração da expressão emocional, inclusive sentimentos contraditórios ou difíceis de reconhecer, como traço da psicoterapia psicodinâmica. Não comprova pertinência de intervenção individual."
+    },
+    {
+      "author": "Lingiardi",
+      "title": "Formulação psicodinâmica multidimensional",
+      "ref": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
+      "file": "Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf",
+      "page": 1,
+      "sha": "f281e15ee1841d6ed0c859199953743376a8e80cfd0cb8e2843092ada4922e19",
+      "kind": "artigo de apresentação citado",
+      "assessment": "Apresenta três eixos dimensionais — personalidade, funcionamento mental e sintomas. Não é o manual PDM-3 integral nem valida diagnóstico automatizado."
+    },
+    {
+      "author": "Lacan",
+      "title": "Significante e discurso",
+      "ref": "The Function and Field of Speech and Language in Psychoanalysis (1953)",
+      "file": "Lacan-1953-Funcao-e-campo-da-fala.pdf",
+      "page": 30,
+      "sha": "c559fbd04818a16ea36bd593320f465afa6765e87a80f132c008f2ae35bea9e8",
+      "kind": "obra citada",
+      "assessment": "Discute estereótipos do discurso e distinção entre falar e ser falado; sustenta atenção à linguagem, não um decodificador de sentidos universais."
+    },
+    {
+      "author": "Ferenczi",
+      "title": "Trauma e desmentido",
+      "ref": "Confusion of Tongues Between Adults and the Child (1933)",
+      "file": "Ferenczi-1933-Confusao-de-linguas.pdf",
+      "page": 7,
+      "sha": "754861a9af22e61d6caf9ad104e2fea61e09540579c19b293c94a383961a3802",
+      "kind": "obra citada",
+      "assessment": "Discute identificação e introjeção do agressor no contexto traumático; a passagem não permite presumir violência ou reconstruir lembranças. Desmentido exige confronto adicional."
+    }
+  ],
+  "remaining": [
+    {
+      "author": "Freud",
+      "title": "Conflito e defesa",
+      "ref": "Inibições, sintomas e ansiedade (1926)"
+    },
+    {
+      "author": "Anna Freud",
+      "title": "Observação do funcionamento do eu",
+      "ref": "Normality and Pathology in Childhood (1965)"
+    },
+    {
+      "author": "Ferenczi",
+      "title": "Elasticidade técnica",
+      "ref": "The Elasticity of Psycho-Analytic Technique (1928)"
+    },
+    {
+      "author": "Klein",
+      "title": "Transferência e relações objetais",
+      "ref": "The Origins of Transference (1952)"
+    },
+    {
+      "author": "Winnicott",
+      "title": "Ambiente facilitador",
+      "ref": "The Theory of the Parent-Infant Relationship (1960)"
+    },
+    {
+      "author": "Bion",
+      "title": "Continência e função alfa",
+      "ref": "Learning from Experience (1962)"
+    },
+    {
+      "author": "Kernberg",
+      "title": "Integração da identidade",
+      "ref": "Borderline Conditions and Pathological Narcissism (1975)"
+    },
+    {
+      "author": "Kernberg",
+      "title": "Transferência e clarificação",
+      "ref": "Psychotherapy for Borderline Personality: Focusing on Object Relations (2006, Clarkin, Yeomans e Kernberg)"
+    },
+    {
+      "author": "Lacan",
+      "title": "Desejo e posição do sujeito",
+      "ref": "The Direction of the Treatment and the Principles of Its Power (1958)"
+    },
+    {
+      "author": "André Green",
+      "title": "Trabalho do negativo",
+      "ref": "Le travail du négatif (1993)"
+    },
+    {
+      "author": "Kohut",
+      "title": "Self e reconhecimento",
+      "ref": "The Analysis of the Self (1971)"
+    },
+    {
+      "author": "Kohut",
+      "title": "Empatia e continuidade do self",
+      "ref": "The Restoration of the Self (1977)"
+    },
+    {
+      "author": "Mitchell",
+      "title": "Matrizes relacionais",
+      "ref": "Relational Concepts in Psychoanalysis: An Integration (1988)"
+    },
+    {
+      "author": "Mitchell",
+      "title": "Participação do analista",
+      "ref": "Influence and Autonomy in Psychoanalysis (1997)"
+    },
+    {
+      "author": "Benjamin",
+      "title": "Reconhecimento mútuo",
+      "ref": "The Bonds of Love (1988)"
+    },
+    {
+      "author": "Bromberg",
+      "title": "Segurança relacional e trauma",
+      "ref": "The Shadow of the Tsunami and the Growth of the Relational Mind (2011)"
+    },
+    {
+      "author": "Bowlby",
+      "title": "Base segura",
+      "ref": "A Secure Base (1988)"
+    },
+    {
+      "author": "Fonagy",
+      "title": "Mentalização",
+      "ref": "Affect Regulation, Mentalization, and the Development of the Self (2002, com Gergely, Jurist e Target)"
+    },
+    {
+      "author": "Fonagy",
+      "title": "Confiança epistêmica",
+      "ref": "The Mentalizing Approach to Psychopathology: State of the Art and Future Directions (2020; Luyten, Campbell, Allison e Fonagy), PMID 32023093"
+    },
+    {
+      "author": "Bateman",
+      "title": "Mentalização no vínculo",
+      "ref": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)"
+    },
+    {
+      "author": "Luyten",
+      "title": "Mentalização e contexto",
+      "ref": "The Mentalizing Approach to Psychopathology (2020, com Campbell, Allison e Fonagy), PMID 32023093"
+    },
+    {
+      "author": "McWilliams",
+      "title": "Formulação individualizada",
+      "ref": "Psychoanalytic Diagnosis, 2nd ed. (2011)"
+    },
+    {
+      "author": "McWilliams",
+      "title": "Formulação de caso",
+      "ref": "Psychoanalytic Case Formulation (1999)"
+    },
+    {
+      "author": "Solms",
+      "title": "Afeto e consciência",
+      "ref": "The Hidden Spring: A Journey to the Source of Consciousness (2021)"
+    },
+    {
+      "author": "Shedler",
+      "title": "Processos psicodinâmicos",
+      "ref": "The Efficacy of Psychodynamic Psychotherapy (2010), American Psychologist 65(2), 98–109, DOI 10.1037/a0018378"
+    },
+    {
+      "author": "Lingiardi",
+      "title": "Contexto e singularidade",
+      "ref": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049"
+    },
+    {
+      "author": "Jung",
+      "title": "Sonho e compensação",
+      "ref": "General Aspects of Dream Psychology, Collected Works 8, seção do capítulo"
+    },
+    {
+      "author": "Jung",
+      "title": "Sombra e reconhecimento de aspectos de si",
+      "ref": "Aion (1951), Collected Works 9, parte 2, capítulo II: The Shadow"
+    }
+  ]
+}
