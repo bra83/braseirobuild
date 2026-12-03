@@ -20,7 +20,12 @@ jobs:
       - run: |
           python -m venv /tmp/numenera-parity
           /tmp/numenera-parity/bin/pip install playwright
-          export CHROMIUM="$(which google-chrome)"
-          /tmp/numenera-parity/bin/python tests/browser_test.py
-          /tmp/numenera-parity/bin/python tests/browser_audit_smoke.py
-          /tmp/numenera-parity/bin/python tests/physical_dice_browser.py
+      - name: Teste de mesa física real
+        if: ${{ !cancelled() }}
+        run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/physical_dice_browser.py
+      - name: Regressão de campanha
+        if: ${{ !cancelled() }}
+        run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/browser_test.py
+      - name: Regressão de narração
+        if: ${{ !cancelled() }}
+        run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/browser_audit_smoke.py
