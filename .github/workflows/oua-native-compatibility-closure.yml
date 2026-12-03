@@ -1,0 +1,218 @@
+name: OUA native compatibility closure
+on:
+  push:
+    branches: [fix/oua-stabilization-final-20261203]
+    paths:
+      - '.github/workflows/oua-native-compatibility-closure.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve and verify exact Antigravity source and stabilized snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check gdown==5.2.0
+          mkdir -p "$RUNNER_TEMP/oua-full" "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-full"
+          gdown 1_TJTvvTXUVXUvlu5uWvO4jLztz72dIMI -O base.zip
+          echo '80db28bbeb3e5a6be98c1f0eb5309156084324ddf79fe47aca973a92d588634d  base.zip' | sha256sum -c -
+          cd "$GITHUB_WORKSPACE/oua-stabilization"
+          echo '8dc51cf52b588d04d42c9909b01634c5ed212510adb6ab14afb15845cc04bd17  maintenance-84-de-84.zip' | sha256sum -c -
+          unzip -q maintenance-84-de-84.zip source.zip source.sha256 -d "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-overlay"
+          sha256sum -c source.sha256
+          echo 'd51b03243ed6815ae88fdaae2aace63e92758074641492c4bdc65accf359cc78  source.zip' | sha256sum -c -
+      - name: Integrate code without deleting original resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil, stat, zipfile
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          def extract(src, dest):
+              dest.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(src) as z:
+                  for entry in z.infolist():
+                      name = pathlib.PurePosixPath(entry.filename)
+                      if name.is_absolute() or '..' in name.parts or '\\' in entry.filename or stat.S_ISLNK(entry.external_attr >> 16):
+                          raise ValueError('Unsafe archive member: ' + entry.filename)
+                  z.extractall(dest)
+          def root(folder):
+              matches = [p.parent for p in folder.rglob('App.tsx') if (p.parent/'package.json').is_file() and 'node_modules' not in p.parts]
+              if len(matches) != 1:
+                  raise ValueError('Expected one application root, found: ' + str(matches))
+              return matches[0]
+          def sha(p):
+              return hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          extract(tmp/'oua-full/base.zip', tmp/'oua-full/base')
+          extract(tmp/'oua-overlay/source.zip', tmp/'oua-overlay/code')
+          base, overlay = root(tmp/'oua-full/base'), root(tmp/'oua-overlay/code')
+          excluded = {'.git', 'node_modules', 'dist', 'build', '.gradle', '.offline-vendor'}
+          def permitted(rel):
+              return not any(p in excluded for p in rel.parts) and rel.suffix.lower() not in {'.apk','.aab','.jks','.keystore','.p12','.pem'} and not rel.name.startswith('.env')
+          before = {p.relative_to(base):sha(p) for p in base.rglob('*') if p.is_file() and permitted(p.relative_to(base))}
+          changed = []
+          for p in sorted(overlay.rglob('*')):
+              if not p.is_file(): continue
+              rel = p.relative_to(overlay)
+              if not permitted(rel): raise ValueError('Unexpected sensitive or generated overlay member: ' + str(rel))
+              target = base/rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              digest = sha(p)
+              if not target.is_file() or sha(target) != digest:
+                  shutil.copyfile(p,target)
+                  changed.append(rel.as_posix())
+              assert sha(target) == digest
+          changed_set = set(changed)
+          for rel, digest in before.items():
+              if rel.as_posix() not in changed_set:
+                  assert (base/rel).is_file() and sha(base/rel) == digest, str(rel)
+          assert (base/'android/app/build.gradle.kts').is_file()
+          report = {'base_files_verified':len(before),'overlay_changed_files':changed,'unchanged_original_files':sum(rel.as_posix() not in changed_set for rel in before)}
+          (tmp/'oua-full/integration.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          with open(os.environ['GITHUB_ENV'],'a') as f: f.write('OUA_ROOT='+str(base)+'\n')
+          PY
+      - name: Apply guarded Android Insets compatibility repair
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/oua-repair"
+          cd "$OUA_ROOT"
+          python - <<'PY'
+          import pathlib,os,re,difflib
+          p=pathlib.Path('android/app/src/main/java/com/braseiro/oumanel/BarbaraDeviceMetrics.kt')
+          before=p.read_text()
+          # Preserve existing null fallback; never access android.graphics.Insets
+          # fields below API 29. Do not suppress Lint or change minSdk.
+          pattern=r'\binsets\?\.(left|top|right|bottom)\s*\?:\s*0\b'
+          after,n=re.subn(pattern,lambda m:'(if (android.os.Build.VERSION.SDK_INT >= 29) '+m.group(0)+' else 0)',before)
+          assert n==4, 'Unexpected Insets expressions; inspect source before changing'
+          p.write_text(after)
+          diff=''.join(difflib.unified_diff(before.splitlines(True),after.splitlines(True),fromfile='a/'+str(p),tofile='b/'+str(p)))
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'oua-repair'
+          (out/'android-insets.patch').write_text(diff)
+          (out/'BarbaraDeviceMetrics.kt').write_text(after)
+          print(diff)
+          PY
+      - name: Fix remaining speech and theme API compatibility
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          python - <<'PY'
+          import pathlib, os, re, difflib, xml.etree.ElementTree as ET
+          out=pathlib.Path(os.environ['RUNNER_TEMP'])/'oua-repair'
+          root=pathlib.Path('android/app/src/main')
+          def save(p, before, after):
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_text(after)
+              d=''.join(difflib.unified_diff(before.splitlines(True),after.splitlines(True),fromfile='a/'+str(p) if before else '/dev/null',tofile='b/'+str(p)))
+              with (out/'remaining-api.patch').open('a') as f: f.write(d)
+              dest=out/'changed-source'/p
+              dest.parent.mkdir(parents=True,exist_ok=True)
+              dest.write_text(after)
+              print(d)
+          p=root/'java/com/braseiro/oumanel/VoiceInputController.kt'
+          before=p.read_text()
+          needle='SpeechRecognizer.createOnDeviceSpeechRecognizer(activity)'
+          assert before.count(needle)==1
+          after=before.replace(needle,'(if (android.os.Build.VERSION.SDK_INT >= 31) SpeechRecognizer.createOnDeviceSpeechRecognizer(activity) else SpeechRecognizer.createSpeechRecognizer(activity))')
+          save(p,before,after)
+          res=root/'res'
+          base=res/'values/themes.xml'
+          before=base.read_text()
+          nav='android:windowLightNavigationBar'
+          cutout='android:windowLayoutInDisplayCutoutMode'
+          def remove(xml,name):
+              pattern=r'(?m)^[ \t]*<item\s+name="'+re.escape(name)+r'">[^<]*</item>[ \t]*\n?'
+              result,n=re.subn(pattern,'',xml)
+              assert n==1,(name,n)
+              return result
+          tree=ET.fromstring(before)
+          assert len([s for s in tree.findall('style') if any(i.get('name')==nav for i in s.findall('item'))])==1
+          assert len([s for s in tree.findall('style') if any(i.get('name')==cutout for i in s.findall('item'))])==1
+          # Preserve exact original style definitions on supported versions.
+          # Refuse to replace pre-existing variant resources or shadow same styles.
+          style_names={s.get('name') for s in tree.findall('style')}
+          for d in res.glob('values*'):
+              if d==base.parent or not d.is_dir(): continue
+              for x in d.glob('*.xml'):
+                  existing={s.get('name') for s in ET.parse(x).getroot().findall('style')}
+                  assert not (existing & style_names), 'Existing theme variant needs explicit merge: '+str(x)
+          for api,content in [(27,remove(before,cutout)),(28,before)]:
+              target=res/('values-v'+str(api))/'themes.xml'
+              assert not target.exists(),str(target)
+              save(target,'',content)
+          save(base,before,remove(remove(before,nav),cutout))
+          PY
+      - name: Install application dependencies and validate integrated runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
+          npm run lint
+          npm run build
+          node scripts/sync-android-assets.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Rerun all historical regression tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          export TYPESCRIPT_MODULE="$OUA_ROOT/node_modules/typescript"
+          export NODE_PATH="$OUA_ROOT/node_modules"
+          export OUA_QA_REPORT_DIR="$RUNNER_TEMP/oua-repair/systemic"
+          mkdir -p "$OUA_QA_REPORT_DIR"
+          node scripts/validate-systemic-49219.mjs | tee "$RUNNER_TEMP/oua-repair/systemic.log"
+          node scripts/prepare-systemic-module-probe.cjs "$RUNNER_TEMP/oua-native-probe"
+          python scripts/triage-legacy-49226.py "$RUNNER_TEMP/oua-native-probe" "$RUNNER_TEMP/oua-repair/legacy"
+          python - <<'PY'
+          import pathlib,json,os
+          p=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'oua-repair/legacy/results.json').read_text())
+          print(p['summary'])
+          assert p['summary']['pass']>=84 and not any(p['summary'][k] for k in ('fail','blocked','timeout'))
+          PY
+      - name: Validate repaired native code without issuing a new APK
+        shell: bash
+        run: |
+          set -o pipefail
+          cd "$OUA_ROOT/android"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintDebug --continue --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/oua-repair/lint.log"
+      - name: Preserve patch and collect lint evidence
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/oua-repair"
+          mkdir -p "$out"
+          if [ -d "$OUA_ROOT/android/app/build/test-results" ]; then cp -a "$OUA_ROOT/android/app/build/test-results" "$out/test-results"; fi
+          if [ -d "$OUA_ROOT/android/app/build/reports" ]; then cp -a "$OUA_ROOT/android/app/build/reports" "$out/reports"; fi
+          find "$OUA_ROOT/android/app/build" -name 'lint-results*.txt' -type f -exec cp {} "$out/" \; -exec cat {} \; || true
+      - name: Upload maintenance patch and native validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OUA-native-compatibility-closure
+          path: ${{ runner.temp }}/oua-repair/
+          if-no-files-found: error
