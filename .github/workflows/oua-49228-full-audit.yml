@@ -1,0 +1,212 @@
+name: OUA 4.9.228 independent full audit
+on:
+  push:
+    branches: [fix/oua-stabilization-final-20261203]
+    paths:
+      - '.github/workflows/oua-49228-full-audit.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Retrieve and verify exact Antigravity source and stabilized snapshot
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check gdown==5.2.0
+          mkdir -p "$RUNNER_TEMP/oua-full" "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-full"
+          gdown 1_TJTvvTXUVXUvlu5uWvO4jLztz72dIMI -O base.zip
+          echo '80db28bbeb3e5a6be98c1f0eb5309156084324ddf79fe47aca973a92d588634d  base.zip' | sha256sum -c -
+          cd "$GITHUB_WORKSPACE/oua-stabilization"
+          echo '8dc51cf52b588d04d42c9909b01634c5ed212510adb6ab14afb15845cc04bd17  maintenance-84-de-84.zip' | sha256sum -c -
+          unzip -q maintenance-84-de-84.zip source.zip source.sha256 -d "$RUNNER_TEMP/oua-overlay"
+          cd "$RUNNER_TEMP/oua-overlay"
+          sha256sum -c source.sha256
+          echo 'd51b03243ed6815ae88fdaae2aace63e92758074641492c4bdc65accf359cc78  source.zip' | sha256sum -c -
+      - name: Integrate code without deleting original resources
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib, json, os, pathlib, shutil, stat, zipfile
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          def extract(src, dest):
+              dest.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(src) as z:
+                  for entry in z.infolist():
+                      name = pathlib.PurePosixPath(entry.filename)
+                      if name.is_absolute() or '..' in name.parts or '\\' in entry.filename or stat.S_ISLNK(entry.external_attr >> 16):
+                          raise ValueError('Unsafe archive member: ' + entry.filename)
+                  z.extractall(dest)
+          def root(folder):
+              matches = [p.parent for p in folder.rglob('App.tsx') if (p.parent/'package.json').is_file() and 'node_modules' not in p.parts]
+              if len(matches) != 1:
+                  raise ValueError('Expected one application root, found: ' + str(matches))
+              return matches[0]
+          def sha(p):
+              return hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          extract(tmp/'oua-full/base.zip', tmp/'oua-full/base')
+          extract(tmp/'oua-overlay/source.zip', tmp/'oua-overlay/code')
+          base, overlay = root(tmp/'oua-full/base'), root(tmp/'oua-overlay/code')
+          excluded = {'.git', 'node_modules', 'dist', 'build', '.gradle', '.offline-vendor'}
+          def permitted(rel):
+              return not any(p in excluded for p in rel.parts) and rel.suffix.lower() not in {'.apk','.aab','.jks','.keystore','.p12','.pem'} and not rel.name.startswith('.env')
+          before = {p.relative_to(base):sha(p) for p in base.rglob('*') if p.is_file() and permitted(p.relative_to(base))}
+          changed = []
+          for p in sorted(overlay.rglob('*')):
+              if not p.is_file(): continue
+              rel = p.relative_to(overlay)
+              if not permitted(rel): raise ValueError('Unexpected sensitive or generated overlay member: ' + str(rel))
+              target = base/rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              digest = sha(p)
+              if not target.is_file() or sha(target) != digest:
+                  shutil.copyfile(p,target)
+                  changed.append(rel.as_posix())
+              assert sha(target) == digest
+          changed_set = set(changed)
+          for rel, digest in before.items():
+              if rel.as_posix() not in changed_set:
+                  assert (base/rel).is_file() and sha(base/rel) == digest, str(rel)
+          assert (base/'android/app/build.gradle.kts').is_file()
+          report = {'base_files_verified':len(before),'overlay_changed_files':changed,'unchanged_original_files':sum(rel.as_posix() not in changed_set for rel in before)}
+          (tmp/'oua-full/integration.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          with open(os.environ['GITHUB_ENV'],'a') as f: f.write('OUA_ROOT='+str(base)+'\n')
+          PY
+      - name: Install application dependencies and validate integrated runtime
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          if [ -f package-lock.json ]; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
+          npm run lint
+          npm run build
+          node scripts/sync-android-assets.mjs
+      - name: Inventory all code and historical tests; static risk triage
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/oua-audit"
+          cd "$OUA_ROOT"
+          python - <<'PY'
+          import pathlib as p, re, json, os, collections
+          root=p.Path('.')
+          exclude={'node_modules','dist','build','.gradle','.git','.offline-vendor'}
+          paths=[x for x in root.rglob('*') if x.is_file() and not any(y in exclude for y in x.parts)]
+          src=[x for x in paths if x.suffix in {'.ts','.tsx','.js','.mjs','.cjs','.kt','.java','.py'} and not str(x).startswith('android/app/src/main/assets/')]
+          tests=[x for x in paths if re.search(r'(?:test|spec|audit|regress|validate|verify|probe|triage)',str(x),re.I) and x.suffix in {'.ts','.tsx','.js','.mjs','.cjs','.py','.kt','.java'} and not str(x).startswith('android/app/src/main/assets/')]
+          patterns={'unsafe_html':r'dangerouslySetInnerHTML|innerHTML\s*=', 'dynamic_eval':r'\beval\s*\(|new Function\s*\(', 'silent_catch':r'catch\s*(?:\([^)]*\))?\s*\{\s*\}', 'webview_security':r'addJavascriptInterface|setAllowUniversalAccessFromFileURLs|allowUniversalAccessFromFileURLs|setAllowFileAccessFromFileURLs|allowFileAccessFromFileURLs|MIXED_CONTENT_ALWAYS_ALLOW|onReceivedSslError', 'cleartext_url':r'http://(?!localhost|127\.0\.0\.1|schemas\.android\.com|www\.w3\.org)', 'persistence':r'localStorage\.|indexedDB\.|SharedPreferences|SQLiteDatabase', 'network':r'fetch\s*\(|OkHttpClient|HttpURLConnection', 'audio':r'Kokoro|TextToSpeech|speechSynthesis', 'gemini':r'generateContent|streamGenerateContent|Gemini', 'todo':r'\b(?:TODO|FIXME|HACK)\b'}
+          findings={}
+          for k,pat in patterns.items():
+              findings[k]=[{'file':str(x),'line':i} for x in src for i,l in enumerate(x.read_text(errors='replace').splitlines(),1) if re.search(pat,l)]
+          package=json.loads(p.Path('package.json').read_text())
+          report={'source_files':len(src),'file_types':dict(collections.Counter(x.suffix for x in paths)),'scripts':package.get('scripts',{}),'candidate_tests':sorted(map(str,tests)),'review_candidates':findings}
+          out=p.Path(os.environ['RUNNER_TEMP'])/'oua-audit'
+          (out/'inventory.json').write_text(json.dumps(report,indent=2))
+          print('Source files:',len(src),'Candidate test files:',len(tests))
+          print('Package scripts:',list(package.get('scripts',{})))
+          print('Static review candidates (not confirmed bugs):',{k:len(v) for k,v in findings.items()})
+          PY
+      - name: Rerun systemic and historical regression on full integrated tree
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$OUA_ROOT"
+          export TYPESCRIPT_MODULE="$OUA_ROOT/node_modules/typescript"
+          export NODE_PATH="$OUA_ROOT/node_modules"
+          export OUA_QA_REPORT_DIR="$RUNNER_TEMP/oua-audit/systemic"
+          mkdir -p "$OUA_QA_REPORT_DIR"
+          node scripts/validate-systemic-49219.mjs | tee "$RUNNER_TEMP/oua-audit/systemic.log"
+          node scripts/prepare-systemic-module-probe.cjs "$RUNNER_TEMP/oua-audit-probe"
+          python scripts/triage-legacy-49226.py "$RUNNER_TEMP/oua-audit-probe" "$RUNNER_TEMP/oua-audit/legacy"
+          python - <<'PY'
+          import pathlib,json,os
+          p=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'oua-audit/legacy/results.json').read_text())
+          print(p['summary'])
+          assert p['summary']['pass']>=84 and not any(p['summary'][k] for k in ('fail','blocked','timeout'))
+          PY
+      - name: Dependency vulnerability report
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          cd "$OUA_ROOT"
+          npm audit --omit=dev --json > "$RUNNER_TEMP/oua-audit/npm-audit.json"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android native unit tests and Android Lint
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -o pipefail
+          cd "$OUA_ROOT/android"
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:lintDebug --continue --no-daemon --stacktrace 2>&1 | tee "$RUNNER_TEMP/oua-audit/android-checks.log"
+      - name: Inspect the exact delivered APK, not a new build
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/oua-audit"
+          gh run download 47064234401 --repo "$GITHUB_REPOSITORY" --name OUA-4.9.228-UPDATE-HOSTED --dir "$RUNNER_TEMP/oua-delivered"
+          cd "$RUNNER_TEMP/oua-delivered"
+          sha256sum -c SHA256.txt
+          apk="$(find . -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/aapt" dump badging "$apk" > "$out/delivered-badging.txt"
+          "$tools/aapt" dump permissions "$apk" > "$out/delivered-permissions.txt"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" > "$out/delivered-signature.txt"
+          grep -Fq "package: name='com.braseiro.oumanel' versionCode='49228' versionName='4.9.228'" "$out/delivered-badging.txt"
+          grep -Fq 'certificate SHA-256 digest: 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3' "$out/delivered-signature.txt"
+          python - "$apk" <<'PY'
+          import sys,zipfile,os,json,pathlib,collections
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              names=z.namelist()
+              bad=z.testzip()
+              assert bad is None,bad
+              assert 'AndroidManifest.xml' in names and 'classes.dex' in names
+              assert len(names)==len(set(names)), 'Duplicate ZIP entries'
+              resources=collections.Counter(pathlib.PurePosixPath(n).suffix.lower() for n in names if n.startswith('assets/'))
+              report={'entries':len(names),'assets':sum(n.startswith('assets/') for n in names),'asset_extensions':dict(resources),'abis':sorted(set(n.split('/')[1] for n in names if n.startswith('lib/') and len(n.split('/'))>2)),'asset_index':[n for n in names if n.startswith('assets/') and n.endswith('index.html')],'crc':'PASS'}
+              print(report)
+              (pathlib.Path(os.environ['RUNNER_TEMP'])/'oua-audit/delivered-apk-inventory.json').write_text(json.dumps(report,indent=2))
+          PY
+      - name: Collect Android reports
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/oua-audit"
+          if [ -d "$OUA_ROOT/android/app/build/reports" ]; then cp -a "$OUA_ROOT/android/app/build/reports" "$RUNNER_TEMP/oua-audit/android-reports"; fi
+          if [ -d "$OUA_ROOT/android/app/build/test-results" ]; then cp -a "$OUA_ROOT/android/app/build/test-results" "$RUNNER_TEMP/oua-audit/android-test-results"; fi
+      - name: Upload audit evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: OUA-4.9.228-full-audit-evidence
+          path: |
+            ${{ runner.temp }}/oua-audit/
+            ${{ runner.temp }}/oua-full/integration.json
+          if-no-files-found: error
