@@ -39,6 +39,7 @@ function speak(words,w){
  hush();
  if(typeof s!=='undefined'&&s&&w.castVoices&&Object.keys(w.castVoices).length){const router=CastSpeech.createRouter(currentCast(s,w));for(const line of String(words||'').split(/\n+/)){const pieces=StreamText.takeSentences(line+' ');for(const part of [...pieces.sentences,pieces.rest].filter(Boolean)){const speech=router.route(part);speakStreamChunk(speech.text,w,speech.speaker)}router.reset()}return}
  const clean=sanitizeForSpeech(words);if(!clean)return;
+ if(window.AndroidVoice?.sayWithVoice){AndroidVoice.sayWithVoice(clean,w.rate||1,false,w.voice||'');return}
  if(window.AndroidVoice){AndroidVoice.say(clean,w.rate||1);return}
  if(!window.speechSynthesis)throw Error('Este navegador não disponibiliza voz.');
  utterance=new SpeechSynthesisUtterance(clean);utterance.lang='pt-BR';utterance.rate=w.rate||1;

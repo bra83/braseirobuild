@@ -258,7 +258,7 @@ function audioPage(w){ const engines=window.AndroidVoice?.getEngines?JSON.parse(
  const activeEng=window.AndroidVoice?.getActiveEngine?AndroidVoice.getActiveEngine():'';
  const androidVoices=window.AndroidVoice?.getVoices?JSON.parse(AndroidVoice.getVoices()||'[]'):[];
  const voiceOpts=option('','Português do sistema',w.voice)+(androidVoices.length?androidVoices.map(v=>option(v,v,w.voice)).join(''):(window.speechSynthesis?.getVoices()||[]).map(v=>option(v.name,v.name,w.voice)).join(''));
-return '<section><h2>Áudio e Voz (TTS)</h2>'+field('auto','Leitura após cada ação',[option('off','Desligada',w.auto?'on':'off'),option('on','Ligada',w.auto?'on':'off')].join(''))+(engines.length?field('tts-engine','Motor TTS Android / Kokoro',engines.map(e=>option(e.packageName,e.label+(e.kokoro?' ★':''),activeEng)).join(''))+btn('apply-tts-engine','Aplicar motor TTS'):'')+field('voice','Voz TTS / navegador',voiceOpts)+'<label>Velocidade da voz<input id="rate" type="range" min=".6" max="1.6" step=".1" value="'+w.rate+'"></label><label>Volume do ambiente<input type="range" id="volume" min="0" max="100" value="'+w.volume+'"></label>'+btn('sample','Ouvir ambiente')+' '+btn('ambient-stop','Parar ambiente')+'<h3>Biblioteca sonora original</h3><p>'+Object.keys(SoundLibrary.catalog).length+' referências do D&D. Gravações privadas importadas ficam no aparelho.</p><label>Importar gravações<input id="audio-files" type="file" multiple accept="audio/*,.m4a,.flac,.ogg,.wav,.mp3"></label><label>Buscar gravação local<input id="audio-query" placeholder="Nome ou tag"></label><div id="audio-results"></div>'+btn('audio-refresh','Buscar / atualizar biblioteca')+'</section>'+recordedAudio()+castVoicePanel(w,androidVoices.length?androidVoices:(window.speechSynthesis?.getVoices()||[]).map(v=>v.name));}
+return '<section><h2>Áudio e Voz (TTS)</h2>'+(window.AndroidVoice?.getVoiceStatus?'<p id="tts-status">'+esc(AndroidVoice.getVoiceStatus())+'</p>':'')+btn('tts-sample','Testar voz')+field('auto','Leitura após cada ação',[option('off','Desligada',w.auto?'on':'off'),option('on','Ligada',w.auto?'on':'off')].join(''))+(engines.length?field('tts-engine','Motor TTS Android / Kokoro',engines.map(e=>option(e.packageName,e.label+(e.kokoro?' ★':''),activeEng)).join(''))+btn('apply-tts-engine','Aplicar motor TTS'):'')+field('voice','Voz TTS / navegador',voiceOpts)+'<label>Velocidade da voz<input id="rate" type="range" min=".6" max="1.6" step=".1" value="'+w.rate+'"></label><label>Volume do ambiente<input type="range" id="volume" min="0" max="100" value="'+w.volume+'"></label>'+btn('sample','Ouvir ambiente')+' '+btn('ambient-stop','Parar ambiente')+'<h3>Biblioteca sonora original</h3><p>'+Object.keys(SoundLibrary.catalog).length+' referências do D&D. Gravações privadas importadas ficam no aparelho.</p><label>Importar gravações<input id="audio-files" type="file" multiple accept="audio/*,.m4a,.flac,.ogg,.wav,.mp3"></label><label>Buscar gravação local<input id="audio-query" placeholder="Nome ou tag"></label><div id="audio-results"></div>'+btn('audio-refresh','Buscar / atualizar biblioteca')+'</section>'+recordedAudio()+castVoicePanel(w,androidVoices.length?androidVoices:(window.speechSynthesis?.getVoices()||[]).map(v=>v.name));}
 function desk(w){return settingsPage(w)+masterChat(w)+diceSettings(w)+audioPage(w);}
 let ruleQuery='';
 function rulesPage(){const entries=ruleQuery.trim()?RulesLibrary.search(ruleQuery,20):RulesLibrary.entries;return '<section><h1>Manuais</h1><p>Resumo local em português · Numenera clássico. Consulte a obra para detalhes.</p><label>Pesquisar regra<input id="rules-query" value="'+esc(ruleQuery)+'" placeholder="armadura, Esforço, cifra…"></label>'+btn('rules-search','Pesquisar')+'<p>'+entries.length+' verbete(s)</p>'+entries.map(e=>'<details><summary>'+esc(e.title)+'</summary><p>'+esc(e.summary)+'</p><small>'+esc(RulesLibrary.cite(e))+'</small></details>').join('')+'</section>'}
@@ -651,9 +651,10 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
   }
   throw Error('Ação da Nave Semeadora inválida.');
  }
+ if(a==='tts-sample'){speak('O vento sopra sobre as ruínas. Vocês estão no Nono Mundo.',world());return}
  if(a==='apply-tts-engine'){
   if(!window.AndroidVoice?.setEngine)throw Error('Seleção de motor TTS disponível apenas no app Android.');
-  const pkg=get('tts-engine').value;AndroidVoice.setEngine(pkg);status('Motor TTS aplicado: '+pkg);render();return;
+  const pkg=get('tts-engine').value;hush();AndroidVoice.setEngine(pkg);status('Inicializando motor TTS: '+pkg);return;
  }
  if(a.startsWith('hero-portrait-import-')){if(window.AndroidMedia)AndroidMedia.importImage('portrait-'+a.slice(21));return}
  if(a==='journal-search'){journalQuery=get('journal-query')?.value||'';render();return}
@@ -743,6 +744,8 @@ document.addEventListener('change',event=>guard(async()=>{const el=event.target,
  else if(k==='table-theme')w.theme=el.value;else if(['rate','volume'].includes(k))w[k]=Number(el.value);else if(k==='dice-palette')w.dicePalette=el.value;else if(k==='dice-material')w.diceMaterial=el.value;else if(k==='dice-sound')w.diceSound=el.value==='on';else if(k==='auto')w.auto=el.value==='on';else if(['profile','voice'].includes(k)){w[k]=el.value;if(k==='voice'&&window.AndroidVoice?.setVoice)AndroidVoice.setVoice(el.value)}else return;
  commit(n);if(k==='volume')await ambience(ambientProfile(w),w.volume)
 }));
+window.onAndroidVoiceStatus=function(message){const node=get('tts-status');if(node)node.textContent=message;if(!busy&&node)render();status(message)};
+window.onAndroidTtsEvent=function(event){if(event==='error')status('O motor TTS não conseguiu reproduzir um trecho. Confira a voz selecionada.')};
 window.onAndroidMediaImported=function(kind,rawJson){
  try{
   const obj=typeof rawJson==='string'?JSON.parse(rawJson):rawJson;

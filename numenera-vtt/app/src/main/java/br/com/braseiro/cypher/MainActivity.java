@@ -50,7 +50,10 @@ public final class MainActivity extends Activity {
 
     private TextToSpeech tts;
     private volatile boolean voiceReady;
-    private String activeEnginePkg = "";
+    private volatile String activeEnginePkg = "";
+    private volatile String voiceStatus = "Inicializando";
+    private long voiceGeneration = 0;
+    private long utteranceSequence = 0;
     private SharedPreferences prefs;
     private WebView web;
     private ValueCallback<Uri[]> chooser;
@@ -98,7 +101,9 @@ public final class MainActivity extends Activity {
     }
 
     private void initTts(String requestedPkg) {
+        final long generation = ++voiceGeneration;
         voiceReady = false;
+        voiceStatus = "Inicializando";
         if (tts != null) {
             try { tts.stop(); tts.shutdown(); } catch (Exception ignored) {}
             tts = null;
@@ -111,22 +116,29 @@ public final class MainActivity extends Activity {
             }
         }
         activeEnginePkg = pkg;
-        TextToSpeech.OnInitListener listener = status -> {
+        TextToSpeech.OnInitListener listener = status -> runOnUiThread(() -> {
+            if (generation != voiceGeneration) return;
             if (status == TextToSpeech.SUCCESS && tts != null) {
                 int langRes = tts.setLanguage(new Locale("pt", "BR"));
                 voiceReady = langRes >= 0 || tts.setLanguage(new Locale("pt")) >= 0;
                 String savedVoice = prefs.getString(PREF_VOICE + "_" + activeEnginePkg, "");
                 if (!savedVoice.isEmpty()) selectVoiceInternal(savedVoice);
+                voiceStatus = voiceReady ? "Pronto para português" : "Motor sem voz portuguesa disponível";
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String utteranceId) { emitTtsEvent("start", utteranceId); }
                     @Override public void onDone(String utteranceId) { emitTtsEvent("done", utteranceId); }
                     @Override public void onError(String utteranceId) { emitTtsEvent("error", utteranceId); }
                 });
-            }
-        };
+            } else voiceStatus = "Falha ao inicializar o motor TTS";
+            if (voiceReady) prefs.edit().putString(PREF_ENGINE,activeEnginePkg).apply();
+            emitVoiceStatus();
+        });
         tts = pkg.isEmpty() ? new TextToSpeech(this, listener) : new TextToSpeech(this, listener, pkg);
     }
 
+    private void emitVoiceStatus() {
+        if(web!=null) web.evaluateJavascript("window.onAndroidVoiceStatus&&window.onAndroidVoiceStatus("+JSONObject.quote(voiceStatus)+")",null);
+    }
     private void emitTtsEvent(String ev, String id) {
         if (web == null) return;
         final String js = "window.onAndroidTtsEvent&&window.onAndroidTtsEvent(" + JSONObject.quote(ev) + "," + JSONObject.quote(id == null ? "" : id) + ")";
@@ -159,13 +171,25 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void sayWithVoice(String words,float rate,boolean append,String name){
             runOnUiThread(() -> {
                 if (!voiceReady || tts == null) {
+                    emitVoiceStatus();
                     Toast.makeText(MainActivity.this, "Voz indisponível. Confira o mecanismo TTS/Kokoro.", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                if(!selectVoiceInternal(name)&&tts.getDefaultVoice()!=null)tts.setVoice(tts.getDefaultVoice());
+                String chosen = name==null||name.isEmpty()?prefs.getString(PREF_VOICE+"_"+activeEnginePkg,""):name;
+                if(!selectVoiceInternal(chosen)) tts.setLanguage(new Locale("pt","BR"));
                 tts.setSpeechRate(Math.max(0.6f, Math.min(rate, 1.6f)));
                 int mode = append ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
-                tts.speak(words, mode, null, "mesa-" + System.currentTimeMillis());
+                if(words==null||words.trim().isEmpty())return;
+                int limit=Math.min(3500,TextToSpeech.getMaxSpeechInputLength());
+                for(int start=0;start<words.length();){
+                    int end=Math.min(start+limit,words.length());
+                    if(end<words.length()){int split=words.lastIndexOf(' ',end);if(split>start)end=split;else if(Character.isHighSurrogate(words.charAt(end-1)))end--;}
+                    String part=words.substring(start,end).trim();start=end;
+                    if(part.isEmpty())continue;
+                    String id="mesa-"+voiceGeneration+"-"+(++utteranceSequence);
+                    if(tts.speak(part,mode,null,id)!=TextToSpeech.SUCCESS){emitTtsEvent("error",id);break;}
+                    mode=TextToSpeech.QUEUE_ADD;
+                }
             });
         }
 
@@ -185,10 +209,14 @@ public final class MainActivity extends Activity {
 
         @JavascriptInterface public void setEngine(String pkg) {
             final String clean = pkg == null ? "" : pkg.trim();
-            prefs.edit().putString(PREF_ENGINE, clean).apply();
-            runOnUiThread(() -> initTts(clean));
+            runOnUiThread(() -> {
+                if(!clean.isEmpty() && queryEngines().stream().noneMatch(e->clean.equals(e.optString("packageName")))){voiceStatus="Motor solicitado não está instalado";emitVoiceStatus();return;}
+                initTts(clean);
+            });
         }
 
+        @JavascriptInterface public String getVoiceStatus() { return voiceStatus; }
+        @JavascriptInterface public boolean isVoiceReady() { return voiceReady; }
         @JavascriptInterface public String getVoices() {
             JSONArray arr = new JSONArray();
             if (tts != null && voiceReady) {
@@ -388,7 +416,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); stopTracks(); if (tts != null) tts.stop(); }
-    @Override protected void onDestroy() { stopTracks(); if(impactPool!=null){impactPool.release();impactPool=null;} if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
+    @Override protected void onDestroy() { voiceGeneration++;voiceReady=false;stopTracks(); if(impactPool!=null){impactPool.release();impactPool=null;} if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); handleIncomingIntent(intent); }
 
     private static final int PICK_AUDIO = 40;
