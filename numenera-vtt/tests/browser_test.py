@@ -286,7 +286,21 @@ with sync_playwright() as p:
     click('nav-enter-mezanino')
     assert read()['scene']=='semeadora-mezanino'
     click('nav-circle')
+    # Escotilha exige teste; a travessia não pode ocorrer com decisão pendente.
     click('nav-hatch')
+    assert read()['pending']['move']=='nav-hatch'
+    assert page.locator('[data-act="nav-to-alagada"]').count()==0
+    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=1;return a}}")
+    click('roll')
+    assert not read()['world']['story'].get('navHatch')
+    assert read()['scene']=='semeadora-mezanino'
+    assert not read().get('pending')
+    # A falha deixa a investigação disponível. A nova tentativa precisa de um novo teste.
+    click('nav-hatch')
+    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=18;return a}}")
+    click('roll')
+    assert read()['world']['story']['navHatch'] is True
+    assert not read().get('pending')
     click('nav-to-alagada')
     assert read()['scene']=='semeadora-alagada'
     click('nav-search-water')
