@@ -2029,6 +2029,16 @@ test('ECO conferência primária é por entrada, não pelo livro inteiro ou auto
  const reviewed=JSON.parse(js('JSON.stringify(ecoPrimaryReview)'));assert.ok(reviewed.length>=17);assert.equal(new Set(reviewed.map(x=>JSON.stringify([x.author,x.title,x.ref]))).size,reviewed.length);for(const x of reviewed){assert.ok(x.author&&x.title&&x.ref&&x.section&&/^https:\/\//.test(x.url));context.reviewedIdentity={title:x.title,author:x.author,ref:x.ref};assert.ok(js('ecoPrimaryReviewFor(reviewedIdentity)'));}for(const title of ['Inconsciente','Compulsão à repetição','Identificação','Ideal do eu','Supereu'])assert.ok(reviewed.some(x=>x.author==='Freud'&&x.title===title),title);assert.ok(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"));assert.equal(js("ecoPrimaryReviewFor({title:'Outro conceito',author:'Freud',ref:'Recordar, repetir e elaborar (1914)'})"),null);assert.equal(js("ecoPrimaryReviewFor({title:'Repetição',author:'Freud',ref:'Recordar, repetir e elaborar (1914)',personalId:'x'})"),null);
 });
 
+test('ECO cronologia e contrastes cobrem todos os autores sem ampliar RAG',()=>{
+ assert.equal(js('ecoAuthorChronology.length'),22);
+ assert.ok(js('ecoPerspectiveAuthors.every(a=>ecoAuthorChronology.some(x=>x.author===a&&x.period&&x.assessment))'));
+ assert.equal(js('ecoSchoolComparisons.length'),8);
+ assert.ok(js('ecoPerspectiveAuthors.every(a=>ecoSchoolComparisons.some(x=>x.schools.includes(a)))'));
+ assert.equal(js('ecoGroundingChunks().filter(x=>!x.personalId).length'),175);
+ assert.match(js('ecoHistoricalComparisonPanel()'),/não entram automaticamente/);
+ assert.match(js('ecoHistoricalComparisonPanel()'),/Bateman.*mesmo guia de 2016/);
+ assert.match(js('ecoHistoricalComparisonPanel()'),/Não confundir descrição técnica e evidência de eficácia/);
+});
 test('ECO revisao editorial dos 61 verbetes preserva texto e referencia original',()=>{
  assert.equal(js('ecoGlossaryEditorialLimits.length'),61);
  const rows=js('ecoLibraryChunks().filter(x=>!!ecoGlossaryEditorialLimit(x))');assert.equal(rows.length,61);
