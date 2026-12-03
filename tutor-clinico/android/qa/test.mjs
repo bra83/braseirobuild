@@ -85,6 +85,20 @@ test('ECO: nome do aplicativo e ícone de lançamento',()=>{
 });
 
 
+test('ECO Migração mostra identidade consultada e orienta cópia integral sem apagar origem',()=>{
+ const old=context.window.NativeVault.getEngineInfo;
+ try{
+  context.window.NativeVault.getEngineInfo=()=>JSON.stringify({packageName:'br.com.tutorclinico.offline.migracao',versionName:'0.26.0-arm64-rc1',versionCode:31});
+  const view=js('settingsScreen()');
+  assert.match(view,/br\.com\.tutorclinico\.offline\.migracao/);
+  assert.match(view,/0\.26\.0-arm64-rc1 \(build 31\)/);
+  assert.match(view,/Não desinstale nem limpe o ECO antigo/);
+  assert.match(view,/diário privado e da autoanálise/);
+  assert.match(view,/senha original do arquivo, não o PIN/);
+  context.window.NativeVault.getEngineInfo=()=>'{';
+  assert.match(js('settingsScreen()'),/Não foi possível consultar a versão instalada/);
+ }finally{context.window.NativeVault.getEngineInfo=old;}
+});
 test('ECO v0.4 usa dashboard de escuta e atalhos reais',()=>{
  js("act('nav','home')");
  assert.match(js("homeScreen()"),/INICIAR SESSÃO/);
