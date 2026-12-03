@@ -58,22 +58,33 @@
   return {channel:'NARRATIVA',intent:'acao_livre',requiresTurn:true};
  }
 
- function isDemo(s){return s.mission==='ponte'||/^vale-|^ramo-/.test(s.mission)||/^margem-|^hex-/.test(s.scene)}
+ function adventureKind(s,w){if(w?.atlasData)return 'atlas';if(s.mission==='nave-semeadora'||/^(druissi-|semeadora-)/.test(s.scene))return 'nave-semeadora';if(s.mission==='sandbox-baluarte'||s.scene==='qi-portao')return 'sandbox-baluarte';if(s.mission==='ponte'||/^vale-/.test(s.mission)||/^(margem(?:-|$)|hex-)/.test(s.scene))return 'ponte';return 'unknown'}
+ function isDemo(s,w){return adventureKind(s,w)==='ponte'}
+ function aidStamp(s,w,id,recipient){return {id,recipient,campaign:s.id,mission:s.mission,scene:s.scene,pos:w.pos,side:w.side}}
+ function validAid(s,w,aid,recipient,mode){if(!aid||aid.id===recipient||aid.recipient!==recipient||aid.campaign!==s.id||aid.mission!==s.mission||aid.scene!==s.scene||aid.pos!==w.pos||aid.side!==w.side)return false;
+  const h=s.heroes.find(h=>h.id===aid.id);return !!h&&s.present.includes(h.id)&&s.present.includes(recipient)&&h.damageStage!==3&&(!mode||h.controle===mode)&&['curadoria','mestre'].includes(h.controle);
+ }
+ function sceneContext(s,w){const kind=adventureKind(s,w);const npcs=presentNpcs(s,w).map(n=>n.name);let objective='Explorar e decidir os próximos passos.';
+  if(kind==='ponte')objective=w.story?.closed?'Iria recebeu a notícia.':w.story?.rescued?'Teren pediu que avisassem Iria.':'A pista de Teren leva à estação a leste da ponte.';
+  else if(kind==='nave-semeadora')objective=w.story?.navRewarded?'Expedição concluída.':w.story?.navComplete?'Retornar a Druissi e prestar contas.':'Investigar a estrutura sob Druissi e decidir o destino das sementes.';
+  else if(kind==='sandbox-baluarte')objective='Explorar as estradas do Baluarte.';
+  return {kind,npcs,objective};
+ }
  function presentNpcs(s,w){
   if(w?.atlasData&&w.living){
    return (w.living.npcs||[]).filter(n=>n.active!==false&&n.hex===w.pos).map(n=>({id:n.id,name:n.name,role:n.role,present:true}));
   }
   const out=[];
-  if(s.mission==='nave-semeadora'){
+  if(adventureKind(s,w)==='nave-semeadora'){
    if(s.scene==='druissi-praca'){
     out.push({id:'npc-geirn',name:'Geirn',role:'morador desesperado',present:true});
     out.push({id:'npc-theybis',name:'Theybis',role:'iniciado Hozai',present:true});
    }
    return out;
   }
-  if(s.mission==='sandbox-baluarte')return out;
+  if(adventureKind(s,w)==='sandbox-baluarte')return out;
   if(!w?.atlasData){
-   if(!isDemo(s))return out;
+   if(!isDemo(s,w))return out;
    if(w?.pos==='0,0'&&w.side==='oeste')out.push({id:'npc-iria',name:'Iria',role:'irmã de Teren',present:true});
    if(w?.pos==='1,0'&&w?.story?.rescued)out.push({id:'npc-teren',name:'Teren',role:'técnico resgatado',present:true});
    if(w?.pos==='-1,1')out.push({id:'npc-sela',name:'Sela',role:'cartógrafa do vale',present:true});
@@ -151,7 +162,7 @@
     cmds.push(makeCmd(s,hid,{actionId:'talk-'+n.id,intent:'dialogo',targetId:n.id,ruleCategory:'social',route:'ui:talk-'+n.id,label:'Conversar com '+n.name}));
    }
    cmds.push(makeCmd(s,hid,{actionId:'map',intent:'viagem',ruleCategory:'atlas',route:'ui:map',label:'Escolher rumo no atlas'}));
-  }else if(s.mission==='nave-semeadora'){
+  }else if(adventureKind(s,w)==='nave-semeadora'){
    if(s.scene==='druissi-praca'){
     cmds.push(makeCmd(s,hid,{actionId:'nav-talk-geirn',intent:'dialogo',targetId:'npc-geirn',ruleCategory:'social',route:'ui:nav-talk-geirn',label:'Falar com Geirn sobre o desaparecimento'}));
     cmds.push(makeCmd(s,hid,{actionId:'nav-talk-theybis',intent:'dialogo',targetId:'npc-theybis',ruleCategory:'social',route:'ui:nav-talk-theybis',label:'Ouvir a proposta de Theybis (Hozai)'}));
@@ -177,10 +188,10 @@
     }
     cmds.push(makeCmd(s,hid,{actionId:'nav-to-druissi',intent:'viagem',ruleCategory:'movimento',route:'ui:nav-to-druissi',label:'Retornar à Praça de Druissi'}));
    }
-  }else if(s.mission==='sandbox-baluarte'){
+  }else if(adventureKind(s,w)==='sandbox-baluarte'){
    cmds.push(makeCmd(s,hid,{actionId:'survey',intent:'exploracao',ruleCategory:'percepcao',route:'ui:survey',label:'Explorar arredores do Baluarte'}));
    cmds.push(makeCmd(s,hid,{actionId:'map',intent:'viagem',ruleCategory:'atlas',route:'ui:map',label:'Escolher rumo no atlas'}));
-  }else if(isDemo(s)){
+  }else if(isDemo(s,w)){
    const npcs=presentNpcs(s,w);
    if(w?.pos==='0,0'){
     if(npcs.some(n=>n.id==='npc-iria'))cmds.push(makeCmd(s,hid,{actionId:'ask',intent:'dialogo',targetId:'npc-iria',ruleCategory:'social',route:'ui:ask',label:'Perguntar a Iria quem atravessou'}));
@@ -231,11 +242,11 @@
    const companions=s.heroes.filter(h=>h.id!==activeHeroId&&s.present.includes(h.id)&&h.damageStage!==3);
    return companions.map(h=>{
     const mode=h.controle;
-    const opinion=s.mission==='nave-semeadora'?'Vou vigiar a passagem e procurar sinais de perigo nesta câmara.':s.mission==='sandbox-baluarte'?'Vou observar os arredores e procurar uma rota segura.':w?.atlasData?'Vou observar os sinais do terreno e manter cobertura.':w?.pos==='1,0'&&!w?.story?.rescued?'As batidas vêm de baixo da comporta. Posso ajudar a forçar ou escutar.':'Estou atento ao movimento ao redor enquanto vocês decidem.';
+    const opinion=adventureKind(s,w)==='nave-semeadora'?'Vou vigiar a passagem e procurar sinais de perigo nesta câmara.':adventureKind(s,w)==='sandbox-baluarte'?'Vou observar os arredores e procurar uma rota segura.':w?.atlasData?'Vou observar os sinais do terreno e manter cobertura.':w?.pos==='1,0'&&!w?.story?.rescued?'As batidas vêm de baixo da comporta. Posso ajudar a forçar ou escutar.':'Estou atento ao movimento ao redor enquanto vocês decidem.';
     return {id:h.id,nome:h.nome,mode,opinion,canPropose:mode==='curadoria',canActAutonomously:mode==='mestre'};
    });
   }
  };
 
- return {isDemo,CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,presentNpcs,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
+ return {adventureKind,sceneContext,aidStamp,validAid,isDemo,CHANNELS,TURN_STATES,NarrativeGuardService,classifyIntent,presentNpcs,validateSuggestion,suggestActions,TurnDirector,PartyDirector};
 });
