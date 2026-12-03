@@ -151,12 +151,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun updateActionDraft(text:String) {
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
     _state.value=_state.value.copy(actionDraft=text.take(8000))
     prefs.edit().putString(KEY_DRAFT,_state.value.actionDraft).apply()
   }
 
   fun setCharacterControl(mode:CharacterControl) {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
+    if(archiveBusy || pendingTurn!=null || _state.value.companionRound!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
     val s=_state.value
     _state.value=s.copy(group=s.group.copy(members=s.group.members.map { if(it.name.equals(s.kid.name,true)) it.copy(control=mode) else it }),
       companionProposals=s.companionProposals.filterNot { it.actor.equals(s.kid.name,true) })
@@ -219,7 +220,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     if(member==null || member.broken || member.control==CharacterControl.MANUAL) {
       _state.value=_state.value.copy(companionRound=round.complete(name));persistAutosave();continueCompanionRound();return
     }
-    selectGroupKid(name)
+    selectGroupKidInternal(name)
     if(!_state.value.kid.name.equals(name,true)) {
       _dataStatus.value="Rodada pausada: ficha de $name indisponível.";return
     }
@@ -236,7 +237,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   fun requestCompanionTurn() {
     val s=_state.value
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || s.activeTest!=null) return
+    if(archiveBusy || pendingTurn!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || s.activeTest!=null) return
+    if(s.companionRound!=null && s.companionRound.remaining.firstOrNull()?.equals(s.kid.name,true)!=true) return
     when(HumanMasterTurn.control(s)) {
       CharacterControl.MANUAL -> return
       CharacterControl.CURATED -> requestReadOnly("curated_plan","Proponha uma ação para ${s.kid.name}.")
@@ -256,7 +258,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     persistAutosave()
   }
   fun advanceWorld() {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
+    if(archiveBusy || _state.value.companionRound!=null || pendingTurn!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
     requestMotor(MotorIntent("world_beat","Uma reação causal nova do mundo sem decidir pelos personagens."))
   }
 
@@ -266,12 +268,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun submitTravelIntent(text: String) {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || HumanMasterTurn.control(_state.value)!=CharacterControl.MANUAL) return
+    if(archiveBusy || _state.value.companionRound!=null || pendingTurn!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || HumanMasterTurn.control(_state.value)!=CharacterControl.MANUAL) return
     dispatch(GameEvent.PlayerActionDeclared(text))
     if (_state.value.lastError == null) requestMotor(MotorIntent(type = "travel_request", text = text))
   }
 
   fun submitTestResultToMotor() {
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    val saved=pendingTurn
+    if(saved!=null && saved.intent.type in setOf("test_result","extended_test_result") && saved.matches(_state.value,gmPrivateState,currentAdventureInstanceId)) { retryRejectedTurn();return }
     val test = _state.value.activeTest ?: return
     val result = _state.value.testResolution ?: return
     if (result.reportedToGm || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
@@ -354,7 +359,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun retryRejectedTurn() {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
     val saved=rejectedTurn ?: return
     if(pendingTurn?.matches(_state.value,gmPrivateState,currentAdventureInstanceId)!=true) {
       rejectedTurn=null; pendingTurn=null; prefs.edit().remove(KEY_PENDING_TURN).apply()
@@ -481,6 +486,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun selectGroupKid(memberName: String) {
+    if(archiveBusy || _state.value.companionRound!=null || pendingTurn!=null) { _dataStatus.value="Finalize a rodada ou retome o turno pendente antes de trocar de personagem."; return }
+    selectGroupKidInternal(memberName)
+  }
+  private fun selectGroupKidInternal(memberName: String) {
     val current = _state.value
     val member = current.group.members.firstOrNull { it.name.equals(memberName, ignoreCase = true) } ?: return
     if (member.name.equals(current.kid.name, ignoreCase = true)) return

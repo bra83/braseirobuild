@@ -226,7 +226,8 @@ fun AppNavGraph(
         onLeadershipComfort = gameViewModel::applyLeadershipComfort,
         onPurchaseBonusEffect = gameViewModel::purchaseBonusEffect,
         onSubmitResult = gameViewModel::submitTestResultToMotor,
-        onDeclareAction = gameViewModel::submitPlayerIntent
+        onDeclareAction = gameViewModel::submitPlayerIntent,
+        onRetryTurn=gameViewModel::retryRejectedTurn
       )
     }
     composable(InternalRoutes.CONNECTIONS) {

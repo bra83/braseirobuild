@@ -63,6 +63,7 @@ fun TroubleScreen(
   onPurchaseBonusEffect: (String,String?) -> Unit,
   onSubmitResult: () -> Unit,
   onDeclareAction: (String) -> Unit,
+  onRetryTurn:()->Unit={},
   modifier: Modifier = Modifier
 ) {
   val test = gameState.activeTest
@@ -132,6 +133,10 @@ fun TroubleScreen(
         Text(motorStatus.lastMessage, style = AppTheme.typography.bodySmall.copy(color = AppTheme.colors.textPrimary))
       }
       Spacer(modifier = Modifier.height(Dimens.spacing8))
+    }
+    if(motorStatus.retryAvailable) {
+      if(motorStatus.lastValidation.isNotBlank()) Text(motorStatus.lastValidation,style=AppTheme.typography.bodySmall)
+      SecondaryButton("REPETIR O MESMO TURNO",onClick=onRetryTurn,enabled=!motorStatus.busy && !motorStatus.questionBusy,modifier=Modifier.fillMaxWidth())
     }
     if (test == null) {
       AppPanel(borderColor = AppTheme.colors.accentCyan) {
