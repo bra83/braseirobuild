@@ -343,8 +343,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             return@onSuccess
           }
           val trial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
-          if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty()) {
-            rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions),retryIncomplete)
+          val inst=currentAdventureInstanceId?.let(adventureRepo::loadInstance)
+          val pkg=inst?.let { adventureRepo.getPackage(it.packageId) }
+          val atFinal=inst?.let { it.copy(currentLocationId=pkg?.locations?.firstOrNull { l -> l.name==trial.gameState.scene.location }?.id ?: it.currentLocationId) }
+          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)
+          if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty() || progressErrors.isNotEmpty()) {
+            rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions)+(if(progressErrors.isNotEmpty()) "; "+progressErrors.joinToString("; ") else ""),retryIncomplete)
             return@onSuccess
           }
           val narration=transport.parsed.packet.actions.filterIsInstance<MotorAction.Narration>().lastOrNull()
@@ -1031,25 +1035,48 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
   }
 
+  private fun captureActiveAdventure():com.braseiro.talesvtt.data.ActiveAdventureBackup? {
+    val id=currentAdventureInstanceId ?: return null
+    val inst=requireNotNull(adventureRepo.loadInstance(id)){"Instância ativa indisponível; backup não pode ser declarado completo."}
+    val pkg=requireNotNull(adventureRepo.getPackage(inst.packageId)){"Pacote ativo indisponível."}
+    return com.braseiro.talesvtt.data.ActiveAdventureBackup(pkg,inst,adventureRepo.loadTimeline(inst.worldId,inst.timelineId)).validate(_state.value)
+  }
+  private fun restoreActiveAdventure(bundle:com.braseiro.talesvtt.data.ActiveAdventureBackup?) {
+    if(bundle!=null) {
+      require(adventureRepo.savePackage(bundle.pkg)){"Falha ao restaurar pacote."}
+      bundle.timeline?.let { require(adventureRepo.saveTimeline(it)){"Falha ao restaurar linha temporal."} }
+      require(adventureRepo.saveInstance(bundle.instance)){"Falha ao restaurar instância."}
+    }
+    currentAdventureInstanceId=bundle?.instance?.instanceId
+    pendingTurn=null; rejectedTurn=null
+    _motorStatus.value=_motorStatus.value.copy(retryAvailable=false,lastValidation="",streamingNarrative="")
+  }
   fun exportCampaignBackup(uri: Uri) {
     viewModelScope.launch {
-      runCatching { portableBackup.write(uri, _state.value, gmPrivateState) }
+      val game=_state.value; val gm=gmPrivateState
+      runCatching { val active=captureActiveAdventure(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { portableBackup.write(uri,game,gm,active) } }
         .onSuccess { _dataStatus.value = "Backup portátil exportado e verificado." }
         .onFailure { _dataStatus.value = "Falha no backup: ${it.message}" }
     }
   }
 
   fun importCampaignBackup(uri: Uri) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    val before=_state.value
     viewModelScope.launch {
-      runCatching { portableBackup.read(uri) }
-        .onSuccess { payload ->
+      runCatching {
+        val payload=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){portableBackup.read(uri)}
+        require(_state.value==before && !_motorStatus.value.busy && !_motorStatus.value.questionBusy){"Sessão mudou durante a importação."}
+        restoreActiveAdventure(payload.activeAdventure)
+        payload
+      }.onSuccess { payload ->
           if(payload.game.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
           _state.value = SessionJournal.recover(payload.game)
           gmPrivateState = payload.gmPrivate
           _adventureStarted.value = true
           prefs.edit().putBoolean(KEY_ADVENTURE_STARTED, true).apply()
           persistAutosave()
-          _dataStatus.value = "Backup restaurado com estado público + privado do Mestre."
+          _dataStatus.value = if(payload.activeAdventure!=null) "Backup restaurado com a instância da aventura e linha temporal disponível." else "Estado restaurado sem vínculo com outra aventura; backup antigo ou aventura local."
         }
         .onFailure { _dataStatus.value = "Backup rejeitado: ${it.message}" }
     }
@@ -1059,7 +1086,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     viewModelScope.launch {
       runCatching {
         portableBackup.configureAutomaticDirectory(treeUri)
-        portableBackup.createAutomaticBackup(_state.value, gmPrivateState)
+        val game=_state.value; val gm=gmPrivateState; val active=captureActiveAdventure()
+        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){portableBackup.createAutomaticBackup(game,gm,activeAdventure=active)}
       }.onSuccess { name -> _dataStatus.value = "Backup automático configurado${name?.let { ": $it" } ?: "."}" }
         .onFailure { _dataStatus.value = "Falha ao configurar backup automático: ${it.message}" }
     }
@@ -1207,7 +1235,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun saveNow() {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    val active=runCatching { captureActiveAdventure()?.encode().orEmpty() }.getOrElse { _dataStatus.value=it.message.orEmpty(); return }
     prefs.edit()
+      .putString(KEY_MANUAL_INSTANCE,active)
       .putString(KEY_MANUAL_SAVE, GameSnapshotCodec.encode(_state.value))
       .putString(KEY_GM_MANUAL_SAVE, GmPrivateSnapshotCodec.encode(gmPrivateState))
       .putBoolean(KEY_MANUAL_SAVE_ADVENTURE, _adventureStarted.value)
@@ -1216,9 +1247,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun loadManualSave(): Boolean {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return false
     val text = prefs.getString(KEY_MANUAL_SAVE, null) ?: prefs.getString(KEY_MANUAL_SAVE_V1, null) ?: return false
     val restored = GameSnapshotCodec.decode(text) ?: return false
     val restoredPrivate = prefs.getString(KEY_GM_MANUAL_SAVE, null)?.let(GmPrivateSnapshotCodec::decode) ?: GmPrivateState()
+    val restoredAdventure=runCatching { prefs.getString(KEY_MANUAL_INSTANCE,null)?.takeIf { it.isNotBlank() }?.let { com.braseiro.talesvtt.data.ActiveAdventureBackup.decode(it,restored) } }.getOrElse { _dataStatus.value=it.message.orEmpty(); return false }
+    runCatching { restoreActiveAdventure(restoredAdventure) }.getOrElse { _dataStatus.value=it.message.orEmpty(); return false }
     if(restored.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
     val restoredAdventureStarted = prefs.getBoolean(KEY_MANUAL_SAVE_ADVENTURE, true)
     _state.value = if(restoredAdventureStarted) SessionJournal.recover(restored) else restored
@@ -1229,6 +1263,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     return true
   }
 
+  private var autoBackupRunning=false
   private fun persistAutosave() {
     val snapshot = _state.value
     val updatedMembers = snapshot.group.members.map { member ->
@@ -1250,14 +1285,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       .putString(KEY_DRAFT,_state.value.actionDraft)
       .putString(KEY_AUTOSAVE, GameSnapshotCodec.encode(_state.value))
       .putString(KEY_GM_AUTOSAVE, GmPrivateSnapshotCodec.encode(gmPrivateState))
+      .apply { if(currentAdventureInstanceId!=null) putString(KEY_ACTIVE_INSTANCE_ID,currentAdventureInstanceId) else remove(KEY_ACTIVE_INSTANCE_ID) }
+      .putBoolean(KEY_ADVENTURE_STARTED,_adventureStarted.value)
       .apply()
-    if (portableBackup.shouldAutoBackup()) {
+    if (portableBackup.shouldAutoBackup() && !autoBackupRunning) {
       val game = _state.value
       val gm = gmPrivateState
+      val active=runCatching { captureActiveAdventure() }.getOrElse { _dataStatus.value=it.message.orEmpty(); return }
+      autoBackupRunning=true
       viewModelScope.launch {
-        runCatching { portableBackup.createAutomaticBackup(game, gm) }
+        runCatching { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){portableBackup.createAutomaticBackup(game,gm,activeAdventure=active)} }
           .onSuccess { name -> if (name != null) _dataStatus.value = "Autosave local + backup portátil: $name" }
           .onFailure { _dataStatus.value = "Autosave local OK; backup portátil falhou: ${it.message}" }
+        autoBackupRunning=false
       }
     }
   }
@@ -1266,6 +1306,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private const val KEY_PENDING_TURN = "pending_motor_turn_v1"
     private const val KEY_DRAFT = "action_draft_v1"
     private const val KEY_AUTOSAVE = "autosave_v2"
+    private const val KEY_MANUAL_INSTANCE = "manual_active_adventure_v3"
     private const val KEY_MANUAL_SAVE = "manual_save_v2"
     private const val KEY_GM_AUTOSAVE = "gm_autosave_v1"
     private const val KEY_GM_MANUAL_SAVE = "gm_manual_save_v1"

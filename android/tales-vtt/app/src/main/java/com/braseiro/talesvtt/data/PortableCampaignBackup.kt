@@ -17,15 +17,16 @@ import java.util.Date
 import java.util.Locale
 
 private const val BACKUP_FORMAT = "braseiro-tales-backup"
-private const val BACKUP_VERSION = 2
+private const val BACKUP_VERSION = 3
 
-data class CampaignBackupPayload(val game: GameState, val gmPrivate: GmPrivateState)
+data class CampaignBackupPayload(val game: GameState, val gmPrivate: GmPrivateState, val activeAdventure:ActiveAdventureBackup?=null)
 
 object CampaignBackupCodec {
-  fun encode(game: GameState, gmPrivate: GmPrivateState): String {
+  fun encode(game: GameState, gmPrivate: GmPrivateState, activeAdventure:ActiveAdventureBackup?=null): String {
     val publicSnapshot = GameSnapshotCodec.encode(game)
     val privateSnapshot = GmPrivateSnapshotCodec.encode(gmPrivate)
-    val checksum = sha256("$publicSnapshot\n--GM--\n$privateSnapshot")
+    val adventure=activeAdventure?.validate(game)?.encode().orEmpty()
+    val checksum = sha256("$publicSnapshot\n--GM--\n$privateSnapshot\n--ADVENTURE--\n$adventure")
     return JSONObject()
       .put("format", BACKUP_FORMAT)
       .put("version", BACKUP_VERSION)
@@ -33,6 +34,7 @@ object CampaignBackupCodec {
       .put("created_at", System.currentTimeMillis())
       .put("public_state", publicSnapshot)
       .put("gm_private_state", privateSnapshot)
+      .put("active_adventure",adventure)
       .put("sha256", checksum)
       .toString(2)
   }
@@ -45,13 +47,13 @@ object CampaignBackupCodec {
     val publicSnapshot = root.getString("public_state")
     val privateSnapshot = root.getString("gm_private_state")
     val expected = root.optString("sha256")
-    if (expected.isNotBlank()) {
-      require(expected == sha256("$publicSnapshot\n--GM--\n$privateSnapshot")) { "Checksum do backup inválido." }
-    }
+    val adventure=root.optString("active_adventure")
+    if(root.optInt("version")>=3) require(expected.isNotBlank() && expected==sha256("$publicSnapshot\n--GM--\n$privateSnapshot\n--ADVENTURE--\n$adventure")){"Checksum do backup inválido."}
+    else if (expected.isNotBlank()) require(expected == sha256("$publicSnapshot\n--GM--\n$privateSnapshot")) { "Checksum do backup inválido." }
     val game = requireNotNull(GameSnapshotCodec.decode(publicSnapshot)) { "Estado público do backup é inválido." }
     if(root.optInt("version")>=2) require(root.optString("profile")==game.rulesProfile.wireName) { "Perfil do backup divergente." }
     val gm = requireNotNull(GmPrivateSnapshotCodec.decode(privateSnapshot)) { "Estado privado do Mestre é inválido." }
-    return CampaignBackupPayload(game, gm)
+    return CampaignBackupPayload(game, gm, if(root.optInt("version")>=3 && adventure.isNotBlank()) ActiveAdventureBackup.decode(adventure,game) else null)
   }
 
   private fun sha256(text: String): String = MessageDigest.getInstance("SHA-256")
@@ -62,8 +64,8 @@ class PortableCampaignBackup(private val context: Context) {
   private val resolver = context.contentResolver
   private val prefs = context.getSharedPreferences("tftl_portable_backup", Context.MODE_PRIVATE)
 
-  fun write(uri: Uri, game: GameState, gmPrivate: GmPrivateState) {
-    val root = JSONObject(CampaignBackupCodec.encode(game, gmPrivate))
+  fun write(uri: Uri, game: GameState, gmPrivate: GmPrivateState, activeAdventure:ActiveAdventureBackup?=null) {
+    val root = JSONObject(CampaignBackupCodec.encode(game, gmPrivate,activeAdventure))
     game.scene.importedImageUri?.takeIf { it.isNotBlank() }?.let { imageUri ->
       runCatching {
         val bytes = resolver.openInputStream(Uri.parse(imageUri))?.use { it.readBytes() }
@@ -107,7 +109,7 @@ class PortableCampaignBackup(private val context: Context) {
 
   fun automaticDirectory(): Uri? = prefs.getString("tree_uri", null)?.let(Uri::parse)
 
-  fun createAutomaticBackup(game: GameState, gmPrivate: GmPrivateState, retention: Int = 5): String? {
+  fun createAutomaticBackup(game: GameState, gmPrivate: GmPrivateState, retention: Int = 5, activeAdventure:ActiveAdventureBackup?=null): String? {
     val tree = automaticDirectory() ?: return null
     val treeId = DocumentsContract.getTreeDocumentId(tree)
     val root = DocumentsContract.buildDocumentUriUsingTree(tree, treeId)
@@ -117,7 +119,7 @@ class PortableCampaignBackup(private val context: Context) {
       ?: error("O provedor não criou o backup automático.")
     var complete = false
     try {
-      write(doc, game, gmPrivate)
+      write(doc, game, gmPrivate,activeAdventure)
       complete = true
       prune(tree, retention.coerceIn(2, 20))
       prefs.edit().putLong("last_auto_backup", System.currentTimeMillis()).apply()

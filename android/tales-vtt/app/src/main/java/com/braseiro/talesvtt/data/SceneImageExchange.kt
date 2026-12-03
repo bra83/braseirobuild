@@ -33,10 +33,11 @@ object SceneImageExchange {
       .ifBlank { "Nenhuma narração adicional foi exibida nesta cena." }
 
     return buildString {
-      appendLine("Crie uma ilustração horizontal cinematográfica 3:2 que RESUMA VISUALMENTE A CENA ATUAL de Tales from the Loop.")
+      val flood=state.rulesProfile==com.braseiro.talesvtt.game.RulesProfile.FLOOD_TEENS
+      appendLine("Crie uma ilustração horizontal cinematográfica 3:2 que RESUMA VISUALMENTE A CENA ATUAL de "+if(flood) "Things from the Flood." else "Tales from the Loop.")
       appendLine("A imagem deve mostrar o instante que o jogador está vivendo AGORA. A narração visível abaixo é a fonte principal; transforme o que ela descreve em imagem, sem escrever a narração dentro da imagem.")
       appendLine("PRIORIDADE MÁXIMA: o local atual é $currentLocation. Não troque este local por fábrica, indústria, laboratório, interior, lago, quarto ou qualquer outro cenário só por causa do título do Mistério, de imagens anteriores ou de referências internas.")
-      appendLine("Estética: retrofuturismo escandinavo dos anos 1980, cotidiano crível, tecnologia impossível integrada ao ambiente, pintura atmosférica, sem HUD, sem texto, sem logos, sem interface.")
+      appendLine(if(flood) "Estética: Escandinávia dos anos 1990, tecnologia decadente e vestígios da Loop, cotidiano adolescente, pintura atmosférica, sem HUD, texto ou logos." else "Estética: retrofuturismo escandinavo dos anos 1980, cotidiano crível, tecnologia impossível integrada ao ambiente, pintura atmosférica, sem HUD, sem texto, sem logos, sem interface.")
       appendLine("Título do Mistério/cena: ${state.scene.title}")
       appendLine("LOCAL ATUAL OBRIGATÓRIO: $currentLocation")
       appendLine("Época: ${state.scene.seasonYear}")

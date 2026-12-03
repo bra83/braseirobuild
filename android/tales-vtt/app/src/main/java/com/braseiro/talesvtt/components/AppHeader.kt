@@ -79,8 +79,9 @@ fun AppHeader(
     ) {
       // ESQUERDA: 40x40 icon box + Braseiro Tales & Title
       Row(
+        modifier=Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing12)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing6)
       ) {
         Box(
           modifier = Modifier
@@ -103,7 +104,7 @@ fun AppHeader(
           )
         }
 
-        Column {
+        Column(Modifier.weight(1f)) {
           Text(
             text = "BRASEIRO TALES",
             style = AppTheme.typography.caption.copy(
@@ -131,12 +132,14 @@ fun AppHeader(
 
       // DIREITA: World Status sem container; informação + ícone de clima
       Row(
+        modifier=Modifier.weight(1f),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
+        horizontalArrangement = Arrangement.spacedBy(Dimens.spacing6)
       ) {
-        Column(horizontalAlignment = Alignment.End) {
+        Column(modifier=Modifier.weight(1f),horizontalAlignment = Alignment.End) {
           Text(
             text = (chapterLabel ?: worldStatus.seasonYear).uppercase(),
+            maxLines=1,overflow=TextOverflow.Ellipsis,
             style = AppTheme.typography.caption.copy(
               color = AppTheme.colors.textSecondary,
               fontWeight = FontWeight.Medium,
@@ -146,6 +149,7 @@ fun AppHeader(
           )
           Text(
             text = "${worldStatus.time} — ${worldStatus.weather}",
+            maxLines=2,overflow=TextOverflow.Ellipsis,
             style = AppTheme.typography.caption.copy(
               color = AppTheme.colors.accentAmber,
               fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,

@@ -250,7 +250,7 @@ class UniversalTtsV3Engine(private val context: Context) : TextToSpeech.OnInitLi
     var text = rawText
     text = text.replace(Regex("<[^>]+>"), " ") // Strip HTML/XML-like tags (<sigh>, <pause>)
     text = text.replace(Regex("\\[[^\\]]+\\]"), " ") // Strip [male voice], [narrator], [gm_only]
-    text = text.replace(Regex("(?i)\\b(male voice|female voice|narrator|gm only|mestre|segredo):?"), " ")
+    text = text.replace(Regex("(?im)^\\s*(male voice|female voice|narrator|gm only):\\s*"), " ")
     text = text.replace(Regex("[*#_`~]"), "") // Strip markdown formatting
     text = text.replace(Regex("\\s+"), " ").trim()
     return text
