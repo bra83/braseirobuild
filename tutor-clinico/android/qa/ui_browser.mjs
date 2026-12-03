@@ -105,6 +105,19 @@ try{
  await page.locator('[data-act="ecoAiArchiveSave"]').click();
  const result=await page.evaluate(()=>{const c=state.cases.find(x=>x.id==='browser-b'),rec=c.ecoAiArchive.at(-1);return {scope:rec.scope,sources:rec.sources.map(x=>x.scope),valid:ecoAiArchiveValid(c,rec),other:state.cases.find(x=>x.id==='browser-a').ecoAiArchive?.length||0};});
  assert.deepEqual(result,{scope:'integrado',sources:['teoria','manual'],valid:true,other:0});
+ // Reopen the persisted reviewed archive through the same UI and reject the empty case.
+ await home();await page.evaluate(()=>appUnlock());
+ await home();await tile('assistenteIA').click();await page.locator('.eco-home-pick [data-id="browser-b"]').click();
+ assert.match(await page.locator('#app').textContent(),/Síntese integrada fictícia/);
+ assert.ok(await page.evaluate(()=>{const c=currentCase();return c.id==='browser-b'&&ecoAiArchiveValid(c,c.ecoAiArchive[0]);}));
+ await home();await tile('assistenteIA').click();await page.locator('.eco-home-pick [data-id="browser-a"]').click();
+ await page.locator('[data-act="ecoAiScope"][data-id="integrado"]').click();
+ const requestsBefore=await page.evaluate(()=>window.ecoTestRequests.length);
+ await page.locator('#ecoAiQuery').fill('Consultar caso sem fontes clínicas.');
+ await page.locator('[data-act="ecoAiStart"]').click();
+ assert.equal(await page.evaluate(()=>window.ecoTestRequests.length),requestsBefore);
+ assert.match(await page.locator('#ecoAiInventory').textContent(),/Nenhuma fonte clínica elegível/);
+ await home();await tile('assistenteIA').click();await page.locator('.eco-home-pick [data-id="browser-b"]').click();
  // Full automatic pipeline, still requires human approval to archive.
  await page.evaluate(()=>{act('caseTab','sessoes');});
  await page.locator('[data-act="ecoAiSessionIntegrated"]').first().click();
@@ -450,6 +463,14 @@ try{
  await page.locator('#ecoSP_relation').selectOption('apoio');
  await page.locator('[data-act="ecoSelfPersonSave"]').click();
  assert.equal(await page.evaluate(()=>JSON.parse(window.NativeVault.readSelfAnalysis()).profile.people.length),3);
+ const profileBeforeReopen=await page.evaluate(()=>JSON.parse(window.NativeVault.readSelfAnalysis()).profile);
+ await page.evaluate(()=>{act('nav','home');act('nav','selfAnalysis');});
+ await personalMenu('genograma');
+ assert.match(await page.locator('#app').textContent(),/Mãe fictícia/);
+ assert.equal(await page.locator('.eco-self-union').count(),1);
+ await personalMenu('vinculos');
+ assert.match(await page.locator('#app').textContent(),/Amiga fictícia/);
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(window.NativeVault.readSelfAnalysis()).profile),profileBeforeReopen);
  assert.ok(await page.evaluate(()=>!JSON.stringify(state).includes('HISTÓRIA PESSOAL FICTÍCIA')&&!JSON.stringify(state).includes('Amiga fictícia')));
  // Verify new tools using controlled bridge responses; real inference is covered separately.
  await personalMenu('history');
