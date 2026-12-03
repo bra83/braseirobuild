@@ -8,7 +8,7 @@ import java.util.UUID
 data class CivicSite(val id:String="civic-"+UUID.randomUUID(),val name:String="",val kind:String="Escola",
   val location:String="",val hours:String="08:00-17:00",val capacity:Int=10,val dailySupply:Int=10,
   val members:Set<String> = emptySet(),val reserve:Int=10,val workload:Int=0,val open:Boolean=false,val visits:Int=0,
-  val lastDay:Int=1,val budgetCents:Long=0L,val serviceFeeCents:Int=0,val stipendCents:Int=0,val dailyCostCents:Int=0) {
+  val lastDay:Int=1,val budgetCents:Long=0L,val serviceFeeCents:Int=0,val stipendCents:Int=0,val dailyCostCents:Int=0,val weatherSensitive:Boolean=false) {
   fun validate():CivicSite {
     require(id.isNotBlank()&&id.length<=120&&name.isNotBlank()&&name.length<=160&&location.isNotBlank()&&location.length<=240)
     require(kind in listOf("Escola","Comércio","Polícia","Laboratório","Serviço","Clube","Família","Outro"))
@@ -20,13 +20,13 @@ data class CivicSite(val id:String="civic-"+UUID.randomUUID(),val name:String=""
   fun json()=JSONObject().put("id",id).put("name",name).put("kind",kind).put("location",location).put("hours",hours)
     .put("capacity",capacity).put("dailySupply",dailySupply).put("members",JSONArray(members.toList()))
     .put("reserve",reserve).put("workload",workload).put("open",open).put("visits",visits).put("lastDay",lastDay)
-    .put("budgetCents",budgetCents).put("serviceFeeCents",serviceFeeCents).put("stipendCents",stipendCents).put("dailyCostCents",dailyCostCents)
+    .put("budgetCents",budgetCents).put("serviceFeeCents",serviceFeeCents).put("stipendCents",stipendCents).put("dailyCostCents",dailyCostCents).put("weatherSensitive",weatherSensitive)
   companion object {
     fun read(o:JSONObject):CivicSite {
       val a=o.optJSONArray("members")?:JSONArray()
       return CivicSite(o.getString("id"),o.getString("name"),o.optString("kind","Escola"),o.getString("location"),
         o.optString("hours","08:00-17:00"),o.optInt("capacity",10),o.optInt("dailySupply",10),
-        (0 until a.length()).map{a.getString(it)}.toSet(),o.optInt("reserve",10),o.optInt("workload"),o.optBoolean("open"),o.optInt("visits"),o.optInt("lastDay",1),o.optLong("budgetCents"),o.optInt("serviceFeeCents"),o.optInt("stipendCents"),o.optInt("dailyCostCents")).validate()
+        (0 until a.length()).map{a.getString(it)}.toSet(),o.optInt("reserve",10),o.optInt("workload"),o.optBoolean("open"),o.optInt("visits"),o.optInt("lastDay",1),o.optLong("budgetCents"),o.optInt("serviceFeeCents"),o.optInt("stipendCents"),o.optInt("dailyCostCents"),o.optBoolean("weatherSensitive")).validate()
     }
   }
 }
@@ -88,7 +88,9 @@ object CivicWorld {
         if(t%60!=0||!isOpen(site,LocalLivingWorld.hhmm(t)))continue
         val demand=(site.capacity/10).coerceAtLeast(1)
         val present=staffAt(step)
-        val handled=minOf(reserve,present.size,demand+work)
+        val adverse=site.weatherSensitive && WorldClimate.adverse(WorldClimate.at(before,before.worldElapsedMinutes+step).weather)
+        val serviceCapacity=if(adverse) present.size/2 else present.size
+        val handled=minOf(reserve,serviceCapacity,demand+work)
         budget=(budget+handled.toLong()*site.serviceFeeCents).coerceAtMost(1000000000L)
         if(site.stipendCents>0)for(n in present.sortedBy{it.id}){
           if(budget<site.stipendCents)break

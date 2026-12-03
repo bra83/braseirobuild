@@ -284,6 +284,8 @@ data class GameState(
   val worldRumors:List<String> = emptyList(),
   val civicSites:Map<String,CivicSite> = emptyMap(),
   val worldNews:List<String> = emptyList(),
+  val weatherUntilMinute:Long=0L,
+  val weatherSequence:Int=0,
   val characterSheets: Map<String,String> = emptyMap(),
   val mapPositions:Map<String,MapPosition> = emptyMap(),
   val journalRestorePoints:Set<Int> = emptySet(),

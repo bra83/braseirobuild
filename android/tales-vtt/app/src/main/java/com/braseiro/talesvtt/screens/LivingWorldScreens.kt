@@ -92,6 +92,7 @@ fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,o
         OutlinedTextField(n.serviceFeeCents.toString(),{v->v.toIntOrNull()?.takeIf{it in 0..100000}?.let{siteDraft=n.copy(serviceFeeCents=it)}},label={Text("Receita por atendimento")})
         OutlinedTextField(n.stipendCents.toString(),{v->v.toIntOrNull()?.takeIf{it in 0..100000}?.let{siteDraft=n.copy(stipendCents=it)}},label={Text("Pagamento por ciclo de serviço")})
         OutlinedTextField(n.dailyCostCents.toString(),{v->v.toIntOrNull()?.takeIf{it in 0..100000}?.let{siteDraft=n.copy(dailyCostCents=it)}},label={Text("Custo diário")})
+        Row{Checkbox(n.weatherSensitive,{siteDraft=n.copy(weatherSensitive=it)});Text("Serviço sensível ao clima adverso")}
         Text("Membros")
         state.npcDirectory.values.filter{!it.archived}.sortedBy{it.name}.forEach{npc->Row{
           Checkbox(npc.id in n.members,{checked->siteDraft=n.copy(members=if(checked)n.members+npc.id else n.members-npc.id)})

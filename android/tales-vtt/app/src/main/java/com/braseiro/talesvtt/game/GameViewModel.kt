@@ -278,13 +278,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val before=_state.value;val old=gmPrivateState
     val intent=MotorIntent("inter_session",""+minutes+" minutos")
     val packet=MotorPacket(actions=listOf(MotorAction.Narration("Intervalo de campanha autorizado.")))
-    val local=LocalLivingWorld.project(before,old,before.copy(scene=before.scene.copy(presentNpcs=emptyList())),old,intent,packet)
     val inst=currentAdventureInstanceId?.let(adventureRepo::loadInstance)
     val pkg=inst?.let{adventureRepo.getPackage(it.packageId)}
-    val agenda=com.braseiro.talesvtt.life.NpcAgenda.project(before,old,local.game,local.gm,pkg)
-    val social=SocialWorld.project(before,old,agenda.game,agenda.privateState,intent,packet)
-    val civic=CivicWorld.project(before,old,social.game,social.gm)
-    val events=WorldOccurrences.project(before,old,civic.game,civic.gm,false)
+    val events=WorldRuntime.project(before,old,before.copy(scene=before.scene.copy(presentNpcs=emptyList())),old,intent,packet,pkg,false)
     gmPrivateState=events.gm
     _state.value=events.game.copy(narrativeJournal=before.narrativeJournal+NarrativeBeat("Mestre","Intervalo autorizado",before.scene.location,"Passaram "+minutes+" minutos. Nenhuma ação dos personagens foi presumida."))
     persistAutosave();_dataStatus.value="Intervalo concluído.";return true
@@ -447,14 +443,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           val rawTrial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
           val inst=currentAdventureInstanceId?.let(adventureRepo::loadInstance)
           val pkg=inst?.let { adventureRepo.getPackage(it.packageId) }
-          val localWorld=LocalLivingWorld.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,intent,transport.parsed.packet)
-          val projected=com.braseiro.talesvtt.life.NpcAgenda.project(stateSnapshot,privateSnapshot,localWorld.game,localWorld.gm,pkg)
-          val social=SocialWorld.project(stateSnapshot,privateSnapshot,projected.game,projected.privateState,intent,transport.parsed.packet)
-          val civic=CivicWorld.project(stateSnapshot,privateSnapshot,social.game,social.gm)
-          val events=WorldOccurrences.project(stateSnapshot,privateSnapshot,civic.game,civic.gm,transport.parsed.packet.actions.any{it is MotorAction.Narration} && civic.game.activeTest==null && civic.game.worldElapsedMinutes>stateSnapshot.worldElapsedMinutes)
+          val events=WorldRuntime.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,intent,transport.parsed.packet,pkg)
           val trial=rawTrial.copy(gameState=events.game,privateState=events.gm)
           val atFinal=inst?.let { it.copy(currentLocationId=pkg?.locations?.firstOrNull { l -> l.name==trial.gameState.scene.location }?.id ?: it.currentLocationId) }
-          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(projected.invalidCast || localWorld.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
+          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(events.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty() || progressErrors.isNotEmpty()) {
             rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions)+(if(progressErrors.isNotEmpty()) "; "+progressErrors.joinToString("; ") else ""),retryIncomplete)
             return@onSuccess
@@ -817,14 +809,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       worldRumors=if(keepDirectory) previousWorld.worldRumors else emptyList(),
       civicSites=if(keepDirectory) previousWorld.civicSites else emptyMap(),
       worldNews=if(keepDirectory) previousWorld.worldNews else emptyList(),
+      weatherUntilMinute=if(keepDirectory) previousWorld.weatherUntilMinute else 0L,
+      weatherSequence=if(keepDirectory) previousWorld.weatherSequence else 0,
       scene = SceneState(
         title = pkg.title,
         chapter = if (targetProfile == RulesProfile.FLOOD_TEENS) "MISTÉRIO IMPORTADO • FLOOD" else "MISTÉRIO IMPORTADO • TALES",
-        seasonYear = season,
+        seasonYear = if(keepDirectory) previousWorld.scene.seasonYear else season,
         location = locName,
-        weather = weather,
+        weather = if(keepDirectory) previousWorld.scene.weather else weather,
         time = if(keepDirectory && previousWorld.worldElapsedMinutes>0) previousWorld.scene.time else "16:30",
-        daylight = "Crepúsculo",
+        daylight = WorldClimate.daylight(if(keepDirectory && previousWorld.worldElapsedMinutes>0) previousWorld.scene.time else "16:30")?:"Dia",
         visualAssetKey = "approved_scene_outono_loop",
         narrative = startNarrative,
         choices = SceneChoiceDefaults.standard()
@@ -1112,14 +1106,16 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       worldRumors=if(keepDirectory) previousWorld.worldRumors else emptyList(),
       civicSites=if(keepDirectory) previousWorld.civicSites else emptyMap(),
       worldNews=if(keepDirectory) previousWorld.worldNews else emptyList(),
+      weatherUntilMinute=if(keepDirectory) previousWorld.weatherUntilMinute else 0L,
+      weatherSequence=if(keepDirectory) previousWorld.weatherSequence else 0,
       scene = SceneState(
         title = activeSeed.title,
         chapter = if(profile==RulesProfile.FLOOD_TEENS) "NOVO MISTÉRIO • FLOOD" else "NOVA AVENTURA",
-        seasonYear = activeSeed.seasonYear,
+        seasonYear = if(keepDirectory) previousWorld.scene.seasonYear else activeSeed.seasonYear,
         location = activeSeed.location,
-        weather = activeSeed.weather,
+        weather = if(keepDirectory) previousWorld.scene.weather else activeSeed.weather,
         time = if(keepDirectory && previousWorld.worldElapsedMinutes>0) previousWorld.scene.time else activeSeed.time,
-        daylight = activeSeed.daylight,
+        daylight = WorldClimate.daylight(if(keepDirectory && previousWorld.worldElapsedMinutes>0) previousWorld.scene.time else activeSeed.time)?:activeSeed.daylight,
         visualAssetKey = activeSeed.visualAsset,
         narrative = activeSeed.localOpeningNarrative(),
         choices = SceneChoiceDefaults.standard()

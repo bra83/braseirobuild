@@ -69,8 +69,8 @@ object LocalLivingWorld {
     val completed=packet.actions.any { it is MotorAction.Narration } &&
       packet.actions.none { it is MotorAction.TestRequest } && after.activeTest==null
     val clock=forecast(before,intent,completed)
-    val t=minute(clock.time)
-    val daylight=if(t==null) before.scene.daylight else when(t){in 360..479->"Amanhecer";in 480..1079->"Dia";in 1080..1199->"Crepúsculo";else->"Noite"}
+    val daylight=WorldClimate.daylight(clock.time)?:before.scene.daylight
+    val climate=WorldClimate.at(before,before.worldElapsedMinutes+clock.elapsed)
     val next=gm.npcs.toMutableMap()
     val moved=mutableSetOf<String>()
     val log=mutableListOf<String>()
@@ -102,6 +102,7 @@ object LocalLivingWorld {
       gm.worldFacts+(historyId to PrivateWorldFact(historyId,"npc_schedule_history",history,"world"))
     }
     return Projection(after.copy(worldDay=clock.day,worldElapsedMinutes=before.worldElapsedMinutes+clock.elapsed,
-      scene=after.scene.copy(time=clock.time,daylight=daylight,presentNpcs=cast)),gm.copy(npcs=next,worldFacts=facts),cast.size!=after.scene.presentNpcs.size)
+      weatherUntilMinute=climate.until,weatherSequence=climate.sequence,
+      scene=after.scene.copy(time=clock.time,daylight=daylight,weather=climate.weather,presentNpcs=cast)),gm.copy(npcs=next,worldFacts=facts),cast.size!=after.scene.presentNpcs.size)
   }
 }
