@@ -63,4 +63,12 @@ class AuditClosureBlockTest {
     val solo=Random(918)
     repeat(1000) { val item=LifeManifestationVariants.select(variants,solo,emptySet()); assertTrue(item.id.removePrefix("v").toInt()%5!=1) }
   }
+  @Test fun explicitEmptyListsDoNotRecreateDemoData() {
+    val s=GameState().let { it.copy(routeHistory=emptyList(),group=it.group.copy(notes=emptyList(),relationships=emptyList()),kid=it.kid.copy(relationships=emptyList(),prideText="",problem="",anchorName="")) }
+    val restored=GameSnapshotCodec.decode(GameSnapshotCodec.encode(s))!!
+    assertEquals(s.routeHistory,restored.routeHistory)
+    assertEquals(s.group,restored.group)
+    assertEquals(s.kid,restored.kid)
+    assertEquals(PendingMotorTurn.fingerprint(s,GmPrivateState(),null),PendingMotorTurn.fingerprint(restored,GmPrivateState(),null))
+  }
 }

@@ -440,7 +440,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     val stored = current.characterSheets[member.name] ?: roster.optString(current.rulesProfile.name + "|" + member.name)
     val selected = stored.takeIf { it.isNotBlank() }?.let { runCatching { KidJsonCodec.decodeForProfile(it, current.rulesProfile) }.getOrNull() }
     if(selected==null || !selected.name.equals(member.name,true)) { _dataStatus.value="Ficha de ${member.name} indisponível ou inválida. Restaure a ficha original; nenhuma ficha aleatória foi criada."; return }
-    _state.value = PartyPosition.focus(current,selected)
+    val previous=KidJsonCodec.encode(current.rulesProfile,current.kid)
+    _state.value = PartyPosition.focus(current.copy(characterSheets=current.characterSheets+(current.kid.name to previous)),selected.copy(conditions=member.conditions,broken=member.broken))
     persistAutosave()
     _dataStatus.value = "Ficha individual selecionada: ${selected.name}."
   }

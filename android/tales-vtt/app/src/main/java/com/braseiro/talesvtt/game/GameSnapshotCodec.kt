@@ -186,7 +186,7 @@ object GameSnapshotCodec {
       .mapNotNull { raw ->
         val parts = raw.split('~', limit = 2)
         if (parts.size == 2) KidRelationship(dec(parts[0]), dec(parts[1])) else null
-      }.ifEmpty { defaults.relationships } else defaults.relationships
+      }.let { if(map.containsKey("kid.relationships")) it else defaults.relationships } else defaults.relationships
 
     val kidItems = if (version >= 10) map["kid.items"].orEmpty().split('|')
       .filter { it.isNotBlank() }
@@ -205,12 +205,12 @@ object GameSnapshotCodec {
       archetype = if (version >= 3) decoded("kid.archetype").ifBlank { defaults.archetype } else defaults.archetype,
       portraitAssetKey = if (version >= 3) decoded("kid.portrait").ifBlank { defaults.portraitAssetKey } else defaults.portraitAssetKey,
       portraitImageBase64 = if (version >= 8) decoded("kid.portraitImageBase64").ifBlank { null } else null,
-      description = if (version >= 3) decoded("kid.description").ifBlank { defaults.description } else defaults.description,
-      problem = if (version >= 3) decoded("kid.problem").ifBlank { defaults.problem } else defaults.problem,
-      drive = if (version >= 3) decoded("kid.drive").ifBlank { defaults.drive } else defaults.drive,
-      prideText = if (version >= 3) decoded("kid.prideText").ifBlank { defaults.prideText } else defaults.prideText,
-      anchorName = if (version >= 3) decoded("kid.anchor").ifBlank { defaults.anchorName } else defaults.anchorName,
-      iconicItemName = if (version >= 3) decoded("kid.iconicItem").ifBlank { defaults.iconicItemName } else defaults.iconicItemName,
+      description = if (version >= 3) if(map.containsKey("kid.description")) decoded("kid.description") else defaults.description else defaults.description,
+      problem = if (version >= 3) if(map.containsKey("kid.problem")) decoded("kid.problem") else defaults.problem else defaults.problem,
+      drive = if (version >= 3) if(map.containsKey("kid.drive")) decoded("kid.drive") else defaults.drive else defaults.drive,
+      prideText = if (version >= 3) if(map.containsKey("kid.prideText")) decoded("kid.prideText") else defaults.prideText else defaults.prideText,
+      anchorName = if (version >= 3) if(map.containsKey("kid.anchor")) decoded("kid.anchor") else defaults.anchorName else defaults.anchorName,
+      iconicItemName = if (version >= 3) if(map.containsKey("kid.iconicItem")) decoded("kid.iconicItem") else defaults.iconicItemName else defaults.iconicItemName,
       favoriteSong = if (version >= 10) decoded("kid.favoriteSong") else defaults.favoriteSong,
       birthday = if (version >= 14) decoded("kid.birthday") else "",
       shameText = if (version >= 14) decoded("kid.shameText") else "",
@@ -270,17 +270,17 @@ object GameSnapshotCodec {
           val memberBroken = if (version >= 4 && parts.size >= 5) parts[4].toBooleanStrictOrNull() ?: false else false
           GroupMemberState(dec(parts[0]), dec(parts[1]), dec(parts[2]), memberConditions, memberBroken, runCatching { CharacterControl.valueOf(parts.getOrElse(5){"MANUAL"}) }.getOrDefault(CharacterControl.MANUAL), dec(parts.getOrElse(6){""}))
         } else null
-      }.ifEmpty { defaultGroup.members }
+      }.let { if(map.containsKey("group.members")) it else defaultGroup.members }
       val relationships = map["group.relationships"].orEmpty().split('|').filter { it.isNotBlank() }.mapNotNull { raw ->
         val parts = raw.split('~')
         if (parts.size >= 3) GroupRelationshipState(dec(parts[0]), dec(parts[1]), dec(parts[2])) else null
-      }.ifEmpty { defaultGroup.relationships }
+      }.let { if(map.containsKey("group.relationships")) it else defaultGroup.relationships }
       GroupState(
         members = members,
         relationships = relationships,
-        hideoutName = decoded("group.hideoutName").ifBlank { defaultGroup.hideoutName },
-        hideoutDescription = decoded("group.hideoutDescription").ifBlank { defaultGroup.hideoutDescription },
-        notes = map["group.notes"].orEmpty().split('|').filter { it.isNotBlank() }.map(::dec).ifEmpty { defaultGroup.notes }
+        hideoutName = if(map.containsKey("group.hideoutName")) decoded("group.hideoutName") else defaultGroup.hideoutName,
+        hideoutDescription = if(map.containsKey("group.hideoutDescription")) decoded("group.hideoutDescription") else defaultGroup.hideoutDescription,
+        notes = map["group.notes"].orEmpty().split('|').filter { it.isNotBlank() }.map(::dec).let { if(map.containsKey("group.notes")) it else defaultGroup.notes }
       )
     } else defaultGroup
 
@@ -332,7 +332,7 @@ object GameSnapshotCodec {
       connections = connections
     )
     val routeHistory = if (version >= 9) {
-      map["route.history"].orEmpty().split('|').filter { it.isNotBlank() }.map(::dec).ifEmpty { listOf(scene.location) }
+      map["route.history"].orEmpty().split('|').filter { it.isNotBlank() }.map(::dec).let { if(map.containsKey("route.history")) it else listOf(scene.location) }
     } else listOf(scene.location)
 
     fun decodeIntMap(key:String):Map<String,Int> = map[key].orEmpty().split('|').filter{it.isNotBlank()}.mapNotNull{raw ->
