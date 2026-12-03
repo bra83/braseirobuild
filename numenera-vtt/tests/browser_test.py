@@ -84,6 +84,37 @@ with sync_playwright() as p:
     assert custom['heroes'][0]['reservas']['potencia']['max']==13
     assert custom['heroes'][0]['skills']['escalar']==1
     assert custom['heroes'][0]['shins']==5
+    # Classical armor on a fresh Glaive.
+    fresh.on('dialog',lambda d:d.accept())
+    def fclick(id): fresh.locator('[data-act="'+id+'"]').first.click()
+    def fread(): return fresh.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1'))")
+    fclick('tab-Grupo')
+    fresh.locator('summary').filter(has_text='Equipamentos').first.click()
+    fresh.locator('#gear-buy-heroi').select_option('brigandina')
+    fclick('buy-gear-heroi')
+    assert fread()['heroes'][0]['shins']==0
+    fresh.locator('summary').filter(has_text='Equipamentos').first.click()
+    fresh.locator('#gear-equip-heroi').select_option('brigandina')
+    fclick('equip-gear-heroi')
+    assert fread()['heroes'][0]['armorSpeedLoss']==1
+    fresh.reload()
+    fclick('tab-Grupo')
+    fresh.locator('summary').filter(has_text='Equipamentos').first.click()
+    assert fresh.locator('#gear-equip-heroi').input_value()=='brigandina'
+    fresh.locator('#gear-equip-heroi').select_option('')
+    fclick('equip-gear-heroi')
+    assert fread()['heroes'][0]['reservas']['velocidade']['max']==12
+    fclick('tab-Combate')
+    fresh.locator('#combat-tactical').check()
+    fresh.locator('#foe-position').fill('15')
+    fresh.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    fclick('combat-start')
+    fclick('combat-attack')
+    assert 'fora do alcance' in fresh.locator('#message').inner_text()
+    fresh.locator('#combat-meters').fill('15')
+    fclick('combat-move')
+    assert fread()['combat']['positions']['heroi']==15
+    assert fread()['combat']['order'][fread()['combat']['index']]=='inimigos'
     fresh.close()
     # Private atlas: fictional fixture only, not official geography.
     import json
