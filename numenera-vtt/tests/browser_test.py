@@ -351,6 +351,7 @@ with sync_playwright() as p:
     packpage.wait_for_function("document.querySelector('#message').textContent.includes('não corresponde')")
     assert packpage.locator('[data-act="atlas-pack-0"]').count()==0
     fixture['imageCalibration']['sha256']=hashlib.sha256(base64.b64decode(png)).hexdigest()
+    package_file=package_file.with_name('pack-valid.json')
     package_file.write_text(json.dumps(package),encoding='utf-8')
     packpage.locator('#atlas-import').set_input_files(package_file)
     pc('atlas-pack-0')
@@ -372,6 +373,21 @@ with sync_playwright() as p:
     pc('tab-Atlas')
     assert packpage.locator('svg.atlas image').count()==1
     packpage.close()
+    # Same pack preloaded as an APK asset: no import, calibration, or network.
+    preloaded=b.new_page(viewport={'width':393,'height':850})
+    preloaded.add_init_script("globalThis.BRASEIRO_PRELOADED_ATLAS="+json.dumps(package))
+    preloaded.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
+    assert preloaded.locator('#adventure-pick').input_value()=='atlas-builtin-0'
+    preloaded.locator('#name').fill('Explorador QA')
+    preloaded.locator('[data-act="start"]').click()
+    assert preloaded.evaluate("s.world.atlasData.id")=='qa'
+    preloaded.locator('[data-act="tab-Atlas"]').click()
+    assert preloaded.locator('svg.atlas image').count()==1
+    assert preloaded.evaluate("localStorage.getItem(imageKey(world()))===null")
+    preloaded.reload()
+    preloaded.locator('[data-act="tab-Atlas"]').click()
+    assert preloaded.locator('svg.atlas image').count()==1
+    preloaded.close()
     assert not errors,errors
     print('PASS: mesa móvel, testes, chat, inventário, combate 2D, economia/oficina, névoa, diário, Nave Semeadora e multi-campanha.')
     b.close()
