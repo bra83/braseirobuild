@@ -16,6 +16,7 @@ with sync_playwright() as p:
     page.set_content(html)
     page.evaluate('''()=>{const items={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>items[k]??null,setItem:(k,v)=>items[k]=String(v),removeItem:k=>delete items[k]}});Object.defineProperty(window,'speechSynthesis',{value:{cancel(){},speak(){},getVoices(){return[]}}});}''')
     for f in files: page.add_script_tag(content=(root/f).read_text())
+    page.evaluate("""()=>{PhysicalDice.roll=async sides=>{const a=new Uint32Array(1),limit=Math.floor(4294967296/sides)*sides;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%sides+1}}}""")
     def click(key):page.locator('[data-act="'+key+'"]').first.click(timeout=3000)
     def state():return page.evaluate('JSON.parse(localStorage.getItem(KEY))')
     page.locator('#name').fill('Ada');page.locator('summary').first.click();page.locator('#new-type').select_option('Nano');page.locator('#new-type-ab').select_option('nano-massacre');click('start-custom')

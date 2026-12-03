@@ -4,7 +4,11 @@ import tempfile
 from playwright.sync_api import sync_playwright
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox'])
-    page=b.new_page(viewport={'width':393,'height':850},accept_downloads=True)
+    def new_page(**kwargs):
+        page=b.new_page(**kwargs)
+        page.add_init_script("() => {let value;Object.defineProperty(window,'PhysicalDice',{configurable:true,get(){return value},set(v){value=v;v.roll=async sides=>{const a=new Uint32Array(1),limit=Math.floor(4294967296/sides)*sides;do{crypto.getRandomValues(a)}while(a[0]>=limit);return a[0]%sides+1}}})}")
+        return page
+    page=new_page(viewport={'width':393,'height':850},accept_downloads=True)
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('dialog',lambda d:d.accept('Encontro encerrado por negociação.') if d.type=='prompt' else d.accept())
@@ -88,7 +92,7 @@ with sync_playwright() as p:
     click('combat-attack')
     assert not read()['combat']['active'] and read()['combat']['foes'][0]['hp']==0
     # Custom creation on a separate fresh page, preserving prior campaign.
-    fresh=b.new_page(viewport={'width':393,'height':850})
+    fresh=new_page(viewport={'width':393,'height':850})
     fresh.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
     fresh.locator('#name').fill('Nara')
     fresh.locator('summary').first.click()
@@ -155,7 +159,7 @@ with sync_playwright() as p:
     fclick('combat-attack')
     assert next(i for i in fread()['heroes'][0]['inventario'] if i['id']=='flechas')['quantidade']==11
     fresh.close()
-    desc=b.new_page(viewport={'width':393,'height':850})
+    desc=new_page(viewport={'width':393,'height':850})
     desc.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
     desc.locator('#name').fill('Lia')
     desc.locator('summary').first.click()
@@ -329,7 +333,7 @@ with sync_playwright() as p:
     page.locator('[data-act^="camp-load-"]').first.click()
     assert read() is not None
     # Integrated atlas package, native-storage adapter and Android Back contract.
-    packpage=b.new_page(viewport={'width':393,'height':850},accept_downloads=True)
+    packpage=new_page(viewport={'width':393,'height':850},accept_downloads=True)
     packpage.add_init_script("""window.AndroidStore={
       read:k=>sessionStorage.getItem('native:'+k)||'',
       write:(k,v)=>{sessionStorage.setItem('native:'+k,v);return true},
@@ -374,7 +378,7 @@ with sync_playwright() as p:
     assert packpage.locator('svg.atlas image').count()==1
     packpage.close()
     # Same pack preloaded as an APK asset: no import, calibration, or network.
-    preloaded=b.new_page(viewport={'width':393,'height':850})
+    preloaded=new_page(viewport={'width':393,'height':850})
     preloaded.add_init_script("globalThis.BRASEIRO_PRELOADED_ATLAS="+json.dumps(package))
     preloaded.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
     assert preloaded.locator('#adventure-pick').input_value()=='atlas-builtin-0'

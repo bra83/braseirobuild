@@ -1,0 +1,26 @@
+name: Numenera paridade D&D - testes sem APK
+on:
+  push:
+    branches: [numenera/paridade-dnd-20261203]
+  workflow_dispatch:
+jobs:
+  parity:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: numenera-vtt
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: numenera-vtt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test tests/engine.test.cjs tests/physical_dice.test.cjs
+      - run: |
+          python -m venv /tmp/numenera-parity
+          /tmp/numenera-parity/bin/pip install playwright
+          export CHROMIUM="$(which google-chrome)"
+          /tmp/numenera-parity/bin/python tests/browser_test.py
+          /tmp/numenera-parity/bin/python tests/browser_audit_smoke.py
+          /tmp/numenera-parity/bin/python tests/physical_dice_browser.py

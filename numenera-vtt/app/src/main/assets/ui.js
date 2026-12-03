@@ -148,7 +148,10 @@ function intrusionPanel(w){
  if(p){const actor=s.heroes.find(h=>h.id===p.actor);return '<section><h2>Intrusão do Mestre · decisão pendente</h2><p>'+esc(p.reason)+'</p><p>Personagem: '+esc(actor.nome)+'</p>'+field('xp-recipient','Compartilhar 1 XP com',s.heroes.filter(h=>h.id!==actor.id).map(h=>option(h.id,h.nome,'')).join(''))+btn('intrusion-accept','Aceitar e distribuir 2 XP',s.heroes.length<2)+' '+btn('intrusion-refuse','Recusar (1 XP)',actor.xp<1)+'</section>';}
  return '<section><h2>Intrusão do Mestre · adjudicação manual</h2><label>Complicação<textarea id="intrusion-reason" rows="2" maxlength="500" placeholder="Descreva a complicação oferecida pelo Mestre"></textarea></label>'+btn('intrusion-offer','Registrar oferta',!!s.pending||!!w.recoveryDraft||!hero()||s.heroes.length<2)+(s.heroes.length<2?'<p>Adicione outro personagem para distribuir o XP da intrusão.</p>':'')+'</section>';
 }
-function die20(){const a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=4294967280);return a[0]%20+1}
+let physicalRollPending=false;
+async function rollPhysical(sides){if(physicalRollPending)throw Error('Rolagem em andamento.');const before=s,revision=generation;physicalRollPending=true;try{const value=await PhysicalDice.roll(sides);if(s!==before||generation!==revision)throw Error('A cena mudou; resultado descartado.');return value}finally{physicalRollPending=false}}
+const die20=()=>rollPhysical(20);
+async function physicalInitiative(){const entries=[];for(const h of s.heroes.filter(h=>s.present.includes(h.id)&&C.damageStage(h)<3))entries.push([h.id,await die20()]);return Object.fromEntries(entries)}
 let combatDraftFoes=[];
 function tacticalSvg(c){
  if(!c.positions||!c.tactical2d)return '';
@@ -253,8 +256,8 @@ function publish(n,line,{silent=false}={}){const w=world(n);if(w.aid&&!MasterKer
 function narrate(line){return hero().nome+', '+line}
 function note(line,mutate){let n=C.note(s,action(),line).state;if(mutate)mutate(world(n),n);publish(n,line)}
 function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const w=world(),aid=w.aid;const assisted=MasterKernel.validAid(s,w,aid,hero().id);const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,recursos:assisted?1:0,esforco:0}};commit(C.prepare(s,a))}
-async function resolve(){let p=s.pending;if(!p)return;let a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=4294967280);
- let {state:n,event}=C.confirm(s,p,a[0]%20+1),w=world(n),ok=event.success,kind=p.move||(p.description==='Examinar o emissor'?'inspect':'cross'),line;
+async function resolve(){let p=s.pending;if(!p)return;const die=await die20();
+ let {state:n,event}=C.confirm(s,p,die),w=world(n),ok=event.success,kind=p.move||(p.description==='Examinar o emissor'?'inspect':'cross'),line;
  if(kind==='inspect'){if(ok)w.story.discovered=true;line=ok?'você alinha as placas. Uma cifra brilha no encaixe. No metal aparece o desenho da estação, um hex a leste.':'um clarão apaga a imagem. Por um instante, a luz corre para leste, na direção da estação.'}
  else if(kind==='cross'){if(ok)w.side=w.side==='oeste'?'leste':'oeste';line=ok?'você alcança a margem '+w.side+'. '+(npc(w,n)?'Iria espera junto ao arco.':'Do outro lado do vale, uma antena pisca.'):'você recua quando o piso perde a forma. Ainda está na margem '+w.side+'.'}
  else if(kind==='rescue'){if(ok)w.story.rescued=true;line=ok?'a comporta desliza. Teren cai sentado, ainda abraçado à bobina. “Avise a Iria. Vou desligar o transmissor antes de voltar.”':'o trinco cede só um dedo. Pela abertura, uma voz diz: “A lingueta fica embaixo!”';if(!ok)w.story.latch=true}
@@ -374,7 +377,7 @@ async function free(input){
  throw Error('A proposta do Mestre veio incompleta. A ação pode ser reenviada.');
 }
 function get(id){return document.getElementById(id)}
-async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence','camp-exit'].includes(a))throw Error('O Mestre está respondendo. Aguarde ou saia da campanha.');if(a.startsWith('tab-')){const next=a.slice(4);if(next!==tab){tabHistory.push(tab);if(tabHistory.length>30)tabHistory.shift();tab=next}render();return}if(a==='rules-search'){ruleQuery=get('rules-query').value;render();return}
+async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele a rolagem física.');status('');if(busy&&!a.startsWith('tab-')&&!['silence','camp-exit'].includes(a))throw Error('O Mestre está respondendo. Aguarde ou saia da campanha.');if(a.startsWith('tab-')){const next=a.slice(4);if(next!==tab){tabHistory.push(tab);if(tabHistory.length>30)tabHistory.shift();tab=next}render();return}if(a==='rules-search'){ruleQuery=get('rules-query').value;render();return}
  if(a==='camp-exit'){hush();stopAmbience();storage.removeItem(KEY);generation++;s=null;tab='Cena';tabHistory=[];mediaDraft=null;atlasPackage=null;render();return}
  if(a.startsWith('camp-load-')){const slots=loadCampaignSlots(),slot=slots[a.slice(10)];if(!slot?.data)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';commit(slot.data);status('Campanha carregada.');return}
  if(a.startsWith('camp-del-')){const slots=loadCampaignSlots();const id=a.slice(9);if(!confirm('Arquivar esta campanha? Exporte um backup antes se deseja recuperá-la.'))return;delete slots[id];storage.setItem(CAMPAIGNS_KEY,JSON.stringify(slots));render();status('Campanha arquivada.');return}
@@ -457,7 +460,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
   else {const description=prompt('Efeito ainda não automatizado. Registre a adjudicação do Mestre:');if(!description?.trim())return;const raw=prompt('Dificuldade adjudicada (0 a 10):','0');if(raw===null)return;adjudication={description,difficulty:Number(raw)};}
   const opts={abilityId:abId,targetId,mode,adjudication,training:Number(get('combat-training')?.value||0),assets:Number(get('combat-assets')?.value||0),effort:Number(get('combat-effort')?.value||0)};
   if(!confirm('Usar '+ab.name+'? Custo base: '+(ab.costAmount||0)+' '+labels[ab.costStat||'intelecto']+'; Margem e Esforço serão calculados pelo motor.'))return;
-  const r=C.useAbility(s,N.action(s,uid(),hid),{...opts,die:die20()});
+  const r=C.useAbility(s,N.action(s,uid(),hid),{...opts,die:await die20()});
   publish(r.state,h.nome+(r.event.success?' usa ':' falha ao usar ')+r.event.name+' ('+r.event.cost+' '+r.event.stat+'). '+(r.event.applied.damage!==undefined?'Dano: '+r.event.applied.damage+'.':r.event.success&&adjudication?'Adjudicação registrada: '+adjudication.description:'')+(r.event.die!==null?' D20: '+r.event.die+' / '+r.event.quote.alvo+'.':''));return;
  }
  if(a.startsWith('use-art-')){
@@ -469,7 +472,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
  }
  if(a.startsWith('reroll-xp-')){
   const hid=a.slice(10),h=s.heroes.find(x=>x.id===hid);if(!h)throw Error('Herói não encontrado.');
-  const r=C.rerollWithXp(s,N.action(s,uid(),hid),die20());
+  const r=C.rerollWithXp(s,N.action(s,uid(),hid),await die20());
   publish(r.state,h.nome+' gasta 1 XP para repetir o d20: resultado '+r.event.die+'.');return;
  }
  if(a==='combat-add-bestiary'){
@@ -484,7 +487,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
  if(a.startsWith('combat-rem-foe-')){combatDraftFoes.splice(Number(a.slice(15)),1);render();return;}
  if(a==='combat-start'){
  const foes=combatDraftFoes.length?combatDraftFoes.slice():[{id:'foe-'+uid(),name:get('foe-name').value.trim(),level:Number(get('foe-level').value),maxHp:Number(get('foe-hp').value),armor:Number(get('foe-armor').value),damage:Number(get('foe-damage').value),defense:get('foe-defense').value,position:Number(get('foe-position').value),x:Number(get('foe-position').value)||6,y:0,range:get('foe-range').value}];
- const initiative=Object.fromEntries(s.heroes.filter(h=>s.present.includes(h.id)&&C.damageStage(h)<3).map(h=>[h.id,die20()]));
+ const initiative=await physicalInitiative();
  const r=C.combatStart(s,action(),{foes,initiative,tactical:get('combat-tactical').checked,tactical2d:!!get('combat-tactical-2d')?.checked});combatDraftFoes=[];publish(r.state,'O encontro começa. Iniciativa determinada.');return;
  }
  if(['combat-attack','combat-defense','combat-pass','combat-move','combat-enemy-move','combat-reload','combat-end','combat-eff-atordoar','combat-eff-empurrar','combat-eff-desarmar','combat-eff-dano-extra','combat-eff-narrativo','combat-negotiate','combat-flee'].includes(a)){
@@ -493,16 +496,16 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
   const act=N.action(s,uid(),actor),h=s.heroes.find(x=>x.id===actor);
   let r,line;
   if(a==='combat-attack'||a==='combat-defense'){
-   const opts={foeId:get('combat-foe').value,training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),die:die20()};
+   const opts={foeId:get('combat-foe').value,training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),die:await die20()};
    if(a==='combat-attack'){r=C.combatAttack(s,act,{...opts,stat:get('combat-stat').value,weapon:get('combat-weapon').value,damageEffort:Number(get('combat-damage-effort').value),range:get('combat-range').value,specialEffect:get('combat-special').checked,useEquipped:!!get('combat-equipped')?.checked});line=h.nome+(r.event.success?' acerta ':' erra ')+r.event.foe+' · Dano '+r.event.damage+'.';}
    else{r=C.combatDefense(s,act,opts);line=h.nome+(r.event.success?' evita o ataque de ':' sofre o ataque de ')+r.event.foe+'.';}
    if(r.event.special)line+=' · Resultado especial: '+r.event.special+'. Adjudicação pelo Mestre.';
   }else if(a==='combat-reload'){r=C.reloadWeapon(s,act);line=h.nome+' recarrega '+r.event.count+' munições.'}
   else if(a.startsWith('combat-eff-')){r=C.combatSpecialEffect(s,act,{foeId:c.pendingSpecial?.foeId,effectKind:a.slice(11)});line='Efeito especial aplicado ('+r.event.effectKind+') em '+r.event.foe+'.'}
-  else if(a==='combat-negotiate'||a==='combat-flee'){r=C.combatNegotiate(s,act,{die:die20(),training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),mode:a==='combat-negotiate'?'negociar':'recuar'});line=h.nome+(r.event.success?' consegue ':' falha ao tentar ')+(a==='combat-negotiate'?'negociar':'recuar')+'.'}
+  else if(a==='combat-negotiate'||a==='combat-flee'){r=C.combatNegotiate(s,act,{die:await die20(),training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),mode:a==='combat-negotiate'?'negociar':'recuar'});line=h.nome+(r.event.success?' consegue ':' falha ao tentar ')+(a==='combat-negotiate'?'negociar':'recuar')+'.'}
   else if(a==='combat-move'||a==='combat-enemy-move'){
-   if(c.tactical2d){const dx=Number(get('combat-dx').value),dy=Number(get('combat-dy').value);r=a==='combat-move'?C.combatMove(s,act,{dx,dy,training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),die:die20()}):C.combatEnemyMove(s,act,{dx,dy,foeId:get('combat-foe').value});}
-   else{const meters=Number(get('combat-meters').value);r=a==='combat-move'?C.combatMove(s,act,{meters,training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),die:die20()}):C.combatEnemyMove(s,act,{meters,foeId:get('combat-foe').value});}
+   if(c.tactical2d){const dx=Number(get('combat-dx').value),dy=Number(get('combat-dy').value);r=a==='combat-move'?C.combatMove(s,act,{dx,dy,training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),die:await die20()}):C.combatEnemyMove(s,act,{dx,dy,foeId:get('combat-foe').value});}
+   else{const meters=Number(get('combat-meters').value);r=a==='combat-move'?C.combatMove(s,act,{meters,training:Number(get('combat-training').value),assets:Number(get('combat-assets').value),effort:Number(get('combat-effort').value),die:await die20()}):C.combatEnemyMove(s,act,{meters,foeId:get('combat-foe').value});}
    line='Movimento: '+r.event.meters+' m.';
   }else if(a==='combat-pass'){r=C.combatPass(s,act);line=h.nome+' encerra o turno.'}
   else{if(!confirm('Encerrar o encontro sem alterar os recursos?'))return;r=C.combatEnd(s,act);line='O encontro é encerrado pelo Mestre.'}
@@ -538,8 +541,8 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
   if(s.pending||!h||!s.present.includes(actor))throw Error('Recuperação indisponível.');
   const q=C.recoveryQuote(h);if(!Object.values(q.deficits).some(Boolean))throw Error('Reservas completas.');
   const stop=LivingWorld.firstEncounter(w.living,w.pos,w.hours+q.minutos/60);if(stop){if(!confirm('Um encontro interromperá o descanso. Avançar até a interrupção sem gastar a recuperação?'))return;let n=C.note(s,action(),'Descanso interrompido').state;world(n).hours=stop.at;tab='Mundo Vivo';publish(n,'O descanso é interrompido. Nenhuma recuperação foi gasta.');return}
-  const n=clone(s),x=new Uint32Array(1);do{crypto.getRandomValues(x)}while(x[0]>=4294967292);
-  world(n).recoveryDraft={actor,die:x[0]%6+1,id:uid(),mission:s.mission,scene:s.scene,rev:s.rev};commit(n);return;
+  const die=await rollPhysical(6),n=clone(s);
+  world(n).recoveryDraft={actor,die,id:uid(),mission:s.mission,scene:s.scene,rev:s.rev};commit(n);return;
  }
  if(a==='recover-confirm'){
   const p=w.recoveryDraft;if(!p)throw Error('Nenhuma recuperação pendente.');
@@ -605,7 +608,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
    const cid=a==='nav-fight-spider'?'aranha-de-aco':'mesomeme';
    const cr=globalThis.RulesCatalog?.CREATURES.find(x=>x.id===cid)||{id:cid,name:cid==='aranha-de-aco'?'Aranha de Aço':'Mesomeme',level:cid==='aranha-de-aco'?3:5,hp:cid==='aranha-de-aco'?9:20,armor:cid==='aranha-de-aco'?2:3,damage:cid==='aranha-de-aco'?3:5,defense:'velocidade'};
    const foes=[{id:'foe-'+uid(),name:cr.name,level:cr.level,maxHp:cr.hp,armor:cr.armor,damage:cr.damage,defense:cr.defense||'velocidade',position:6,x:6,y:0,range:'imediata'}];
-   const initiative=Object.fromEntries(s.heroes.filter(h=>s.present.includes(h.id)&&C.damageStage(h)<3).map(h=>[h.id,die20()]));
+   const initiative=await physicalInitiative();
    const r=C.combatStart(s,action(),{foes,initiative,tactical:true,tactical2d:true});tab='Combate';publish(r.state,'Encontro na Nave Semeadora: '+cr.name+'!');return;
   }
   if(a==='nav-to-alagada'){note('Vocês descem à câmara alagada. A água negra reflete feixes de luz âmbar vindos de um dispositivo submerso.',(nw,n)=>{n.scene='semeadora-alagada'});return}
@@ -635,8 +638,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
  }
  if(a==='dice-d20'||a==='dice-d6'||a==='dice-d100'){
   const sides=a==='dice-d20'?20:a==='dice-d6'?6:100;
-  const x=new Uint32Array(1);const limit=Math.floor(4294967296/sides)*sides;do{crypto.getRandomValues(x)}while(x[0]>=limit);
-  const val=x[0]%sides+1;
+  const val=await rollPhysical(sides);
   note(hero().nome+' rola d'+sides+' manual: '+val+'.');return;
  }
  if(a==='scene-gen'){
@@ -682,7 +684,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
  case 'next':{if(!confirm('Iniciar outra expedição no cenário demonstrativo Vale dos Ecos com estas fichas?'))break;let n=C.newMission(s,'vale-'+uid(),'margem-oeste',s.heroes.map(h=>h.id));n.resources.emissor=1;n.world={...initial(),auto:w.auto,rate:w.rate,volume:w.volume,voice:w.voice,profile:w.profile,model:w.model};tab='Cena';let r=C.note(n,N.action(n,uid()),intro(n.world));publish(r.state,intro(n.world));break}
  case 'export':{let backup=clone(s);if(w.atlasData){const img=mapImage(w);if(img)backup.backupMapImage=img}let raw=JSON.stringify(backup,null,2);if(window.AndroidBackup){AndroidBackup.exportJson(raw);break}let url=URL.createObjectURL(new Blob([raw],{type:'application/json'})),link=document.createElement('a');link.href=url;link.download='braseiro-numenera.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),2000);break}
  }}
-window.braseiroBack=function(){if(!s)return false;if(tabHistory.length){tab=tabHistory.pop();render();return true}if(tab!=='Cena'){tab='Cena';render();return true}return false};
+window.braseiroBack=function(){if(PhysicalDice.cancel())return true;if(!s)return false;if(tabHistory.length){tab=tabHistory.pop();render();return true}if(tab!=='Cena'){tab='Cena';render();return true}return false};
 function guard(fn){Promise.resolve().then(fn).catch(err=>status(err.message||String(err)))}
 document.addEventListener('click',e=>{const hex=e.target.closest('[data-hex]'),b=e.target.closest('button[data-act]');if(hex){pick=hex.dataset.hex;render()}else if(b&&!b.disabled)guard(()=>handle(b.dataset.act))});
 document.addEventListener('keydown',e=>{if(e.target.dataset.hex&&['Enter',' '].includes(e.key)){e.preventDefault();pick=e.target.dataset.hex;render()}});
