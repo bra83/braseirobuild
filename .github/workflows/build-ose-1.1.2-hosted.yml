@@ -27,9 +27,14 @@ jobs:
           SOURCE_URL: ${{ secrets.OSE112_SOURCE_URL }}
           DRIVE_FILE_ID: ${{ secrets.OSE112_DRIVE_FILE_ID }}
           DRIVE_TOKEN: ${{ secrets.OSE112_DRIVE_TOKEN }}
+          TRANSPORT_PASSPHRASE: ${{ secrets.OSE112_TRANSPORT_PASSPHRASE }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          if [[ -n "$SOURCE_URL" ]]; then
+          if [[ -n "$TRANSPORT_PASSPHRASE" ]]; then
+            gh release download ose112-encrypted-ci-input --repo "$GITHUB_REPOSITORY" --pattern ose112.zip.enc --dir "$RUNNER_TEMP" --clobber
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$RUNNER_TEMP/ose112.zip.enc" -out "$RUNNER_TEMP/ose112.zip" -pass env:TRANSPORT_PASSPHRASE
+          elif [[ -n "$SOURCE_URL" ]]; then
             curl --fail --silent --show-error --location --retry 2 "$SOURCE_URL" -o "$RUNNER_TEMP/ose112.zip"
           elif [[ -n "$DRIVE_FILE_ID" && -n "$DRIVE_TOKEN" ]]; then
             curl --fail --silent --show-error --retry 2 -H "Authorization: Bearer $DRIVE_TOKEN" "https://www.googleapis.com/drive/v3/files/$DRIVE_FILE_ID?alt=media&supportsAllDrives=true" -o "$RUNNER_TEMP/ose112.zip"
@@ -120,4 +125,4 @@ jobs:
           retention-days: 14
       - name: Remove source and signing material
         if: always()
-        run: rm -rf "$RUNNER_TEMP/ose112" "$RUNNER_TEMP/ose112.zip" "$RUNNER_TEMP/ose-signing.jks" "$RUNNER_TEMP/ose-cert.der" "$RUNNER_TEMP/ose-aligned.apk"
+        run: rm -rf "$RUNNER_TEMP/ose112" "$RUNNER_TEMP/ose112.zip" "$RUNNER_TEMP/ose112.zip.enc" "$RUNNER_TEMP/ose-signing.jks" "$RUNNER_TEMP/ose-cert.der" "$RUNNER_TEMP/ose-aligned.apk"
