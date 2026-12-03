@@ -1,0 +1,165 @@
+name: OUA 4.9.228 signed update BRELGA
+on:
+  push:
+    branches: [fix/oua-stabilization-final-20261203]
+    paths: ['.github/workflows/oua-49228-signed-update.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: oua-49228-signed-update
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Prepare verified integrated source
+        run: |
+          $ErrorActionPreference='Stop'
+          if ($env:COMPUTERNAME -ne 'BRELGA') { throw 'Original signing runner BRELGA required' }
+          $env:RUNNER_TEMP=Join-Path $env:RUNNER_TEMP ('oua49228-'+$env:GITHUB_RUN_ID+'-'+$env:GITHUB_RUN_ATTEMPT)
+          New-Item -ItemType Directory -Path "$env:RUNNER_TEMP/oua-full","$env:RUNNER_TEMP/oua-overlay" -Force | Out-Null
+          $env:PYTHONUTF8='1'
+          function CheckHash($file,$expected) {
+            if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw "SHA256 mismatch: $file" }
+          }
+          $base=Join-Path $env:RUNNER_TEMP 'oua-full/base.zip'
+          & curl.exe -L --fail --retry 3 -o $base 'https://drive.usercontent.google.com/download?id=1_TJTvvTXUVXUvlu5uWvO4jLztz72dIMI&export=download&confirm=t'
+          if($LASTEXITCODE -ne 0){throw 'Base download failed'}
+          CheckHash $base '80db28bbeb3e5a6be98c1f0eb5309156084324ddf79fe47aca973a92d588634d'
+          $outer=Join-Path $env:GITHUB_WORKSPACE 'oua-stabilization/maintenance-84-de-84.zip'
+          CheckHash $outer '8dc51cf52b588d04d42c9909b01634c5ed212510adb6ab14afb15845cc04bd17'
+          & tar.exe -xf $outer -C "$env:RUNNER_TEMP/oua-overlay" source.zip source.sha256
+          if($LASTEXITCODE -ne 0){throw 'Overlay extraction failed'}
+          CheckHash "$env:RUNNER_TEMP/oua-overlay/source.zip" 'd51b03243ed6815ae88fdaae2aace63e92758074641492c4bdc65accf359cc78'
+          @'
+          import hashlib, json, os, pathlib, shutil, stat, zipfile
+          tmp = pathlib.Path(os.environ['RUNNER_TEMP'])
+          def extract(src, dest):
+              dest.mkdir(parents=True, exist_ok=True)
+              with zipfile.ZipFile(src) as z:
+                  for entry in z.infolist():
+                      name = pathlib.PurePosixPath(entry.filename)
+                      if name.is_absolute() or '..' in name.parts or '\\' in entry.filename or stat.S_ISLNK(entry.external_attr >> 16):
+                          raise ValueError('Unsafe archive member: ' + entry.filename)
+                  z.extractall(dest)
+          def root(folder):
+              matches = [p.parent for p in folder.rglob('App.tsx') if (p.parent/'package.json').is_file() and 'node_modules' not in p.parts]
+              if len(matches) != 1:
+                  raise ValueError('Expected one application root, found: ' + str(matches))
+              return matches[0]
+          def sha(p):
+              return hashlib.file_digest(p.open('rb'), 'sha256').hexdigest()
+          extract(tmp/'oua-full/base.zip', tmp/'oua-full/base')
+          extract(tmp/'oua-overlay/source.zip', tmp/'oua-overlay/code')
+          base, overlay = root(tmp/'oua-full/base'), root(tmp/'oua-overlay/code')
+          excluded = {'.git', 'node_modules', 'dist', 'build', '.gradle', '.offline-vendor'}
+          def permitted(rel):
+              return not any(p in excluded for p in rel.parts) and rel.suffix.lower() not in {'.apk','.aab','.jks','.keystore','.p12','.pem'} and not rel.name.startswith('.env')
+          before = {p.relative_to(base):sha(p) for p in base.rglob('*') if p.is_file() and permitted(p.relative_to(base))}
+          changed = []
+          for p in sorted(overlay.rglob('*')):
+              if not p.is_file(): continue
+              rel = p.relative_to(overlay)
+              if not permitted(rel): raise ValueError('Unexpected sensitive or generated overlay member: ' + str(rel))
+              target = base/rel
+              target.parent.mkdir(parents=True, exist_ok=True)
+              digest = sha(p)
+              if not target.is_file() or sha(target) != digest:
+                  shutil.copyfile(p,target)
+                  changed.append(rel.as_posix())
+              assert sha(target) == digest
+          changed_set = set(changed)
+          for rel, digest in before.items():
+              if rel.as_posix() not in changed_set:
+                  assert (base/rel).is_file() and sha(base/rel) == digest, str(rel)
+          assert (base/'android/app/build.gradle.kts').is_file()
+          report = {'base_files_verified':len(before),'overlay_changed_files':changed,'unchanged_original_files':sum(rel.as_posix() not in changed_set for rel in before)}
+          (tmp/'oua-full/integration.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          with open(os.environ['GITHUB_ENV'],'a') as f: f.write('OUA_ROOT='+str(base)+'\n')
+          '@ | Set-Content -Encoding UTF8 "$env:RUNNER_TEMP/integrate.py"
+          & python.exe "$env:RUNNER_TEMP/integrate.py"
+          if($LASTEXITCODE -ne 0){throw 'Source integration failed'}
+          "OUA_TEMP=$env:RUNNER_TEMP" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Build web and sync Android assets
+        run: |
+          $ErrorActionPreference='Stop'
+          Set-Location $env:OUA_ROOT
+          $gradle=Get-Content 'android/app/build.gradle.kts' -Raw
+          if($gradle -notmatch 'versionCode\s*=\s*49228\b' -or $gradle -notmatch 'versionName\s*=\s*"4\.9\.228"'){throw 'Unexpected version in integrated Android source'}
+          if(Test-Path package-lock.json){ & npm.cmd ci --ignore-scripts --no-audit --no-fund } else { & npm.cmd install --ignore-scripts --no-audit --no-fund }
+          if($LASTEXITCODE -ne 0){throw 'npm failed'}
+          & npm.cmd run lint
+          if($LASTEXITCODE -ne 0){throw 'Typecheck failed'}
+          & npm.cmd run build
+          if($LASTEXITCODE -ne 0){throw 'Web build failed'}
+          & node.exe scripts/sync-android-assets.mjs
+          if($LASTEXITCODE -ne 0){throw 'Android asset sync failed'}
+      - name: Build Android and validate original signature
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference='Stop'
+          $sdk=@('C:\actions-runner\android-sdk',$env:ANDROID_HOME,$env:ANDROID_SDK_ROOT) | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+          if(-not $sdk){throw 'Android SDK not found'}
+          $env:ANDROID_HOME=$sdk
+          $env:ANDROID_SDK_ROOT=$sdk
+          $out=Join-Path $env:OUA_TEMP 'verified-apk'
+          New-Item -ItemType Directory -Path $out -Force | Out-Null
+          $baseline=Join-Path $env:OUA_TEMP 'baseline.apk'
+          $headers=@{Authorization="Bearer $env:GH_TOKEN";Accept='application/vnd.github+json'}
+          $release=Invoke-RestMethod -Headers $headers -Uri "https://api.github.com/repos/$env:GITHUB_REPOSITORY/releases/tags/OUA-v4.9.204"
+          $asset=@($release.assets | Where-Object {$_.name -eq 'BRASEIRO_O_UM_ANEL_4.9.204_UPDATE.apk' -and $_.state -eq 'uploaded'}) | Select-Object -First 1
+          if(-not $asset){throw 'Original baseline APK unavailable'}
+          & curl.exe -L --fail --retry 3 -H "Authorization: Bearer $env:GH_TOKEN" -H 'Accept: application/octet-stream' -o $baseline $asset.url
+          if($LASTEXITCODE -ne 0){throw 'Baseline download failed'}
+          Remove-Item Env:GH_TOKEN
+          Set-Location (Join-Path $env:OUA_ROOT 'android')
+          ('sdk.dir='+($sdk -replace '\\','/')) | Set-Content -Encoding ascii local.properties
+          & .\gradlew.bat :app:assembleDebug --no-daemon --stacktrace
+          if($LASTEXITCODE -ne 0){throw 'Gradle failed'}
+          $apk=Get-ChildItem 'app/build/outputs/apk/debug' -Filter '*.apk' -File
+          if(@($apk).Count -ne 1){throw 'Expected exactly one APK'}
+          $tools=Get-ChildItem (Join-Path $sdk 'build-tools') -Directory | Where-Object {(Test-Path (Join-Path $_.FullName 'apksigner.bat')) -and (Test-Path (Join-Path $_.FullName 'aapt.exe'))} | Sort-Object Name -Descending | Select-Object -First 1
+          if(-not $tools){throw 'Android build tools missing'}
+          $signer=Join-Path $tools.FullName 'apksigner.bat'
+          $aapt=Join-Path $tools.FullName 'aapt.exe'
+          $badging=& $aapt dump badging $apk.FullName
+          if($LASTEXITCODE -ne 0){throw 'aapt failed'}
+          $package=($badging | Select-Object -First 1)
+          if($package -notmatch "name='com\.braseiro\.oumanel'" -or $package -notmatch "versionCode='49228'" -or $package -notmatch "versionName='4\.9\.228'"){throw "APK identity/version mismatch: $package"}
+          function Cert($file){
+            $sig=& $signer verify --verbose --print-certs $file
+            if($LASTEXITCODE -ne 0){throw 'APK signature verification failed'}
+            $digests=@($sig | Where-Object {$_ -match 'Signer #\d+ certificate SHA-256 digest:'} | ForEach-Object {($_ -replace '.*digest:\s*','').Trim().ToLowerInvariant()} | Sort-Object)
+            if($digests.Count -eq 0){throw 'Missing signing certificate digest'}
+            return ($digests -join ',')
+          }
+          $old=Cert $baseline
+          $new=Cert $apk.FullName
+          if($old -ne $new){throw 'Original signing certificate mismatch. APK not published.'}
+          $dest=Join-Path $out 'BRASEIRO_O_UM_ANEL_4.9.228_UPDATE.apk'
+          Copy-Item $apk.FullName $dest
+          $hash=(Get-FileHash $dest -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  BRASEIRO_O_UM_ANEL_4.9.228_UPDATE.apk" | Set-Content -Encoding ascii (Join-Path $out 'SHA256.txt')
+          @("Package: $package","Signing certificate SHA256: $new","Original baseline: OUA-v4.9.204","Signature match: PASS","Physical device: NOT TESTED") | Set-Content -Encoding utf8 (Join-Path $out 'VERIFICATION.txt')
+          Copy-Item "$env:OUA_TEMP/oua-full/integration.json" $out
+          "OUA_VERIFIED_OUT=$out" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - name: Publish verified update artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OUA-4.9.228-UPDATE
+          path: ${{ env.OUA_VERIFIED_OUT }}
+          if-no-files-found: error
