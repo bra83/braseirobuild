@@ -46,7 +46,7 @@ window.openTableScreen = function(name) {
  if(!s){status('Abra uma campanha em Aventura.');return;}
  guard(()=>handle('tab-'+name));
 };
-window.stopTableAudio = function(){hush();stopAmbience();window.TableAudio?.stopAll();status('Áudio interrompido.');};
+window.stopTableAudio = function(){cancelMaster();hush();stopAmbience();window.TableAudio?.stopAll();status('Áudio interrompido.');};
 
 window.Tabletop={screens:tableScreens,aliases:tableAliases};
 render();

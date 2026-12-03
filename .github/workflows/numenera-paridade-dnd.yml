@@ -45,3 +45,15 @@ jobs:
       - name: Paridade navegação Android e missões
         if: ${{ !cancelled() }}
         run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/native_table_parity_browser.py
+
+      - uses: actions/setup-java@v4
+        if: ${{ !cancelled() }}
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compilação Java Android sem APK
+        if: ${{ !cancelled() }}
+        run: |
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager 'platforms;android-35'
+          mkdir -p /tmp/numenera-java
+          javac --release 8 -classpath "$ANDROID_HOME/platforms/android-35/android.jar" -d /tmp/numenera-java app/src/main/java/br/com/braseiro/cypher/MainActivity.java

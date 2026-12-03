@@ -88,7 +88,7 @@ function sceneMediaPanel(w){
 }
 function scenePools(h){return '<div class="scene-status" aria-label="Reservas do herói">'+C.stats.map(k=>{const p=h.reservas[k];return '<div class="scene-pool"><span>'+esc(labels[k])+'</span><strong>'+p.atual+'/'+p.max+'</strong><meter min="0" max="'+p.max+'" value="'+p.atual+'"></meter></div>'}).join('')+'</div>'}
 function scene(w){const h=hero(),p=s.pending;
- return '<section class="scene"><div class="eyebrow">'+esc(time(w)+' · '+weather(w))+'</div><h1>'+esc(place(w))+'</h1><div class="tokens">'+s.heroes.filter(x=>s.present.includes(x.id)).map(token).join('') +npcTokens(w)+'</div>'+sceneMediaPanel(w)+scenePools(h)+'<p id="result">'+esc(liveNarration||w.line||intro(w))+'</p>'+ '<div class="scene-tools">'+(activeMasterRequest?btn('master-cancel','Cancelar resposta')+' ':'')+btn('voice','Ouvir Mestre')+' '+btn('silence','Parar voz')+' '+btn('tab-Mestre','Chat e áudio')+'</div></section>'+
+ return '<section class="scene"><div class="eyebrow">'+esc(time(w)+' · '+weather(w))+'</div><h1>'+esc(place(w))+'</h1><div class="tokens">'+s.heroes.filter(x=>s.present.includes(x.id)).map(token).join('') +npcTokens(w)+'</div>'+sceneMediaPanel(w)+scenePools(h)+'<p id="result">'+esc(liveNarration||w.line||intro(w))+'</p>'+ '<div class="scene-tools">'+(activeMasterRequest?btn('master-cancel','Cancelar resposta')+' ':'')+btn('voice','Ouvir Mestre')+' '+btn('silence','Parar voz')+' '+btn(window.AndroidTable?'tab-Áudio':'tab-Mestre','Chat e áudio')+'</div></section>'+
  '<section class="turn-panel"><div class="turn-heading"><h2>'+esc(p?'Teste pendente':'Sua vez, '+(h?.nome||'viajante'))+'</h2><small>'+esc(h.tipo)+' · Grau '+h.grau+'</small></div>'+
  (p?'<p>'+esc(p.description)+' · '+labels[p.task.stat]+'</p><div class="stats">Dificuldade '+p.quote.base+' → '+p.quote.dificuldade+' · Alvo '+p.quote.alvo+(p.quote.recursos?' · Apoio de companheiro −1 passo':'')+'</div><label>Esforço<select id="effort">'+Array.from({length:s.heroes.find(x=>x.id===p.actor).esforco+1},(_,i)=>option(String(i),i,String(p.task.esforco))).join('')+'</select></label><p>Margem '+p.quote.margem+' · Saldo previsto '+p.quote.saldo+'</p>'+btn('roll','Gastar '+p.quote.custo+' e rolar',false,'primary')+' '+btn('cancel','Cancelar'):
  '<div class="action-input"><textarea id="free" aria-label="Ação livre" rows="2" placeholder="O que você faz ou diz?">'+esc(masterDraft)+'</textarea>'+btn('act','Agir',busy,'primary')+'</div>'+btn('dictate','Ditar ação')+'<h3>Ações sugeridas</h3><div class="actions">'+available(w).map(([a,b])=>btn(a,b,busy)).join('')+'</div>')+'</section>'+
@@ -369,7 +369,7 @@ async function free(input){
   const cls=MasterKernel.classifyIntent(t);
   if(cls.channel==='CONSULTA_REGRA'){
    const ans=localChat(t)||RulesLibrary.answer(t)||'Consulte a aba Manuais para detalhes da regra.';
-   const n=clone(s);world(n).chat.push({role:'Jogador',text:t},{role:'Mestre (regra)',text:ans});tab='Mestre';commit(n);status('Consulta de regra respondida sem avançar o turno.');return;
+   const n=clone(s);world(n).chat.push({role:'Jogador',text:t},{role:'Mestre (regra)',text:ans});tab=window.AndroidTable?'Mestre IA':'Mestre';commit(n);status('Consulta de regra respondida sem avançar o turno.');return;
   }
  }
  const known=available(w);let match=known.find(([key,label])=>label.toLowerCase()===t.toLowerCase());
