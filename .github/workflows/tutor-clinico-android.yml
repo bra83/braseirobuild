@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - codex/eco-023-takeover-20261125
+      - release/eco-diva-026-fechamento-20261203
       - feature/tutor-clinico-android-20261122
       - antigravity/eco-integral-20261124
       - antigravity/eco-corretivo-20261124
@@ -57,6 +58,7 @@ jobs:
           javac -d /tmp/eco-backup-stream-tests app/src/main/java/br/com/tutorclinico/EcoBackupStream.java qa/EcoBackupStreamTest.java
           java -Xmx32m -cp /tmp/eco-backup-stream-tests br.com.tutorclinico.EcoBackupStreamTest
           node qa/test.mjs
+          node qa/test-diva-study-import.mjs
           node qa/audit_clinical_generation.mjs --self-test
           mkdir -p /tmp/eco-spool-tests
           javac -d /tmp/eco-spool-tests app/src/main/java/br/com/tutorclinico/LiveSpoolInput.java app/src/main/java/br/com/tutorclinico/AuthenticatedSpoolReader.java qa/AuthenticatedSpoolReaderTest.java
