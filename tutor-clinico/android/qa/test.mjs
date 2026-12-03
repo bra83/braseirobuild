@@ -1,6 +1,8 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 import assert from 'node:assert/strict';
+// Required regression gate: educational import must never modify clinical records.
+import './test-diva-study-import.mjs';
 const html=fs.readFileSync(new URL('../app/src/main/assets/index.html',import.meta.url),'utf8');
 const script=html.match(/<script>([\s\S]*?)<\/script>/)?.[1];
 assert.ok(script);
