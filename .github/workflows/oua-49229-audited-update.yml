@@ -172,11 +172,29 @@ jobs:
           cd "$OUA_ROOT"
           if [ -f package-lock.json ]; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
           mkdir -p "$RUNNER_TEMP/oua-repair"
-          # Resolve only compatible production dependency updates; do not use --force.
-          if ! npm audit --omit=dev --json > "$RUNNER_TEMP/oua-repair/npm-audit-before.json"; then
-            npm audit fix --omit=dev --ignore-scripts --no-fund --json > "$RUNNER_TEMP/oua-repair/npm-audit-fix.json" || true
-            if [ -f package-lock.json ]; then npm ci --ignore-scripts --no-audit --no-fund; else npm install --ignore-scripts --no-audit --no-fund; fi
-          fi
+          # Keep Firebase on its current major; repair the vulnerable transitive transport.
+          npm audit --omit=dev --json > "$RUNNER_TEMP/oua-repair/npm-audit-before.json" || true
+          node <<'JS'
+          const fs=require('node:fs');
+          const p=JSON.parse(fs.readFileSync('package.json','utf8'));
+          const audit=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/oua-repair/npm-audit-before.json','utf8'));
+          if(audit.error) throw new Error('Registry audit failed: '+JSON.stringify(audit.error));
+          if(audit.vulnerabilities?.['@grpc/grpc-js']){
+            const pkg='@grpc/grpc-js';
+            if(p.dependencies?.[pkg] || p.devDependencies?.[pkg]) throw new Error('Direct gRPC dependency requires explicit review');
+            p.overrides ??= {};
+            if(p.overrides[pkg] && p.overrides[pkg]!=='^1.13.6') throw new Error('Existing gRPC override requires explicit review');
+            p.overrides[pkg]='^1.13.6';
+            fs.writeFileSync('package.json',JSON.stringify(p,null,2)+'\n');
+            console.log('Pinned patched gRPC transport within major version 1; Firebase declaration unchanged.');
+          }
+          JS
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci --ignore-scripts --no-audit --no-fund
+          npm ls @grpc/grpc-js firebase --all > "$RUNNER_TEMP/oua-repair/firebase-grpc-tree.txt"
+          cat "$RUNNER_TEMP/oua-repair/firebase-grpc-tree.txt"
+          cp package.json "$RUNNER_TEMP/oua-repair/package.json"
+          cp package-lock.json "$RUNNER_TEMP/oua-repair/package-lock.json"
           npm audit --omit=dev --json > "$RUNNER_TEMP/oua-repair/npm-audit-after.json" || {
             python - <<'PY'
           import json,os,pathlib
