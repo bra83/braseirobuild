@@ -75,7 +75,11 @@ test('ECO: alterna tema escuro e claro com persistência',()=>{
 test('ECO: nome do aplicativo e ícone de lançamento',()=>{
  const manifest=fs.readFileSync(new URL('../app/src/main/AndroidManifest.xml',import.meta.url),'utf8');
  const drawable=fs.readFileSync(new URL('../app/src/main/res/drawable/ic_app.xml',import.meta.url),'utf8');
- assert.match(manifest,/android:label="ECO"/);
+ const gradle=fs.readFileSync(new URL('../app/build.gradle',import.meta.url),'utf8');
+ // This dedicated migration branch must never replace the original app.
+ assert.match(gradle,/applicationId\s+'br\.com\.tutorclinico\.offline\.migracao'/);
+ assert.match(manifest,/android:label="ECO Migração"/);
+ assert.doesNotMatch(manifest,/android:label="ECO"/);
  assert.match(drawable,/#BFFF42/);
  assert.match(html,/data-theme="dark"/);
 });
