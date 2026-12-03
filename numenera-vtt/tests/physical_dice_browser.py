@@ -7,6 +7,7 @@ with sync_playwright() as p:
     page=browser.new_page(viewport={'width':393,'height':850})
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
+    page.add_init_script("window.impacts=[];window.TableAudio={isImpactReady:()=>true,impact:(m,v)=>impacts.push([m,v])}")
     page.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
     for sides in [20,6,100]:
         page.evaluate("(sides)=>{window.qaRoll=PhysicalDice.roll(sides);}",sides)
@@ -15,6 +16,7 @@ with sync_playwright() as p:
         value=page.evaluate("()=>window.qaRoll")
         assert isinstance(value,int) and 1<=value<=sides,(sides,value)
         assert page.locator('dialog').count()==0
+    assert page.evaluate("impacts.length>0 && impacts.every(([m,v])=>m==='metal'&&v>=.12&&v<=1)")
     page.evaluate("()=>{window.qaRoll=PhysicalDice.roll(20).then(()=>false,()=>true)}")
     page.frame_locator('iframe[title="Mesa física 3D Braseiro"]').locator('#close').click()
     assert page.evaluate("()=>window.qaRoll")

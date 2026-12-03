@@ -447,9 +447,11 @@ public final class MainActivity extends Activity {
         }catch(Exception error){stopTrack(i);tableStatus.setText("Não foi possível abrir o áudio selecionado.");}
     }
     private android.media.SoundPool impactPool;
-    private final java.util.Map<String,Integer> impactSamples = new java.util.HashMap<>();
+    private final java.util.Map<String,Integer> impactSamples = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Set<Integer> readyImpactSamples = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<Integer,Boolean>());
     private void loadImpactSounds() {
         impactPool=new android.media.SoundPool.Builder().setMaxStreams(5).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        impactPool.setOnLoadCompleteListener((pool,id,status)->{if(status==0)readyImpactSamples.add(id);});
         String[][] materials={{"metal","metal"},{"madeira","wood"},{"osso","bone"},{"marfim","bone"},{"pedra","stone"},{"obsidiana","stone"},{"cristal","crystal"},{"vidro","glass"},{"couro","leather"}};
         for(String[] m:materials){
             try(android.content.res.AssetFileDescriptor audio=getAssets().openFd("audio/dados/"+m[1]+".wav")){
@@ -458,10 +460,11 @@ public final class MainActivity extends Activity {
         }
     }
     private final class TableAudio {
+        @JavascriptInterface public boolean isImpactReady(String material){Integer id=impactSamples.get(material);return id!=null&&readyImpactSamples.contains(id);}
         @JavascriptInterface public void impact(String material,float strength){
             runOnUiThread(()->{
                 Integer id=impactSamples.get(material);
-                if(impactPool==null||id==null)return;
+                if(impactPool==null||id==null||!readyImpactSamples.contains(id)||Float.isNaN(strength)||Float.isInfinite(strength))return;
                 float gain=Math.min(1f,Math.max(0f,strength))*prefs.getInt("audio-level-2",60)/100f;
                 impactPool.play(id,gain,gain,0,0,1f);
             });
