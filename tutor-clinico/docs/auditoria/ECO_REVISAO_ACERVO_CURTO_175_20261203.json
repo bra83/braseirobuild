@@ -2076,12 +2076,13 @@
       "title": "Continência e função alfa",
       "reference": "Learning from Experience (1962)",
       "summary": "Investigar experiências emocionais ainda difíceis de nomear e como podem ganhar representação no vínculo; não presumir deficiência estrutural.",
-      "classification": "obra complementar",
+      "classification": "trecho primário — confronto pontual, limites explícitos",
       "locators": [
         "https://content.www.wellcomecollection.org/works/nmgmp2se",
-        "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
+        "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
+        "https://www.dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf"
       ],
-      "review_section": "Attacks on Linking, passagem clínica sobre medos de morte projetados e modificados na relação analítica · Bion-1959-Ataques-ao-vinculo.pdf | Entrada Learning from Experience (1962)",
+      "review_section": "Attacks on Linking, passagem clínica sobre medos de morte projetados e modificados na relação analítica · Bion-1959-Ataques-ao-vinculo.pdf | Entrada Learning from Experience (1962) | Learning from Experience (1962), caps. 3 §§ 1–3 e 4 § 2; páginas impressas 6 e 8 (PDF 1 e 3)",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2103,6 +2104,17 @@
           "sha": null,
           "url": "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
           "assessment": "A fonte confirma a teoria continente/contido; não confirma especificamente toda a função alfa. A conferência do segundo conceito fica aberta."
+        },
+        {
+          "type": "confronto primário público pontual, 03/12/2026",
+          "kind": "obra citada — trecho primário",
+          "section": "Learning from Experience (1962), caps. 3 §§ 1–3 e 4 § 2; páginas impressas 6 e 8 (PDF 1 e 3)",
+          "file": "Learning from Experience (1962)",
+          "page": 6,
+          "sha": null,
+          "url": "https://www.dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf",
+          "assessment": "Bion descreve a função alfa como transformação de impressões sensoriais e emoções em elementos disponíveis ao pensamento e sonho, distinguindo elementos beta. A formulação sustenta o núcleo sobre elaboração emocional, mas não estabelece por si só toda a teoria continente-conteúdo nem permite inferir falha estrutural a partir de fala isolada.",
+          "access": "Texto e imagens das páginas consultados; apenas paráfrase própria, sem reprodução do original; não validação integral ou independente."
         }
       ]
     },
@@ -2295,11 +2307,12 @@
       "title": "Self e reconhecimento",
       "reference": "The Analysis of the Self (1971)",
       "summary": "Investigar necessidades de reconhecimento, coesão do self e experiências de vergonha; não converter necessidade de validação em diagnóstico de narcisismo.",
-      "classification": "sumário bibliográfico",
+      "classification": "trecho primário — confronto pontual, limites explícitos",
       "locators": [
-        "https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html"
+        "https://press.uchicago.edu/ucp/books/book/chicago/A/bo8324792.html",
+        "https://fromm-online.org/wp-content/uploads/excerpts/Kohut_H_1971_R-003-Ex.pdf"
       ],
-      "review_section": "Sumário; capítulos sobre transferência idealizadora e especular · The Analysis of the Self (1971)",
+      "review_section": "Sumário; capítulos sobre transferência idealizadora e especular · The Analysis of the Self (1971) | The Analysis of the Self (1971), pp. 118 e 127–128, recortes 8 e 9 do PDF do centro de documentação Erich Fromm",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2311,6 +2324,17 @@
           "sha": null,
           "url": "https://books.google.com/books/about/The_Analysis_of_the_Self.html?id=kgHbAAAAMAAJ",
           "assessment": "O sumário permite localizar os tópicos de transferência ligados à psicologia do self. Não confirma todo o conteúdo da síntese nem autoriza diagnóstico de narcisismo."
+        },
+        {
+          "type": "confronto primário público pontual, 03/12/2026",
+          "kind": "obra citada — trecho primário",
+          "section": "The Analysis of the Self (1971), pp. 118 e 127–128, recortes 8 e 9 do PDF do centro de documentação Erich Fromm",
+          "file": "The Analysis of the Self (1971)",
+          "page": 127,
+          "sha": null,
+          "url": "https://fromm-online.org/wp-content/uploads/excerpts/Kohut_H_1971_R-003-Ex.pdf",
+          "assessment": "O relato clínico associa a continuidade temporal do self à experiência de ser escutado, compreendido e lembrado. O exemplo da p. 118 ilustra a função especular. Isso oferece sustentação pontual à investigação do reconhecimento e coesão, mas não estabelece a vergonha como sinal específico, nem autoriza diagnóstico de narcisismo.",
+          "access": "Texto e imagens das páginas consultados; apenas paráfrase própria, sem reprodução do original; não validação integral ou independente."
         }
       ]
     },
