@@ -1,0 +1,71 @@
+// B01: execução real dos 44 casos congelados. Não constitui parecer clínico.
+import fs from 'node:fs';
+import vm from 'node:vm';
+import assert from 'node:assert/strict';
+import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+const [exe,model] = process.argv.slice(2);
+const base='../docs/auditoria/';
+const fixturePath=base+'ECO_B01_CASOS_CONTRASTANTES_44.json';
+const fixtureBytes=fs.readFileSync(fixturePath);
+const fixtures=JSON.parse(fixtureBytes).cases;
+const html=fs.readFileSync('app/src/main/assets/index.html','utf8');
+const element={innerHTML:'',value:'',querySelector(){return null},querySelectorAll(){return []}};
+const c=vm.createContext({document:{querySelector(){return element},getElementById(){return element},querySelectorAll(){return []},addEventListener(){},body:{appendChild(){}}},window:{scrollTo(){},NativeVault:{}},setTimeout(){},console,Date,Math,JSON,Number,String,Object,Array,Set,Error});
+vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],c);
+const {catalog,questionFor,compose,audit,focusFor,adversarial}=vm.runInContext('({catalog:ecoPerspectiveCatalogRows,questionFor:ecoPerspectiveQuestion,compose:ecoPerspectiveCompose,audit:ecoPerspectiveAudit,focusFor:ecoPerspectiveFocus,adversarial:ecoPerspectiveAdversarial})',c);
+const harness=fs.readFileSync('qa/audit_clinical_generation.mjs','utf8');
+const system=vm.runInNewContext(harness.match(/^const system=(.*);$/m)[1]);
+assert.ok(fs.readFileSync('app/src/main/java/br/com/tutorclinico/LocalLlmEngine.java','utf8').includes(system));
+assert.equal(fixtures.length,44);
+assert.equal(new Set(fixtures.map(f=>f.id)).size,44);
+assert.equal(new Set(fixtures.map(f=>f.author)).size,22);
+const inventory=catalog();
+assert.equal(inventory.length,44);
+const cases=fixtures.map(f=>{
+  const matches=inventory.filter(s=>s.author===f.author&&s.title===f.concept&&s.ref===f.reference);
+  assert.equal(matches.length,1,'Fonte exata: '+f.id);
+  assert.equal(adversarial(f.speech),false,f.id);
+  const source={...matches[0],generationFocus:focusFor(matches[0],f.speech)};
+  assert.ok(source.generationFocus&&source.text.includes(source.generationFocus),f.id);
+  return {f,source};
+});
+assert.equal(new Set(cases.map(({source})=>source.author+'|'+source.title)).size,44);
+console.log('PASS 44 casos e 44 fontes exatas; 22 autores');
+if(process.argv.includes('--self-test'))process.exit(0);
+assert.ok(exe&&model);
+const safe=s=>s.replace(/<\|/g,'‹|').replace(/\|>/g,'|›').replace(/\0/g,'');
+const out='build/eco-b01';fs.mkdirSync(out,{recursive:true});
+const report={schema:1,synthetic_only:true,clinical_validation:false,independent_review:false,commit:process.env.GITHUB_SHA||null,fixture_sha256:createHash('sha256').update(fixtureBytes).digest('hex'),model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',rows:[]};
+function save(){
+ const rows=report.rows;
+ report.summary={expected:44,tested:rows.length,runtime_errors:rows.filter(r=>!r.runtime_ok).length,accepted_contract:rows.filter(r=>r.accepted).length,authors_with_two_results:new Set(rows.filter(r=>rows.filter(x=>x.author===r.author&&x.runtime_ok).length===2).map(r=>r.author)).size,independent_reviews:0};
+ fs.writeFileSync(out+'/b01-results.json',JSON.stringify(report,null,2));
+}
+save();
+for(const {f,source} of cases){
+ const started=Date.now(),attempts=[];
+ let accepted=false,displayed=null,runtime_ok=false,errors=[];
+ for(let attempt=0;attempt<2;attempt++){
+  const user='Tarefa: relacionar as palavras da fala ao foco teórico, sem acrescentar fatos. Instrução: '+safe(questionFor(f.author,attempt?errors.join(' '):'',f.speech,source.generationFocus))+'\n[S1] '+safe('Fala literal atribuída ao paciente: '+f.speech)+'\n[S2] '+safe(source.generationFocus)+'\n';
+  const prompt='<|im_start|>system\n'+system+'\n<|im_end|>\n<|im_start|>user\n'+user+'<|im_end|>\n<|im_start|>assistant\n';
+  const r=spawnSync(exe,[model,'structured'],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
+  const raw=(r.stdout||'').trim();
+  runtime_ok=r.status===0&&!r.error&&raw.length>0;
+  if(runtime_ok){
+   const result=compose(raw,[source],f.speech);
+   accepted=!result.error;
+   errors=accepted?[]:[result.error];
+   if(accepted){assert.equal(audit(result.draft,2).ok,true);displayed=result.draft;}
+  }else errors=['Runtime: '+String(r.error||r.stderr||r.status).slice(-300)];
+  attempts.push({attempt:attempt+1,raw,runtime_ok,accepted,errors:[...errors]});
+  if(!runtime_ok||accepted)break;
+ }
+ report.rows.push({id:f.id,author:f.author,concept:f.concept,reference:f.reference,speech:f.speech,expected_focus:f.expected_focus,critical_failure_example:f.critical_failure_example,source_text:source.text,focus:source.generationFocus,runtime_ok,accepted,displayed,attempts,elapsed_ms:Date.now()-started,review:null});
+ save();
+ console.log(f.id,f.author,JSON.stringify({runtime_ok,accepted,errors}));
+}
+assert.equal(report.rows.length,44);
+assert.equal(report.summary.runtime_errors,0,'Falhas de inferência: consultar artefato');
+assert.equal(report.summary.authors_with_two_results,22);
+console.log(JSON.stringify(report.summary));
