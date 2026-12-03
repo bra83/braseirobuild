@@ -2079,6 +2079,16 @@ test('ECO RAG privado: NLI em português não pontua excerto estrangeiro',()=>{
  context.privatePlanFixture.draft='Afirmação sem fonte [S9].';assert.ok(js('ecoAiIntegratedDraftIssues(privatePlanFixture).length')>=2);
 });
 
+test('ECO revisão documental por seção mantém identidade, escopo e proveniência separados',()=>{
+ assert.equal(js('ecoPrivateSectionReviews.length'),6);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)).length'),6);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateSectionReviewFor(x)&&ecoTheoryStatus(x).includes("Sem verificação de hash nesta revisão")).length'),6);
+ assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),author:"Freud"})'),null);
+ assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),privateLibrary:true})'),null);
+ assert.equal(js('ecoPrivateSectionReviewFor({...ecoPerspectiveCatalogRows("Ferenczi").find(x=>x.title==="Elasticidade técnica"),ref:"obra diferente"})'),null);
+ assert.match(js('ecoTheoryStatus(ecoPerspectiveCatalogRows("Bateman").find(x=>x.title==="Mentalização no vínculo"))'),/obra complementar/);
+ assert.equal(js('ecoEvidenceClass(ecoPerspectiveCatalogRows("Winnicott").find(x=>x.title==="Ambiente facilitador")).level'),'não avaliada');
+});
 test('ECO acervo privado: conferências pontuais têm identidade exata e não certificam autoria de terceiros',()=>{
  assert.equal(js('ecoPrivateConceptReviews.length'),16);
  assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateConceptEvidence(x)).length'),16);
