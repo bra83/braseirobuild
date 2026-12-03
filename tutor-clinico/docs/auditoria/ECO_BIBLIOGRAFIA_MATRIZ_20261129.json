@@ -357,7 +357,16 @@
     "locators": [
       "https://content.www.wellcomecollection.org/works/t4a5bjyp"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "attachmentlossvo00john.pdf",
+      "section": "The Child's Tie to his Mother: Attachment Behaviour, pp. 246–247 e 255–256 (paginação impressa)",
+      "assessment": "Bowlby descreve comportamentos que mantêm proximidade com a figura de apego, inclusive choro e tentativa de seguir na separação. Considera natural a procura de pessoa confiável por adultos diante de perigo ou doença, não necessariamente regressão patológica. Não classifica estilo de apego por uma fala.",
+      "kind": "obra citada",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; sem verificação de hash nesta rodada. Não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -367,7 +376,16 @@
     "locators": [
       "https://search.worldcat.org/title/A-secure-base-%3A-parent-child-attachment-and-healthy-human-development/oclc/18049899"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "attachmentlossvo00john.pdf",
+      "section": "Ontogeny of Human Attachment, passagem sobre base segura e exploração; seção Patterns of Attachment and Contributing Conditions",
+      "assessment": "O volume descreve exploração a partir de figura de apego disponível e distingue segurança de intensidade aparente do vínculo. Sustenta a distinção conceitual entre apoio e exploração, mas é obra anterior e distinta de A Secure Base (1988). Não inferir história de cuidado pela narrativa isolada.",
+      "kind": "obra complementar",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; sem verificação de hash nesta rodada. Não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -377,7 +395,16 @@
     "locators": [
       "https://www.routledge.com/Affect-Regulation-Mentalization-and-the-Development-of-the-Self/Fonagy-Gergely-Jurist/p/book/9780429471643"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Fonagy_aARCP_Mentalizing_approach_to_psychopathology_FINAL_accepted.pdf",
+      "section": "The mentalizing approach to psychopathology (2020), Abstract e Introduction",
+      "assessment": "Revisão em coautoria define mentalização como compreensão de si e de outros em termos de estados mentais intencionais, com quatro dimensões e influências do contexto. Não é o livro de 2002 citado e não certifica avaliação individual por IA.",
+      "kind": "obra complementar",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; sem verificação de hash nesta rodada. Não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
@@ -511,7 +538,16 @@
     "locators": [
       "https://profilebooks.com/work/the-hidden-spring/"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; conferência primária pendente",
+    "private_document_review": {
+      "date": "2026-12-03",
+      "file": "Solms_2019_Hard_Problem_Consciousness.pdf",
+      "section": "The Hard Problem of Consciousness and the Free Energy Principle (2019), resumo e introdução, DOI 10.3389/fpsyg.2018.02714",
+      "assessment": "Artigo de hipótese e teoria propõe o afeto como forma elementar de consciência e o relaciona à regulação de necessidades. Não equivale ao livro de 2021 citado, não demonstra localização neural individual nem permite inferir mecanismo cerebral por texto.",
+      "kind": "obra complementar",
+      "scope": "Confronto pontual por leitura direta da camada textual do PDF privado; sem verificação de hash nesta rodada. Não revisão integral nem avaliação independente.",
+      "reviewer": "ChatGPT, revisão documental"
+    }
   },
   {
     "module": "perspectivas",
