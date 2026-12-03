@@ -52,6 +52,7 @@ fun SceneScreen(
   onNpcPortrait: (String,android.net.Uri) -> Unit = {_,_->},
   onRetryTurn: () -> Unit = {},
   onNamedCompanionTurn:(String)->Unit={},
+  onRestoreJournal:(Int)->Unit={},
   modifier: Modifier = Modifier
 ) {
   val scene = gameState.scene
@@ -120,7 +121,7 @@ fun SceneScreen(
       if(member.control!=com.braseiro.talesvtt.game.CharacterControl.MANUAL && !member.name.equals(gameState.kid.name,true)) androidx.compose.material3.TextButton(onClick={onNamedCompanionTurn(member.name)},enabled=!locked){Text(if(member.control==com.braseiro.talesvtt.game.CharacterControl.CURATED) "Pedir proposta" else "Executar turno do Mestre")}
     }
     androidx.compose.material3.OutlinedButton(onClick={journalOpen=true},modifier=Modifier.fillMaxWidth()){Text("DIÁRIO DA SESSÃO")}
-    if(journalOpen) com.braseiro.talesvtt.components.SessionJournalDialog(gameState){journalOpen=false}
+    if(journalOpen) com.braseiro.talesvtt.components.SessionJournalDialog(gameState,onRestore=onRestoreJournal,canRestore=!motorStatus.busy && !motorStatus.questionBusy){journalOpen=false}
     if(motorStatus.busy && motorStatus.streamingNarrative.isNotBlank()) Text("PRÉVIA DO MESTRE • aguardando validação",style=AppTheme.typography.bodySmall)
     NarrativePanel(
       title = "Narrativa do Mestre",

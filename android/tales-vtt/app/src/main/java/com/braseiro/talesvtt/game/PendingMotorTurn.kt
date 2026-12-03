@@ -13,7 +13,7 @@ data class PendingMotorTurn(val intent:MotorIntent,val fingerprint:String) {
   fun matches(s:GameState,gm:GmPrivateState,instance:String?)=fingerprint==fingerprint(s,gm,instance)
   companion object {
     fun fingerprint(s:GameState,gm:GmPrivateState,instance:String?):String {
-      val raw=GameSnapshotCodec.encode(PartyPosition.migrate(s.copy(actionDraft="",masterChat=emptyList())))+"\n--GM--\n"+GmPrivateSnapshotCodec.encode(gm)+"\n--INSTANCE--\n"+instance.orEmpty()
+      val raw=GameSnapshotCodec.encode(PartyPosition.migrate(s.copy(actionDraft="",masterChat=emptyList(),journalRestorePoints=emptySet())))+"\n--GM--\n"+GmPrivateSnapshotCodec.encode(gm.copy(journalCheckpoints=emptyList()))+"\n--INSTANCE--\n"+instance.orEmpty()
       return MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8)).joinToString(""){"%02x".format(it.toInt() and 255)}
     }
     fun create(intent:MotorIntent,s:GameState,gm:GmPrivateState,instance:String?)=PendingMotorTurn(intent,fingerprint(s,gm,instance))

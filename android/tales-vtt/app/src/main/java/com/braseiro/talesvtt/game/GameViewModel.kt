@@ -101,6 +101,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     if (_motorConfig.value.apiKeyConfigured) {
       _motorStatus.value = _motorStatus.value.copy(lastMessage = "Firewall pronto; configuração do Motor disponível.")
     }
+    _state.value=_state.value.copy(journalRestorePoints=JournalCheckpoints.available(_state.value,gmPrivateState,currentAdventureInstanceId))
     val pending=pendingTurn
     if(pending!=null && pending.matches(_state.value,gmPrivateState,currentAdventureInstanceId)) {
       rejectedTurn=Triple(pending.intent,_state.value,gmPrivateState)
@@ -1254,6 +1255,22 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
 
+  fun restoreJournalScene(index:Int) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || !_adventureStarted.value) return
+    runCatching {
+      val currentBundle=captureActiveAdventure()
+      val restored=JournalCheckpoints.restore(_state.value,gmPrivateState,currentAdventureInstanceId,index)
+      require(currentBundle?.timeline==null || restored.activeAdventure?.timeline!=null){"O registro anterior não contém a linha temporal necessária."}
+      restoreActiveAdventure(restored.activeAdventure)
+      _state.value=PartyPosition.migrate(restored.game)
+      gmPrivateState=restored.gmPrivate
+      prefs.edit().remove(KEY_KID_ROSTER).apply()
+      _motorRoute.value=if(_state.value.activeTest!=null) MotorRouteHint.TROUBLE else MotorRouteHint.SCENE
+      persistAutosave()
+      _dataStatus.value="Cena restaurada. Ações e consequências posteriores foram descartadas."
+    }.onFailure { _dataStatus.value="Retorno não realizado: ${it.message}" }
+  }
+
   fun saveNow() {
     if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     val active=runCatching { captureActiveAdventure()?.encode().orEmpty() }.getOrElse { _dataStatus.value=it.message.orEmpty(); return }
@@ -1299,6 +1316,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }.toMap()
     _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets)
     rememberCurrentKid()
+    if(_adventureStarted.value && _state.value.narrativeJournal.isNotEmpty() && pendingTurn==null) {
+      val current=_state.value
+      if(current.narrativeJournal.lastIndex !in JournalCheckpoints.available(current,gmPrivateState,currentAdventureInstanceId)) {
+        runCatching { JournalCheckpoints.capture(current,gmPrivateState,captureActiveAdventure(),currentAdventureInstanceId) }.onSuccess { gmPrivateState=gmPrivateState.copy(journalCheckpoints=it) }.onFailure { _dataStatus.value="Diário salvo; ponto de retorno indisponível: ${it.message}" }
+      }
+    }
+    _state.value=_state.value.copy(journalRestorePoints=JournalCheckpoints.available(_state.value,gmPrivateState,currentAdventureInstanceId))
     prefs.edit()
       .apply { if(pendingTurn!=null && pendingTurn!!.matches(_state.value,gmPrivateState,currentAdventureInstanceId)) putString(KEY_PENDING_TURN,pendingTurn!!.encode()) else remove(KEY_PENDING_TURN) }
       .putString(KEY_DRAFT,_state.value.actionDraft)
