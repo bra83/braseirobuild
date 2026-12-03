@@ -50,13 +50,13 @@
     {
       "id": "A05",
       "title": "Classificação da evidência",
-      "status": "Revisão documental das três fontes do painel e certeza reportada por desfecho incorporadas; gate de regressão atualizado, CI pendente.",
-      "evidence": "Classificação de tipo e finalidade incorporada; certeza por desfecho ainda pendente. | 03/12: A revisão de Luyten 2024 explicita evidência mista e heterogeneidade; artigo PDM não confundido com manual. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Classificação distingue teoria, estudo empírico, fonte pessoal e roteiro; notas editoriais claramente marcadas nos contextos Qwen; certeza por desfecho não reavaliada. | 03/12: conferidos Leichsenring 2023, Methods e Tabelas 1–5 (https://doi.org/10.1002/wps.21104), Luyten 2024, resumo e declaração de interesses (https://pubmed.ncbi.nlm.nih.gov/38262188/), Vasey 2022, escopo DECIDE-AI (https://www.bmj.com/content/377/bmj-2022-070904). Painel distingue certeza alta/moderada reportada para sintomas-alvo, evidência baixa de funcionamento em dois grupos, heterogeneidade e ausência de metanálise em mentalização, e diretriz sem efeito clínico. Não houve nova avaliação GRADE independente. Código df5c1d4; testes f8d791b; aguardar evidência CI para fechamento.",
-      "closed": false,
+      "status": "Encerrado no escopo original de classificação e revisão das fontes empíricas do painel, sem nova avaliação GRADE independente.",
+      "evidence": "Classificação de tipo e finalidade incorporada; certeza por desfecho ainda pendente. | 03/12: A revisão de Luyten 2024 explicita evidência mista e heterogeneidade; artigo PDM não confundido com manual. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Classificação distingue teoria, estudo empírico, fonte pessoal e roteiro; notas editoriais claramente marcadas nos contextos Qwen; certeza por desfecho não reavaliada. | 03/12: conferidos Leichsenring 2023, Methods e Tabelas 1–5 (https://doi.org/10.1002/wps.21104), Luyten 2024, resumo e declaração de interesses (https://pubmed.ncbi.nlm.nih.gov/38262188/), Vasey 2022, escopo DECIDE-AI (https://www.bmj.com/content/377/bmj-2022-070904). Painel distingue certeza alta/moderada reportada para sintomas-alvo, evidência baixa de funcionamento em dois grupos, heterogeneidade e ausência de metanálise em mentalização, e diretriz sem efeito clínico. Não houve nova avaliação GRADE independente. Código df5c1d4; testes f8d791b; aguardar evidência CI para fechamento. | CI 47066468316 / f8d791b: lógica e Chromium aprovados. Conferência direta: Leichsenring 2023, seção Search for studies e tabelas 1–5, DOI 10.1002/wps.21104 (sintomas, funcionamento e comparadores); Luyten 2024, PMID 38262188 (29 estudos, 3124 participantes, heterogeneidade e impossibilidade de metanálise); Vasey 2022, BMJ e070904 (diretriz de relato, sem estimativa de eficácia). O painel identifica limites e não transfere eficácia ao ECO.",
+      "closed": true,
       "expected": "Distinguir tipo de evidência e limite de certeza; não inferir eficácia do software.",
       "closure_evidence": "Painel e contexto do modelo com proveniência; revisão de desenhos, desfechos e limitações por fonte; testes de classificação.",
       "dependency": "conteúdo e técnica",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: conferência documental e técnica, sem parecer clínico independente."
     },
     {
       "id": "A06",
@@ -292,13 +292,13 @@
     {
       "id": "E02",
       "title": "Freud/Jung",
-      "status": "Oficina comparativa implementada com exemplo fictício e perguntas específicas; revisão técnica do código realizada; CI do novo teste pendente.",
-      "evidence": "Distinção de trabalho onírico/cumprimento de desejo e compensação no capítulo. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Capítulo diferencia teorias de Freud e Jung; 12 roteiros indicam métodos sem sentido universal; oficina pessoal usa associações e vida desperta, mas não apresenta comparação metodológica explícita suficiente em todas as atividades. | 03/12: conferida ecoDreamMethodsMarkup na revisão 655cc84: associação pessoal, condensação/deslocamento em Freud (caps. II/VI); compensação e vida desperta em Jung (CW8, localizador JSTOR), alternativa sem relação, preservação do relato e vedação de inferência automática. Teste específico em 100757c. CI 485 pendente. Conferência primária integral continua em A03.",
-      "closed": false,
+      "status": "Encerrado no escopo de diferenciação metodológica didática e preservação do relato onírico.",
+      "evidence": "Distinção de trabalho onírico/cumprimento de desejo e compensação no capítulo. | CI 47054258343 / 3f3d50b19c4f1e293a07e29bda1cdca05b00fd01, 03/12/2026: Capítulo diferencia teorias de Freud e Jung; 12 roteiros indicam métodos sem sentido universal; oficina pessoal usa associações e vida desperta, mas não apresenta comparação metodológica explícita suficiente em todas as atividades. | 03/12: conferida ecoDreamMethodsMarkup na revisão 655cc84: associação pessoal, condensação/deslocamento em Freud (caps. II/VI); compensação e vida desperta em Jung (CW8, localizador JSTOR), alternativa sem relação, preservação do relato e vedação de inferência automática. Teste específico em 100757c. CI 485 pendente. Conferência primária integral continua em A03. | CI 47066468316 / f8d791b: lógica e Chromium aprovados. Revisão documental de Freud, A interpretação dos sonhos, caps. II e VI (https://psychclassics.yorku.ca/Freud/Dreams/dreams2.htm; https://www.yorku.ca/pclassic/Freud/Dreams/dreams6a.htm), e Jung, CW8, capítulo localizado; contraste histórico corroborado por https://pmc.ncbi.nlm.nih.gov/articles/PMC4217604/. Oficina apresenta perguntas distintas, admite ausência de relação com vida desperta, preserva relato, não infere trauma ou diagnóstico. Não certifica integralmente Jung; A03 e E03 permanecem separados.",
+      "closed": true,
       "expected": "Métodos de Freud e Jung distintos, sem interpretação universal ou diagnóstico automático.",
       "closure_evidence": "Revisão do capítulo e atividades de sonhos; exemplos de perguntas que distinguem associações, trabalho onírico e compensação.",
       "dependency": "conteúdo",
-      "reviewer": "não revisado independentemente"
+      "reviewer": "ChatGPT: conferência documental e técnica, sem parecer clínico independente."
     },
     {
       "id": "E03",
