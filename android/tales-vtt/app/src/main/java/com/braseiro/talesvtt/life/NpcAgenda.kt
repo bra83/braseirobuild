@@ -35,7 +35,13 @@ object NpcAgenda {
     npc.schedule.filter { matches(it.period,time) && it.locationId in locations }.map{it.locationId}.distinct().singleOrNull()
   data class Projection(val game:GameState,val privateState:GmPrivateState,val invalidCast:Boolean)
   fun project(before:GameState,old:GmPrivateState,after:GameState,gm:GmPrivateState,pkg:AdventurePackage?):Projection {
-    if(pkg==null || minute(before.scene.time)==null || minute(after.scene.time)==null || before.scene.time==after.scene.time) return Projection(after,gm,false)
+    if(pkg==null) return Projection(after,gm,false)
+    val start=minute(before.scene.time)?:return Projection(after,gm,false)
+    val end=minute(after.scene.time)?:return Projection(after,gm,false)
+    val canonical=(after.worldElapsedMinutes-before.worldElapsedMinutes).coerceIn(0,1440).toInt()
+    // Legacy standalone callers may provide an explicit new clock without elapsed minutes.
+    val delta=if(canonical>0)canonical else (end-start+1440)%1440
+    if(delta==0)return Projection(after,gm,false)
     val valid=pkg.locations.map{it.id}.toSet()
     val next=gm.npcs.toMutableMap()
     val moved=mutableSetOf<String>()
@@ -43,10 +49,17 @@ object NpcAgenda {
       val current=gm.npcs[npc.id]?:continue
       val previous=old.npcs[npc.id]?:continue
       if(current.location!=previous.location || current.status!=previous.status || HumanMasterTurn.fold(current.status) !in setOf("active","ativo","ativa")) continue
-      val from=scheduledLocation(npc,before.scene.time,valid)
-      val to=scheduledLocation(npc,after.scene.time,valid)?:continue
-      if(from==to || current.location==to) continue
-      next[npc.id]=current.copy(location=to);moved+=npc.id
+      // A locally authored executable directory schedule takes precedence.
+      if(before.npcDirectory[npc.id]?.schedule?.isNotBlank()==true || before.npcDirectory[npc.id]?.archived==true)continue
+      var last=scheduledLocation(npc,before.scene.time,valid)
+      var dest=current.location
+      for(step in 1..delta){
+        val scheduled=scheduledLocation(npc,LocalLivingWorld.hhmm((start+step)%1440),valid)
+        if(scheduled!=null&&scheduled!=last)dest=scheduled
+        last=scheduled
+      }
+      if(dest==current.location)continue
+      next[npc.id]=current.copy(location=dest);moved+=npc.id
     }
     val finalId=pkg.locations.firstOrNull{it.name.equals(after.scene.location,true)}?.id
     val cast=after.scene.presentNpcs.filter { it.id !in moved || next[it.id]?.let { n -> n.location==finalId || n.location.equals(after.scene.location,true) }==true }

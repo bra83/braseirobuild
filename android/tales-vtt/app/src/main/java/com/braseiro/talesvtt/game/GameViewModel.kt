@@ -1029,18 +1029,21 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
     val offSceneEvent = OffSceneEvent(
       id = "event-${deedId}",
-      day = currentTimeline.elapsedFictionalDays + 1,
+      day = _state.value.worldDay,
       locationId = _state.value.scene.location,
       description = "Conclusão do mistério '${_state.value.scene.title}': $summary",
       involvedNpcIds = listOfNotNull(currentKid.anchorName.takeIf { it.isNotBlank() }),
       worldStateChange = "Mistério ${_state.value.scene.title} finalizado com sucesso.",
-      scheduledConsequence = "Repercussão da conclusão no bairro de Björkäsen",
+      scheduledConsequence = "Repercussão da conclusão em "+_state.value.scene.location,
       consequenceTriggerDays = 3,
       consequenceReason = "Resolução dos fatos anômalos no local"
     )
-    val updatedTimeline = currentTimeline
-      .advanceClock(4)
-      .recordOffSceneEvent(offSceneEvent)
+    val updatedTimeline = currentTimeline.copy(
+      elapsedFictionalDays=(_state.value.worldDay-1).coerceAtLeast(0),
+      elapsedFictionalHours=(LocalLivingWorld.minute(_state.value.scene.time)?:0)/60,
+      currentWeather=_state.value.scene.weather,seasonYear=_state.value.scene.seasonYear,
+      npcKnowledgeGraph=gmPrivateState.social.minds.mapValues{it.value.known.keys.toList()}
+    ).recordOffSceneEvent(offSceneEvent)
     adventureRepo.saveTimeline(updatedTimeline)
 
     // 3. Sample a life event via lifeEngine
@@ -1270,11 +1273,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       }
       val existing=gmPrivateState.npcs[n.id]
       require(gmPrivateState.npcs.size<500 || existing!=null) { "Limite de NPCs do Mestre atingido." }
-      val privateNpc=if(existing!=null && !n.id.startsWith("local-npc-")) existing.copy(name=n.name,
-        role=n.role.ifBlank { existing.role }, status=if(n.archived) "archived" else existing.status)
-        else directoryPrivateNpcs(mapOf(n.id to n)).getValue(n.id)
+      val privateNpc=NpcDirectoryEntry.mergePrivate(n,existing,s.scene.time)
       gmPrivateState=gmPrivateState.copy(npcs=gmPrivateState.npcs+(n.id to privateNpc))
       _state.value=s.copy(npcDirectory=s.npcDirectory+(n.id to n),
+        scene=s.scene.copy(presentNpcs=s.scene.presentNpcs.filterNot{n.archived&&it.id==n.id}.map{if(it.id==n.id)it.copy(name=n.name) else it}),
         npcPortraits=if(portrait==null) s.npcPortraits else s.npcPortraits+(n.id to portrait))
       persistAutosave()
       _dataStatus.value="NPC salvo no cadastro."
@@ -1314,7 +1316,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             val id=old?.id ?: "local-npc-"+java.util.UUID.nameUUIDFromBytes((world+"|"+profile.name+"|"+source.id).toByteArray(Charsets.UTF_8))
             require(old!=null || id !in privateNpcs) { "Identificador indisponível." }
             require(s.group.members.none{it.name.equals(source.name,true)}) { "Nome de personagem jogável: "+source.name }
-            val n=source.copy(id=id).validate()
+            val n=source.copy(id=id,lastSeen=old?.lastSeen?:source.lastSeen).validate()
             if(portrait!=null) {
               require(portrait.length<=400000)
               val bytes=Base64.decode(portrait,Base64.DEFAULT)
@@ -1326,12 +1328,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             }
             directory[id]=n
             val existing=privateNpcs[id]
-            privateNpcs[id]=if(existing!=null && !id.startsWith("local-npc-")) existing
-              else directoryPrivateNpcs(mapOf(id to n)).getValue(id)
+            privateNpcs[id]=NpcDirectoryEntry.mergePrivate(n,existing,s.scene.time)
           }
           require(directory.size<=500 && privateNpcs.size<=500) { "Limite de 500 NPCs." }
           gmPrivateState=gmPrivateState.copy(npcs=privateNpcs)
-          _state.value=s.copy(npcDirectory=directory,npcPortraits=portraits)
+          _state.value=s.copy(npcDirectory=directory,npcPortraits=portraits,
+            scene=s.scene.copy(presentNpcs=s.scene.presentNpcs.filterNot{directory[it.id]?.archived==true}.map{npc->directory[npc.id]?.let{npc.copy(name=it.name)}?:npc}))
           persistAutosave()
           _dataStatus.value="${entries.size} NPC(s) importados."
         }.onFailure { _dataStatus.value=it.message ?: "Importação rejeitada." }

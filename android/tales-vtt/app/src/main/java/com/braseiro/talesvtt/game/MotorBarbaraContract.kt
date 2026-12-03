@@ -452,6 +452,7 @@ object MotorBarbaraFirewall {
           val f=action.fact.copy(id=action.fact.id.trim(),subject=action.fact.subject.trim(),value=action.fact.value.trim(),scope=action.fact.scope.trim().ifBlank{"campaign"})
           when {
             f.id.isBlank() || f.subject.isBlank() || f.value.isBlank() -> rejected += "ação[$index] secret_world_fact_upsert: fato inválido."
+            f.id.startsWith("local-world-") -> rejected += "ação[$index] secret_world_fact_upsert: identificador reservado ao motor local."
             f.id.length>120 || f.subject.length>300 || f.value.length>4000 || f.scope.length>120 -> rejected += "ação[$index] secret_world_fact_upsert: campo excede limite local."
             gm.worldFacts.size>=1000 && f.id !in gm.worldFacts -> rejected += "ação[$index] secret_world_fact_upsert: limite de fatos privados atingido."
             else -> { gm=gm.copy(worldFacts=gm.worldFacts+(f.id to f)); accepted++ }

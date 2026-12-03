@@ -52,12 +52,19 @@ data class NpcDirectoryEntry(
       notes=o.optString("notes"),archived=o.optBoolean("archived",false),schedule=o.optString("schedule"),
       goal=o.optString("goal"),goalLocation=o.optString("goalLocation"),goalMinutes=o.optInt("goalMinutes",120),
       sociability=o.optInt("sociability",50),initialTrust=o.optInt("initialTrust",50),initialFear=o.optInt("initialFear",0),initialSuspicion=o.optInt("initialSuspicion",0)).validate()
+    /** Editing a public sheet must not teleport an existing NPC or clear private status. */
+    fun mergePrivate(entry:NpcDirectoryEntry,existing:PrivateNpc?,time:String):PrivateNpc {
+      if(existing==null)return PrivateNpc(entry.id,entry.name,entry.role,entry.privateDescription(),
+        LocalLivingWorld.destination(entry,time)?:entry.lastSeen.ifBlank{entry.residence},if(entry.archived)"archived" else "active")
+      return existing.copy(name=entry.name,role=entry.role.ifBlank{existing.role},
+        status=if(entry.archived)"archived" else if(existing.status=="archived")"active" else existing.status)
+    }
     fun observe(state:GameState): Map<String,NpcDirectoryEntry> {
       val known=state.npcDirectory.toMutableMap()
       state.scene.presentNpcs.forEach { npc ->
         if(npc.id.isNotBlank() && npc.name.isNotBlank()) {
           val old=known[npc.id] ?: NpcDirectoryEntry(id=npc.id,name=npc.name)
-          known[npc.id]=old.copy(lastSeen=state.scene.location,archived=false)
+          if(!old.archived)known[npc.id]=old.copy(lastSeen=state.scene.location)
         }
       }
       return known

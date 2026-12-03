@@ -79,6 +79,8 @@ object LocalLivingWorld {
       val previous=old.npcs[n.id]?:continue
       val now=next[n.id]?:continue
       if(now.location!=previous.location || now.status!=previous.status || HumanMasterTurn.fold(now.status) !in setOf("active","ativo","ativa")) continue
+      // Explicitly updated NPCs take precedence even when the GM confirms the same place.
+      if(packet.actions.filterIsInstance<MotorAction.SecretNpcUpsert>().any{it.npc.id==n.id})continue
       val slots=runCatching { slots(n.schedule) }.getOrDefault(emptyList())
       var loc=now.location
       val start=minute(before.scene.time)?:continue
@@ -95,7 +97,7 @@ object LocalLivingWorld {
     }
     val finalLoc=after.scene.location
     val finalId=gm.locations.values.firstOrNull{it.name.equals(finalLoc,true)}?.id
-    val cast=after.scene.presentNpcs.filter { it.id !in moved || next[it.id]?.let { n->n.location.equals(finalLoc,true)||n.location==finalId }==true }
+    val cast=after.scene.presentNpcs.filter { before.npcDirectory[it.id]?.archived!=true && (it.id !in moved || next[it.id]?.let { n->n.location.equals(finalLoc,true)||n.location==finalId }==true) }
     val historyId="local-world-agenda-log"
     val facts=if(log.isEmpty()) gm.worldFacts else {
       val history=(gm.worldFacts[historyId]?.value.orEmpty().lines()+log).filter{it.isNotBlank()}.takeLast(30).joinToString("\n").takeLast(4000)

@@ -110,7 +110,7 @@ object CivicWorld {
     val countdowns=gm.countdowns.toMutableMap()
     for(c in gm.countdowns.values) {
       val prev=old.countdowns[c.id]
-      val timer=timers[c.id]?:ThreatTimer(c.id,after.worldElapsedMinutes+360)
+      val timer=timers[c.id]?:ThreatTimer(c.id,before.worldElapsedMinutes+360)
       // A changed countdown is an explicit GM decision; don't add a second advance.
       if(prev==null||prev.stage!=c.stage) {
         timers[c.id]=timer.copy(nextMinute=after.worldElapsedMinutes+timer.interval,due=c.stage==c.maxStage)
