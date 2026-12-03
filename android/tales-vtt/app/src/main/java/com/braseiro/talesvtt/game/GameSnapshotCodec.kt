@@ -91,6 +91,7 @@ object GameSnapshotCodec {
     line("world.elapsedMinutes",state.worldElapsedMinutes.toString())
     line("world.rumors",state.worldRumors.joinToString("|",transform=::enc))
     line("world.civicSites",state.civicSites.values.joinToString("|"){enc(it.json().toString())})
+    line("world.news",state.worldNews.joinToString("|",transform=::enc))
     line("master.characterSheets",state.characterSheets.entries.joinToString("|"){ enc(it.key)+"~"+enc(it.value) })
     line("map.positions",state.mapPositions.entries.joinToString("|"){ enc(it.key)+"~"+it.value.x+"~"+it.value.y })
     line("journal.restorePoints",state.journalRestorePoints.joinToString(","))
@@ -425,6 +426,7 @@ object GameSnapshotCodec {
       worldElapsedMinutes=map["world.elapsedMinutes"]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L,
       worldRumors=map["world.rumors"].orEmpty().split('|').filter{it.isNotBlank()}.map(::dec),
       civicSites=map["world.civicSites"].orEmpty().split('|').filter{it.isNotBlank()}.mapNotNull{runCatching{CivicSite.read(org.json.JSONObject(dec(it)))}.getOrNull()}.associateBy{it.id},
+      worldNews=map["world.news"].orEmpty().split('|').filter{it.isNotBlank()}.map(::dec),
       characterSheets = records("master.characterSheets",2).associate { it[0] to it[1] },
       mapPositions=records("map.positions",3).mapNotNull { r -> runCatching { r[0] to MapPosition(r[1].toFloat(),r[2].toFloat()) }.getOrNull() }.toMap(),
       journalRestorePoints=map["journal.restorePoints"].orEmpty().split(',').mapNotNull{it.toIntOrNull()?.takeIf{n->n>=0}}.toSet(),

@@ -87,6 +87,11 @@ fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,o
         Slider(n.capacity.toFloat().coerceIn(1f,100f),{siteDraft=n.copy(capacity=it.toInt())},valueRange=1f..100f)
         Text("Reposição diária: "+n.dailySupply)
         Slider(n.dailySupply.toFloat().coerceIn(0f,100f),{siteDraft=n.copy(dailySupply=it.toInt())},valueRange=0f..100f)
+        Text("Economia opcional (centavos da moeda da campanha)",style=MaterialTheme.typography.titleSmall)
+        OutlinedTextField(n.budgetCents.toString(),{v->v.toLongOrNull()?.takeIf{it in 0L..1000000000L}?.let{siteDraft=n.copy(budgetCents=it)}},label={Text("Saldo da organização")})
+        OutlinedTextField(n.serviceFeeCents.toString(),{v->v.toIntOrNull()?.takeIf{it in 0..100000}?.let{siteDraft=n.copy(serviceFeeCents=it)}},label={Text("Receita por atendimento")})
+        OutlinedTextField(n.stipendCents.toString(),{v->v.toIntOrNull()?.takeIf{it in 0..100000}?.let{siteDraft=n.copy(stipendCents=it)}},label={Text("Pagamento por ciclo de serviço")})
+        OutlinedTextField(n.dailyCostCents.toString(),{v->v.toIntOrNull()?.takeIf{it in 0..100000}?.let{siteDraft=n.copy(dailyCostCents=it)}},label={Text("Custo diário")})
         Text("Membros")
         state.npcDirectory.values.filter{!it.archived}.sortedBy{it.name}.forEach{npc->Row{
           Checkbox(npc.id in n.members,{checked->siteDraft=n.copy(members=if(checked)n.members+npc.id else n.members-npc.id)})
@@ -94,6 +99,9 @@ fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,o
         }}
       }},confirmButton={TextButton(onClick={if(onSaveSite(n)){siteDraft=null;error=""}else error="Verifique campos e horários."}){Text("Salvar")}},dismissButton={TextButton(onClick={siteDraft=null}){Text("Cancelar")}})
     }
+    Text("Acontecimentos percebidos",style=MaterialTheme.typography.titleLarge)
+    if(state.worldNews.isEmpty())Text("Nenhum acontecimento local percebido.")
+    state.worldNews.asReversed().forEach{Text("• "+it)}
     Text("Rumores ouvidos",style=MaterialTheme.typography.titleLarge)
     if(state.worldRumors.isEmpty()) Text("Nenhum rumor ouvido.")
     state.worldRumors.asReversed().forEach{Text("• "+it)}
