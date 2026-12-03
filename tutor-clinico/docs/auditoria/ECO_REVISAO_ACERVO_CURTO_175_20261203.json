@@ -1966,12 +1966,13 @@
       "title": "Transferência e relações objetais",
       "reference": "The Origins of Transference (1952)",
       "summary": "Considerar como relações e expectativas podem aparecer no encontro analítico, distinguindo experiência narrada de fantasia hipotética.",
-      "classification": "fonte secundária",
+      "classification": "corroboração parcial por trecho primário",
       "locators": [
         "https://pubmed.ncbi.nlm.nih.gov/12999365/",
-        "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/"
+        "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
+        "https://pep-web.org/content/IJP.033.0433A"
       ],
-      "review_section": "Entrada de 1952, The Origins of Transference · Melanie Klein Trust — Reading list: Kleinian technique | Lista institucional de técnica kleiniana, entrada de 1952",
+      "review_section": "Entrada de 1952, The Origins of Transference · Melanie Klein Trust — Reading list: Kleinian technique | Lista institucional de técnica kleiniana, entrada de 1952 | The Origins of Transference, IJP 33 (1952), 433–438; trecho indexado sobre reativação de relações objetais, afetos e defesas",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -1993,6 +1994,16 @@
           "sha": null,
           "url": "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
           "assessment": "A fonte institucional associa transferência a relações objetais infantis e à situação total. A síntese do ECO é orientação de escuta, não citação literal."
+        },
+        {
+          "type": "revisão adicional 03/12/2026",
+          "kind": "obra citada — trecho indexado",
+          "section": "The Origins of Transference, IJP 33 (1952), 433–438; trecho indexado sobre reativação de relações objetais, afetos e defesas",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://pep-web.org/content/IJP.033.0433A",
+          "assessment": "O trecho autoral indexado vincula a transferência à atualização de experiências relacionais anteriores e de modos defensivos. Sustenta o núcleo relacional da síntese, não a identificação certa de fantasias em uma fala. Abertura direta bloqueada; verificação limitada ao trecho indexado, não ao artigo integral."
         }
       ]
     },
@@ -2628,11 +2639,12 @@
       "title": "Postura de não saber",
       "reference": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
       "summary": "Privilegiar curiosidade e clarificação de acontecimentos e sentimentos diante de confusão interpessoal; evitar interpretações categóricas.",
-      "classification": "registro privado por identidade a consultar no app",
+      "classification": "corroboração por resumo autoral e obra complementar",
       "locators": [
-        "https://academic.oup.com/book/1358?login=false"
+        "https://academic.oup.com/book/1358?login=false",
+        "https://academic.oup.com/book/1358/chapter-abstract/140345420"
       ],
-      "review_section": "Fonagy_MBT chapter for Kaplan and Sadock complete 071015.pdf · página 15",
+      "review_section": "Fonagy_MBT chapter for Kaplan and Sadock complete 071015.pdf · página 15 | Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016), cap. 6, Clinician stance",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2644,6 +2656,16 @@
           "sha": "a2a372cf42923b08bfeca551b730bdf85d0a2e828d35703cf2fa4a4dc04f99ce",
           "url": null,
           "assessment": "Bateman e Fonagy defendem curiosidade e respeito pela incerteza dos estados mentais; capítulo distinto do guia de 2016 citado."
+        },
+        {
+          "type": "revisão adicional 03/12/2026",
+          "kind": "obra citada — resumo autoral indexado",
+          "section": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016), cap. 6, Clinician stance",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://academic.oup.com/book/1358/chapter-abstract/140345420",
+          "assessment": "O resumo dos autores caracteriza a postura por humildade diante da incerteza, paciência, abertura a divergências e perguntas sobre a experiência da pessoa. A síntese do ECO é compatível, sem tornar a postura passividade ou desconhecimento absoluto. Acesso direto bloqueado; resumo indexado, não capítulo integral."
         }
       ]
     },
@@ -2654,11 +2676,13 @@
       "title": "Mentalização no vínculo",
       "reference": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016, com Fonagy)",
       "summary": "Explorar como a compreensão dos estados mentais muda sob tensão, inclusive no encontro clínico; não prescrever MBT nem inferir transtorno.",
-      "classification": "obra complementar",
+      "classification": "corroboração por resumos autorais e obra complementar",
       "locators": [
-        "https://academic.oup.com/book/1358?login=false"
+        "https://academic.oup.com/book/1358?login=false",
+        "https://academic.oup.com/book/1358/chapter-abstract/140341254",
+        "https://academic.oup.com/book/1358/chapter-abstract/140347225"
       ],
-      "review_section": "Capítulo 33.18 Mentalization-Based Treatment, pp. 2, 15 e 17–18; What is mentalizing? e Clinical principles in MBT · Fonagy_MBT chapter for Kaplan and Sadock complete 071015.pdf",
+      "review_section": "Capítulo 33.18 Mentalization-Based Treatment, pp. 2, 15 e 17–18; What is mentalizing? e Clinical principles in MBT · Fonagy_MBT chapter for Kaplan and Sadock complete 071015.pdf | Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016), Assessment of mentalizing; Principles for the mentalizing clinician",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2670,6 +2694,26 @@
           "sha": null,
           "url": null,
           "assessment": "Capítulo de Bateman e Fonagy descreve vulnerabilidades sob estresse relacional, postura de não saber e validação empática para exploração dos estados mentais. Não equivale à conferência do guia de 2016 citado; não se deve inferir intenção alheia ou diagnóstico."
+        },
+        {
+          "type": "revisão adicional 03/12/2026",
+          "kind": "obra citada — resumos autorais indexados",
+          "section": "Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016), Assessment of mentalizing; Principles for the mentalizing clinician",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://academic.oup.com/book/1358/chapter-abstract/140341254",
+          "assessment": "Os resumos dos autores descrevem a dependência contextual e relacional da capacidade de mentalizar e a necessidade de considerar a capacidade atual e a ativação emocional. Isso apoia a exploração contextual, sem autorizar diagnóstico ou aplicação automática de MBT. Acesso restrito aos resumos indexados."
+        },
+        {
+          "type": "revisão adicional 03/12/2026",
+          "kind": "resumo autoral indexado",
+          "section": "Principles for the mentalizing clinician",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://academic.oup.com/book/1358/chapter-abstract/140347225",
+          "assessment": "O resumo destaca a capacidade mentalizadora do clínico e do paciente e a regulação da ativação emocional; não comprova eficácia do ECO."
         }
       ]
     },
@@ -2973,11 +3017,12 @@
       "title": "Sonho e compensação",
       "reference": "General Aspects of Dream Psychology, Collected Works 8, seção do capítulo",
       "summary": "Na psicologia analítica, explorar se o relato onírico contrasta ou complementa a atitude consciente descrita pela pessoa. A compensação é uma hipótese teórica; não presumir que todo sonho a demonstre, nem atribuir sentido fixo a símbolos.",
-      "classification": "fonte secundária",
+      "classification": "trecho primário",
       "locators": [
-        "https://press.princeton.edu/books/hardcover/9780691097749/collected-works-of-c-g-jung-volume-8"
+        "https://press.princeton.edu/books/hardcover/9780691097749/collected-works-of-c-g-jung-volume-8",
+        "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche"
       ],
-      "review_section": "Resumo 000195, General aspects of dream psychology, CW 8, pp. 237–280 · Abstracts of the Collected Works of C.G. Jung",
+      "review_section": "Resumo 000195, General aspects of dream psychology, CW 8, pp. 237–280 · Abstracts of the Collected Works of C.G. Jung | General Aspects of Dream Psychology, CW 8, §§ 488–491",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2989,6 +3034,16 @@
           "sha": null,
           "url": "https://www.jungpage.com/learn/resources/jung-s-collected-works-abstracts/854-abstracts-of-the-collected-works-of-cg-jung",
           "assessment": "O resumo contrasta realização de desejo em Freud com compensação em Jung. É relato secundário de teoria histórica, não valida um significado fixo de sonhos nem substitui a leitura primária."
+        },
+        {
+          "type": "revisão adicional 03/12/2026",
+          "kind": "obra citada — trecho primário em reprodução textual",
+          "section": "General Aspects of Dream Psychology, CW 8, §§ 488–491",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
+          "assessment": "Nos §§ 488–491 Jung relaciona a compensação à atitude consciente e à autorregulação, exigindo investigação do conteúdo do sonho e recusando a pretensão de uma explicação única. A orientação do ECO é compatível com esse núcleo; não estabelece validade empírica universal. Reprodução textual consultada; edição física não conferida."
         }
       ]
     },
