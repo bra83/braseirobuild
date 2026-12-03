@@ -55,6 +55,14 @@ function adjacent(a,b){return (Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+
 function resolve(l,map,eventId,outcome){return change(l,map,x=>{need(x.pending.includes(eventId)&&text(outcome,600),'Encontro ou desfecho inválido');x.pending=x.pending.filter(id=>id!==eventId);let e=x.history.find(e=>e.id===eventId);e.outcome=outcome;e.closedAt=x.clock})}
 function immediate(l,map,e,position){validate(l,map);need(e.at===l.clock&&map.has(position)&&e.hex===position&&['rumor','meeting','notice','encounter'].includes(e.kind),'Ocorrência imediata inválida');const n=clone(l);need(![...n.agenda,...n.history,...n.npcs,...n.factions].some(x=>x.id===e.id),'Evento duplicado');n.history.push({...e,resolvedAt:e.at,outcome:e.description});if(e.kind==='encounter'){need(n.pending.length<50,'Resolva os encontros pendentes.');n.pending.push(e.id)}while(n.history.length>200){const i=n.history.findIndex(x=>!n.pending.includes(x.id));need(i>=0,'Histórico cheio');n.history.splice(i,1)}return validate(n,map)}
 function firstEncounter(l,hex,until){return l?.agenda.filter(e=>e.kind==='encounter'&&e.hex===hex&&e.at<=until).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))[0]||null}
+// A 25-mile leg is atomic. If an encounter is due at its origin before
+// arrival, stop there at the encounter time rather than silently losing it.
+function travelWindow(l,map,w,to){
+ need(map.has(w.pos)&&map.get(to)?.passable&&adjacent(map.get(w.pos),map.get(to)),'Trecho inválido');
+ need(!l?.pending.length,'Resolva o encontro antes de viajar');
+ const arrival=w.hours+map.get(to).hours,stop=firstEncounter(l,w.pos,arrival);
+ return stop?{interrupted:true,at:stop.at,eventId:stop.id}:{interrupted:false,at:arrival};
+}
 function context(l,hex){if(!l)return {npcs:[],events:[],encounters:[]};return {npcs:present(l,hex).map(({id,name,role,description})=>({id,name,role,description})),events:l.history.filter(e=>e.public&&e.hex===hex).slice(-6).map(({title,outcome,at})=>({title,outcome,at})),encounters:l.history.filter(e=>l.pending.includes(e.id)&&e.hex===hex).map(({id,title,description})=>({id,title,description}))}}
 const CANONICAL_FACTIONS=[
  {id:'ordem-da-verdade',name:'A Ordem da Verdade',goal:'Preservar e estudar a numenera sob a liderança do Papa Âmbar.',influence:5,source:'Cap. 14, p. 222'},
@@ -161,5 +169,5 @@ function craftOrRepair(hero,{mode,outputItem,componentId,componentCost=1,hours=2
  }
  return {hero:nh,mode,hours,success,output:success?outputItem:null};
 }
-return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,immediate,economyKey,localEconomy,validateEconomy,firstEncounter,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,salvageItem,craftOrRepair};
+return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,immediate,economyKey,localEconomy,validateEconomy,firstEncounter,travelWindow,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,salvageItem,craftOrRepair};
 });
