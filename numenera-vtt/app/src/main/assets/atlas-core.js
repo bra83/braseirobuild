@@ -21,12 +21,14 @@ function load(raw){
 }
 function neighbors(map,k){const h=map.get(k);fail(h,'Hex desconhecido');return dirs.map(([q,r])=>key(h.q+q,h.r+r)).filter(x=>map.get(x)?.passable)}
 function route(map,start,end){
- fail(map.has(start)&&map.has(end),'Destino desconhecido');if(start===end)return {path:[start],miles:0,hours:0};
- const costs=new Map([[start,0]]),prev=new Map(),queue=[[0,start]];
- while(queue.length){queue.sort((a,b)=>b[0]-a[0]);const [cost,k]=queue.pop();if(cost!==costs.get(k))continue;if(k===end){const path=[k];while(path[0]!==start)path.unshift(prev.get(path[0]));return {path,miles:(path.length-1)*25,hours:cost}}
- for(const next of neighbors(map,k)){const c=cost+map.get(next).hours;if(c<(costs.get(next)??Infinity)){costs.set(next,c);prev.set(next,k);queue.push([c,next])}}
- }return null;
+ fail(map.has(start)&&map.has(end),'Destino desconhecido');if(start===end)return {path:[start],miles:0,hours:0};if(!map.get(end).passable)return null;
+ const costs=new Map([[start,0]]),prev=new Map(),queue=[];
+ function push(item){let i=queue.length;queue.push(item);while(i>0){const p=(i-1)>>1;if(queue[p][0]<=item[0])break;queue[i]=queue[p];i=p}queue[i]=item}
+ function pop(){const first=queue[0],last=queue.pop();if(queue.length){let i=0;while(i*2+1<queue.length){let c=i*2+1;if(c+1<queue.length&&queue[c+1][0]<queue[c][0])c++;if(last[0]<=queue[c][0])break;queue[i]=queue[c];i=c}queue[i]=last}return first}
+ push([0,start]);while(queue.length){const [cost,k]=pop();if(cost!==costs.get(k))continue;if(k===end){const path=[k];while(path[0]!==start)path.unshift(prev.get(path[0]));return {path,miles:(path.length-1)*25,hours:cost}}
+ for(const next of neighbors(map,k)){const c=cost+map.get(next).hours;if(c<(costs.get(next)??Infinity)){costs.set(next,c);prev.set(next,k);push([c,next])}}}return null
 }
+function searchDestinations(map,w,query='',limit=100){const q=String(query).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim(),norm=x=>String(x).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();const here=map.get(w.pos);return [...map].filter(([k,h])=>fogVisible(map,w,k)&&(!q||norm(k+' '+h.name+' '+visiblePois(h,w).map(p=>p.name).join(' ')).includes(q))).sort((a,b)=>q?Number(b[0]===q)-Number(a[0]===q)||dist(here,a[1])-dist(here,b[1]):Number(b[1].pois.some(p=>p.public))-Number(a[1].pois.some(p=>p.public))||dist(here,a[1])-dist(here,b[1])).slice(0,limit)}
 function travel(map,w,to){fail(w&&map.has(w.pos)&&neighbors(map,w.pos).includes(to),'Travessia não adjacente ou bloqueada');fail(Number.isFinite(w.hours)&&w.hours>=0&&Number.isFinite(w.miles)&&w.miles>=0&&Array.isArray(w.visited),'Estado de viagem inválido');return {...w,pos:to,hours:w.hours+map.get(to).hours,miles:w.miles+25,visited:[...new Set([...w.visited,to])]}}
 function center(q,r,cal){fail(Number.isFinite(cal?.pixelsPer25Miles)&&cal.pixelsPer25Miles>0&&Number.isFinite(cal.x)&&Number.isFinite(cal.y),'Calibração inválida');const d=cal.pixelsPer25Miles;return {x:cal.x+d*(q+r/2),y:cal.y+d*Math.sqrt(3)/2*r}}
 function validateWorld(w){
@@ -91,5 +93,5 @@ const NINTH_WORLD_GAZETTEER=[
  {id:'alem-bordas',name:'Terras do Além',region:'O Além',kind:'Região',source:'Cap. 12, p. 174'},
  {id:'alem-do-alem',name:'Além do Além',region:'Além do Além',kind:'Região',source:'Cap. 13, p. 213'}
 ];
-return {load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover,calibrate,calibrateAndVerify,project,polygon,conditions,visiblePois,fogVisible,NINTH_WORLD_GAZETTEER};
+return {searchDestinations,load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover,calibrate,calibrateAndVerify,project,polygon,conditions,visiblePois,fogVisible,NINTH_WORLD_GAZETTEER};
 });
