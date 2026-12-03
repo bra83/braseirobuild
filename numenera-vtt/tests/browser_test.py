@@ -9,7 +9,9 @@ with sync_playwright() as p:
     page.on('pageerror',lambda e:errors.append(str(e)))
     page.on('dialog',lambda d:d.accept('Encontro encerrado por negociação.') if d.type=='prompt' else d.accept())
     page.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
-    def click(id): page.locator('[data-act="'+id+'"]').first.click(timeout=4000)
+    def click(id):
+        page.locator('[data-act="'+id+'"]').first.click(timeout=4000)
+        page.locator('#dice-table').wait_for(state='hidden',timeout=25000)
     def check(txt): assert txt in page.locator('#app').inner_text(),txt
     def read():return page.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1'))")
     def hex(key):page.locator('[data-hex="'+key+'"]').click()
@@ -25,7 +27,7 @@ with sync_playwright() as p:
     click('tab-Mestre');page.locator('#question').fill('Esforço?');click('chat');check('3 pontos')
     click('tab-Cena');click('cancel');assert read()['heroes'][0]['reservas']['intelecto']['atual']==10
     click('inspect');page.locator('#effort').select_option('1')
-    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=15;return a}}")
+    page.evaluate("() => {physicalRoll=async(sides,count=1)=>Array(count).fill(15%sides+1)}")
     click('roll');click('collect');click('tab-Grupo');check('Cifra de eco');click('use-heroi~cifra-eco')
     page.locator('#companion').fill('Lua');click('add');click('tab-Cena');page.locator('.companion-panel summary').click();click('opinions');click('approve')
     click('cross');click('roll');assert 'Iria' not in page.locator('.tokens').inner_text()
@@ -58,6 +60,7 @@ with sync_playwright() as p:
     # Recovery draft survives refresh; resolution updates the same hero and journal.
     click('tab-Grupo')
     click('recover-start-heroi')
+    page.wait_for_function('Boolean(world().recoveryDraft)',timeout=25000)
     page.reload()
     click('tab-Grupo')
     draft=read()['world']['recoveryDraft']
@@ -78,13 +81,13 @@ with sync_playwright() as p:
     assert 'intrusionDraft' not in read()['world']
     # Combat: deterministic hero initiative and successful heavy attack.
     click('tab-Combate')
-    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    page.evaluate("() => {physicalRoll=async(sides,count=1)=>Array(count).fill(19%sides+1)}")
     click('combat-start')
     assert read()['combat']['active']
     page.reload()
     click('tab-Combate')
     page.locator('#combat-weapon').select_option('pesada')
-    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    page.evaluate("() => {physicalRoll=async(sides,count=1)=>Array(count).fill(19%sides+1)}")
     click('combat-attack')
     assert not read()['combat']['active'] and read()['combat']['foes'][0]['hp']==0
     # Custom creation on a separate fresh page, preserving prior campaign.
@@ -122,7 +125,7 @@ with sync_playwright() as p:
     fclick('tab-Combate')
     fresh.locator('#combat-tactical').check()
     fresh.locator('#foe-position').fill('15')
-    fresh.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    fresh.evaluate("() => {physicalRoll=async(sides,count=1)=>Array(count).fill(19%sides+1)}")
     fclick('combat-start')
     fclick('combat-attack')
     assert 'fora do alcance' in fresh.locator('#message').inner_text()
@@ -149,7 +152,7 @@ with sync_playwright() as p:
     fclick('equip-weapon-heroi')
     assert fread()['heroes'][0]['equippedWeapon']=='arco'
     fclick('tab-Combate')
-    fresh.evaluate("() => {crypto.getRandomValues=a=>{a[0]=19;return a}}")
+    fresh.evaluate("() => {physicalRoll=async(sides,count=1)=>Array(count).fill(19%sides+1)}")
     fclick('combat-start')
     assert fresh.locator('#combat-equipped').is_checked()
     fclick('combat-attack')
@@ -263,6 +266,7 @@ with sync_playwright() as p:
     click('combat-add-manual')
     page.locator('#combat-tactical-2d').check()
     click('combat-start')
+    page.wait_for_function('s.combat?.active===true',timeout=25000)
     assert read()['combat']['active'] is True
     assert read()['combat']['tactical2d'] is True
     assert page.locator('svg[aria-label="Mapa tático 2D (metros)"]').is_visible()
@@ -297,14 +301,14 @@ with sync_playwright() as p:
     click('nav-hatch')
     assert read()['pending']['move']=='nav-hatch'
     assert page.locator('[data-act="nav-to-alagada"]').count()==0
-    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=1;return a}}")
+    page.evaluate("() => {physicalRoll=async(sides,count=1)=>Array(count).fill(1%sides+1)}")
     click('roll')
     assert not read()['world']['story'].get('navHatch')
     assert read()['scene']=='semeadora-mezanino'
     assert not read().get('pending')
     # A falha deixa a investigação disponível. A nova tentativa precisa de um novo teste.
     click('nav-hatch')
-    page.evaluate("() => {crypto.getRandomValues=a=>{a[0]=18;return a}}")
+    page.evaluate("() => {physicalRoll=async(sides,count=1)=>Array(count).fill(18%sides+1)}")
     click('roll')
     assert read()['world']['story']['navHatch'] is True
     assert not read().get('pending')

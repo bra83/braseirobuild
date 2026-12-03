@@ -2,6 +2,6 @@ plugins { id 'com.android.application' }
 android {
     namespace 'br.com.braseiro.cypher'
     compileSdk 35
-    defaultConfig { applicationId 'br.com.braseiro.cypher'; minSdk 26; targetSdk 35; versionCode 4; versionName '0.9.0-rc2' }
+    defaultConfig { applicationId 'br.com.braseiro.cypher'; minSdk 26; targetSdk 35; versionCode 6; versionName '0.10.0-dev' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

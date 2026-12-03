@@ -21,7 +21,7 @@ with sync_playwright() as p:
     page.locator('#name').fill('Ada');page.locator('summary').first.click();page.locator('#new-type').select_option('Nano');page.locator('#new-type-ab').select_option('nano-massacre');click('start-custom')
     assert state()['heroes'][0]['abilities']==['nano-massacre']
     click('tab-Combate')
-    page.locator('#combat-tactical-2d').check();page.evaluate('()=>{crypto.getRandomValues=a=>{a[0]=19;return a}}')
+    page.locator('#combat-tactical-2d').check();page.evaluate('()=>{physicalRoll=async(sides,count=1)=>Array(count).fill(19%sides+1)}')
     # Use actual combat engine to create precise fixture for the UI path.
     page.evaluate('''()=>{const n=C.combatStart(s,action(),{foes:[{id:'qa-foe',name:'Alvo de teste',level:3,maxHp:20,armor:1,damage:3,defense:'velocidade',x:5,y:0}],initiative:{heroi:20},tactical2d:true}).state;publish(n,'Encontro de teste.')}''')
     assert page.locator('[data-act="combat-eff-atordoar"]').count()==0
