@@ -62,6 +62,8 @@ jobs:
           assert len(corpus['chapters']) == 14 and sum(len(c['blocks']) for c in corpus['chapters']) == 70
           assert all(x['context_limit'] and x['locators'] for x in corpus['glossary'])
           assert all(x['reference'] and x['locators'] for x in corpus['perspectives'])
+          assert all(x.get('evidence') for x in corpus['glossary'] + corpus['perspectives'])
+          assert all(x.get('attribution') for x in corpus['chapters'])
           assert len(historical['timeline']) == 22 and len(historical['comparisons']) == 8
           authors={p['author'] for p in corpus['perspectives']}
           assert authors == {a['author'] for a in historical['timeline']}
