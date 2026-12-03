@@ -446,7 +446,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           val events=WorldRuntime.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,intent,transport.parsed.packet,pkg)
           val trial=rawTrial.copy(gameState=events.game,privateState=events.gm)
           val atFinal=inst?.let { it.copy(currentLocationId=pkg?.locations?.firstOrNull { l -> l.name==trial.gameState.scene.location }?.id ?: it.currentLocationId) }
-          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(events.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
+          val progressErrors=events.errors+AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(events.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty() || progressErrors.isNotEmpty()) {
             rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions)+(if(progressErrors.isNotEmpty()) "; "+progressErrors.joinToString("; ") else ""),retryIncomplete)
             return@onSuccess

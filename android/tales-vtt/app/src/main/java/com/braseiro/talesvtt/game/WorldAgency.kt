@@ -8,15 +8,15 @@ import org.json.JSONArray
 data class AgencyLead(val id:String,val npcId:String,val location:String,val created:Long,
   val due:Long,val stage:Int=0,val witnessIds:Set<String> = emptySet(),val offered:Boolean=false,
   val kind:String="unsigned_notice",val followup:String="decidiu procurar uma segunda informação sobre o aviso sem assinatura.",
-  val pause:String="encerrou a busca por ora, sem confirmar a origem do aviso.",val followupDelay:Int=120,val reportedStage:Int=0) {
+  val pause:String="encerrou a busca por ora, sem confirmar a origem do aviso.",val followupDelay:Int=120,val reportedStage:Int=0,val resolutionClue:String="") {
   fun json()=JSONObject().put("id",id).put("npc",npcId).put("location",location).put("created",created)
     .put("due",due).put("stage",stage).put("witnesses",JSONArray(witnessIds.toList())).put("offered",offered).put("kind",kind).put("followup",followup).put("pause",pause)
-    .put("followupDelay",followupDelay).put("reportedStage",reportedStage)
+    .put("followupDelay",followupDelay).put("reportedStage",reportedStage).put("resolutionClue",resolutionClue)
   companion object { fun read(o:JSONObject):AgencyLead {
     val a=o.optJSONArray("witnesses")?:JSONArray()
     return AgencyLead(o.getString("id"),o.getString("npc"),o.getString("location"),o.getLong("created"),
       o.getLong("due"),o.optInt("stage").coerceIn(0,2),(0 until a.length()).map{a.getString(it)}.toSet(),o.optBoolean("offered"),o.optString("kind","unsigned_notice"),o.optString("followup","decidiu procurar uma segunda informação sobre o aviso sem assinatura."),
-      o.optString("pause","encerrou a busca por ora, sem confirmar a origem do aviso."),o.optInt("followupDelay",120).coerceIn(15,1440),o.optInt("reportedStage").coerceIn(0,2))
+      o.optString("pause","encerrou a busca por ora, sem confirmar a origem do aviso."),o.optInt("followupDelay",120).coerceIn(15,1440),o.optInt("reportedStage").coerceIn(0,2),o.optString("resolutionClue").take(120))
   }}
 }
 data class AgencyState(val nextPulse:Long=0L,val cooldowns:Map<String,Long> = emptyMap(),
@@ -58,7 +58,7 @@ object WorldAgency {
     // Clock drives the independent thread, without requiring a button or model approval.
     // A missing notice evolves into a second documented fact, not arbitrary injury or loss.
     for(l in leads.values.toList().sortedBy{it.id}) {
-      if(l.stage>=2||now<l.due)continue
+      if(l.resolutionClue.isNotBlank()||l.stage>=2||now<l.due)continue
       val n=active.firstOrNull{it.id==l.npcId}
       if(n==null){
         // A GM-confirmed departure/inactivation prevents any fabricated later action.
@@ -134,7 +134,7 @@ object WorldAgency {
     // A follow-up becomes visible only through the actual initiating NPC.
     // It is not teleported into the player's knowledge from a remote location.
     if(observable){
-      val update=leads.values.filter{it.offered&&it.stage>it.reportedStage}.sortedBy{it.due}.firstOrNull{l->
+      val update=leads.values.filter{it.offered&&it.resolutionClue.isBlank()&&it.stage>it.reportedStage}.sortedBy{it.due}.firstOrNull{l->
         active.any{it.id==l.npcId&&it.id in cast&&current(it)&&mind(it).trust>=40&&mind(it).fear<65}
       }
       if(update!=null){

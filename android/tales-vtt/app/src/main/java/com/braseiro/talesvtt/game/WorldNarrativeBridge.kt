@@ -56,8 +56,8 @@ object WorldNarrativeBridge {
     }.take(30)
     val sites=s.civicSites.values.filter{matches(it.location)}.map{site->JSONObject().put("name",site.name).put("open_now",CivicWorld.isOpen(site,s.scene.time)).put("open_if_completed",CivicWorld.isOpen(site,clock.time))}.take(20)
     val visible=gm.civic.occurrences.values.filter{!it.discovered&&matches(it.location)&&it.publicObservation.isNotBlank()}.map{it.publicObservation}.take(10)
-    val threads=gm.civic.agency.leads.values.filter{it.offered&&it.stage<2&&(matches(it.location)||s.scene.presentNpcs.any{n->n.id==it.npcId})}.map{l->
-      JSONObject().put("id",l.id).put("kind",l.kind).put("fact",gm.social.facts[l.id]?.text.orEmpty()).put("stage",l.stage).put("npc_id",l.npcId)
+    val threads=gm.civic.agency.leads.values.filter{it.offered&&it.resolutionClue.isBlank()&&(matches(it.location)||s.scene.presentNpcs.any{n->n.id==it.npcId})}.map{l->
+      JSONObject().put("id",l.id).put("kind",l.kind).put("fact",gm.social.facts[l.id]?.text.orEmpty()).put("stage",l.stage).put("status",if(l.stage>=2)"pausado, ainda investigável" else "ativo").put("npc_id",l.npcId)
     }.take(5)
     return JSONObject().put("location",loc).put("nearby_npcs",JSONArray(nearby)).put("local_services",JSONArray(sites)).put("available_threads",JSONArray(threads))
       .put("observable_pending",JSONArray(visible)).put("recent_public_news",JSONArray(s.worldNews.takeLast(5)))

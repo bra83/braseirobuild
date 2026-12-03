@@ -5,7 +5,7 @@ import com.braseiro.talesvtt.life.NpcAgenda
 
 /** One pure preview pipeline for narrative turns and explicit offline intervals. */
 object WorldRuntime {
-  data class Projection(val game:GameState,val gm:GmPrivateState,val invalidCast:Boolean)
+  data class Projection(val game:GameState,val gm:GmPrivateState,val invalidCast:Boolean,val errors:List<String> = emptyList())
   fun project(before:GameState,old:GmPrivateState,after:GameState,gm:GmPrivateState,
     intent:MotorIntent,packet:MotorPacket,pkg:AdventurePackage?=null,observable:Boolean=true):Projection {
     val local=LocalLivingWorld.project(before,old,after,gm,intent,packet)
@@ -15,7 +15,9 @@ object WorldRuntime {
     val events=WorldOccurrences.project(before,old,civic.game,civic.gm,observable &&
       packet.actions.any{it is MotorAction.Narration} && civic.game.activeTest==null &&
       civic.game.worldElapsedMinutes>before.worldElapsedMinutes)
-    val agency=WorldAgency.project(before,old,events.game,events.gm,intent,observable && events.game.activeTest==null && packet.actions.any{it is MotorAction.Narration})
+    val resolution=AgencyResolution.project(before,old,events.game,events.gm,intent,packet)
+    if(resolution.errors.isNotEmpty())return Projection(before,old,false,resolution.errors)
+    val agency=WorldAgency.project(before,old,resolution.game,resolution.gm,intent,observable && resolution.game.activeTest==null && packet.actions.any{it is MotorAction.Narration})
     return Projection(agency.game,agency.gm,local.invalidCast||agenda.invalidCast)
   }
 }
