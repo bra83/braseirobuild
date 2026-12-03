@@ -96,22 +96,34 @@ final class EcoPrivateLibrary {
         }
         return sum;
     }
-    static JSONArray search(Context c,String query)throws Exception{
+    static JSONArray search(Context c,String query)throws Exception{return search(c,query,"");}
+    static JSONArray search(Context c,String query,String author)throws Exception{
         JSONArray out=new JSONArray();
         if(!installed(c)||query==null||query.length()>500||query.trim().isEmpty())return out;
-        try(SQLiteDatabase db=open(file(c))){return searchDatabase(db,query);}
+        try(SQLiteDatabase db=open(file(c))){return searchDatabase(db,query,author);}
     }
     // Separate the DB query from filesystem access for regression tests with a synthetic corpus.
-    static JSONArray searchDatabase(SQLiteDatabase db,String query)throws Exception{
+    static JSONArray searchDatabase(SQLiteDatabase db,String query)throws Exception{return searchDatabase(db,query,"");}
+    static JSONArray searchDatabase(SQLiteDatabase db,String query,String author)throws Exception{
         JSONArray out=new JSONArray();
         if(query==null||query.length()>500||query.trim().isEmpty())return out;
             String expr=expression(db,query);if(expr.isEmpty())return out;
             Map<String,List<JSONObject>> perSource=new HashMap<>();
             Comparator<JSONObject> order=Comparator.<JSONObject>comparingDouble(x->x.optDouble("score")).reversed().thenComparing(x->x.optString("arquivo")).thenComparingInt(x->x.optInt("pagina_pdf"));
-            try(Cursor cur=db.rawQuery("SELECT b.arquivo,b.id,b.pagina,f.idioma,snippet(busca,'','',' … ',3,48),matchinfo(busca,'pcx') FROM busca b JOIN fontes f ON b.id=f.id WHERE busca MATCH ?",new String[]{expr})){
+            List<String> args=new ArrayList<>();args.add(expr);
+            String sql="SELECT b.arquivo,b.id,b.pagina,f.idioma,snippet(busca,'','',' … ',3,48),matchinfo(busca,'pcx') FROM busca b JOIN fontes f ON b.id=f.id WHERE busca MATCH ?";
+            if(author==null||author.length()>80)return out;
+            if(!author.isEmpty()){
+                List<String> files=EcoPrivateLibraryCatalog.filesFor(author);
+                if(files.isEmpty())return out;
+                sql+=" AND b.arquivo IN ("+String.join(",",Collections.nCopies(files.size(),"?"))+")";args.addAll(files);
+            }
+            try(Cursor cur=db.rawQuery(sql,args.toArray(new String[0]))){
                 while(cur.moveToNext()){
                     String s=cur.getString(4);if(s==null||s.trim().length()<30||s.length()>1200)continue;
                     JSONObject x=new JSONObject().put("arquivo",cur.getString(0)).put("sha256",cur.getString(1)).put("pagina_pdf",cur.getInt(2)).put("idioma",cur.getString(3)).put("trecho_original",s).put("score",score(cur.getBlob(5)));
+                    EcoPrivateLibraryCatalog.Source meta=EcoPrivateLibraryCatalog.source(cur.getString(0));
+                    if(meta!=null)x.put("titulo_pt",meta.title).put("autoria",meta.authors).put("autores_catalogo",meta.keys);
                     if(x.optDouble("score")<=0)continue;
                     List<JSONObject> best=perSource.computeIfAbsent(x.getString("sha256"),k->new ArrayList<>());
                     best.add(x);best.sort(order);if(best.size()>3)best.remove(best.size()-1);

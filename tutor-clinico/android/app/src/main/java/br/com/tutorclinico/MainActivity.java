@@ -384,11 +384,12 @@ public final class MainActivity extends Activity {
     }
     private final class Bridge {
         @JavascriptInterface public boolean privateLibraryInstalled(){return unlocked&&EcoPrivateLibrary.installed(getApplicationContext());}
-        @JavascriptInterface public String privateLibrarySearch(String query){
+        @JavascriptInterface public String privateLibrarySearch(String query){return privateLibrarySearchForAuthor(query,"");}
+        @JavascriptInterface public String privateLibrarySearchForAuthor(String query,String author){
             if(!unlocked)return "{\"error\":\"ECO bloqueado\"}";
             final long epoch=accessEpoch;
             try{
-                JSONArray hits=EcoPrivateLibrary.search(getApplicationContext(),query);
+                JSONArray hits=EcoPrivateLibrary.search(getApplicationContext(),query,author);
                 if(!unlocked||accessEpoch!=epoch)return "{\"error\":\"ECO bloqueado\"}";
                 return new JSONObject().put("rows",hits).toString();
             }catch(Exception e){return "{\"error\":\"Pesquisa bibliográfica indisponível\"}";}

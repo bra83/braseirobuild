@@ -22,6 +22,33 @@ public class EcoPrivateLibraryTest {
             assertEquals("\"palavra\"",EcoPrivateLibrary.expression(db,"palavra"));
         }
     }
+    @Test public void authorCatalogNeverConfusesResearchAboutAuthorWithAuthorship() {
+        assertEquals(16,EcoPrivateLibraryCatalog.filesFor("Freud").size());
+        assertEquals(1,EcoPrivateLibraryCatalog.filesFor("Anna Freud").size());
+        assertFalse(EcoPrivateLibraryCatalog.filesFor("Winnicott").contains("Xie_Yan_Peng_2023_Winnicott.pdf"));
+        assertTrue(EcoPrivateLibraryCatalog.filesFor("Bateman").contains("Fonagy_MBT chapter for Kaplan and Sadock complete 071015.pdf"));
+        assertTrue(EcoPrivateLibraryCatalog.filesFor("Kohut").isEmpty());
+        assertTrue(EcoPrivateLibraryCatalog.filesFor("Mitchell").isEmpty());
+        assertTrue(EcoPrivateLibraryCatalog.filesFor("Kernberg").isEmpty());
+    }
+    @Test public void authorFilterPrecedesRanking() throws Exception {
+        try(SQLiteDatabase db=SQLiteDatabase.create(null)){
+            db.execSQL("CREATE TABLE fontes(id TEXT PRIMARY KEY,arquivo TEXT,paginas INTEGER,idioma TEXT)");
+            db.execSQL("CREATE TABLE vocabulario_pt(conceito TEXT,variante TEXT)");
+            db.execSQL("INSERT INTO vocabulario_pt VALUES ('transferência','transference')");
+            db.execSQL("CREATE VIRTUAL TABLE busca USING fts4(id,pagina,arquivo,texto,notindexed=id,notindexed=pagina,notindexed=arquivo,tokenize=unicode61)");
+            String[] files={"Klein_Origins_Transference.pdf","Winnicott-1953-Objetos-transicionais.pdf"};
+            for(int i=0;i<files.length;i++){
+                db.execSQL("INSERT INTO fontes VALUES (?,?,?,?)",new Object[]{"f"+i,files[i],1,"eng"});
+                db.execSQL("INSERT INTO busca VALUES (?,?,?,?)",new Object[]{"f"+i,1,files[i],"A synthetic example of transference and the relationship."});
+            }
+            JSONArray hits=EcoPrivateLibrary.searchDatabase(db,"transferência","Klein");
+            assertEquals(1,hits.length());
+            assertEquals(files[0],hits.getJSONObject(0).getString("arquivo"));
+            assertEquals("Melanie Klein",hits.getJSONObject(0).getString("autoria"));
+            assertEquals(0,EcoPrivateLibrary.searchDatabase(db,"transferência","Kohut").length());
+        }
+    }
     @Test public void prolificSourceDoesNotEvictOtherSources() throws Exception {
         try(SQLiteDatabase db=SQLiteDatabase.create(null)){
             db.execSQL("CREATE TABLE fontes(id TEXT PRIMARY KEY,arquivo TEXT,paginas INTEGER,idioma TEXT)");
