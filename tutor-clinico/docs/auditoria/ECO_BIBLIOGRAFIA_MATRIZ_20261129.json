@@ -1190,14 +1190,46 @@
     "author": "Jung",
     "title": "Sombra",
     "ref": "Aion (1951)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.jstor.org/stable/j.ctt5hhqh6.8"
+    ],
+    "primary_review": {
+      "title": "Sombra",
+      "ref": "Aion (1951)",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.jstor.org/stable/j.ctt5hhqh6.8",
+      "edition": "Aion, CW 9 parte 2, Princeton, 1959; original 1951",
+      "section": "pp. 8–10, The Shadow, abertura acessível",
+      "assessment": "O autor vincula a sombra a conteúdos do inconsciente pessoal e ao efeito sobre o eu; a descrição do ECO é compatível como síntese histórica, não identificação de conteúdo oculto em uma fala.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; trecho de abertura acessível no JSTOR, restante restrito. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Jung",
     "title": "Individuação",
     "ref": "Dois ensaios sobre psicologia analítica",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.jstor.org/stable/j.ctt5hhr7s.20"
+    ],
+    "primary_review": {
+      "title": "Individuação",
+      "ref": "Dois ensaios sobre psicologia analítica",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.jstor.org/stable/j.ctt5hhr7s.20",
+      "edition": "Collected Works 7, Princeton, 1966",
+      "section": "pp. 173–187, The Function of the Unconscious, abertura acessível",
+      "assessment": "O autor apresenta individuação como tornar-se si mesmo e diferencia esse processo da alienação em um papel externo. Não é escala de progresso nem sinônimo de individualismo.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; trecho de abertura acessível no JSTOR, restante restrito. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1211,9 +1243,10 @@
     "author": "Winnicott",
     "title": "Holding",
     "ref": "The theory of the parent-infant relationship (1960)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1192/chapter-abstract/140028276"
+      "https://academic.oup.com/book/1192/chapter-abstract/140028276",
+      "https://tcf-website-media-library.s3.eu-west-2.amazonaws.com/wp-content/uploads/2021/09/21095241/Winnicott-D.-1960.-The-Theory-of-the-Parent-Infant-Relationship.-International-Journal-of-Psycho-Analysis.-411.-pp.585-595-1.pdf#page=4"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1222,6 +1255,19 @@
       "section": "Resumo editorial de The Theory of the Parent-Infant Relationship",
       "assessment": "Sustentação e dependência no desenvolvimento; aplicação ao enquadre exige contexto.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Holding",
+      "ref": "The theory of the parent-infant relationship (1960)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://tcf-website-media-library.s3.eu-west-2.amazonaws.com/wp-content/uploads/2021/09/21095241/Winnicott-D.-1960.-The-Theory-of-the-Parent-Infant-Relationship.-International-Journal-of-Psycho-Analysis.-411.-pp.585-595-1.pdf#page=4",
+      "edition": "IJP 41 (1960), 585–595",
+      "section": "p. 588, definição de holding",
+      "assessment": "Inclui cuidados ambientais amplos, não apenas sustentar fisicamente o bebê. Aplicação ao enquadre adulto é uma extensão clínica, não inferência sobre a infância.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1229,9 +1275,10 @@
     "author": "Winnicott",
     "title": "Objeto transicional",
     "ref": "Transitional objects and transitional phenomena (1953)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1054/chapter-abstract/138204120"
+      "https://academic.oup.com/book/1054/chapter-abstract/138204120",
+      "https://terapia.co.uk/wp-content/uploads/2021/01/Winnicott-Transitional-Objects-Phenomena.pdf#page=1"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1240,6 +1287,19 @@
       "section": "Resumo editorial de Transitional Objects and Transitional Phenomena",
       "assessment": "Primeira possessão não-eu e paradoxo de criação/reconhecimento do objeto.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Objeto transicional",
+      "ref": "Transitional objects and transitional phenomena (1953)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://terapia.co.uk/wp-content/uploads/2021/01/Winnicott-Transitional-Objects-Phenomena.pdf#page=1",
+      "edition": "Playing and Reality, Tavistock 1971, cap. 1, republicação da hipótese original de 1951 publicada em 1953",
+      "section": "p. 1 da reprodução, The First Possession",
+      "assessment": "O objeto é estudado na área intermediária entre experiência subjetiva e reconhecimento do exterior. Não é qualquer objeto de conforto por definição.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1672,7 +1732,23 @@
     "author": "Jung",
     "title": "Self",
     "ref": "Aion (1951)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://www.jstor.org/stable/j.ctt5hhqh6.7"
+    ],
+    "primary_review": {
+      "title": "Self",
+      "ref": "Aion (1951)",
+      "author": "Jung",
+      "date": "2026-12-03",
+      "url": "https://www.jstor.org/stable/j.ctt5hhqh6.7",
+      "edition": "Aion, CW 9 parte 2, Princeton, 1959; original 1951",
+      "section": "pp. 3–7, The Ego, abertura acessível",
+      "assessment": "Distingue self de eu e situa o eu dentro de um conceito mais abrangente. A totalidade psíquica não equivale à identidade cotidiana nem a uma medida clínica.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; trecho de abertura acessível no JSTOR, restante restrito. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1702,9 +1778,10 @@
     "author": "Winnicott",
     "title": "Capacidade de estar só",
     "ref": "A capacidade de estar só (1958)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1054/chapter-abstract/138192729"
+      "https://academic.oup.com/book/1054/chapter-abstract/138192729",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_Capacity_To_Be_Alone.pdf#page=2"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1713,6 +1790,19 @@
       "section": "Resumo editorial de The Capacity to Be Alone",
       "assessment": "Relação entre capacidade de estar só e ambiente sustentador, distinta de isolamento.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Capacidade de estar só",
+      "ref": "A capacidade de estar só (1958)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_Capacity_To_Be_Alone.pdf#page=2",
+      "edition": "Collected Works, vol. 5, OUP 2016, pp. 241–248; IJP 39 (1958), 416–420",
+      "section": "p. 242, Actually Being Alone; resumo editorial p. 241",
+      "assessment": "A capacidade é distinta de estar fisicamente isolado; a formulação destaca a experiência de sustentação na relação e sua continuidade. Não se infere maturidade pela frequência de momentos solitários.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
@@ -1720,9 +1810,10 @@
     "author": "Winnicott",
     "title": "Falso self",
     "ref": "Distorção do ego em termos de verdadeiro e falso self (1960)",
-    "status": "conferência primária pendente",
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
     "locators": [
-      "https://academic.oup.com/book/1192/chapter-abstract/140028848"
+      "https://academic.oup.com/book/1192/chapter-abstract/140028848",
+      "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_EgoDistortion.pdf#page=4"
     ],
     "supporting_review": {
       "date": "2026-11-29",
@@ -1731,6 +1822,19 @@
       "section": "Resumo editorial de Ego Distortion in Terms of True and False Self",
       "assessment": "Organização adaptativa com função protetora, não julgamento moral.",
       "scope": "Corroboração parcial; não é conferência do texto integral primário."
+    },
+    "primary_review": {
+      "title": "Falso self",
+      "ref": "Distorção do ego em termos de verdadeiro e falso self (1960)",
+      "author": "Winnicott",
+      "date": "2026-12-03",
+      "url": "https://web.english.upenn.edu/~cavitch/pdf-library/Winnicott_EgoDistortion.pdf#page=4",
+      "edition": "The Maturational Processes and the Facilitating Environment, capítulo de 1960",
+      "section": "pp. 144–145, Aetiology e The Mother's Part",
+      "assessment": "A formulação associa gesto espontâneo e adaptação à relação inicial de cuidado; não constitui julgamento moral nem classificação automática de identidade.",
+      "scope": "Conferência pontual do núcleo conceitual na passagem indicada, não da obra integral; página da reprodução conferida. Não certifica tradução, eficácia ou pertinência clínica.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
     }
   },
   {
