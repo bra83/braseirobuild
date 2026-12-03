@@ -282,6 +282,7 @@ data class GameState(
   val worldDay:Int=1,
   val worldElapsedMinutes:Long=0L,
   val worldRumors:List<String> = emptyList(),
+  val civicSites:Map<String,CivicSite> = emptyMap(),
   val characterSheets: Map<String,String> = emptyMap(),
   val mapPositions:Map<String,MapPosition> = emptyMap(),
   val journalRestorePoints:Set<Int> = emptySet(),

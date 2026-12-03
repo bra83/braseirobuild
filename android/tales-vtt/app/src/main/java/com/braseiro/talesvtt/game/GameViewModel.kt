@@ -257,6 +257,38 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _state.value=_state.value.copy(companionProposals=_state.value.companionProposals-proposal)
     persistAutosave()
   }
+  fun saveCivicSite(site:CivicSite):Boolean {
+    if(archiveBusy||pendingTurn!=null||_motorStatus.value.busy||_motorStatus.value.questionBusy)return false
+    return runCatching {
+      val s=_state.value
+      val n=site.validate()
+      require(s.civicSites.size<100||n.id in s.civicSites)
+      require(n.members.all{it in s.npcDirectory}) { "Membro não cadastrado." }
+      val existing=s.civicSites[n.id]
+      val saved=n.copy(open=CivicWorld.isOpen(n,s.scene.time),lastDay=s.worldDay,
+        reserve=existing?.reserve?:n.reserve,workload=existing?.workload?:0,visits=existing?.visits?:0)
+      _state.value=s.copy(civicSites=s.civicSites+(n.id to saved))
+      persistAutosave();_dataStatus.value="Organização salva.";true
+    }.getOrElse{_dataStatus.value=it.message?:"Organização inválida.";false}
+  }
+
+  /** Explicit inter-session interval, local only. Never runs against wall time without permission. */
+  fun advanceInterSession(minutes:Int):Boolean {
+    if(minutes !in 1..1440||!_adventureStarted.value||archiveBusy||pendingTurn!=null||_motorStatus.value.busy||_motorStatus.value.questionBusy||_state.value.activeTest!=null||_state.value.companionRound!=null||_state.value.extended.active||_state.value.endingMode!=EndingMode.NONE)return false
+    val before=_state.value;val old=gmPrivateState
+    val intent=MotorIntent("inter_session",""+minutes+" minutos")
+    val packet=MotorPacket(actions=listOf(MotorAction.Narration("Intervalo de campanha autorizado.")))
+    val local=LocalLivingWorld.project(before,old,before.copy(scene=before.scene.copy(presentNpcs=emptyList())),old,intent,packet)
+    val inst=currentAdventureInstanceId?.let(adventureRepo::loadInstance)
+    val pkg=inst?.let{adventureRepo.getPackage(it.packageId)}
+    val agenda=com.braseiro.talesvtt.life.NpcAgenda.project(before,old,local.game,local.gm,pkg)
+    val social=SocialWorld.project(before,old,agenda.game,agenda.privateState,intent,packet)
+    val civic=CivicWorld.project(before,old,social.game,social.gm)
+    gmPrivateState=civic.gm
+    _state.value=civic.game.copy(narrativeJournal=before.narrativeJournal+NarrativeBeat("Mestre","Intervalo autorizado",before.scene.location,"Passaram "+minutes+" minutos. Nenhuma ação dos personagens foi presumida."))
+    persistAutosave();_dataStatus.value="Intervalo concluído.";return true
+  }
+
   fun advanceWorld() {
     if(archiveBusy || _state.value.companionRound!=null || pendingTurn!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
     requestMotor(MotorIntent("world_beat","Uma reação causal nova do mundo sem decidir pelos personagens."))
@@ -417,7 +449,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           val localWorld=LocalLivingWorld.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,intent,transport.parsed.packet)
           val projected=com.braseiro.talesvtt.life.NpcAgenda.project(stateSnapshot,privateSnapshot,localWorld.game,localWorld.gm,pkg)
           val social=SocialWorld.project(stateSnapshot,privateSnapshot,projected.game,projected.privateState,intent,transport.parsed.packet)
-          val trial=rawTrial.copy(gameState=social.game,privateState=social.gm)
+          val civic=CivicWorld.project(stateSnapshot,privateSnapshot,social.game,social.gm)
+          val trial=rawTrial.copy(gameState=civic.game,privateState=civic.gm)
           val atFinal=inst?.let { it.copy(currentLocationId=pkg?.locations?.firstOrNull { l -> l.name==trial.gameState.scene.location }?.id ?: it.currentLocationId) }
           val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(projected.invalidCast || localWorld.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty() || progressErrors.isNotEmpty()) {
@@ -780,6 +813,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       worldDay=if(keepDirectory) previousWorld.worldDay else 1,
       worldElapsedMinutes=if(keepDirectory) previousWorld.worldElapsedMinutes else 0L,
       worldRumors=if(keepDirectory) previousWorld.worldRumors else emptyList(),
+      civicSites=if(keepDirectory) previousWorld.civicSites else emptyMap(),
       scene = SceneState(
         title = pkg.title,
         chapter = if (targetProfile == RulesProfile.FLOOD_TEENS) "MISTÉRIO IMPORTADO • FLOOD" else "MISTÉRIO IMPORTADO • TALES",
@@ -839,7 +873,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       locations = gmLocations,
       npcs = directoryPrivateNpcs(_state.value.npcDirectory)+(if(keepDirectory) previousGm.npcs.filterKeys{it in _state.value.npcDirectory} else emptyMap())+gmNpcs,
       worldFacts = gmFacts,
-      social=if(keepDirectory) previousGm.social else SocialWorldState()
+      social=if(keepDirectory) previousGm.social else SocialWorldState(),
+      civic=if(keepDirectory) previousGm.civic else CivicPrivate(),
+      countdowns=if(keepDirectory) previousGm.countdowns else emptyMap()
     )
 
     // Create and save active adventure playthrough instance
@@ -1071,6 +1107,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       worldDay=if(keepDirectory) previousWorld.worldDay else 1,
       worldElapsedMinutes=if(keepDirectory) previousWorld.worldElapsedMinutes else 0L,
       worldRumors=if(keepDirectory) previousWorld.worldRumors else emptyList(),
+      civicSites=if(keepDirectory) previousWorld.civicSites else emptyMap(),
       scene = SceneState(
         title = activeSeed.title,
         chapter = if(profile==RulesProfile.FLOOD_TEENS) "NOVO MISTÉRIO • FLOOD" else "NOVA AVENTURA",
@@ -1087,7 +1124,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       routeHistory = listOf(activeSeed.location)
     )
     _state.value=SessionJournal.begin(PartyPosition.initialize(_state.value))
-    gmPrivateState = GmPrivateState(npcs=directoryPrivateNpcs(_state.value.npcDirectory)+(if(keepDirectory) previousGm.npcs.filterKeys{it in _state.value.npcDirectory} else emptyMap()),social=if(keepDirectory) previousGm.social else SocialWorldState())
+    gmPrivateState = GmPrivateState(npcs=directoryPrivateNpcs(_state.value.npcDirectory)+(if(keepDirectory) previousGm.npcs.filterKeys{it in _state.value.npcDirectory} else emptyMap()),social=if(keepDirectory) previousGm.social else SocialWorldState(),civic=if(keepDirectory) previousGm.civic else CivicPrivate(),countdowns=if(keepDirectory) previousGm.countdowns else emptyMap())
 
     // The player's explicit tap is the authoritative start. Gemini enriches the opening,
     // but a network/model failure can no longer trap the user on MENU.

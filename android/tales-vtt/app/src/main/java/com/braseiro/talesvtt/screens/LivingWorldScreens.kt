@@ -32,7 +32,12 @@ private fun WorldPage(title:String,onBack:()->Unit,content:@Composable ColumnSco
 }
 
 @Composable
-fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,onAdvance:()->Unit,onNpcs:()->Unit,onBack:()->Unit) {
+fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,onAdvance:()->Unit,onNpcs:()->Unit,onBack:()->Unit,
+  onSaveSite:(CivicSite)->Boolean={false},onInterval:(Int)->Boolean={false}) {
+  var siteDraft by remember{mutableStateOf<CivicSite?>(null)}
+  var intervalOpen by remember{mutableStateOf(false)}
+  var error by remember{mutableStateOf("")}
+  val locked=motor.busy||motor.questionBusy||motor.retryAvailable
   WorldPage("Mundo Vivo",onBack) {
     Text(if(started) state.scene.title else "Nenhuma aventura ativa",style=MaterialTheme.typography.titleMedium)
     if(started) {
@@ -54,6 +59,40 @@ fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,o
       state.revealed.clues.sorted().forEach { Text("• "+it) }
       Text("Conexões conhecidas",style=MaterialTheme.typography.titleLarge)
       state.revealed.connections.forEach { Text(it.first+" ↔ "+it.second) }
+    }
+    Text("Organizações e serviços",style=MaterialTheme.typography.titleLarge)
+    OutlinedButton(onClick={siteDraft=CivicSite();error=""},enabled=!locked) {Text("Cadastrar organização")}
+    state.civicSites.values.sortedBy{it.name}.forEach { site ->
+      Card(Modifier.fillMaxWidth()){Column(Modifier.padding(12.dp)){
+        Text(site.name+" • "+site.kind,style=MaterialTheme.typography.titleMedium)
+        Text(site.location+" • Horários: "+site.hours.replace("\n","; "))
+        Text("Membros cadastrados: "+site.members.mapNotNull{state.npcDirectory[it]?.name}.joinToString())
+        TextButton(onClick={siteDraft=site;error=""},enabled=!locked){Text("Editar")}
+      }}
+    }
+    if(started) OutlinedButton(onClick={intervalOpen=true},enabled=!locked&&state.activeTest==null&&state.companionRound==null&&!state.extended.active){Text("Intervalo entre sessões")}
+    if(error.isNotBlank())Text(error,color=MaterialTheme.colorScheme.error)
+    if(intervalOpen) AlertDialog(onDismissRequest={intervalOpen=false},title={Text("Avançar tempo ficcional")},text={Column{
+      Text("Escolha um intervalo. O mundo avança sem presumir ações, descanso ou recompensas dos personagens.")
+      listOf(60,360,720,1440).forEach{m->TextButton(onClick={if(onInterval(m)){intervalOpen=false;error=""}else error="Intervalo bloqueado pelo estado atual."}){Text("${m/60} hora(s)")}}
+    }},confirmButton={TextButton(onClick={intervalOpen=false}){Text("Cancelar")}})
+    siteDraft?.let { n ->
+      AlertDialog(onDismissRequest={siteDraft=null},title={Text("Organização")},text={Column(Modifier.heightIn(max=440.dp).verticalScroll(rememberScrollState())){
+        OutlinedTextField(n.name,{siteDraft=n.copy(name=it)},label={Text("Nome")})
+        OutlinedTextField(n.location,{siteDraft=n.copy(location=it)},label={Text("Local")})
+        OutlinedTextField(n.hours,{siteDraft=n.copy(hours=it)},label={Text("Horários HH:mm-HH:mm")})
+        Text("Tipo: "+n.kind)
+        listOf("Escola","Comércio","Polícia","Laboratório","Serviço","Clube","Família","Outro").forEach{kind->TextButton(onClick={siteDraft=n.copy(kind=kind)}){Text(kind)}}
+        Text("Capacidade de demanda: "+n.capacity)
+        Slider(n.capacity.toFloat().coerceIn(1f,100f),{siteDraft=n.copy(capacity=it.toInt())},valueRange=1f..100f)
+        Text("Reposição diária: "+n.dailySupply)
+        Slider(n.dailySupply.toFloat().coerceIn(0f,100f),{siteDraft=n.copy(dailySupply=it.toInt())},valueRange=0f..100f)
+        Text("Membros")
+        state.npcDirectory.values.filter{!it.archived}.sortedBy{it.name}.forEach{npc->Row{
+          Checkbox(npc.id in n.members,{checked->siteDraft=n.copy(members=if(checked)n.members+npc.id else n.members-npc.id)})
+          Text(npc.name)
+        }}
+      }},confirmButton={TextButton(onClick={if(onSaveSite(n)){siteDraft=null;error=""}else error="Verifique campos e horários."}){Text("Salvar")}},dismissButton={TextButton(onClick={siteDraft=null}){Text("Cancelar")}})
     }
     Text("Rumores ouvidos",style=MaterialTheme.typography.titleLarge)
     if(state.worldRumors.isEmpty()) Text("Nenhum rumor ouvido.")

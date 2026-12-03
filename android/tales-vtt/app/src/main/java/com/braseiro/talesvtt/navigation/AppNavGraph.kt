@@ -208,7 +208,7 @@ fun AppNavGraph(
     }
     composable("living-world") {
       com.braseiro.talesvtt.screens.LivingWorldScreen(gameState,adventureStarted,motorStatus,
-        gameViewModel::advanceWorld,{openInternal("npc-directory")},{navController.popBackStack()})
+        gameViewModel::advanceWorld,{openInternal("npc-directory")},{navController.popBackStack()},gameViewModel::saveCivicSite,gameViewModel::advanceInterSession)
     }
     composable(InternalRoutes.LIBRARY) {
       LibraryScreen(

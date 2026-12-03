@@ -12,6 +12,7 @@ object LocalLivingWorld {
   }
   fun hhmm(minute:Int):String=String.format(Locale.ROOT,"%02d:%02d",minute%1440/60,minute%60)
   fun duration(before:GameState,intent:MotorIntent):Int {
+    if(intent.type=="inter_session") return intent.text.orEmpty().substringBefore(' ').toIntOrNull()?.coerceIn(0,1440)?:0
     if(intent.type !in setOf("free_action","curated_approved","travel_request","test_result","extended_test_result","world_beat")) return 0
     if(intent.type=="world_beat") return 10
     val text=if(intent.type in setOf("test_result","extended_test_result")) before.lastPlayerAction.orEmpty().ifBlank { before.activeTest?.reason.orEmpty() } else intent.text.orEmpty()

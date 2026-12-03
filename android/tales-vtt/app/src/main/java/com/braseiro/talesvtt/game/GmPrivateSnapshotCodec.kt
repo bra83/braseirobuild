@@ -6,7 +6,7 @@ import java.nio.charset.StandardCharsets
 
 /** Private persistence for GM-only facts. Never expose through player UI StateFlow. */
 object GmPrivateSnapshotCodec {
-  private const val VERSION = 4
+  private const val VERSION = 5
   private fun enc(v: String) = URLEncoder.encode(v, StandardCharsets.UTF_8.name())
   private fun dec(v: String) = URLDecoder.decode(v, StandardCharsets.UTF_8.name())
 
@@ -29,6 +29,7 @@ object GmPrivateSnapshotCodec {
     }).append('\n')
     append("journalCheckpoints=").append(state.journalCheckpoints.joinToString("|") { listOf(it.index.toString(),enc(it.anchor),enc(it.instanceId.orEmpty()),enc(it.compressed)).joinToString("~") }).append('\n')
     append("social=").append(enc(state.social.json().toString())).append('\n')
+    append("civic=").append(enc(state.civic.json().toString())).append('\n')
     append("countdowns=").append(state.countdowns.values.joinToString("|") {
       listOf(enc(it.id),enc(it.title),it.stage.toString(),it.maxStage.toString(),enc(it.consequence)).joinToString("~")
     }).append('\n')
@@ -74,6 +75,7 @@ object GmPrivateSnapshotCodec {
       val p=raw.split('~',limit=4); if(p.size!=4) null else p[0].toIntOrNull()?.takeIf{it>=0}?.let { JournalCheckpoint(it,dec(p[1]),dec(p[2]).ifBlank{null},dec(p[3])) }
     }.distinctBy{it.index}.takeLast(JournalCheckpoints.RETENTION) else emptyList()
     val social=map["social"]?.takeIf{it.isNotBlank()}?.let{SocialWorldState.read(org.json.JSONObject(dec(it)))} ?: SocialWorldState()
-    GmPrivateState(clues,connections,locations,npcs,facts,countdowns,checkpoints,social)
+    val civic=map["civic"]?.takeIf{it.isNotBlank()}?.let{CivicPrivate.read(org.json.JSONObject(dec(it)))} ?: CivicPrivate()
+    GmPrivateState(clues,connections,locations,npcs,facts,countdowns,checkpoints,social,civic)
   }.getOrNull()
 }
