@@ -195,6 +195,7 @@ jobs:
             tutor-clinico/android/build/eco-neural-audit/independent-review-rubric.json
             tutor-clinico/android/build/eco-neural-audit/personal-benchmark.json
             tutor-clinico/android/build/eco-neural-audit/nli-challenger.json
+            tutor-clinico/android/build/eco-neural-audit/integrated-translation-benchmark.json
           if-no-files-found: ignore
           retention-days: 30
       - name: Publicar pacote offline de IA avançada
@@ -290,7 +291,7 @@ jobs:
         if: steps.signing.outputs.stable == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ECO-v0.25.0-arm64-stable
+          name: ECO-v0.26.0-arm64-rc1-stable
           path: |
             tutor-clinico/android/app/build/outputs/apk/release/eco-stable.apk
             tutor-clinico/android/app/build/outputs/apk/release/eco-release-provenance.txt
@@ -300,7 +301,7 @@ jobs:
         if: steps.signing.outputs.stable == 'false'
         uses: actions/upload-artifact@v4
         with:
-          name: ECO-v0.25.0-arm64-beta-debug
+          name: ECO-v0.26.0-arm64-rc1-debug
           path: tutor-clinico/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30

@@ -2078,3 +2078,10 @@ test('ECO RAG privado: NLI em português não pontua excerto estrangeiro',()=>{
  assert.equal(js('ecoAiIntegratedDraftIssues(privatePlanFixture).length'),0);
  context.privatePlanFixture.draft='Afirmação sem fonte [S9].';assert.ok(js('ecoAiIntegratedDraftIssues(privatePlanFixture).length')>=2);
 });
+
+test('ECO acervo privado: conferências pontuais têm identidade exata e não certificam autoria de terceiros',()=>{
+ assert.equal(js('ecoPrivateConceptReviews.length'),16);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateConceptEvidence(x)).length'),16);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>ecoPrivateConceptEvidence(x)&&ecoTheoryStatus(x).includes("Conferência conceitual pontual")).length'),16);
+ assert.equal(js('ecoPrivateConceptEvidence({...ecoPerspectiveCatalogRows("Freud")[0],author:"Anna Freud"})'),null);
+});
