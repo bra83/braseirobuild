@@ -19,6 +19,18 @@ with sync_playwright() as p:
     page.frame_locator('iframe[title="Mesa física 3D Braseiro"]').locator('#close').click()
     assert page.evaluate("()=>window.qaRoll")
     assert not page.evaluate("()=>PhysicalDice.active")
+    page.locator('#name').fill('Ada')
+    page.locator('[data-act="start"]').click()
+    page.locator('[data-act="inspect"]').click()
+    before=page.evaluate("localStorage.getItem('braseiro.cypher.save.v1')")
+    page.locator('[data-act="roll"]').click()
+    page.frame_locator('iframe[title="Mesa física 3D Braseiro"]').locator('#close').click()
+    page.wait_for_function("!PhysicalDice.active")
+    assert page.evaluate("localStorage.getItem('braseiro.cypher.save.v1')")==before
+    page.locator('[data-act="roll"]').click()
+    page.frame_locator('iframe[title="Mesa física 3D Braseiro"]').locator('#launch').click()
+    page.wait_for_function("!JSON.parse(localStorage.getItem('braseiro.cypher.save.v1')).pending",timeout=45000)
+    assert 1<=page.evaluate("JSON.parse(localStorage.getItem('braseiro.cypher.save.v1')).events.at(-1).die")<=20
     assert not errors,errors
     browser.close()
 print('PASS: original D&D physics d20/d6/d100 and cancel')
