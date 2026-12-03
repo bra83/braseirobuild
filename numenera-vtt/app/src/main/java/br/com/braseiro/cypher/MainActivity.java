@@ -155,11 +155,15 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void sayQueued(String words, float rate, boolean append) {
+            sayWithVoice(words,rate,append,prefs.getString(PREF_VOICE+"_"+activeEnginePkg,""));
+        }
+        @JavascriptInterface public void sayWithVoice(String words,float rate,boolean append,String name){
             runOnUiThread(() -> {
                 if (!voiceReady || tts == null) {
                     Toast.makeText(MainActivity.this, "Voz indisponível. Confira o mecanismo TTS/Kokoro.", Toast.LENGTH_SHORT).show();
                     return;
                 }
+                if(!selectVoiceInternal(name)&&tts.getDefaultVoice()!=null)tts.setVoice(tts.getDefaultVoice());
                 tts.setSpeechRate(Math.max(0.6f, Math.min(rate, 1.6f)));
                 int mode = append ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH;
                 tts.speak(words, mode, null, "mesa-" + System.currentTimeMillis());
@@ -382,9 +386,183 @@ public final class MainActivity extends Activity {
         });
     }
 
-    @Override protected void onPause() { super.onPause(); if (tts != null) tts.stop(); }
-    @Override protected void onDestroy() { if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
+    @Override protected void onPause() { super.onPause(); stopTracks(); if (tts != null) tts.stop(); }
+    @Override protected void onDestroy() { if(impactPool!=null){impactPool.release();impactPool=null;} if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); handleIncomingIntent(intent); }
+
+    private static final int PICK_AUDIO = 40;
+    private static final String[] CHANNELS = {"music","ambience","effect"};
+    private final android.media.MediaPlayer[] tracks = new android.media.MediaPlayer[3];
+    private int channel(String name) {return java.util.Arrays.asList(CHANNELS).indexOf(name);}
+    private void stopTrack(int i) {
+        android.media.MediaPlayer player=tracks[i];
+        tracks[i]=null;
+        if(player!=null)player.release();
+    }
+    private void stopTracks(){for(int i=0;i<tracks.length;i++)stopTrack(i);}
+    private void playTrack(int i) {
+        String uri=prefs.getString("audio-uri-"+i,"");
+        if(uri.isEmpty())return;
+        stopTrack(i);
+        android.media.MediaPlayer player=new android.media.MediaPlayer();
+        tracks[i]=player;
+        try{
+            player.setDataSource(this,Uri.parse(uri));
+            player.setLooping(i!=2);
+            float volume=prefs.getInt("audio-level-"+i,60)/100f;
+            player.setVolume(volume,volume);
+            player.setOnPreparedListener(p->{if(tracks[i]==p)p.start();});
+            player.setOnCompletionListener(p->{if(tracks[i]==p)stopTrack(i);});
+            player.setOnErrorListener((p,what,extra)->{if(tracks[i]==p)stopTrack(i);tableStatus.setText("Falha ao reproduzir o áudio selecionado.");return true;});
+            player.prepareAsync();
+        }catch(Exception error){stopTrack(i);tableStatus.setText("Não foi possível abrir o áudio selecionado.");}
+    }
+    private android.media.SoundPool impactPool;
+    private final java.util.Map<String,Integer> impactSamples = new java.util.HashMap<>();
+    private void loadImpactSounds() {
+        impactPool=new android.media.SoundPool.Builder().setMaxStreams(5).setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_GAME).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION).build()).build();
+        String[][] materials={{"metal","metal"},{"madeira","wood"},{"osso","bone"},{"pedra","stone"},{"cristal","crystal"},{"vidro","glass"},{"couro","leather"}};
+        for(String[] m:materials){
+            try(android.content.res.AssetFileDescriptor audio=getAssets().openFd("audio/dados/"+m[1]+".wav")){
+                impactSamples.put(m[0],impactPool.load(audio,1));
+            }catch(java.io.IOException ignored){}
+        }
+    }
+    private final class TableAudio {
+        @JavascriptInterface public void impact(String material,float strength){
+            runOnUiThread(()->{
+                Integer id=impactSamples.get(material);
+                if(impactPool==null||id==null)return;
+                float gain=Math.min(1f,Math.max(0f,strength))*prefs.getInt("audio-level-2",60)/100f;
+                impactPool.play(id,gain,gain,0,0,1f);
+            });
+        }
+        @JavascriptInterface public void choose(String name) {
+            int i=channel(name);if(i<0)return;
+            runOnUiThread(()->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*"),PICK_AUDIO+i));
+        }
+        @JavascriptInterface public String name(String key){int i=channel(key);return i<0?"":prefs.getString("audio-name-"+i,"");}
+        @JavascriptInterface public int level(String key){return prefs.getInt("audio-level-"+channel(key),60);}
+        @JavascriptInterface public void volume(String key,int value){
+            int i=channel(key);if(i<0)return;int n=Math.min(100,Math.max(0,value));
+            runOnUiThread(()->{prefs.edit().putInt("audio-level-"+i,n).apply();if(tracks[i]!=null)tracks[i].setVolume(n/100f,n/100f);});
+        }
+        @JavascriptInterface public void play(String key){int i=channel(key);if(i>=0)runOnUiThread(()->playTrack(i));}
+        @JavascriptInterface public void stop(String key){int i=channel(key);if(i>=0)runOnUiThread(()->stopTrack(i));}
+        @JavascriptInterface public void stopAll(){runOnUiThread(()->stopTracks());}
+    }
+    private static final String[] SCREENS = {"Aventura","Mestre IA","Combate","Companhia","Mundo Vivo","Facções","Mapa","Dados","Heróis","Missões","Diário","Manuais","Tokens","Áudio","Config"};
+    private final List<android.widget.Button> navigation = new ArrayList<>();
+    private android.widget.TextView tableStatus;
+    private android.widget.HorizontalScrollView tableNav;
+    private android.widget.LinearLayout tableHeader;
+    private android.widget.TextView tableBrand;
+    private int navGold=0xffd6ab52,navPanel=0xff3a2f27,navInk=0xfff2e8d3,navBg=0xff171311;
+    private int dp(int n) {return Math.round(n * getResources().getDisplayMetrics().density);}
+
+    private android.widget.Button control(String label, int color, Runnable click) {
+        android.widget.Button b = new android.widget.Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextColor(0xfff2e8d3);
+        b.setTextSize(13);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setPadding(dp(9),0,dp(9),0);
+        b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(color));
+        b.setOnClickListener(v -> click.run());
+        return b;
+    }
+
+    private void navigateTable(String page) {
+        web.evaluateJavascript("window.openTableScreen && openTableScreen("+JSONObject.quote(page)+")",null);
+    }
+
+    /* Native shell adapted from D&D Normal MainActivity.buildShell. */
+    private android.widget.LinearLayout buildShell() {
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xff171311);
+        android.widget.LinearLayout header = new android.widget.LinearLayout(this);
+        tableHeader=header;
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        header.setPadding(dp(12),dp(5),dp(8),dp(5));
+        header.setBackgroundColor(0xff1e1814);
+        android.widget.TextView title = new android.widget.TextView(this);
+        tableBrand=title;
+        title.setText("BRASEIRO NUMENERA");
+        title.setTextColor(0xffd6ab52);
+        title.setTextSize(19);
+        title.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        header.addView(title,new android.widget.LinearLayout.LayoutParams(0,-2,1));
+        android.widget.Button volume = control("♫",0xff3a2f27,()->navigateTable("Áudio"));
+        volume.setContentDescription("Abrir controles de áudio");
+        header.addView(volume,dp(48),dp(44));
+        header.addView(control("PARAR",0xff962d28,()->web.evaluateJavascript("window.stopTableAudio && stopTableAudio()",null)),dp(76),dp(44));
+        root.addView(header,-1,dp(54));
+        tableNav = new android.widget.HorizontalScrollView(this);
+        tableNav.setHorizontalScrollBarEnabled(false);
+        android.widget.LinearLayout row = new android.widget.LinearLayout(this);
+        row.setPadding(dp(4),0,dp(4),0);
+        for(String name: SCREENS) {
+            android.widget.Button b=control(name,0xff3a2f27,()->navigateTable(name));
+            b.setContentDescription("Abrir "+name);
+            row.addView(b,-2,dp(48));
+            navigation.add(b);
+        }
+        tableNav.addView(row);
+        root.addView(tableNav,-1,dp(50));
+        root.addView(web,new android.widget.LinearLayout.LayoutParams(-1,0,1));
+        tableStatus = new android.widget.TextView(this);
+        tableStatus.setText("Aventura");
+        tableStatus.setTextColor(0xffbbae97);
+        tableStatus.setBackgroundColor(0xff120f0d);
+        tableStatus.setTextSize(12);
+        tableStatus.setMaxLines(2);
+        tableStatus.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        tableStatus.setPadding(dp(12),0,dp(12),0);
+        tableStatus.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        root.addView(tableStatus,-1,dp(40));
+        return root;
+    }
+
+    private final class AndroidTable {
+        @JavascriptInterface public void palette(String json){
+            try{
+                JSONArray list=new JSONArray(json);
+                if(list.length()!=14)return;
+                int[] c=new int[14];
+                for(int i=0;i<c.length;i++)c[i]=android.graphics.Color.parseColor(list.getString(i));
+                runOnUiThread(()->{
+                    navBg=c[0];navPanel=c[2];navGold=c[3];navInk=c[4];
+                    tableHeader.setBackgroundColor(c[8]);tableBrand.setTextColor(navGold);
+                    tableStatus.setTextColor(c[5]);tableStatus.setBackgroundColor(c[9]);
+                    tableNav.setBackgroundColor(navBg);
+                    getWindow().setStatusBarColor(c[8]);getWindow().setNavigationBarColor(c[9]);
+                });
+            }catch(Exception ignored){}
+        }
+
+        @JavascriptInterface public void status(String message) {
+            runOnUiThread(()->tableStatus.setText(message));
+        }
+        @JavascriptInterface public void screen(String name, boolean campaign) {
+            runOnUiThread(()->{
+                for(int i=0;i<navigation.size();i++){
+                    android.widget.Button b=navigation.get(i);
+                    boolean selected=SCREENS[i].equals(name);
+                    b.setEnabled(campaign||selected);
+                    b.setSelected(selected);
+                    b.setTextColor(selected?navBg:navInk);
+                    b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(selected?navGold:navPanel));
+                    if(selected && !name.equals(tableNav.getTag())){
+                        tableNav.setTag(name);
+                        tableNav.post(()->tableNav.smoothScrollTo(b.getLeft()-(tableNav.getWidth()-b.getWidth())/2,0));
+                    }
+                }
+            });
+        }
+    }
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -398,9 +576,10 @@ public final class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(13, 23, 30));
         // targetSdk 35 forces edge-to-edge; keep both system bars and IME outside the WebView.
-        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
-        root.setBackgroundColor(android.graphics.Color.rgb(13, 23, 30));
-        root.addView(web, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        android.widget.LinearLayout root = buildShell();
+        web.addJavascriptInterface(new AndroidTable(), "AndroidTable");
+        loadImpactSounds();
+        web.addJavascriptInterface(new TableAudio(), "TableAudio");
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -466,6 +645,23 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int r, int result, Intent data) {
         super.onActivityResult(r, result, data);
+        if(r>=PICK_AUDIO && r<PICK_AUDIO+CHANNELS.length){
+            if(result==RESULT_OK && data!=null && data.getData()!=null){
+                int i=r-PICK_AUDIO;
+                Uri uri=data.getData();
+                try {
+                    getContentResolver().takePersistableUriPermission(uri,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    String name="Faixa selecionada";
+                    try(android.database.Cursor cursor=getContentResolver().query(uri,new String[]{android.provider.OpenableColumns.DISPLAY_NAME},null,null,null)){
+                        if(cursor!=null && cursor.moveToFirst())name=cursor.getString(0);
+                    }
+                    stopTrack(i);
+                    prefs.edit().putString("audio-uri-"+i,uri.toString()).putString("audio-name-"+i,name).apply();
+                    web.evaluateJavascript("render()",null);
+                } catch(Exception error){tableStatus.setText("Não foi possível manter acesso à faixa.");}
+            }
+            return;
+        }
         if (r == REQ_FILE_CHOOSER && chooser != null) {
             chooser.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(result, data));
             chooser = null;

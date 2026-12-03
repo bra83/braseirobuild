@@ -41,3 +41,7 @@ jobs:
       - name: Mestre cancelamento e continuidade
         if: ${{ !cancelled() }}
         run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/master_transport_browser.py
+
+      - name: Paridade navegação Android e missões
+        if: ${{ !cancelled() }}
+        run: CHROMIUM="$(which google-chrome)" /tmp/numenera-parity/bin/python tests/native_table_parity_browser.py

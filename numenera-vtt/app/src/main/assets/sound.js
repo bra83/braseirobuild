@@ -41,11 +41,13 @@ function speak(words,w){
  utterance=new SpeechSynthesisUtterance(clean);utterance.lang='pt-BR';utterance.rate=w.rate||1;
  const voice=speechSynthesis.getVoices().find(v=>v.name===w.voice);if(voice)utterance.voice=voice;speechSynthesis.speak(utterance);
 }
-function speakStreamChunk(chunk,w){
+function speakStreamChunk(chunk,w,speaker){
+ const name=(speaker&&w.castVoices?.[speaker])||w.voice||'';
  const clean=sanitizeForSpeech(chunk);if(!clean)return;
+ if(window.AndroidVoice?.sayWithVoice){AndroidVoice.sayWithVoice(clean,w.rate||1,true,name);return}
  if(window.AndroidVoice?.sayQueued){AndroidVoice.sayQueued(clean,w.rate||1,true);return}
  if(!window.speechSynthesis)return;
  const u=new SpeechSynthesisUtterance(clean);u.lang='pt-BR';u.rate=w.rate||1;
- const voice=speechSynthesis.getVoices().find(v=>v.name===w.voice);if(voice)u.voice=voice;speechSynthesis.speak(u);
+ const voice=speechSynthesis.getVoices().find(v=>v.name===name);if(voice)u.voice=voice;speechSynthesis.speak(u);
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden){hush();stopAmbience()}else if(typeof s!=='undefined'&&s&&world().volume)ambience(mapFor(world()).get(world().pos).terrain,world().volume).catch(()=>{})});
