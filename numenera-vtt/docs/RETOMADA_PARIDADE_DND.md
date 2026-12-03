@@ -34,7 +34,7 @@ Data 2026-12-02. Branch numenera/mesa-0.2; módulo numenera-vtt. Base existente 
 3. Reexecutar toda suíte, verificar GitHub Actions e empacotamento Android. A versão permanece 0.2.0 até atualização consistente de scripts, Gradle e assinatura; debug key gerada em CI não é assinatura estável.
 4. Expandir matriz por função/classe e manter status com evidência. Atualizar este arquivo a cada bloco e não repetir os blocos.
  
-Acervo privado: https://drive.google.com/drive/folders/1r0UBg2PbqbvnQpgrZqmsX02amMaQM5IC . Escala de atlas: 25 milhas centro a centro de hex adjacente, regra de produto, não regra universal de Numenera. UI toda PT-BR. Meta: APK completo, homologação por suíte e aparelho real, paridade funcional com D&D, sem promessa de 100% sem evidência.
+Acervo privado: [acervo privado, não publicado] . Escala de atlas: 25 milhas centro a centro de hex adjacente, regra de produto, não regra universal de Numenera. UI toda PT-BR. Meta: APK completo, homologação por suíte e aparelho real, paridade funcional com D&D, sem promessa de 100% sem evidência.
 
 ## Bloco 02 — integração de decisões na mesa
 - f69f3f4: validação do contexto de recuperação e intrusão persistidas no save.
@@ -105,3 +105,13 @@ Acervo privado: https://drive.google.com/drive/folders/1r0UBg2PbqbvnQpgrZqmsX02a
 - CI bloco 10 confirmado no workflow 47002934604, conclusão success. Artefato: 15670698524 Braseiro-Numenera-0.2.0-APK. Não é APK do bloco 11.
 - Limites: catálogo não contém escudos, equipamento geral, efeitos especiais integrais, recuperação de munição ou arremesso opcional; descritores têm benefícios parcialmente automatizados, categorias de perícia dependem de seleção/adjudicação; foco e habilidades por grau pendentes. Biblioteca é índice de resumos, não RAG integral dos 43 livros. Não modificar D&D, applicationId, assinatura ou automação.
 - Próximo bloco: focos e capacidades por grau, catálogo de criaturas, aplicação de perícias por tarefa explícita, reforço do Mestre (contrato de turnos, streaming de texto/TTS sem narrar JSON), seguir atlas oficial e APK.
+
+## Blocos 12 a 19 — Takeover integral para 0.9.0-rc1
+- **Bloco 12 (`2f9f21dd6`):** `rules-catalog.js` (29 Focos Graus 1–6, capacidades de Glaive/Nano/Jack, 38 criaturas Cap. 15–16, escudos, bens gerais, cifras, artefatos, esquisitices, 9 regras tipadas); `engine.js` (`resolveRule`, `quoteAction`, `validateAction`, `commitAction`, `equipShield`, `useArtifact`, `cypherOverloadCheck`, `transferItem`, `rerollWithXp`, `useAbility`, combate tático 2D, efeitos especiais e negociação).
+- **Bloco 13 (`c796960c5`):** `master-kernel.js` (`NarrativeGuardService`, `IntentClassifier`, `ActionSuggester` com 100% do corpus de aceite validado, `TurnDirector`, `PartyDirector`), ligado a `ui.js` com Gemini 3.8 Low (`thinkingConfig: { thinkingLevel: "LOW" }`) e streaming SSE (`streamGenerateContent?alt=sse`).
+- **Bloco 14 (`807225394`):** `AndroidManifest.xml` (`<queries>` para Kokoro Debug/Release e `ACTION_SEND` `image/*`), `MainActivity.java` (TTS Kokoro Debug prioritário, `QUEUE_ADD`, `UtteranceProgressListener`, seleção de voz Android e `AndroidMedia` com `ACTION_OPEN_DOCUMENT`/`ACTION_SEND`), `sound.js` (`sanitizeForSpeech`, `speakStreamChunk`, ambiência por clima/terreno).
+- **Bloco 15 (`3b9772629`, `e341db23a`):** `atlas-core.js` (`calibrateAndVerify` com 3º ponto independente, `fogVisible`, `NINTH_WORLD_GAZETTEER`) e `scripts/build-private-atlas.py` validado em `maps-1.pdf`; `living-world.js` (6 facções canônicas Cap. 14, calendário, encontros por bioma, comércio, coleta finita, oficina).
+- **Bloco 16 (`7fd97c626`):** `media-store.js` (IndexedDB + `AndroidMedia` + Gemini Image API) e `adventures.js` (*A ponte que se lembra*, *A Nave Semeadora* Cap. 26 com 2 percursos, *Sandbox: Estradas do Baluarte*).
+- **Blocos 17–19 (`aa91c05fd`, `2fb479da7` e atual):** manifesto privado do acervo (46 itens do Drive), `docs/MATRIZ_ACEITE_G01_G10.md`, CI corrigido para publicar APK somente após Playwright, bump para `0.9.0-rc1` (`versionCode 3`), ligação integral na UI (`ui.js`: multi-campanha, `nav-*`, comércio/coleta/oficina, facções/bioma, névoa/3º ponto, dados manuais, streaming TTS, importação de retrato Android e exportação TXT/MD), 134/134 testes Node e suíte E2E Chromium/Playwright aprovada.
+- **Dependências externas para homologação 1.0 (G04, G06, G08, G09, G10):** push para `origin/numenera/mesa-0.2` (token da VM com 403), keystore permanente de release, chave Gemini real para 3.8 Low / geração de imagem e sessão física via ADB no Galaxy A57 com Kokoro Debug instalado.
+

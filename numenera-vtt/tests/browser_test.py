@@ -1,4 +1,4 @@
-import os
+import os, json
 from pathlib import Path
 import tempfile
 from playwright.sync_api import sync_playwright
@@ -38,7 +38,15 @@ with sync_playwright() as p:
     assert read()['world']['miles']==50
     page.reload();assert read()['heroes'][0]['reservas']['intelecto']['atual']==8
     click('tab-Mestre');page.locator('#key').fill('mock-key');click('connect')
-    page.route('https://generativelanguage.googleapis.com/**',lambda route:route.fulfill(json={'candidates':[{'content':{'parts':[{'text':'{"kind":"teste","description":"Escalar o pilar","stat":"velocidade","difficulty":3,"success":"O topo está firme.","failure":"Você retorna ao chão."}'}]}}]}))
+    def mock_gemini(route):
+        request=route.request.post_data_json
+        plain=request.get('generationConfig',{}).get('responseMimeType')=='text/plain'
+        text='Ada, você chega ao topo. A pedra se mantém firme.' if plain else '{"kind":"teste","description":"Escalar o pilar","stat":"velocidade","difficulty":3,"success":"O topo está firme.","failure":"Você retorna ao chão."}'
+        body={'candidates':[{'content':{'parts':[{'text':text}]}}]}
+        if 'streamGenerateContent' in route.request.url:
+            route.fulfill(status=200,content_type='text/event-stream',body='data: '+json.dumps(body)+'\n\n')
+        else: route.fulfill(json=body)
+    page.route('https://generativelanguage.googleapis.com/**',mock_gemini)
     click('tab-Cena');page.locator('#free').fill('Escalo o pilar');click('act');page.get_by_text('Teste pendente').wait_for();check('Escalar o pilar');click('cancel')
     # Recovery draft survives refresh; resolution updates the same hero and journal.
     click('tab-Grupo')
@@ -222,6 +230,83 @@ with sync_playwright() as p:
     click('tab-Cena')
     assert 'Guia QA' not in page.locator('.tokens').inner_text()
     assert read()['world']['living']['npcs'][0]['hex']=='0,0'
+    # Facções canônicas, encontro de bioma, economia, coleta e oficina
+    click('tab-Mundo Vivo')
+    page.locator('summary').filter(has_text='Controles do Mestre').click()
+    click('world-load-factions')
+    assert len(read()['world']['living']['factions'])==6
+    click('world-gen-encounter')
+    click('world-forage')
+    click('workshop-salvage')
+    click('workshop-craft')
+    # Névoa de guerra no Atlas
+    click('tab-Atlas')
+    click('atlas-toggle-fog')
+    assert read()['world']['fogOfWar'] is True
+    click('atlas-toggle-fog')
+    assert read()['world']['fogOfWar'] is False
+    # Busca no Diário
+    click('tab-Diário')
+    page.locator('#journal-query').fill('Sucata')
+    click('journal-search')
+    check('Sucata Numenera')
+    # Combate 2D multiadversário com Bestiário + Efeito especial + Negociação
+    click('tab-Combate')
+    click('combat-add-bestiary')
+    click('combat-add-manual')
+    page.locator('#combat-tactical-2d').check()
+    click('combat-start')
+    assert read()['combat']['active'] is True
+    assert read()['combat']['tactical2d'] is True
+    assert page.locator('svg[aria-label="Mapa tático 2D (metros)"]').is_visible()
+    assert page.locator('[data-act="combat-eff-atordoar"]').count()==0, 'Efeito especial não pode aparecer antes de ser conquistado'
+    if page.locator('[data-act="combat-negotiate"]').count():
+        click('combat-negotiate')
+    if read().get('combat',{}).get('active'):
+        click('combat-end')
+    # Trocar campanha + criação customizada (Foco oficial + Capacidade de Tipo Grau 1) + Comércio + Nave Semeadora (Cap. 26)
+    click('tab-Mestre')
+    click('dice-d20')
+    assert 'rola d20 manual:' in read()['events'][-1]['text']
+    click('camp-exit')
+    page.locator('#adventure-pick').select_option('nave-semeadora')
+    page.locator('#name').fill('Lyra')
+    page.locator('summary').filter(has_text='Personalizar ficha clássica').click()
+    page.locator('#new-official-focus').select_option(index=1)
+    page.locator('#new-type-ab').select_option(index=1)
+    click('start-custom')
+    click('tab-Mundo Vivo')
+    click('trade-buy')
+    click('trade-sell')
+    click('tab-Cena')
+    assert read()['mission']=='nave-semeadora'
+    assert read()['scene']=='druissi-praca'
+    click('nav-talk-geirn')
+    click('nav-talk-theybis')
+    click('nav-enter-mezanino')
+    assert read()['scene']=='semeadora-mezanino'
+    click('nav-circle')
+    click('nav-hatch')
+    click('nav-to-alagada')
+    assert read()['scene']=='semeadora-alagada'
+    click('nav-search-water')
+    click('nav-to-corredor')
+    assert read()['scene']=='semeadora-corredor'
+    click('nav-dial')
+    click('nav-to-sementes')
+    assert read()['scene']=='semeadora-sementes'
+    click('nav-extract-sample')
+    assert read()['world']['story']['navComplete']=='furtivo-hozai'
+    click('nav-to-druissi')
+    click('nav-claim-reward')
+    assert read()['world']['story']['navRewarded'] is True
+    assert read()['heroes'][0]['xp']>=2
+    # Voltar para abertura e verificar lista de campanhas salvas + reabertura
+    click('tab-Mestre')
+    click('camp-exit')
+    assert page.locator('[data-act^="camp-load-"]').count()>=2
+    page.locator('[data-act^="camp-load-"]').first.click()
+    assert read() is not None
     assert not errors,errors
-    print('PASS: mesa móvel, testes, chat durante pendência, inventário, companheiro, presença, mapa, áudio Web Audio, resgate e retorno, diário ramificado, nova missão, backup e restauração.')
+    print('PASS: mesa móvel, testes, chat, inventário, combate 2D, economia/oficina, névoa, diário, Nave Semeadora e multi-campanha.')
     b.close()

@@ -61,5 +61,35 @@ function conditions(map,w){
  return {period,weather,region,epoch,nextChange:(epoch+1)*6};
 }
 function visiblePois(h,w,reveal=false){return h.pois.filter(p=>reveal||p.public===true||(w.discoveredPois||[]).includes(p.id))}
-return {load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover,calibrate,project,polygon,conditions,visiblePois};
+function calibrateAndVerify(a,b,check,width,height,source){
+ const cal=calibrate(a,b,width,height,source);
+ if(!check)return {cal,residualPx:0,residualMiles:0};
+ fail(Number.isInteger(check.q)&&Number.isInteger(check.r)&&Number.isFinite(check.x)&&Number.isFinite(check.y),'Ponto independente inválido');
+ const proj=project(check.q,check.r,cal);
+ const residualPx=Math.round(Math.hypot(proj.x-check.x,proj.y-check.y)*100)/100;
+ const residualMiles=Math.round((residualPx/cal.pixelsPer25Miles)*25*100)/100;
+ return {cal,residualPx,residualMiles};
+}
+function fogVisible(map,w,k){
+ if(!w?.fogOfWar)return true;
+ if((w.visited||[]).includes(k))return true;
+ const h=map.get(k);if(!h)return false;
+ return (w.visited||[]).some(vk=>{const vh=map.get(vk);return vh&&dist(vh,h)<=1});
+}
+const NINTH_WORLD_GAZETTEER=[
+ {id:'qi',name:'Qi',region:'O Baluarte',kind:'Capital',source:'Cap. 11, p. 166'},
+ {id:'charmonde',name:'Charmonde',region:'Navarene · O Baluarte',kind:'Cidade',source:'Cap. 11, p. 138'},
+ {id:'fasten',name:'Fasten',region:'Navarene · O Baluarte',kind:'Vila',source:'Cap. 11, p. 140'},
+ {id:'monolito-ambar',name:'O Monólito Âmbar',region:'Navarene · O Baluarte',kind:'Maravilha',source:'Cap. 11, p. 144'},
+ {id:'cidade-pontes',name:'A Cidade das Pontes',region:'Reino Marítimo de Ghan · O Baluarte',kind:'Cidade',source:'Cap. 11, p. 145'},
+ {id:'castelo-sarrat',name:'Castelo Sarrat',region:'Draolis · O Baluarte',kind:'Fortaleza',source:'Cap. 11, p. 150'},
+ {id:'auspar',name:'Auspar',region:'Thaemor · O Baluarte',kind:'Cidade',source:'Cap. 11, p. 153'},
+ {id:'invicto',name:'Invicto',region:'Malevich · O Baluarte',kind:'Cidade',source:'Cap. 11, p. 156'},
+ {id:'mulen',name:'Mulen',region:'Iscobal · O Baluarte',kind:'Cidade',source:'Cap. 11, p. 159'},
+ {id:'rarmon',name:'Rarmon',region:'Império Pítaro · O Baluarte',kind:'Cidade',source:'Cap. 11, p. 162'},
+ {id:'aian',name:'Aian',region:'Milave · O Baluarte',kind:'Cidade',source:'Cap. 11, p. 164'},
+ {id:'alem-bordas',name:'Terras do Além',region:'O Além',kind:'Região',source:'Cap. 12, p. 174'},
+ {id:'alem-do-alem',name:'Além do Além',region:'Além do Além',kind:'Região',source:'Cap. 13, p. 213'}
+];
+return {load,neighbors,route,travel,center,dist,key,validateWorld,enter,discover,calibrate,calibrateAndVerify,project,polygon,conditions,visiblePois,fogVisible,NINTH_WORLD_GAZETTEER};
 });

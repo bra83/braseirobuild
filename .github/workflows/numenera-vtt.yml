@@ -20,11 +20,12 @@ jobs:
           java-version: '17'
       - run: node --test tests/engine.test.cjs
       - run: bash scripts/build-sdk.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Braseiro-Numenera-0.2.0-APK
-          path: numenera-vtt/build/sdk/apk/*.apk
       - run: |
           python -m venv /tmp/numenera-venv
           /tmp/numenera-venv/bin/pip install playwright
           CHROMIUM="$(which google-chrome)" /tmp/numenera-venv/bin/python tests/browser_test.py
+          CHROMIUM="$(which google-chrome)" /tmp/numenera-venv/bin/python tests/browser_audit_smoke.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Braseiro-Numenera-0.9.0-rc2-APK
+          path: numenera-vtt/build/sdk/apk/*.apk

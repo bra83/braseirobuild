@@ -135,3 +135,254 @@ test('descritor Resistente acrescenta armadura e recuperação',()=>{let s=gearS
 test('Erudito exige três conhecimentos distintos e especializa treinamento duplicado',()=>{A.throws(()=>classHero('Nano',{officialDescriptor:'Erudito',knowledge:['numenera']}));let h=classHero('Nano',{officialDescriptor:'Erudito',knowledge:['numenera','história','geografia']});A.equal(h.skills.numenera,2);A.equal(h.skills.encantar,-1)});
 test('Encantador acrescenta shins e inaptidão mental',()=>{let h=classHero('Jack',{officialDescriptor:'Encantador'});A.equal(h.shins,18);A.equal(h.skills['defesa mental'],-1)});
 test('biblioteca recupera regras por consulta com acentos e devolve fonte',()=>{A.equal(RL.entries.length,20);A.equal(RL.search('Como funciona a armadura?')[0].id,'armadura');A.ok(RL.answer('Esforço').includes('3 pontos'));A.ok(RL.answer('Esforço').includes('Livro Básico'));A.deepEqual(RL.search('xyzabc'),[])});
+
+const fs=require('fs'),path=require('path');
+const RC=require('../app/src/main/assets/rules-catalog.js');
+test('isolamento arquitetural: motor e catálogo não dependem de RAG, rede ou DOM',()=>{
+ const eng=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/engine.js'),'utf8');
+ const cat=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/rules-catalog.js'),'utf8');
+ for(const src of [eng,cat]){
+  A.ok(!/rules-library|RulesLibrary|fetch\(|XMLHttpRequest|document\.|window\.|generativelanguage/i.test(src));
+ }
+});
+test('catálogo clássico possui 29 focos, 38 criaturas com exceções de vitalidade e regras tipadas',()=>{
+ A.equal(RC.FOCI.length,29);
+ A.equal(RC.CREATURES.length,38);
+ const enxame=RC.CREATURES.find(c=>c.id==='enxame-amarelo');
+ A.equal(enxame.level,5);A.equal(enxame.hp,18);
+ A.ok(RC.resolveRule('esforco').formula.includes('custoBruto'));
+ A.ok(C.resolveRule('repeticao_xp').source.includes('Cap. 8'));
+});
+test('foco oficial concede habilidade grau 1 e promove para grau 2 desbloqueando nova capacidade',()=>{
+ let h=classHero('Nano',{foco:'doma-o-relampago'});
+ A.equal(h.officialFocus,'doma-o-relampago');
+ A.equal(h.focusAbilities.length,1);
+ h.xp=16;
+ let s=C.campaign({id:'foco',heroes:[h]});
+ for(const k of ['reservas','margem','esforco','bonus-recuperacao']){
+  s=C.advanceHero(s,a(s,'adv-'+k),{kind:k,points:{potencia:2,velocidade:1,intelecto:1},stat:'intelecto'}).state;
+ }
+ A.equal(s.heroes[0].grau,2);
+ A.equal(s.heroes[0].focusAbilities.length,2);
+ A.equal(s.heroes[0].recoveryBonus,2);
+});
+test('useAbility gasta reserva com Margem e aplica dano em combate',()=>{
+ let h=classHero('Nano',{foco:'porta-um-halo-de-fogo',abilities:['nano-massacre']});
+ let s=C.campaign({id:'hab',heroes:[h]});
+ s=C.combatStart(s,a(s,'fight'),{foes:[foe],initiative:{heroi:20},tactical:true}).state;
+ const r=C.useAbility(s,a(s,'cast'),{abilityId:'nano-massacre',targetId:foe.id,die:15});
+ A.equal(r.event.cost,0); // 1 Intelecto - Margem 1 = 0
+ A.equal(r.event.applied.damage,3); // força sofre Armadura 1
+ A.equal(r.state.combat.foes[0].hp,3);
+ A.equal(r.state.combat.order[r.state.combat.index],'inimigos');
+});
+test('escudo equipado reduz dificuldade de defesa de Velocidade e aparece na proveniência',()=>{
+ let s=gearStart('Jack');
+ s=C.acquireGear(s,a(s,'buysh'),{gearId:'escudo',purchase:true}).state;
+ s=C.equipShield(s,a(s,'eqsh'),'escudo').state;
+ const q=C.quoteWithProvenance(s.heroes[0],{stat:'velocidade',dificuldade:3,taskCategory:'defesa velocidade'});
+ A.equal(q.dificuldade,2);
+ A.ok(q.provenance.some(p=>p.source==='escudo'));
+ s=C.combatStart(s,a(s,'fight'),{foes:[{...foe,level:3}],initiative:{heroi:1}}).state;
+ const d=C.combatDefense(s,a(s,'def'),{foeId:foe.id,die:6});
+ A.equal(d.event.shieldAsset,1);
+ A.equal(d.event.success,true); // Dif 3 - 1 (escudo) = 2 -> alvo 6
+});
+test('artefato testa esgotamento, sobrecarga de cifras, transferência entre heróis e repetição por XP',()=>{
+ let h1=classHero('Jack'),h2=C.makeHero({id:'comp',nome:'Comp',reservas:{potencia:{max:10,atual:10,margem:0},velocidade:{max:10,atual:10,margem:0},intelecto:{max:10,atual:10,margem:0}}});
+ h1.xp=2;
+ let s=C.campaign({id:'tech',heroes:[h1,h2]});
+ s=C.acquireGear(s,a(s,'g1'),{gearId:'art-amuleto-cura',purchase:false}).state;
+ s=C.acquireGear(s,a(s,'g2'),{gearId:'cifra-detonador',purchase:false}).state;
+ s=C.acquireGear(s,a(s,'g3'),{gearId:'cifra-campo-forca',purchase:false}).state;
+ s=C.acquireGear(s,a(s,'g4'),{gearId:'cifra-teleporte',purchase:false}).state;
+ A.equal(C.cypherOverloadCheck(s.heroes[0]).overloaded,true);
+ const artOk=C.useArtifact(s,a(s,'a1'),'art-amuleto-cura',5);
+ A.equal(artOk.event.depleted,false);
+ const artDep=C.useArtifact(artOk.state,a(artOk.state,'a2'),'art-amuleto-cura',1);
+ A.equal(artDep.event.depleted,true);
+ const tr=C.transferItem(artDep.state,a(artDep.state,'tr'),{toHeroId:'comp',itemId:'cifra-teleporte',quantity:1});
+ A.equal(tr.state.heroes[1].inventario.some(i=>i.id==='cifra-teleporte'),true);
+ const rr=C.rerollWithXp(tr.state,a(tr.state,'rr'),18);
+ A.equal(rr.event.xpRemaining,1);
+});
+test('combate tático 2D calcula distância euclidiana, aplica efeitos especiais e negociação',()=>{
+ let s=start();
+ s=C.combatStart(s,a(s,'fight'),{foes:[{...foe,x:3,y:4}],initiative:{heroi:20},tactical2d:true}).state;
+ A.equal(C.combatDistance(s.combat,'heroi',foe.id),5);
+ s=C.combatMove(s,a(s,'mv'),{dx:3,dy:0}).state; // distância 3m (passo imediato gratuito)
+ A.equal(C.combatDistance(s.combat,'heroi',foe.id),4);
+ A.throws(()=>C.combatSpecialEffect(s,a(s,'eff'),{foeId:foe.id,effectKind:'atordoar'}),/Nenhum efeito/);
+ s=C.combatAttack(s,a(s,'atk'),{foeId:foe.id,weapon:'leve',range:'curta',die:19,specialEffect:true}).state;
+ s=C.combatSpecialEffect(s,a(s,'eff'),{foeId:foe.id,effectKind:'atordoar'}).state;
+ A.equal(s.combat.foes[0].effects.dazed,1);
+ s=C.combatEnemyMove(s,a(s,'enemy'),{foeId:foe.id,dx:0,dy:-1}).state;
+ const neg=C.combatNegotiate(s,a(s,'neg'),{die:15,mode:'negociar'});
+ A.equal(neg.event.success,true);
+ A.equal(neg.state.combat.active,false);
+});
+test('serviço de regras offline: validateAction, quoteAction e commitAction sem RAG',()=>{
+ let s=start();
+ const act={...a(s,'q1'),description:'Escalar muro',task:{stat:'potencia',dificuldade:3,esforco:1,taskCategory:'escalar'}};
+ A.equal(C.validateAction(s,act).valid,true);
+ const q=C.quoteAction(s,act);
+ A.equal(q.dificuldade,2);
+ const c=C.commitAction(s,act,10);
+ A.equal(c.event.success,true);
+});
+
+const MK=require('../app/src/main/assets/master-kernel.js');
+test('NarrativeGuardService sanitiza metalinguagem e rejeita voz de IA ou sequestro de emoção',()=>{
+ const dirty='Local atual: Ponte\nA cena responde ao gesto. Você chega à margem.\nO que você faz?';
+ const clean=MK.NarrativeGuardService.sanitize(dirty);
+ A.ok(!clean.includes('Local atual:'));
+ A.ok(!clean.includes('A cena responde'));
+ A.ok(!clean.includes('O que você faz?'));
+ A.equal(MK.NarrativeGuardService.validate('Você sente medo profundo.').valid,false);
+ A.equal(MK.NarrativeGuardService.validate('Como uma IA, não posso ajudar.').valid,false);
+ A.equal(MK.NarrativeGuardService.validate('Iria aperta o cabo da adaga sob a chuva fina.').valid,true);
+});
+test('IntentClassifier separa consulta de regra de ação em cena',()=>{
+ A.equal(MK.classifyIntent('Como funciona o Esforço?').channel,'CONSULTA_REGRA');
+ A.equal(MK.classifyIntent('Como funciona o Esforço?').requiresTurn,false);
+ A.equal(MK.classifyIntent('Examino o emissor metálico').requiresTurn,true);
+});
+test('corpus de aceite 100%: todas as sugestões geradas em cada estado são válidas e executáveis',()=>{
+ const s0=start();
+ const w0={pos:'0,0',side:'oeste',story:{discovered:false,rescued:false,closed:false}};
+ const wDisc={pos:'0,0',side:'oeste',story:{discovered:true,rescued:false,closed:false}};
+ const sRes=JSON.parse(JSON.stringify(s0));sRes.resources.emissor=1;
+ const sPend=C.prepare(s0,{...a(s0,'p1'),description:'Examinar',task:{stat:'intelecto',dificuldade:3,esforco:0}});
+ const wRec={...w0,recoveryDraft:{actor:'heroi',die:4,id:'rec1',mission:s0.mission,scene:s0.scene,rev:s0.rev}};
+ const wInt={...w0,intrusionDraft:{actor:'heroi',reason:'Cabo solto',id:'int1',mission:s0.mission,scene:s0.scene,rev:s0.rev}};
+ const sComb=C.combatStart(s0,a(s0,'c1'),{foes:[foe],initiative:{heroi:20}}).state;
+ const fixtures=[
+  {s:s0,w:w0,label:'abertura'},
+  {s:sRes,w:wDisc,label:'coleta_disponivel'},
+  {s:sPend,w:w0,label:'teste_pendente'},
+  {s:s0,w:wRec,label:'recuperacao_pendente'},
+  {s:s0,w:wInt,label:'intrusao_pendente'},
+  {s:sComb,w:w0,label:'combate_ativo'}
+ ];
+ let total=0,passed=0;
+ for(const fx of fixtures){
+  const cmds=MK.suggestActions(fx.s,fx.w,'heroi');
+  A.ok(cmds.length>=1,'Sem sugestões em '+fx.label);
+  for(const cmd of cmds){
+   total++;
+   const v=MK.validateSuggestion(fx.s,fx.w,cmd);
+   A.equal(v.valid,true,`Sugestão inválida em ${fx.label}: ${cmd.actionId} (${v.reason})`);
+   A.notEqual(cmd.targetId,'heroi');
+   passed++;
+  }
+ }
+ A.equal(passed,total);
+ // Garante que sugestão com revisão antiga ou PNJ ausente é rejeitada
+ const staleCmd={...MK.suggestActions(s0,w0,'heroi')[0],expectedRevision:999};
+ A.equal(MK.validateSuggestion(s0,w0,staleCmd).valid,false);
+ const ghostNpc={...MK.suggestActions(s0,w0,'heroi')[0],intent:'dialogo',targetId:'npc-fantasma'};
+ A.equal(MK.validateSuggestion(s0,w0,ghostNpc).valid,false);
+});
+test('PartyDirector respeita os três modos de controle dos companheiros',()=>{
+ let h1=classHero('Jack'),h2=C.makeHero({id:'c1',nome:'Kael',controle:'curadoria',reservas:{potencia:{max:10,atual:10,margem:0},velocidade:{max:10,atual:10,margem:0},intelecto:{max:10,atual:10,margem:0}}});
+ let s=C.campaign({id:'party',heroes:[h1,h2]});
+ const evals=MK.PartyDirector.evaluateCompanions(s,{pos:'0,0',story:{}},h1.id);
+ A.equal(evals.length,1);
+ A.equal(evals[0].canPropose,true);
+ A.equal(evals[0].canActAutonomously,false);
+});
+
+const AC=require('../app/src/main/assets/atlas-core.js');
+test('calibrateAndVerify calcula resíduo em ponto independente e Fog of War oculta hex distante',()=>{
+ const res=AC.calibrateAndVerify({q:0,r:0,x:100,y:100},{q:1,r:0,x:200,y:100},{q:2,r:0,x:300,y:100},1000,1000,'Maps of the Ninth World 1, p. 5');
+ A.equal(res.cal.pixelsPer25Miles,100);
+ A.equal(res.residualPx,0);
+ A.equal(res.residualMiles,0);
+ A.ok(AC.NINTH_WORLD_GAZETTEER.some(g=>g.name==='O Monólito Âmbar'));
+ const map=AC.load({format:'braseiro-atlas-v1',id:'t',name:'T',hexMiles:25,hexes:[
+  {q:0,r:0,name:'A',terrain:'planície',passable:true,hours:4,pois:[]},
+  {q:1,r:0,name:'B',terrain:'planície',passable:true,hours:4,pois:[]},
+  {q:3,r:0,name:'C',terrain:'planície',passable:true,hours:4,pois:[]}
+ ]});
+ const w={atlasData:{id:'t'},pos:'0,0',visited:['0,0'],fogOfWar:true};
+ A.equal(AC.fogVisible(map,w,'0,0'),true);
+ A.equal(AC.fogVisible(map,w,'1,0'),true);
+ A.equal(AC.fogVisible(map,w,'3,0'),false);
+});
+test('Mundo Vivo: facções canônicas, calendário, encontros determinísticos, comércio, coleta e oficina',()=>{
+ A.equal(LW.CANONICAL_FACTIONS.length,6);
+ A.ok(LW.formatNinthWorldDate(30).includes('Dia 2'));
+ const enc1=LW.generateBiomeEncounter('ruína','seed-1',24);
+ const enc2=LW.generateBiomeEncounter('ruína','seed-1',24);
+ A.deepEqual(enc1,enc2);
+ A.equal(enc1.official,false);
+ let h=classHero('Jack'); // 8 shins
+ let merchant={id:'m1',shins:20,stock:[{id:'corda',nome:'Corda (15 m)',tipo:'equipamento',price:2,quantity:2}]};
+ const buy=LW.tradeBuy(h,merchant,'corda',2);
+ A.equal(buy.hero.shins,4);
+ A.equal(buy.merchant.stock.length,0);
+ A.throws(()=>LW.tradeBuy(buy.hero,buy.merchant,'corda',1));
+ const sell=LW.tradeSell(buy.hero,buy.merchant,'corda',1,1);
+ A.equal(sell.hero.shins,5);
+ let node={itemId:'comp-sintetico',itemName:'Placa sintética',remaining:1};
+ const f1=LW.forageResource(node,sell.hero,true);
+ A.equal(f1.depleted,true);
+ A.throws(()=>LW.forageResource(f1.node,f1.hero,true));
+ const craft=LW.craftOrRepair(f1.hero,{mode:'fabricar',componentId:'comp-sintetico',componentCost:1,outputItem:{id:'tochas',nome:'Tochas (2)',tipo:'equipamento',quantidade:1},success:true});
+ A.ok(craft.hero.inventario.some(i=>i.id==='tochas'));
+});
+
+const MS=require('../app/src/main/assets/media-store.js');
+const ADV=require('../app/src/main/assets/adventures.js');
+test('MediaStore constrói prompts sem segredos e exige chave para geração remota',async()=>{
+ const sp=MS.buildScenePrompt({place:'Druissi',weather:'névoa',time:'tarde',entities:'Kael',revealedSummary:'Vapor sobe dos canais.'});
+ A.ok(sp.includes('Druissi')&&!sp.includes('segredo'));
+ const pp=MS.buildPortraitPrompt({name:'Kael',tipo:'Nano',descritor:'Erudito',foco:'Doma o Relâmpago'});
+ A.ok(pp.includes('Kael')&&pp.includes('Nano'));
+ await A.rejects(()=>MS.generateImageWithGemini({apiKey:'',prompt:sp}));
+});
+test('Adventures inclui Nave Semeadora (Cap. 26) com dois percursos e sandbox do Baluarte',()=>{
+ A.equal(ADV.CATALOG.length,3);
+ const nav=ADV.getAdventure('nave-semeadora');
+ A.ok(nav.source.includes('Cap. 26'));
+ A.equal(nav.paths.length,2);
+ A.ok(nav.scenes['semeadora-sementes']);
+ A.equal(ADV.getAdventure('sandbox-baluarte').kind,'sandbox');
+});
+test('MasterKernel sugere ações de Nave Semeadora e Sandbox Baluarte',()=>{
+ const h=classHero('Jack');
+ const navState={id:'c1',rev:1,mission:'nave-semeadora',scene:'druissi-praca',heroes:[h],present:[h.id]};
+ const s1=MK.suggestActions(navState,{story:{}},h.id).map(x=>x.actionId);
+ A.ok(s1.includes('nav-talk-geirn')&&s1.includes('nav-enter-mezanino'));
+ const s2=MK.suggestActions({...navState,scene:'semeadora-sementes'},{story:{}},h.id).map(x=>x.actionId);
+ A.ok(s2.includes('nav-destroy-seeds')&&s2.includes('nav-extract-sample'));
+ const h2=classHero('Nano');
+ const sbState={id:'c2',rev:1,mission:'sandbox-baluarte',scene:'qi-portao',heroes:[h2],present:[h2.id]};
+ const s3=MK.suggestActions(sbState,{story:{}},h2.id).map(x=>x.actionId);
+ A.ok(s3.includes('survey'));
+});
+
+
+
+
+
+
+// Independent audit: reject the abuses that the original acceptance tests permitted.
+const abilityFight=(extra={},f={},opts={})=>{let h=classHero('Nano',{abilities:['nano-massacre'],...extra});let s=C.campaign({id:'ability-audit',heroes:[h]});return C.combatStart(s,a(s,'start'),{foes:[{...foe,position:5,...f}],initiative:{heroi:20},tactical:true,...opts}).state};
+const cast=(s,extra={})=>C.useAbility(s,a(s,'cast'),{abilityId:'nano-massacre',targetId:foe.id,die:15,...extra});
+test('audit: capability not acquired is unavailable even if type and tier match',()=>{const s=abilityFight({abilities:[]});A.throws(()=>cast(s),/não adquirida/);A.equal(C.ownedAbilities(s.heroes[0]).length,0)});
+test('audit: rejects wrong type and high-tier choice at creation',()=>{A.throws(()=>classHero('Jack',{abilities:['nano-massacre']}),/outro tipo/);A.throws(()=>classHero('Nano',{abilities:['nano-estase']}),/grau 1/)});
+test('audit: no casting twice or during enemy turn',()=>{const s=abilityFight(),r=cast(s);A.throws(()=>C.useAbility(r.state,a(r.state,'cast2'),{abilityId:'nano-massacre',targetId:foe.id,die:15}),/vez/);A.equal(C.useAbility(r.state,a(s,'cast'),{abilityId:'nano-massacre',targetId:foe.id,die:15}).reused,true)});
+test('audit: range checks and missing coordinates block offensive ability',()=>{A.throws(()=>cast(abilityFight({}, {position:100})),/alcance/);A.throws(()=>cast(abilityFight({}, {}, {tactical:false})),/posições/)});
+test('audit: target level controls difficulty; roll mandatory; no reserve substitution',()=>{const s=abilityFight({}, {level:5});A.throws(()=>cast(s,{die:null}),/D20/);A.throws(()=>cast(s,{stat:'potencia'}),/Reserva/);const r=cast(s,{die:14});A.equal(r.event.success,false);A.equal(r.event.quote.alvo,15);A.equal(r.state.combat.foes[0].hp,6)});
+test('audit: Massacre mind and force use distinct armor rules',()=>{let s=abilityFight({}, {armor:3});A.equal(cast(s).event.applied.damage,1);A.equal(cast(s,{mode:'mind'}).event.applied.damage,2)});
+test('audit: facilitator cannot be activated as ordinary action',()=>{let s=abilityFight({abilities:['nano-protecao']});A.throws(()=>cast(s,{abilityId:'nano-protecao'}),/Facilitador/)});
+test('audit: incomplete effect is explicitly manual and cannot silently damage enemy',()=>{const s=abilityFight({abilities:['nano-empurrar']});A.throws(()=>cast(s,{abilityId:'nano-empurrar'}),/adjudicação/);let r=cast(s,{abilityId:'nano-empurrar',adjudication:{description:'O alvo recua por decisão do Mestre',difficulty:2}});A.equal(r.event.applied.manual,true);A.equal(r.state.combat.foes[0].hp,6);A.equal(r.state.combat.order[r.state.combat.index],'inimigos')});
+test('audit: paid advancement cannot grant foreign or future ability',()=>{let h=classHero('Nano');h.xp=8;let s=C.campaign({id:'audit-adv',heroes:[h]});A.throws(()=>C.advanceHero(s,a(s),{kind:'nova-capacidade',abilityId:'jack-esmagar'}));A.throws(()=>C.advanceHero(s,a(s),{kind:'nova-capacidade',abilityId:'nano-estase'}));A.equal(s.heroes[0].xp,8);let r=C.advanceHero(s,a(s),{kind:'nova-capacidade',abilityId:'nano-massacre'});A.equal(r.state.heroes[0].xp,4);A.equal(C.ownedAbilities(r.state.heroes[0])[0].id,'nano-massacre')});
+test('audit: special effect requires earned 19/20, blocks turn until resolved and cannot repeat',()=>{let s=fight(start(),20);A.throws(()=>C.combatSpecialEffect(s,a(s),{foeId:foe.id,effectKind:'dano-extra'}));let r=C.combatAttack(s,a(s,'atk'),{foeId:foe.id,weapon:'leve',die:19,specialEffect:true});let x=r.state;A.ok(x.combat.pendingSpecial);A.equal(C.validate(x).combat.pendingSpecial.die,19);A.throws(()=>C.combatPass(x,a(x,'skip')),/efeito especial/);A.throws(()=>C.combatSpecialEffect(x,a(x,'wrong'),{foeId:'other',effectKind:'atordoar'}));let y=C.combatSpecialEffect(x,a(x,'effect'),{foeId:foe.id,effectKind:'dano-extra'}).state;A.equal(y.combat.foes[0].hp,2);A.equal(y.combat.pendingSpecial,undefined);A.throws(()=>C.combatSpecialEffect(y,a(y,'again'),{foeId:foe.id,effectKind:'dano-extra'}));});
+test('audit: no special effect after normal roll, and forged pending effect invalidates save',()=>{let s=fight(start(),20);let r=C.combatAttack(s,a(s,'atk'),{foeId:foe.id,weapon:'leve',die:15,specialEffect:true});A.equal(r.state.combat.pendingSpecial,undefined);r.state.combat.pendingSpecial={actor:'heroi',foeId:foe.id,attackId:'atk',die:20};A.throws(()=>C.validate(r.state))});
+const ST=require('../app/src/main/assets/stream-text.js');
+test('audit: textual stream preserves incomplete sentence and emits complete sentences in order',()=>{let p=ST.takeSentences('Ada, vocês entram. A');A.deepEqual(p.sentences,['Ada, vocês entram.']);p=ST.takeSentences(p.rest+' luz pisca! Vocês escutam');A.deepEqual(p.sentences,['A luz pisca!']);A.equal(p.rest,'Vocês escutam');A.deepEqual(ST.takeSentences('{"kind":"teste"}').sentences,[])});
+test('audit: sandbox does not contain demo NPCs; inactive NPC never appears; NPC role not duplicated',()=>{const h=classHero('Jack');let s=C.campaign({id:'npc-audit',mission:'sandbox-baluarte',scene:'qi-portao',heroes:[h]});A.deepEqual(MK.presentNpcs(s,{pos:'0,0',side:'oeste',story:{}}),[]);A.deepEqual(MK.presentNpcs(s,{atlasData:{},pos:'0,0',living:{npcs:[{id:'gone',name:'Ausente',hex:'0,0',active:false}]}}),[]);s.mission='nave-semeadora';s.scene='druissi-praca';A.equal(MK.presentNpcs(s,{}).length,2)});
+test('audit: already rewarded adventure does not offer reward again',()=>{let s=C.campaign({id:'reward-audit',mission:'nave-semeadora',scene:'druissi-praca',heroes:[classHero('Jack')]});A.ok(!MK.suggestActions(s,{story:{navComplete:'a',navRewarded:true}},'heroi').some(x=>x.actionId==='nav-claim-reward'))});
+test('audit: Massacre requires visible target and mental mode rejects mindless creature',()=>{A.throws(()=>cast(abilityFight({}, {visible:false})),/visível/);let s=abilityFight({}, {mindless:true});A.throws(()=>cast(s,{mode:'mind'}),/mente/);A.ok(cast(s,{mode:'force'}).event.success)});

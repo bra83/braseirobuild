@@ -55,5 +55,96 @@ function adjacent(a,b){return (Math.abs(a.q-b.q)+Math.abs(a.r-b.r)+Math.abs(a.q+
 function resolve(l,map,eventId,outcome){return change(l,map,x=>{need(x.pending.includes(eventId)&&text(outcome,600),'Encontro ou desfecho inválido');x.pending=x.pending.filter(id=>id!==eventId);let e=x.history.find(e=>e.id===eventId);e.outcome=outcome;e.closedAt=x.clock})}
 function firstEncounter(l,hex,until){return l?.agenda.filter(e=>e.kind==='encounter'&&e.hex===hex&&e.at<=until).sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id))[0]||null}
 function context(l,hex){if(!l)return {npcs:[],events:[],encounters:[]};return {npcs:present(l,hex).map(({id,name,role,description})=>({id,name,role,description})),events:l.history.filter(e=>e.public&&e.hex===hex).slice(-6).map(({title,outcome,at})=>({title,outcome,at})),encounters:l.history.filter(e=>l.pending.includes(e.id)&&e.hex===hex).map(({id,title,description})=>({id,title,description}))}}
-return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,firstEncounter,context,kinds};
+const CANONICAL_FACTIONS=[
+ {id:'ordem-da-verdade',name:'A Ordem da Verdade',goal:'Preservar e estudar a numenera sob a liderança do Papa Âmbar.',influence:5,source:'Cap. 14, p. 222'},
+ {id:'a-convergencia',name:'A Convergência',goal:'Acumular tecnologia antiga e poder político acima das leis locais.',influence:3,source:'Cap. 14, p. 223'},
+ {id:'cavaleiros-angulanos',name:'Os Cavaleiros Angulanos',goal:'Patrulhar fronteiras e combater ameaças ultraterrestres.',influence:2,source:'Cap. 14, p. 224'},
+ {id:'sonho-farpado',name:'O Sonho Farpado',goal:'Rede secreta de agentes infiltrados nas cortes do Baluarte.',influence:1,source:'Cap. 14, p. 224'},
+ {id:'frotas-vermelhas',name:'As Frotas Vermelhas',goal:'Controlar rotas comerciais e mercenárias pelos mares e céus.',influence:2,source:'Cap. 14, p. 226'},
+ {id:'sarracenianos',name:'Os Sarracenianos',goal:'Comerciantes nômades ligados a antigas máquinas.',influence:1,source:'Cap. 14, p. 226'}
+];
+function formatNinthWorldDate(hours){
+ need(hour(hours),'Relógio inválido');
+ const totalHours=Math.floor(hours),day=Math.floor(totalHours/24)+1,h=totalHours%24;
+ const season=['Estação das Brumas','Estação Clara','Estação dos Ventos','Estação Fria'][Math.floor((day-1)/90)%4];
+ const period=h<5?'Madrugada':h<12?'Manhã':h<18?'Tarde':h<20?'Crepúsculo':'Noite';
+ return `Dia ${day} · ${season} · ${period} (${h}h)`;
+}
+function generateBiomeEncounter(terrain,seed,hours){
+ const t=String(terrain||'Ermos').toLowerCase();
+ const table=/ruina|ruína|maquina/.test(t)?[
+  {title:'Zumbido de Autômato Antigo',description:'Uma aranha de aço patrulha os conduítes expostos.',level:3,kind:'encounter'},
+  {title:'Depósito de Sucata Sintética',description:'Restos de painéis podem render peças ou uma cifra oculta.',level:2,kind:'notice'},
+  {title:'Tempestade de Ventania de Ferro',description:'Nuvem microscópica altera o ar ao redor por algumas horas.',level:4,kind:'notice'}
+ ]:/agua|rio|mar|pantano|pântano/.test(t)?[
+  {title:'Barcaça de Sarracenianos',description:'Comerciantes oferecem suprimentos e rumores de rotas.',level:2,kind:'meeting'},
+  {title:'Enxame na Margem',description:'Insetos estranhos rondam juncos metálicos.',level:3,kind:'encounter'},
+  {title:'Névoa Luminescente',description:'Visibilidade reduzida sobre as águas calmas.',level:2,kind:'notice'}
+ ]:[
+  {title:'Caravana do Baluarte',description:'Viajantes escoltados por guardas seguem rumo ao próximo povoado.',level:2,kind:'meeting'},
+  {title:'Saqueadores Margr',description:'Um bando observa a trilha de um afloramento rochoso.',level:2,kind:'encounter'},
+  {title:'Monólito Zumbidor',description:'Uma agulha de vidroforte vibra em baixa frequência.',level:3,kind:'rumor'}
+ ];
+ let h=2166136261;const key=String(seed||'0')+'|'+t+'|'+Math.floor(hours);
+ for(let i=0;i<key.length;i++)h=Math.imul(h^key.charCodeAt(i),16777619);
+ const pick=table[(h>>>0)%table.length];
+ return {...pick,tableSource:'tabela-mesa-nono-mundo',official:false};
+}
+function tradeBuy(hero,merchant,itemId,qty=1,negotiatedPrice=null){
+ need(hero&&merchant&&Array.isArray(merchant.stock),'Comerciante inválido');
+ need(Number.isInteger(qty)&&qty>0,'Quantidade inválida');
+ const slot=merchant.stock.find(s=>s.id===itemId);
+ need(slot&&slot.quantity>=qty,'Estoque insuficiente');
+ const unitPrice=negotiatedPrice!==null?negotiatedPrice:slot.price;
+ need(Number.isInteger(unitPrice)&&unitPrice>=0,'Preço inválido');
+ const total=unitPrice*qty;
+ need(Number.isInteger(hero.shins)&&hero.shins>=total,'Shins insuficientes');
+ const nh=clone(hero),nm=clone(merchant);
+ nh.shins-=total;
+ const mSlot=nm.stock.find(s=>s.id===itemId);mSlot.quantity-=qty;if(mSlot.quantity===0)nm.stock=nm.stock.filter(s=>s.id!==itemId);
+ nm.shins=(nm.shins??0)+total;
+ const hItem=nh.inventario.find(i=>i.id===itemId);
+ if(hItem)hItem.quantidade+=qty;else nh.inventario.push({id:slot.id,nome:slot.nome,tipo:slot.tipo||'equipamento',quantidade:qty});
+ return {hero:nh,merchant:nm,total,unitPrice};
+}
+function tradeSell(hero,merchant,itemId,qty=1,unitPrice=1){
+ need(hero&&merchant,'Comerciante inválido');
+ need(Number.isInteger(qty)&&qty>0&&Number.isInteger(unitPrice)&&unitPrice>=0,'Valor inválido');
+ const hSlot=hero.inventario.find(i=>i.id===itemId);
+ need(hSlot&&hSlot.quantidade>=qty,'Item insuficiente na mochila');
+ const total=unitPrice*qty;
+ need((merchant.shins??0)>=total,'Comerciante sem shins suficientes');
+ const nh=clone(hero),nm=clone(merchant);
+ const hs=nh.inventario.find(i=>i.id===itemId);hs.quantidade-=qty;if(hs.quantidade===0)nh.inventario=nh.inventario.filter(i=>i.id!==itemId);
+ nh.shins=(nh.shins??0)+total;nm.shins-=total;
+ const ms=nm.stock.find(s=>s.id===itemId);if(ms)ms.quantity+=qty;else nm.stock.push({id:hSlot.id,nome:hSlot.nome,tipo:hSlot.tipo,price:Math.max(1,unitPrice*2),quantity:qty});
+ return {hero:nh,merchant:nm,total};
+}
+function forageResource(node,hero,success){
+ need(node&&Number.isInteger(node.remaining),'Recurso inválido');
+ need(node.remaining>0,'Recurso esgotado neste local');
+ const nn=clone(node),nh=clone(hero);
+ if(!success)return {node:nn,hero:nh,collected:0,depleted:false};
+ nn.remaining--;
+ const found=nh.inventario.find(i=>i.id===nn.itemId);
+ if(found)found.quantidade++;else nh.inventario.push({id:nn.itemId,nome:nn.itemName,tipo:nn.itemType||'componente',quantidade:1});
+ return {node:nn,hero:nh,collected:1,depleted:nn.remaining===0};
+}
+function craftOrRepair(hero,{mode,outputItem,componentId,componentCost=1,hours=2,success=true}){
+ need(['fabricar','reparar','desmontar'].includes(mode),'Operação de oficina inválida');
+ const nh=clone(hero);
+ if(componentId){
+  const comp=nh.inventario.find(i=>i.id===componentId);
+  need(comp&&comp.quantidade>=componentCost,'Componentes insuficientes na despensa/mochila');
+  comp.quantidade-=componentCost;
+  if(comp.quantidade===0)nh.inventario=nh.inventario.filter(i=>i.id!==componentId);
+ }
+ if(success&&outputItem){
+  const ex=nh.inventario.find(i=>i.id===outputItem.id);
+  if(ex)ex.quantidade+=outputItem.quantidade||1;
+  else nh.inventario.push({...clone(outputItem),quantidade:outputItem.quantidade||1});
+ }
+ return {hero:nh,mode,hours,success,output:success?outputItem:null};
+}
+return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,firstEncounter,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,craftOrRepair};
 });
