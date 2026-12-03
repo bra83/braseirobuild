@@ -4377,6 +4377,7 @@ function ecoPrimaryReviewFor(x){
 }
 const ecoEvidenceStudies=[{"id":"pdt2023","kind":"revisão guarda-chuva","title":"Psicoterapia psicodinâmica: evidência de resultados","ref":"Leichsenring et al. (2023), World Psychiatry, DOI 10.1002/wps.21104","url":"https://pubmed.ncbi.nlm.nih.gov/37159376/","body":"Revisão guarda-chuva pré-registrada de intervenções psicodinâmicas em transtornos comuns de adultos. Encontrou evidências favoráveis para depressão, ansiedade, transtornos de personalidade e sintomas somáticos. A conclusão se refere às intervenções estudadas, não a todos os conceitos psicanalíticos.","limit":"Não demonstra eficácia do ECO nem valida inferências sobre um indivíduo."},{"id":"mental2024","kind":"revisão sistemática","title":"Mentalização como processo em intervenções psicológicas","ref":"Luyten et al. (2024), Clinical Psychology Review, PMID 38262188","url":"https://pubmed.ncbi.nlm.nih.gov/38262188/","body":"Revisão pré-registrada do papel moderador ou mediador da mentalização em intervenções para adultos. Resultados promissores, com heterogeneidade e limitações metodológicas que restringem conclusões causais.","limit":"Não permite inferir capacidade de mentalização a partir de uma frase ou escore neural."},{"id":"decide2022","kind":"diretriz metodológica","title":"Avaliação de IA de apoio à decisão","ref":"Vasey et al. (2022), DECIDE-AI, DOI 10.1136/bmj-2022-070904","url":"https://www.bmj.com/content/377/bmj-2022-070904","body":"Diretriz para relatar avaliação clínica inicial de apoio à decisão por IA. Distingue desempenho técnico, segurança, fatores humanos e utilidade na prática.","limit":"Diretriz de relato, não prova de eficácia ou aprovação do ECO."}];
 function ecoEvidenceClass(x){
+ if(x?.privateLibrary)return {kind:'excerto de PDF importado',level:'não avaliada',scope:'trecho no idioma original, sem certificação de fidelidade ou eficácia'};
  if(x?.personalId)return {kind:'fonte pessoal declarada',level:'não avaliada',scope:'autoria e conteúdo declarados pelo usuário'};
  if(x?.studyOnly)return {kind:'roteiro editorial',level:'não avaliada',scope:'estudo; não fundamenta inferência'};
  const p=ecoPrimaryReviewFor(x);
@@ -4386,6 +4387,7 @@ function ecoEvidencePanel(){
  return '<section class="card"><h2>Evidência científica contemporânea</h2><p>Biblioteca de estudo: '+ecoStudyOnlyInventory().length+' roteiros, técnicas e eixos não elegíveis à fundamentação automática. Permanecem acessíveis para estudo e reflexão; não representam passagens autorais certificadas.</p><p>Classificação por desenho do estudo e finalidade. A certeza por desfecho não foi reavaliada pelo ECO; não confundir fonte histórica, síntese teórica, evidência de tratamento e validação do software.</p>'+ecoEvidenceStudies.map(s=>'<details class="card"><summary>'+esc(s.title+' · '+s.kind)+'</summary><p>'+esc(s.ref)+'</p><p>'+esc(s.body)+'</p><p class="small">'+esc(s.limit)+'</p><p class="small" style="overflow-wrap:anywhere">'+esc(s.url)+'</p></details>').join('')+'</section>';
 }
 function ecoTheoryStatus(x){
+ if(x?.privateLibrary)return 'Trecho extraído do PDF privado; página e hash rastreáveis; OCR e relevância clínica exigem conferência.';
  if(x.personalId)return 'Referência pessoal declarada pelo usuário; não verificada pelo ECO';
  const p=ecoPrimaryReviewFor(x);const s=ecoSupportingReview.find(r=>ecoReviewIdentityMatches(r,x));
  return p?'Núcleo conceitual conferido · '+p.section+' · '+p.url:s?'Corroboração parcial ('+(s.kind==='abstract'?'resumo editorial':'fonte secundária')+') · '+s.url+' · conferência primária pendente':'Síntese editorial; conferência primária pendente';
@@ -4408,7 +4410,7 @@ function ecoSelfGenerationValid(v,count){return v&&v.sourceCount===count&&v.clin
 function ecoLibraryCancel(){if(ecoLibraryRun?.pending)try{window.NativeVault.cancelSemantic?.(ecoLibraryRun.id);}catch(e){}ecoLibraryRun=null;}
 function ecoLibraryStart(){
  if(screen!=='study'||ecoLibraryRun?.pending||ecoReviewRun?.pending||ecoNliRun?.pending||ecoNeuralRun?.pending||ecoIsCapturing()){notify('Finalize a operação anterior.','red');return;}
- const query=String(document.getElementById('ecoLibraryQuery')?.value||'').trim(),rows=ecoLibraryChunks();
+ const query=String(document.getElementById('ecoLibraryQuery')?.value||'').trim(),rows=[...ecoLibraryChunks(),...ecoPrivateLibraryRows(query)];
  if(!query||query.length>500){notify('Informe uma consulta de até 500 caracteres.','red');return;}
  if(!rows.length){notify('Biblioteca vazia.','red');return;}
  ecoLibraryRun={query,rows,batches:ecoGroupedBatchPlan(rows),batch:0,covered:0,merged:[],pending:false};
@@ -4590,7 +4592,7 @@ function ecoAiStart(c,automatic=false){
  const from=document.getElementById('ecoAiFrom')?.value||'',to=document.getElementById('ecoAiTo')?.value||'',session=document.getElementById('ecoAiSession')?.value||'';
  if(ecoAiScope!=='teoria'&&((from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to)||(session&&!(c.sessoes||[]).some(s=>s.id===session)))){notify('Período ou sessão inválidos.','red');return;}
  ecoAiFrom=ecoAiScope==='teoria'?'':from;ecoAiTo=ecoAiScope==='teoria'?'':to;ecoAiSession=ecoAiScope==='teoria'?'':session;
- const query=String(document.getElementById('ecoAiQuery')?.value||'').trim(),rows=ecoAiRows(c,ecoAiScope);ecoAiPrefill=query;
+ const query=String(document.getElementById('ecoAiQuery')?.value||'').trim(),rows=ecoAiRows(c,ecoAiScope);if(ecoAiScope==='teoria'||ecoAiScope==='integrado')rows.push(...ecoPrivateLibraryRows(query).map(x=>({...x,sourceScope:'teoria'})));ecoAiPrefill=query;
  const scope=ecoAiScope==='paciente'?'paciente':ecoAiScope==='integrado'?'todos':'desconhecido';
  const payload={query,scope,retrievalOnly:true,rows:rows.map(x=>({text:x.text,speaker:x.speaker,sessionId:x.sessionId||'',atMs:x.atMs??null}))};
  if(!query||query.length>500){notify('Informe uma consulta de até 500 caracteres.','red');return;}
@@ -6789,5 +6791,36 @@ act=function(name,id,button){
  }
  return ecoTranscriptEntryPriorAct(name,id,button);
 };
+
+
+/* Private source corpus, kept outside clinical storage and outside the public APK. */
+function ecoPrivateLibraryRows(query){
+ if(typeof query!=='string'||!query.trim()||query.length>500||!window.NativeVault?.privateLibraryInstalled?.())return [];
+ try{
+  const r=JSON.parse(window.NativeVault.privateLibrarySearch(query));
+  if(r.error){notify(r.error,'red');return [];}
+  return (r.rows||[]).filter(x=>typeof x.trecho_original==='string'&&x.trecho_original.length<=1200&&/^[a-f0-9]{64}$/.test(x.sha256)&&Number.isInteger(x.pagina_pdf)&&x.pagina_pdf>0).map(x=>({
+   privateLibrary:true,title:x.arquivo,author:'Fonte privada (ver autoria no PDF)',ref:x.arquivo+' · página PDF '+x.pagina_pdf+' · SHA-256 '+x.sha256, text:x.trecho_original,language:x.idioma,speaker:'desconhecido',source:'PDF privado · excerto original',entry:x.sha256,part:x.pagina_pdf
+  }));
+ }catch(e){notify('Pesquisa bibliográfica indisponível.','red');return [];}
+}
+let ecoPrivateLibraryResults=[];
+function ecoPrivateLibraryPanel(){
+ const available=typeof window.NativeVault?.importPrivateLibrary==='function',installed=window.NativeVault?.privateLibraryInstalled?.()===true;
+ return '<section class="card"><h2>Acervo bibliográfico privado</h2><p>'+esc(installed?'76 fontes únicas · 16.365 páginas indexadas · consulta offline':'Biblioteca privada ainda não importada')+'</p>'+btn('Importar biblioteca ECO v3','ecoPrivateLibraryImport','secondary')+
+ '<p class="small muted">Selecione ECO_biblioteca_Android_v3.zip sem extrair. O pacote é verificado por SHA-256 e não altera prontuários. A pesquisa lexical seleciona candidatos para a busca neural existente; não é validação clínica. Citações são excertos no idioma original, não traduções.</p>'+
+ (installed?'<div class="field"><label>Pesquisa no acervo</label><input id="ecoPrivateLibraryQuery" maxlength="500" placeholder="Ex.: mecanismos de defesa"></div>'+btn('Buscar fontes','ecoPrivateLibrarySearch','secondary'):'')+
+ ecoPrivateLibraryResults.map(x=>'<div class="eco-evidence"><strong>'+esc(x.title)+'</strong><p>'+esc(x.ref)+'</p><p>'+esc(x.text)+'</p></div>').join('')+'</section>';
+}
+const ecoPrivateStudyPrior=studyScreen;
+studyScreen=function(){return ecoPrivateLibraryPanel()+ecoPrivateStudyPrior();};
+const ecoPrivateActPrior=act;
+act=function(name,id,button){
+ if(name==='ecoPrivateLibraryImport'){if(typeof window.NativeVault?.importPrivateLibrary==='function')window.NativeVault.importPrivateLibrary();else notify('Importação disponível no Android.','red');return;}
+ if(name==='ecoPrivateLibrarySearch'){const q=String(document.getElementById('ecoPrivateLibraryQuery')?.value||'').trim();ecoPrivateLibraryResults=ecoPrivateLibraryRows(q);if(!ecoPrivateLibraryResults.length)notify('Nenhum excerto recuperado.');render();return;}
+ if(name==='nav'||name==='openCase')ecoPrivateLibraryResults=[];
+ return ecoPrivateActPrior(name,id,button);
+};
+window.ecoPrivateLibraryRefresh=function(){if(screen==='study')render();};
 
 </script></body></html>

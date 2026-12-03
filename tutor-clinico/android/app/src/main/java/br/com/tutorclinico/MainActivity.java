@@ -41,6 +41,9 @@ public final class MainActivity extends Activity {
     private static final java.util.concurrent.atomic.AtomicBoolean audioCleanedThisProcess =
             new java.util.concurrent.atomic.AtomicBoolean(false);
     private static final int MIC_PERMISSION = 903;
+    private static final int PRIVATE_LIBRARY_CODE=915;
+    private boolean privateLibraryPickerPending=false;
+    private final java.util.concurrent.atomic.AtomicBoolean privateLibraryBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
     private static final int AUDIO_FILE_CODE = 904;
     private static final int TRANSCRIPT_FILE_CODE = 905;
     private static final int ATTACHMENT_IMPORT_CODE = 906, ATTACHMENT_EXPORT_CODE = 907;
@@ -380,6 +383,24 @@ public final class MainActivity extends Activity {
         embeddingCache.clear();releaseWarmSemantic();ml.importFile(uri,selectedAsrModel);
     }
     private final class Bridge {
+        @JavascriptInterface public boolean privateLibraryInstalled(){return unlocked&&EcoPrivateLibrary.installed(getApplicationContext());}
+        @JavascriptInterface public String privateLibrarySearch(String query){
+            if(!unlocked)return "{\"error\":\"ECO bloqueado\"}";
+            final long epoch=accessEpoch;
+            try{
+                JSONArray hits=EcoPrivateLibrary.search(getApplicationContext(),query);
+                if(!unlocked||accessEpoch!=epoch)return "{\"error\":\"ECO bloqueado\"}";
+                return new JSONObject().put("rows",hits).toString();
+            }catch(Exception e){return "{\"error\":\"Pesquisa bibliográfica indisponível\"}";}
+        }
+        @JavascriptInterface public void importPrivateLibrary(){
+            if(!unlocked)return;
+            main.post(()->reauthenticate("Importar biblioteca privada",()->{
+                if(!unlocked||privateLibraryBusy.get()||semanticBusy.get()||archiveBusy.get()||ml.isRecording()||ml.isTranscribing()){showToast("Finalize o processamento atual.");return;}
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                try{privateLibraryPickerPending=true;startActivityForResult(picker,PRIVATE_LIBRARY_CODE);}catch(Exception e){privateLibraryPickerPending=false;showToast("Seletor indisponível.");}
+            }));
+        }
         @JavascriptInterface public void setDiarization(boolean enabled){if(unlocked)ml.setDiarization(enabled);}
         @JavascriptInterface public void clearSemanticCache(){embeddingCache.clear();}
         @JavascriptInterface public String cancelSemantic(String id){
@@ -1202,6 +1223,19 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==PRIVATE_LIBRARY_CODE){
+            boolean expected=privateLibraryPickerPending;privateLibraryPickerPending=false;
+            if(!expected||result!=RESULT_OK||data==null||data.getData()==null||!privateOperationAuthorized()||!privateLibraryBusy.compareAndSet(false,true))return;
+            final Uri uri=data.getData();final long epoch=accessEpoch;
+            showToast("Importando biblioteca privada…");
+            new Thread(()->{
+                boolean ok=false;
+                try{EcoPrivateLibrary.install(getApplicationContext(),uri,()->unlocked&&accessEpoch==epoch&&!isDestroyed());ok=true;}catch(Exception ignored){}
+                finally{privateLibraryBusy.set(false);}
+                final boolean success=ok;
+                main.post(()->{if(unlocked&&!isDestroyed()){showToast(success?"Biblioteca privada importada.":"Importação não concluída; biblioteca anterior preservada.");web.evaluateJavascript("window.ecoPrivateLibraryRefresh?.()",null);}});
+            },"eco-private-library-import").start();return;
+        }
         if(code==IMPORT_CODE){
             boolean expected=backupPickerPending;backupPickerPending=false;
             if(!expected||result!=RESULT_OK||data==null||data.getData()==null)return;

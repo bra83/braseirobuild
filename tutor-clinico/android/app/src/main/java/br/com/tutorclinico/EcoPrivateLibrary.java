@@ -1,0 +1,122 @@
+package br.com.tutorclinico;
+
+import android.content.Context;
+import android.net.Uri;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
+import org.json.JSONArray;
+import org.json.JSONObject;
+import java.io.*;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.text.Normalizer;
+import java.util.*;
+import java.util.function.BooleanSupplier;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/** Private bibliographic data only. No clinical database, network or persistent query history. */
+final class EcoPrivateLibrary {
+    private static final String ENTRY = "eco_biblioteca_android.sqlite";
+    static final String SHA256 = "779c22f4c40af8b8dea49070830097e9536fb333078eb8bf2384eaceed7ae56c";
+    static final long BYTES = 90914816L;
+    static final int PAGES = 16365, SOURCES = 76;
+    private static File file(Context c) { return new File(c.getNoBackupFilesDir(), ENTRY); }
+    static boolean installed(Context c) { File f=file(c);return f.isFile()&&f.length()==BYTES; }
+    private static SQLiteDatabase open(File f) {
+        return SQLiteDatabase.openDatabase(f.getAbsolutePath(), null,
+            SQLiteDatabase.OPEN_READONLY | SQLiteDatabase.NO_LOCALIZED_COLLATORS);
+    }
+    private static long count(SQLiteDatabase d,String table) {
+        try(Cursor cur=d.rawQuery("SELECT count(*) FROM "+table,null)){if(!cur.moveToFirst())throw new IllegalStateException();return cur.getLong(0);}
+    }
+    static synchronized void install(Context c,Uri uri,BooleanSupplier active) throws Exception {
+        File dest=file(c),tmp=File.createTempFile("eco-biblioteca-", ".tmp", c.getNoBackupFilesDir());
+        try {
+            MessageDigest sha=MessageDigest.getInstance("SHA-256");
+            long n=0;
+            try(InputStream in=c.getContentResolver().openInputStream(uri)){
+                if(in==null)throw new IOException("Arquivo indisponível");
+                try(ZipInputStream zip=new ZipInputStream(new BufferedInputStream(in));FileOutputStream out=new FileOutputStream(tmp)){
+                    ZipEntry e=zip.getNextEntry();
+                    if(e==null||e.isDirectory()||!ENTRY.equals(e.getName()))throw new IOException("Pacote bibliográfico incompatível");
+                    byte[] b=new byte[65536];int r;
+                    while((r=zip.read(b))!=-1){
+                        if(!active.getAsBoolean())throw new IOException("Importação cancelada");
+                        n+=r;if(n>BYTES)throw new IOException("Tamanho inválido");
+                        out.write(b,0,r);sha.update(b,0,r);
+                    }
+                    zip.closeEntry();if(zip.getNextEntry()!=null)throw new IOException("Pacote contém entradas inesperadas");
+                    out.getFD().sync();
+                }
+            }
+            StringBuilder hex=new StringBuilder();
+            for(byte b:sha.digest())hex.append(String.format(Locale.ROOT,"%02x",b&255));
+            if(n!=BYTES||!SHA256.equals(hex.toString()))throw new IOException("SHA-256 divergente; biblioteca anterior preservada");
+            try(SQLiteDatabase db=open(tmp)){
+                try(Cursor cur=db.rawQuery("PRAGMA quick_check",null)){
+                    if(!cur.moveToFirst()||!"ok".equals(cur.getString(0))||cur.moveToNext())throw new IOException("Banco inválido");
+                }
+                if(db.getVersion()!=3||count(db,"fontes")!=SOURCES||count(db,"busca")!=PAGES)throw new IOException("Inventário inválido");
+            }
+            if(!active.getAsBoolean())throw new IOException("Importação cancelada");
+            Files.move(tmp.toPath(),dest.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING);
+        }finally{if(tmp.exists())tmp.delete();}
+    }
+    static String fold(String s){
+        return Normalizer.normalize(s.toLowerCase(Locale.ROOT),Normalizer.Form.NFD).replaceAll("\\p{M}+","").trim();
+    }
+    private static String quoted(String s){return "\""+s.replace("\"","\"\"")+"\"";}
+    static String expression(SQLiteDatabase db,String query){
+        String q=fold(query).replaceAll("[^\\p{L}\\p{N}]+"," ").trim();
+        if(q.isEmpty())return "";
+        LinkedHashSet<String> terms=new LinkedHashSet<>();
+        try(Cursor cur=db.rawQuery("SELECT conceito,variante FROM vocabulario_pt ORDER BY conceito,variante",null)){
+            while(cur.moveToNext()){
+                String key=fold(cur.getString(0));
+                if((" "+q+" ").contains(" "+key+" "))terms.add(cur.getString(1));
+            }
+        }
+        Set<String> stop=new HashSet<>(Arrays.asList("para","como","sobre","este","essa","isso","qual","quais","uma","das","dos","com","sem","por","que","the","and","with","meu","minha","mais","muito","quando","porque","tambem","estou","sinto","tenho","falar"));
+        for(String token:q.split(" +"))if(token.length()>=4&&!stop.contains(token)&&terms.size()<24)terms.add(token);
+        return String.join(" OR ",terms.stream().limit(24).map(EcoPrivateLibrary::quoted).collect(java.util.stream.Collectors.toList()));
+    }
+    private static double score(byte[] bytes){
+        ByteBuffer b=ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
+        if(b.remaining()<8)return 0;
+        int phrases=b.getInt(),cols=b.getInt();double sum=0;
+        if(phrases<1||cols!=4||b.remaining()!=phrases*cols*12)return 0;
+        for(int i=0;i<phrases;i++)for(int j=0;j<cols;j++){
+            int local=b.getInt(),global=b.getInt(),docs=b.getInt();
+            if(j==3&&local>0)sum+=Math.log1p(local)*Math.log1p((double)PAGES/Math.max(1,docs));
+        }
+        return sum;
+    }
+    static JSONArray search(Context c,String query)throws Exception{
+        JSONArray out=new JSONArray();
+        if(!installed(c)||query==null||query.length()>500||query.trim().isEmpty())return out;
+        try(SQLiteDatabase db=open(file(c))){
+            String expr=expression(db,query);if(expr.isEmpty())return out;
+            List<JSONObject> rows=new ArrayList<>();
+            try(Cursor cur=db.rawQuery("SELECT b.arquivo,b.id,b.pagina,f.idioma,snippet(busca,'','',' … ',3,48),matchinfo(busca,'pcx') FROM busca b JOIN fontes f ON b.id=f.id WHERE busca MATCH ?",new String[]{expr})){
+                while(cur.moveToNext()){
+                    String s=cur.getString(4);if(s==null||s.trim().length()<30||s.length()>1200)continue;
+                    JSONObject x=new JSONObject().put("arquivo",cur.getString(0)).put("sha256",cur.getString(1)).put("pagina_pdf",cur.getInt(2)).put("idioma",cur.getString(3)).put("trecho_original",s).put("score",score(cur.getBlob(5)));
+                    rows.add(x);
+                    // Retain the best bounded candidate set even for a broad query.
+                    if(rows.size()>=160){rows.sort((a,b)->Double.compare(b.optDouble("score"),a.optDouble("score")));rows.subList(80,rows.size()).clear();}
+                }
+            }
+            rows.sort((a,b)->Double.compare(b.optDouble("score"),a.optDouble("score")));
+            Map<String,Integer> per=new HashMap<>();
+            for(JSONObject row:rows){
+                String key=row.getString("sha256");int n=per.getOrDefault(key,0);
+                if(n>=3)continue;per.put(key,n+1);out.put(row);if(out.length()>=24)break;
+            }
+        }
+        return out;
+    }
+}

@@ -1,0 +1,7 @@
+# Biblioteca privada ECO v3
+
+Integração preliminar da biblioteca importável, sem conteúdo bibliográfico no repositório. Pacote externo: ECO_biblioteca_Android_v3.zip, contendo apenas eco_biblioteca_android.sqlite. SHA-256 do SQLite: 779c22f4c40af8b8dea49070830097e9536fb333078eb8bf2384eaceed7ae56c; 90.914.816 bytes; 76 fontes únicas, 16.365 páginas indexadas. FTS4 para compatibilidade Android. Importação atômica, somente leitura para buscas, sem gravar consultas; nunca restaura ou substitui o cofre clínico.
+
+Fluxos: Biblioteca (consulta lexical, consulta neural DistilUSE com candidatos privados); Assistente IA local nos escopos teoria e integrado (candidatos privados passam pelo fluxo neural existente). Não injeta fontes no comparador por autor ou na autoanálise nesta etapa: metadados autorais e qualidade de tradução precisam de conferência. Excertos originais são identificados como tais, com nome, página PDF base 1 e hash; não se certifica tradução nem eficácia clínica. Busca lexical limitada a 24 resultados, até 3 por fonte, não é busca semântica exaustiva sobre todo o acervo. Mantém os 77 originais e o corpus anterior; 830 páginas únicas ainda não indexadas, incluindo capas e páginas de baixa densidade. A importação aceita especificamente o pacote v3 validado.
+
+Testes realizados localmente no SQLite: integridade, 76 fontes, 77 aliases, equivalência integral das 16.365 linhas textuais com o banco v2, 20 consultas FTS4. Compilação e teste Android exigem CI e instalação do pacote privado no dispositivo; não homologado nesta etapa.
