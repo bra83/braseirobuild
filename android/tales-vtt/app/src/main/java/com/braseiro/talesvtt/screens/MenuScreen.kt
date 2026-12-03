@@ -89,7 +89,7 @@ fun MenuScreen(
   val profileLabel = if (flood) "Things from the Flood / Teens" else "Tales from the Loop / Kids"
   val characterLabel = if (flood) "TEEN" else "KID"
 
-  val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(onExportBackup) }
+  val exportBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { it?.let(onExportBackup) }
   val importBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onImportBackup) }
   val selectBackupDir = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { it?.let(onSelectBackupDirectory) }
   val exportKid = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(onExportKid) }
@@ -165,10 +165,10 @@ fun MenuScreen(
     Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(7.dp)) {
       PrimaryButton("SALVAR AGORA", onClick = onSaveNow, modifier = Modifier.fillMaxWidth())
       SecondaryButton(if (hasManualSave) "CARREGAR SAVE LOCAL" else "NENHUM SAVE MANUAL", onClick = { if (hasManualSave) onLoadSave() }, modifier = Modifier.fillMaxWidth())
-      PrimaryButton("EXPORTAR BACKUP COMPLETO", onClick = { exportBackup.launch("Braseiro_Tales_backup.json") }, modifier = Modifier.fillMaxWidth())
-      SecondaryButton("IMPORTAR BACKUP", onClick = { importBackup.launch(arrayOf("application/json", "text/json", "text/plain")) }, modifier = Modifier.fillMaxWidth())
+      PrimaryButton("EXPORTAR BACKUP COMPLETO", onClick = { exportBackup.launch("Braseiro_Tales_backup.zip") }, modifier = Modifier.fillMaxWidth())
+      SecondaryButton("IMPORTAR BACKUP", onClick = { importBackup.launch(arrayOf("application/zip","application/x-zip-compressed","application/json", "text/json", "text/plain","application/octet-stream")) }, modifier = Modifier.fillMaxWidth())
       SecondaryButton(if (automaticBackupConfigured) "TROCAR PASTA DE BACKUP AUTOMÁTICO" else "ESCOLHER PASTA DE BACKUP AUTOMÁTICO", onClick = { selectBackupDir.launch(null) }, modifier = Modifier.fillMaxWidth())
-      Text("O backup portátil inclui estado jogável e estado privado do Mestre, com validação e round-trip antes de ser aceito.", style = AppTheme.typography.bodySmall.copy(color = AppTheme.colors.textSecondary))
+      Text("O ZIP manual inclui campanha, aventuras, legados, PDFs e índices. A importação ZIP substitui esses repositórios após validar os arquivos. O backup automático JSON inclui a campanha ativa, não toda a biblioteca. Não inclui chaves de API.", style = AppTheme.typography.bodySmall.copy(color = AppTheme.colors.textSecondary))
     }
 
     Spacer(Modifier.height(Dimens.spacing16))

@@ -80,6 +80,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
   private val motorTransport = MotorBarbaraTransport(application)
   private val portableBackup = PortableCampaignBackup(application)
+  private val fullArchive=com.braseiro.talesvtt.data.FullCampaignArchive(application)
+  private var archiveBusy=false
   private val manualLibrary = ManualLibraryRepository(application)
   private val _dataStatus = MutableStateFlow("Dados locais prontos.")
   val dataStatus: StateFlow<String> = _dataStatus.asStateFlow()
@@ -336,7 +338,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
   }
   private fun requestMotor(intent: MotorIntent, retryIncomplete: Boolean = true) {
-    if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if (archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
     if (!motorTransport.hasApiKey()) {
       pendingTurn=PendingMotorTurn.create(intent,_state.value,gmPrivateState,currentAdventureInstanceId)
       rejectedTurn=Triple(intent,_state.value,gmPrivateState)
@@ -1076,22 +1078,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     _motorStatus.value=_motorStatus.value.copy(retryAvailable=false,lastValidation="",streamingNarrative="")
   }
   fun exportCampaignBackup(uri: Uri) {
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy || _manualLibraryStatus.value.busy) return
+    archiveBusy=true
     viewModelScope.launch {
       val game=_state.value; val gm=gmPrivateState
-      runCatching { val active=captureActiveAdventure(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { portableBackup.write(uri,game,gm,active) } }
-        .onSuccess { _dataStatus.value = "Backup portátil exportado e verificado." }
+      runCatching { val active=captureActiveAdventure(); kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { fullArchive.write(uri,game,gm,active) } }
+        .onSuccess { _dataStatus.value = "Backup ZIP completo: campanha, aventuras, legados, PDFs e índices verificados." }
         .onFailure { _dataStatus.value = "Falha no backup: ${it.message}" }
+      archiveBusy=false
     }
   }
 
   fun importCampaignBackup(uri: Uri) {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy || _manualLibraryStatus.value.busy || autoBackupRunning) return
+    archiveBusy=true
     val before=_state.value
     viewModelScope.launch {
       runCatching {
-        val payload=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){portableBackup.read(uri)}
-        require(_state.value==before && !_motorStatus.value.busy && !_motorStatus.value.questionBusy){"Sessão mudou durante a importação."}
-        restoreActiveAdventure(payload.activeAdventure)
+        val prepared=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){fullArchive.prepare(uri)}
+        val payload=prepared.payload
+        if(_state.value!=before || _motorStatus.value.busy || _motorStatus.value.questionBusy) {prepared.stage?.deleteRecursively();error("Sessão mudou durante a importação.")}
+        fullArchive.install(prepared){restoreActiveAdventure(payload.activeAdventure)}
+        _manualLibraryStatus.value=ManualLibraryStatus(manuals=manualLibrary.listManuals())
         payload
       }.onSuccess { payload ->
           if(payload.game.characterSheets.isNotEmpty()) prefs.edit().remove(KEY_KID_ROSTER).apply()
@@ -1103,6 +1111,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           _dataStatus.value = if(payload.activeAdventure!=null) "Backup restaurado com a instância da aventura e linha temporal disponível." else "Estado restaurado sem vínculo com outra aventura; backup antigo ou aventura local."
         }
         .onFailure { _dataStatus.value = "Backup rejeitado: ${it.message}" }
+      archiveBusy=false
     }
   }
 
@@ -1214,6 +1223,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun importManuals(uris: List<Uri>) {
+    if(archiveBusy) return
     if (uris.isEmpty()) return
     viewModelScope.launch {
       _manualLibraryStatus.value = _manualLibraryStatus.value.copy(busy = true, progress = "Preparando indexação…", lastError = null)
@@ -1243,6 +1253,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun removeManual(id: String) {
+    if(archiveBusy) return
     manualLibrary.removeManual(id)
     _manualLibraryStatus.value = _manualLibraryStatus.value.copy(manuals = manualLibrary.listManuals(), results = _manualLibraryStatus.value.results.filterNot { it.manualId == id })
   }
@@ -1339,7 +1350,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       .apply { if(currentAdventureInstanceId!=null) putString(KEY_ACTIVE_INSTANCE_ID,currentAdventureInstanceId) else remove(KEY_ACTIVE_INSTANCE_ID) }
       .putBoolean(KEY_ADVENTURE_STARTED,_adventureStarted.value)
       .apply()
-    if (portableBackup.shouldAutoBackup() && !autoBackupRunning) {
+    if (portableBackup.shouldAutoBackup() && !autoBackupRunning && !archiveBusy) {
       val game = _state.value
       val gm = gmPrivateState
       val active=runCatching { captureActiveAdventure() }.getOrElse { _dataStatus.value=it.message.orEmpty(); return }
