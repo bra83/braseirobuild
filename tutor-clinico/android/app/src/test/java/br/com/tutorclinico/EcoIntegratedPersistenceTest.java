@@ -797,6 +797,8 @@ public class EcoIntegratedPersistenceTest {
         withAi.put("profile",new JSONObject().put("anamnese",new JSONObject().put("history","PRIVATE_PROFILE_193")).put("people",new JSONArray().put(new JSONObject().put("id","person-1").put("name","Familiar fictício").put("role","mãe").put("kind","familia").put("relation","apoio").put("generation",-1).put("parents",new JSONArray()).put("notes",""))));
         withAi.getJSONObject("profile").getJSONArray("people").getJSONObject(0).put("symbol","circulo").put("deceased",true);
         withAi.getJSONObject("profile").put("unions",new JSONArray().put(new JSONObject().put("id","union-1").put("a","__self__").put("b","person-1").put("kind","separacao")));
+        withAi.getJSONObject("profile").put("selfParents",new JSONArray().put("person-1"));
+        withAi.getJSONObject("profile").getJSONArray("people").put(new JSONObject().put("id","person-child").put("name","Descendente fictício").put("role","filho").put("kind","familia").put("relation","apoio").put("generation",1).put("parents",new JSONArray().put("__self__")).put("notes",""));
         String aiRev=withAi.getString("revision");withAi.remove("revision");store.saveSelfAnalysis(aiRev,withAi.toString());
         assertFalse(store.read().contains("PRIVATE_AI_SYNTHETIC_193"));
         java.io.ByteArrayOutputStream withPrivateAi=new java.io.ByteArrayOutputStream();store.exportFullVault(withPrivateAi,pass,true,()->true);
@@ -807,6 +809,13 @@ public class EcoIntegratedPersistenceTest {
         assertFalse(store.read().contains("PRIVATE_PROFILE_193"));
         assertTrue(store.readSelfAnalysis().getJSONObject("profile").getJSONArray("people").getJSONObject(0).getBoolean("deceased"));
         assertEquals("separacao",store.readSelfAnalysis().getJSONObject("profile").getJSONArray("unions").getJSONObject(0).getString("kind"));
+        JSONObject restoredProfile=store.readSelfAnalysis().getJSONObject("profile");
+        assertEquals("person-1",restoredProfile.getJSONArray("selfParents").getString(0));
+        assertEquals("__self__",restoredProfile.getJSONArray("people").getJSONObject(1).getJSONArray("parents").getString(0));
+        JSONObject invalid=store.readSelfAnalysis();String invalidRev=invalid.getString("revision");invalid.remove("revision");
+        invalid.getJSONObject("profile").put("selfParents",new JSONArray().put("person-child"));
+        try{store.saveSelfAnalysis(invalidRev,invalid.toString());fail("descendente não pode ser ascendente de Eu");}catch(IllegalArgumentException expected){}
+        assertEquals("person-1",store.readSelfAnalysis().getJSONObject("profile").getJSONArray("selfParents").getString(0));
         // Restore a prior archive without personal data into a personal-only vault; keep both works.
         store.restoreFullVault(new java.io.ByteArrayInputStream(no.toByteArray()),pass,()->true);
         assertEquals(2,store.readSelfAnalysis().getJSONArray("entries").length());

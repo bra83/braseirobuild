@@ -1205,7 +1205,7 @@ final class SecureStore {
         if(value.optInt("version")!=1||value.length()!=2+(value.has("profile")?1:0))throw new IllegalArgumentException("Formato pessoal inválido");
         if(value.has("profile")){
             JSONObject profile=value.getJSONObject("profile");
-            if(profile.length()!=2+(profile.has("unions")?1:0))throw new IllegalArgumentException("Perfil pessoal inválido");
+            if(profile.length()!=2+(profile.has("unions")?1:0)+(profile.has("selfParents")?1:0))throw new IllegalArgumentException("Perfil pessoal inválido");
             JSONObject anamnese=profile.getJSONObject("anamnese");
             java.util.Iterator<String> fields=anamnese.keys();
             while(fields.hasNext()){String k=fields.next();if(!java.util.Arrays.asList("history","childhood","health","work","relationships","concerns","resources").contains(k)||!(anamnese.opt(k) instanceof String)||anamnese.getString(k).length()>4000)throw new IllegalArgumentException("Anamnese pessoal inválida");}
@@ -1220,6 +1220,16 @@ final class SecureStore {
                 if(!n.getString("id").matches("[A-Za-z0-9_-]{1,100}")||nodes.put(n.getString("id"),n)!=null||n.getString("name").trim().isEmpty()||n.getString("name").length()>120||n.getString("role").length()>120||n.getString("notes").length()>4000||!java.util.Arrays.asList("familia","amizade","trabalho","comunidade","cuidado","outro").contains(n.getString("kind"))||!java.util.Arrays.asList("apoio","conflito","misto","distante","nao_informado").contains(n.getString("relation"))||!(n.opt("generation") instanceof Number)||n.getDouble("generation")!=n.getInt("generation")||Math.abs(n.getInt("generation"))>2)throw new IllegalArgumentException("Vínculo pessoal inválido");
             }
             if(nodes.containsKey("__self__"))throw new IllegalArgumentException("ID reservado");
+            if(profile.has("selfParents")){
+                JSONArray selfParents=profile.getJSONArray("selfParents");
+                if(selfParents.length()>2)throw new IllegalArgumentException("Ascendentes pessoais inválidos");
+                java.util.Set<String> seenSelfParents=new java.util.HashSet<>();
+                for(int i=0;i<selfParents.length();i++){
+                    if(!(selfParents.opt(i) instanceof String))throw new IllegalArgumentException("Ascendente pessoal inválido");
+                    String id=selfParents.getString(i);JSONObject parent=nodes.get(id);
+                    if(!seenSelfParents.add(id)||parent==null||!"familia".equals(parent.getString("kind"))||parent.getInt("generation")>=0)throw new IllegalArgumentException("Ascendente pessoal inválido");
+                }
+            }
             if(profile.has("unions")){
                 JSONArray unions=profile.getJSONArray("unions");if(unions.length()>300)throw new IllegalArgumentException("Limite de uniões");
                 java.util.Set<String> idsU=new java.util.HashSet<>(),pairs=new java.util.HashSet<>();
@@ -1235,7 +1245,13 @@ final class SecureStore {
             for(JSONObject n:nodes.values()){
                 JSONArray parents=n.getJSONArray("parents");java.util.HashSet<String> seenParents=new java.util.HashSet<>();
                 if(parents.length()>2||parents.length()>0&&!"familia".equals(n.getString("kind")))throw new IllegalArgumentException("Ascendentes inválidos");
-                for(int i=0;i<parents.length();i++){String id=parents.getString(i);JSONObject parent=nodes.get(id);if(!seenParents.add(id)||parent==null||!"familia".equals(parent.getString("kind"))||parent.getInt("generation")>=n.getInt("generation"))throw new IllegalArgumentException("Ligação familiar inválida");}
+                for(int i=0;i<parents.length();i++){
+                    if(!(parents.opt(i) instanceof String))throw new IllegalArgumentException("Ascendente inválido");
+                    String id=parents.getString(i);JSONObject parent=nodes.get(id);
+                    if(!seenParents.add(id))throw new IllegalArgumentException("Ascendente duplicado");
+                    if("__self__".equals(id)){if(n.getInt("generation")<=0)throw new IllegalArgumentException("Ligação pessoal inválida");}
+                    else if(parent==null||!"familia".equals(parent.getString("kind"))||parent.getInt("generation")>=n.getInt("generation"))throw new IllegalArgumentException("Ligação familiar inválida");
+                }
             }
         }
         JSONArray entries=value.getJSONArray("entries");
