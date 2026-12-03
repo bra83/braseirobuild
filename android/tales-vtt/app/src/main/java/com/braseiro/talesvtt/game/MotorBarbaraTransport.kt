@@ -193,7 +193,8 @@ class MotorBarbaraTransport(private val context: Context) {
             MotorParseResult(MotorPacket(RulesProfiles.motorProfile(gameState.rulesProfile),listOf(MotorAction.Message(finalText))),emptyList())
           } else {
             val r=MotorBarbaraTextProtocol.parse(finalText,RulesProfiles.motorProfile(gameState.rulesProfile))
-            r.copy(packet=HumanMasterTurn.prepare(gameState,privateState,intent,r.packet))
+            val packet=if(intent.type in setOf("help_request","item_proposal")) r.packet.copy(actions=r.packet.actions.map{if(it is MotorAction.Narration) MotorAction.Message(it.text) else it}) else r.packet
+            r.copy(packet=HumanMasterTurn.prepare(gameState,privateState,intent,packet))
           }
           onPreview(MotorBarbaraTextProtocol.preview(finalText))
           android.util.Log.d("MotorBarbara", "requestedModel=$model servedModel=$servedModel headersMs=${headersAt - requestedAt} firstTextMs=${if (firstTextAt == 0L) -1L else firstTextAt - requestedAt} streamMs=${android.os.SystemClock.elapsedRealtime() - requestedAt}")
@@ -479,8 +480,8 @@ class MotorBarbaraTransport(private val context: Context) {
         "master_turn" -> "Conduza ação do personagem ativo em modo MASTER; se houver Trouble solicite o teste local antes do resultado."
         "curated_approved" -> "O jogador aprovou exatamente a proposta de ação enviada. Resolva apenas esta ação; não proponha novamente nem execute outra. Se host_required_skill existir solicite o teste antes do resultado."
         "test_result","extended_test_result" -> "Continue exatamente da interrupção com a rolagem fornecida. Não invente sucessos; inclua @test_clear quando cabível."
-        "help_request" -> "Aprove somente ajuda plausível de membro real diferente do ator."
-        "item_proposal" -> "Aprove somente item existente com bônus oficial registrado."
+        "help_request" -> "Não escreva narração neste turno de suporte. Use apenas @help_approve para ajuda plausível de membro presente diferente do ator e/ou @message."
+        "item_proposal" -> "Não escreva narração neste turno de suporte. Use apenas a diretiva de aprovação de item existente com bônus oficial registrado e/ou @message."
         else -> "Continue do ponto exato. Responda à ação ou diálogo declarado, sem reiniciar a cena. Se host_required_skill estiver preenchido, peça esse Trouble, 1–3 sucessos conforme dificuldade ficcional, antes de qualquer resultado. Use somente diretivas válidas."
       })
       .toString(2)

@@ -127,7 +127,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun dispatch(event: GameEvent) {
-    if(_motorStatus.value.busy || _motorStatus.value.questionBusy) { _dataStatus.value="Finalize o turno do Mestre antes de alterar o jogo."; return }
+    if(archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) { _dataStatus.value="Finalize o turno do Mestre ou backup antes de alterar o jogo."; return }
     _state.value = TalesReducer.reduce(_state.value, event)
     persistAutosave()
   }
@@ -166,7 +166,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   fun submitMasterQuestion(text:String)=requestReadOnly("gm_question",text)
 
   private fun requestReadOnly(kind:String,text:String) {
-    if(text.isBlank() || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if(archiveBusy || text.isBlank() || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
     if(!motorTransport.hasApiKey()) { _motorStatus.value=_motorStatus.value.copy(questionError="Configure a chave Gemini."); return }
     val snapshot=_state.value
     _motorStatus.value=_motorStatus.value.copy(questionBusy=true,questionPreview="",questionError="")
@@ -691,7 +691,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
 
   fun startAdventureFromPackage(pkg: AdventurePackage) {
-    if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if (archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
     pendingTurn=null; rejectedTurn=null
     val targetProfile = if (pkg.isFloodTeens()) RulesProfile.FLOOD_TEENS else RulesProfile.TALES_KIDS
     if(_state.value.rulesProfile!=targetProfile) {
@@ -1005,7 +1005,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun startRandomAdventure() {
-    if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
+    if (archiveBusy || _motorStatus.value.busy || _motorStatus.value.questionBusy) return
     val history = prefs.getString(KEY_ADVENTURE_HISTORY, "").orEmpty()
       .split("\n").map { it.trim() }.filter { it.isNotEmpty() }.toSet()
     val profile=_state.value.rulesProfile

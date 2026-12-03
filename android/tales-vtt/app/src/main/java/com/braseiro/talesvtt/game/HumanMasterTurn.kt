@@ -45,7 +45,20 @@ object HumanMasterTurn {
     val text=fold(intent.text.orEmpty())
     val search=Regex("\\b(?:procuro|procurar|vasculho|vasculhar|investigo|investigar|tento ouvir|tento perceber|tento descobrir|examino|examinar)\\b").containsMatchIn(text)
     val hidden=Regex("\\b(?:escondid[oa]s?|ocult[oa]s?|vigiando|vigia|seguindo|espionando|presenca|pista secreta)\\b").containsMatchIn(text)
-    return if(search && hidden) "Investigação" else null
+    if(search && hidden) return "Investigação"
+    if(readOnly(intent.text.orEmpty())) return null
+    // Require a local roll only for explicit high-confidence uncertain obstacles;
+    // ordinary actions are not turned into tests by a verb alone.
+    val risky=listOf(
+      Triple("Furtividade","(?:passo|passar|entro|entrar|atravesso|atravessar|esgueiro|esgueirar|escondo|esconder)","(?:sem ser visto|sem ser notado|sem fazer barulho|sem que .* perceba|sem chamar a atencao|guardas|vigilancia)"),
+      Triple("Força","(?:arrombo|arrombar|forco|forcar|empurro|empurrar|levanto|levantar)","(?:porta trancada|portao trancado|objeto pesado|pedra pesada|obstaculo pesado)"),
+      Triple("Movimentação","(?:salto|saltar|pulo|pular|escalo|escalar|atravesso|atravessar|pedalo|pedalar|corro|correr)","(?:precipicio|abismo|telhado escorregadio|muro alto|ponte quebrada|fugir|perseguidor)"),
+      Triple("Programação","(?:invado|invadir|hackeio|hackear|desbloqueio|desbloquear)","(?:computador|terminal|sistema|senha|rede protegida)"),
+      Triple("Mecânica","(?:conserto|consertar|reparo|reparar|desmonto|desmontar)","(?:quebrado|quebrada|danificado|danificada|curto circuito|mecanismo emperrado)"),
+      Triple("Charme","(?:convenco|convencer|persuado|persuadir|minto|mentir)","(?:desconfiado|desconfiada|contra a vontade|mentira|proibido|proibida)")
+    )
+    val candidates=risky.filter{(_,verb,obstacle)->Regex("\\b"+verb+"\\b").containsMatchIn(text) && Regex("\\b"+obstacle+"\\b").containsMatchIn(text)}
+    return candidates.singleOrNull()?.first
   }
   fun consultation(s:GameState,kind:String,question:String,answer:String):GameState {
     require(answer.isNotBlank())
@@ -63,10 +76,14 @@ object HumanMasterTurn {
     val a=MotorTurnRecovery.normalizeLocations(s,gm,intent,packet).actions
     val opening=intent.type=="adventure_start"
     val tests=a.filterIsInstance<MotorAction.TestRequest>()
-    if(intent.type in setOf("help_request","item_proposal")) MotorTurnRecovery.requireValid(a.none { it is MotorAction.WorldPatch || it is MotorAction.PresentNpcs || it is MotorAction.SecretNpcUpsert || it is MotorAction.SecretCountdownUpsert },"support_readonly_world","Ajuda e itens durante um teste não alteram relógio, local, elenco ou ameaças.")
+    if(intent.type in setOf("help_request","item_proposal")) {
+      val allowed=a.all { it is MotorAction.Message || (intent.type=="help_request" && it is MotorAction.ApproveHelp) || (intent.type=="item_proposal" && (it is MotorAction.ApproveIconicItem || it is MotorAction.ApproveMysteryItem)) }
+      MotorTurnRecovery.requireValid(allowed,"support_readonly_world","Ajuda e itens durante um teste só permitem a aprovação solicitada e mensagem; não altere a ficção nem recursos.")
+      MotorTurnRecovery.requireValid(a.count{it !is MotorAction.Message}<=1,"support_count","Aprove no máximo uma ajuda ou um item.")
+    }
     MotorTurnRecovery.requireValid(tests.size<=1 && (!opening || tests.isEmpty()),"test_count","Solicite no máximo um teste e nenhum antes da primeira ação.")
     val required=mandatoryTrouble(intent)
-    if(required!=null) MotorTurnRecovery.requireValid(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true,"required_test","Solicite Trouble de Investigação antes do resultado.")
+    if(required!=null) MotorTurnRecovery.requireValid(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true,"required_test","Solicite Trouble de $required antes do resultado.")
     if(s.activeTest!=null && s.testResolution==null) MotorTurnRecovery.requireValid(a.none { it is MotorAction.TestClear || it is MotorAction.TestRequest },"pending_test","Não encerre um teste ainda não rolado.")
     if(a.any { it is MotorAction.Narration } && intent.type in setOf("free_action","curated_approved","adventure_start","travel_request","test_result","extended_test_result","master_turn","world_beat")) MotorTurnRecovery.requireValid(a.any { it is MotorAction.PresentNpcs },"missing_cast","Inclua @present_npcs com IDs de NPCs presentes, ou sem IDs se não houver nenhum.")
     val changed=a.filterIsInstance<MotorAction.WorldPatch>().any { it.location!=null && !it.location.equals(s.scene.location,true) }

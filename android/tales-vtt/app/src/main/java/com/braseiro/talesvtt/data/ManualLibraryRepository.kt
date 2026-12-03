@@ -119,6 +119,7 @@ class ManualLibraryRepository(private val context: Context) {
     if (terms.isEmpty()) return emptyList()
     val entries = listManuals().associateBy { it.id }
     val hits = mutableListOf<RagHit>()
+    val patterns=terms.associateWith { Regex("\\b"+Regex.escape(it)) }
     indexDir.listFiles { f -> f.extension == "jsonl" }?.forEach { file ->
       val manualId = file.nameWithoutExtension
       val meta = entries[manualId] ?: return@forEach
@@ -129,7 +130,7 @@ class ManualLibraryRepository(private val context: Context) {
           val normalized = normalize(text)
           var score = 0
           terms.forEach { term ->
-            val occurrences = Regex("\\b${Regex.escape(term)}").findAll(normalized).count()
+            val occurrences = patterns.getValue(term).findAll(normalized).take(4).count()
             score += min(occurrences, 4) * 3
             if (normalized.contains(term)) score += 1
           }
