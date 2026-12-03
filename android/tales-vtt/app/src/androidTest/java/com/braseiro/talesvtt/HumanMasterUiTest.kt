@@ -44,4 +44,23 @@ class HumanMasterUiTest {
    compose.onNodeWithText(SessionJournal.RECOVERED).assertIsDisplayed()
    compose.onNodeWithText("Anita, você ouve um rádio.").assertIsDisplayed()
  }
+ @Test fun livingWorldShowsCivicSiteAndPublicNews() {
+   val site=CivicSite(id="school",name="Escola de Teste",location="Centro")
+   val state=GameState(civicSites=mapOf(site.id to site),worldNews=listOf("Notícia pública de teste"))
+   compose.setContent { TalesVttTheme {
+     com.braseiro.talesvtt.screens.LivingWorldScreen(state,true,MotorRuntimeStatus(),{},{},{})
+   } }
+   compose.onNodeWithText("Escola de Teste • Escola").performScrollTo().assertIsDisplayed()
+   compose.onNodeWithText("• Notícia pública de teste").performScrollTo().assertIsDisplayed()
+ }
+ @Test fun worldIntervalRequiresExplicitSelection() {
+   var selected=0
+   compose.setContent { TalesVttTheme {
+     com.braseiro.talesvtt.screens.LivingWorldScreen(GameState(),true,MotorRuntimeStatus(),{},{},{},onInterval={selected=it;true})
+   } }
+   compose.onNodeWithText("Intervalo entre sessões").performScrollTo().performClick()
+   compose.runOnIdle { assertEquals(0,selected) }
+   compose.onNodeWithText("6 hora(s)").performClick()
+   compose.runOnIdle { assertEquals(360,selected) }
+ }
 }
