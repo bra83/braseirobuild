@@ -16,7 +16,7 @@ function world(state=s){return state.world??(state.world=initial())}
 function hero(){return s.heroes.find(h=>h.id===selected)||s.heroes.find(h=>s.present.includes(h.id))}
 function action(id=uid()){return N.action(s,id,hero().id)}
 function commit(n){const validated=C.validate(n);validateLiving(validated.world);AtlasCore.validateWorld(validated.world);localStorage.setItem(KEY,JSON.stringify(validated));saveCampaignSlot(validated);s=validated;generation++;render()}
-function npc(w){if(w.atlasData)return LivingWorld.present(w.living,w.pos).map(n=>n.name).join(', ');if(w.pos==='0,0'&&w.side==='oeste')return 'Iria';if(w.pos==='-1,1')return 'Sela';if(w.pos==='1,0'&&w.story.rescued)return 'Teren';return ''}
+function npc(w,state=s){return MasterKernel.presentNpcs(state,w).map(n=>n.name).join(', ')}
 function time(w){const m=Math.floor(w.hours*60+1e-6),day=Math.floor(m/1440)+1,h=Math.floor(m%1440/60),min=m%60;return 'Dia '+day+' · '+String(h).padStart(2,'0')+'h'+(min?String(min).padStart(2,'0'):'')}
 function weather(w){return AtlasCore.conditions(mapFor(w),w).weather}
 const importedMaps=new WeakMap();
@@ -26,14 +26,14 @@ function worldContext(w){return LivingWorld.context(w.living,w.pos)}
 function npcTokens(w){return MasterKernel.presentNpcs(s,w).map(n=>token({nome:n.name,portrait:n.portrait})).join('')}
 function place(w,state=s){
  if(w.atlasData)return mapFor(w).get(w.pos).name;
- if(state?.mission==='nave-semeadora')return Adventures.getAdventure('nave-semeadora').scenes[state.scene]?.name||'Druissi';
- if(state?.mission==='sandbox-baluarte')return 'Estradas do Baluarte';
+ if(MasterKernel.adventureKind(state,w)==='nave-semeadora')return Adventures.getAdventure('nave-semeadora').scenes[state.scene]?.name||'Druissi';
+ if(MasterKernel.adventureKind(state,w)==='sandbox-baluarte')return 'Estradas do Baluarte';
  return atlas.get(w.pos).name+(w.pos==='0,0'?' · margem '+w.side:'');
 }
 function intro(w,state=s){
  if(w.atlasData){let h=mapFor(w).get(w.pos);return 'Vocês estão em '+h.name+' · terreno: '+h.terrain+'. '+(h.intro||'Que direção desejam explorar?')}
- if(state?.mission==='nave-semeadora')return Adventures.getAdventure('nave-semeadora').scenes[state.scene]?.intro||Adventures.getAdventure('nave-semeadora').hook;
- if(state?.mission==='sandbox-baluarte')return Adventures.getAdventure('sandbox-baluarte').hook;
+ if(MasterKernel.adventureKind(state,w)==='nave-semeadora')return Adventures.getAdventure('nave-semeadora').scenes[state.scene]?.intro||Adventures.getAdventure('nave-semeadora').hook;
+ if(MasterKernel.adventureKind(state,w)==='sandbox-baluarte')return Adventures.getAdventure('sandbox-baluarte').hook;
  if(w.pos==='0,0'&&w.side==='oeste')return 'Iria agarra sua manga e aponta para o homem de luz sob o arco. “É meu irmão. Hoje cedo ele levou uma bobina até a estação. Por que a ponte está mostrando a volta dele?”';
  return atlas.get(w.pos).intro;
 }
@@ -212,14 +212,14 @@ function checkpoint(n){
  n.checkpoints={...(checkpoints||{}),[events.at(-1).id]:snap};
  const ids=Object.keys(n.checkpoints);while(ids.length>18||ids.length>1&&JSON.stringify(n.checkpoints).length>(n.world?.atlasData?650000:1800000))delete n.checkpoints[ids.shift()];
 }
-function publish(n,line,{silent=false}={}){const w=world(n);if(s&&s.mission===n.mission&&s.world&&w.hours>s.world.hours){for(const h of n.heroes.filter(h=>n.present.includes(h.id))){const fatigue=C.armorElapsed(h,w.hours-s.world.hours);if(fatigue.cost||fatigue.unpaid)line+='\n'+h.nome+': desgaste de armadura '+fatigue.cost+' Potência.'+(fatigue.unpaid?' Custo excedente não pago: adjudicação do Mestre.':'')}}if(w.atlasData){if(!w.living)w.living=LivingWorld.start(w.hours);const result=LivingWorld.advance(w.living,mapFor(w),w.hours,w.pos);w.living=result.state;if(result.seen.length)line+='\n'+result.seen.map(e=>e.title+' — '+e.outcome).join('\n');if(w.living.pending.length)line+='\nHá encontro pendente no Mundo Vivo.'}w.line=line;w.proposal=null;const event=n.events.at(-1);event.text=line;event.where=place(w,n);event.hours=w.hours;checkpoint(n);commit(n);if(w.auto&&!silent)speak(line,w);if(w.volume)ambience(mapFor(w).get(w.pos).terrain,w.volume).catch(()=>status('Toque em Ouvir ambiente para ativar o áudio.'))}
+function publish(n,line,{silent=false}={}){const w=world(n);if(w.aid&&!MasterKernel.validAid(n,w,w.aid,w.aid.recipient))w.aid=null;if(s&&s.mission===n.mission&&s.world&&w.hours>s.world.hours){for(const h of n.heroes.filter(h=>n.present.includes(h.id))){const fatigue=C.armorElapsed(h,w.hours-s.world.hours);if(fatigue.cost||fatigue.unpaid)line+='\n'+h.nome+': desgaste de armadura '+fatigue.cost+' Potência.'+(fatigue.unpaid?' Custo excedente não pago: adjudicação do Mestre.':'')}}if(w.atlasData){if(!w.living)w.living=LivingWorld.start(w.hours);const result=LivingWorld.advance(w.living,mapFor(w),w.hours,w.pos);w.living=result.state;if(result.seen.length)line+='\n'+result.seen.map(e=>e.title+' — '+e.outcome).join('\n');if(w.living.pending.length)line+='\nHá encontro pendente no Mundo Vivo.'}w.line=line;w.proposal=null;const event=n.events.at(-1);event.text=line;event.where=place(w,n);event.hours=w.hours;checkpoint(n);commit(n);if(w.auto&&!silent)speak(line,w);if(w.volume)ambience(mapFor(w).get(w.pos).terrain,w.volume).catch(()=>status('Toque em Ouvir ambiente para ativar o áudio.'))}
 function narrate(line){return hero().nome+', '+line}
 function note(line,mutate){let n=C.note(s,action(),line).state;if(mutate)mutate(world(n),n);publish(n,line)}
-function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const w=world(),aid=w.aid;const assisted=aid&&aid.id!==hero().id&&s.present.includes(aid.id)&&aid.pos===w.pos&&aid.side===w.side;const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,recursos:assisted?1:0,esforco:0}};commit(C.prepare(s,a))}
+function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const w=world(),aid=w.aid;const assisted=MasterKernel.validAid(s,w,aid,hero().id);const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,recursos:assisted?1:0,esforco:0}};commit(C.prepare(s,a))}
 async function resolve(){let p=s.pending;if(!p)return;let a=new Uint32Array(1);do{crypto.getRandomValues(a)}while(a[0]>=4294967280);
  let {state:n,event}=C.confirm(s,p,a[0]%20+1),w=world(n),ok=event.success,kind=p.move||(p.description==='Examinar o emissor'?'inspect':'cross'),line;
  if(kind==='inspect'){if(ok)w.story.discovered=true;line=ok?'você alinha as placas. Uma cifra brilha no encaixe. No metal aparece o desenho da estação, um hex a leste.':'um clarão apaga a imagem. Por um instante, a luz corre para leste, na direção da estação.'}
- else if(kind==='cross'){if(ok)w.side=w.side==='oeste'?'leste':'oeste';line=ok?'você alcança a margem '+w.side+'. '+(npc(w)?'Iria espera junto ao arco.':'Do outro lado do vale, uma antena pisca.'):'você recua quando o piso perde a forma. Ainda está na margem '+w.side+'.'}
+ else if(kind==='cross'){if(ok)w.side=w.side==='oeste'?'leste':'oeste';line=ok?'você alcança a margem '+w.side+'. '+(npc(w,n)?'Iria espera junto ao arco.':'Do outro lado do vale, uma antena pisca.'):'você recua quando o piso perde a forma. Ainda está na margem '+w.side+'.'}
  else if(kind==='rescue'){if(ok)w.story.rescued=true;line=ok?'a comporta desliza. Teren cai sentado, ainda abraçado à bobina. “Avise a Iria. Vou desligar o transmissor antes de voltar.”':'o trinco cede só um dedo. Pela abertura, uma voz diz: “A lingueta fica embaixo!”';if(!ok)w.story.latch=true}
  else if(kind==='nav-hatch'){if(ok)w.story.navHatch=true;line=ok?'Entre as placas, você localiza uma escotilha.':'Você examina as placas, mas ainda não encontra a escotilha.'}
  else if(w.atlasData&&kind==='custom'&&!p.outcomes){let h=mapFor(w).get(w.pos);line=ok?'você reconhece o terreno de '+h.name+' e registra sua posição.':'você não consegue esclarecer o terreno; o grupo permanece no mesmo hex.'}
@@ -227,20 +227,28 @@ async function resolve(){let p=s.pending;if(!p)return;let a=new Uint32Array(1);d
  if(p.task.recursos)w.aid=null; n.scene=!w.atlasData&&kind==='cross'&&w.pos==='0,0'?'margem-'+w.side:s.scene;if(p.outcomes?.remoteNarration){await narrateConfirmed(n,narrate(line),{intent:p.description,result:{success:event.success,die:event.die,target:event.quote.alvo,cost:event.cost,stat:event.stat}})}else publish(n,narrate(line))}
 function advice(w){if(w.atlasData)return 'Vou observar o terreno e registrar nosso caminho.';if(w.pos==='1,0'&&!w.story.rescued)return 'As batidas vêm de baixo. Vou escutar junto à dobradiça.';if(w.pos==='0,0')return 'Vou vigiar o intervalo entre as projeções enquanto você cuida do arco.';return 'Vou marcar nossa posição para podermos voltar pelo mesmo caminho.'}
 function opinions(){
- const actors=s.heroes.filter(h=>h.id!==hero().id&&s.present.includes(h.id));if(!actors.length)throw Error('Nenhum companheiro presente.');
- const n=clone(s),w=world(n),lines=[];
- const evals=globalThis.MasterKernel?MasterKernel.PartyDirector.evaluateCompanions(s,w,hero().id):actors.map(h=>({id:h.id,nome:h.nome,mode:h.controle,opinion:advice(w)}));
- for(const evObj of evals){
-  if(evObj.mode==='jogador'){lines.push(evObj.nome+' aguarda sua ação.');continue}
-  if(evObj.mode==='curadoria'&&!w.proposal){w.proposal={id:evObj.id,text:evObj.nome+' propõe: “'+evObj.opinion+'”'};lines.push(w.proposal.text);continue}
-  if(evObj.mode==='mestre'){let ev=C.note(n,N.action(n,uid(),evObj.id),evObj.nome+' — “'+evObj.opinion+'”').event;ev.where=place(w);n.events.push(ev);w.aid={id:evObj.id,pos:w.pos,side:w.side};n.rev++;lines.push(ev.text)}else lines.push(evObj.nome+' aguarda a decisão pendente.')
+ const recipient=hero().id,evals=MasterKernel.PartyDirector.evaluateCompanions(s,world(),recipient);
+ if(!evals.length)throw Error('Nenhum companheiro presente.');
+ let n=clone(s),w=world(n),lines=[];
+ if(w.aid&&!MasterKernel.validAid(n,w,w.aid,recipient))w.aid=null;
+ if(w.proposal&&!MasterKernel.validAid(n,w,w.proposal,recipient,'curadoria'))w.proposal=null;
+ for(const ev of evals){
+  if(ev.mode==='jogador'){lines.push(ev.nome+' aguarda sua ação.');continue}
+  if(w.aid||w.proposal){lines.push(ev.nome+' aguarda a decisão ou o apoio já oferecido.');continue}
+  if(ev.mode==='curadoria'){w.proposal={...MasterKernel.aidStamp(n,w,ev.id,recipient),text:ev.nome+' propõe: “'+ev.opinion+'”'};lines.push(w.proposal.text);continue}
+  if(ev.mode==='mestre'){
+   const result=C.note(n,N.action(n,uid(),ev.id),ev.nome+' — “'+ev.opinion+'”');n=result.state;w=world(n);n.events.at(-1).where=place(w,n);w.aid=MasterKernel.aidStamp(n,w,ev.id,recipient);lines.push(result.event.text);
+  }
  }
  w.line=lines.join('\n');commit(n);if(w.auto)speak(w.line,w);
 }
-function localChat(q){let w=world();const answer=RulesLibrary.answer(q);if(answer)return answer;if(w.atlasData&&/onde|horas|tempo|presentes|objetivo|local|poi/i.test(q)){let h=mapFor(w).get(w.pos);return place(w)+', hex '+w.pos+' · '+time(w)+' · '+weather(w)+'. POIs registrados: '+(h.pois.filter(p=>(w.discoveredPois||[]).includes(p.id)).map(p=>p.name).join(', ')||'nenhum')+'. Presentes: '+(npc(w)||'nenhum NPC cadastrado')+'. Objetivo: explorar a região.'}if(/esforço|esforco|margem|edge/i.test(q))return 'O primeiro nível de Esforço custa 3 pontos da Reserva. Cada nível adicional custa 2. Aplique a Margem uma vez ao custo total da ação. Na ficha inicial, Esforço 1 com Margem 1 custa 2. Referência local: roteiro de Numenera, seção 3, Reservas.';
- if(/dificuldade|alvo|rolar/i.test(q))return 'O número-alvo é três vezes a dificuldade final. Treinamento e Esforço podem reduzir a dificuldade antes do d20. Referência local: roteiro, seção 3, Tarefas.';
- if(/onde|horas|tempo|presentes|objetivo/i.test(q))return place(w)+', '+time(w)+', '+weather(w)+'. '+(npc(w)?npc(w)+' está aqui. ':'')+(w.story.closed?'Iria recebeu a notícia.':w.story.rescued?'Teren pediu que avise Iria.':'A pista de Teren leva à estação a leste da ponte.');
- return ''}
+function localChat(q){const w=world(),ctx=MasterKernel.sceneContext(s,w);
+ if(/onde (?:estamos|estou|fica)|quem (?:está|esta|estão|tem)|quantas pessoas|quantos (?:npc|personagens)|horas|horário|clima|presentes|objetivo|local atual|poi/i.test(q)&&MasterKernel.classifyIntent(q).channel!=='CONSULTA_REGRA'){
+  let pois='';if(w.atlasData){let h=mapFor(w).get(w.pos);pois=' · POIs registrados: '+(h.pois.filter(p=>(w.discoveredPois||[]).includes(p.id)).map(p=>p.name).join(', ')||'nenhum')}
+  return place(w)+', '+time(w)+', '+weather(w)+pois+'. Presentes: '+(ctx.npcs.join(', ')||'nenhum NPC cadastrado')+'. Objetivo: '+ctx.objective;
+ }
+ return RulesLibrary.answer(q)||'';
+}
 function isModel38Text(m){const x=String(m||'').toLowerCase().replace(/^models\//,'').trim();return x.includes('3.8')&&!x.includes('tts')&&!x.includes('audio')&&!x.includes('image')}
 let lastStreamMetrics=null;
 async function remote(input,chat,{narrative=false}={}){
@@ -319,9 +327,9 @@ async function free(input){
   }
  }
  const known=available(w);let match=known.find(([key,label])=>label.toLowerCase()===t.toLowerCase());
- if(!match){const patterns={inspect:/examin|investig.*emissor/i,cross:/atravess|cruzar/i,ask:/pergunt|convers|fal[oa]r? com/i,collect:/recolh|pegar.*cifra/i,rescue:/abrir.*comporta/i,finish:/avisar.*iria|contar.*iria/i};match=known.find(([k])=>patterns[k]?.test(t))}
+ if(!match){const patterns={inspect:/examin|investig.*emissor/i,cross:/atravess|cruzar/i,ask:/(?:pergunt|convers|fal[oa]r? com).*(?:iria|teren|sela)/i,collect:/recolh|pegar.*cifra/i,rescue:/abrir.*comporta/i,finish:/avisar.*iria|contar.*iria/i};match=known.find(([k])=>patterns[k]?.test(t)&&(k!=='ask'||MasterKernel.presentNpcs(s,w).some(n=>t.toLowerCase().includes(n.name.toLowerCase()))))}
  if(match)return handle(match[0]);
- if(/clima|que horas|como est[aá] o tempo/i.test(t))return note(narrate('você encontra '+weather(w)+'. '+time(w)+'.'));
+ if(/^(?:clima|que horas|como est[aá] o tempo)[?!.\s]*$/i.test(t)){const n=clone(s);world(n).chat.push({role:'Jogador',text:t},{role:'Mestre',text:localChat(t)||time(w)+' · '+weather(w)});commit(n);status('Consulta respondida sem avançar o turno.');return;}
  const result=JSON.parse(await remote(t,false));
  const sanitize=txt=>globalThis.MasterKernel?MasterKernel.NarrativeGuardService.sanitize(txt):txt;
  if(result.kind==='teste'&&C.stats.includes(result.stat)&&Number.isInteger(result.difficulty)&&result.difficulty>=0&&result.difficulty<=10&&[result.success,result.failure,result.description].every(x=>typeof x==='string'&&x.trim()))return prepare(result.description,result.stat,result.difficulty,0,'custom',{...result,remoteNarration:true,success:sanitize(result.success),failure:sanitize(result.failure)});
@@ -517,9 +525,9 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
  if(a.startsWith('resume-')){
  const id=a.slice(7),snap=s.checkpoints?.[id];if(!snap||s.pending)return;
  if(!confirm('Abrir uma ramificação neste ponto e conservar o diário anterior?'))return;
- let n=clone(snap);n.mission='ramo-'+uid();n.rev=s.rev+1;n.checkpoints=clone(s.checkpoints);n.events=clone(s.events);
+ let n=clone(snap);world(n).aid=null;world(n).proposal=null;n.mission='ramo-'+uid();n.rev=s.rev+1;n.checkpoints=clone(s.checkpoints);n.events=clone(s.events);
  for(const h of s.heroes)if(!n.heroes.some(x=>x.id===h.id))n.heroes.push(clone(h));
- let r=C.note(n,N.action(n,uid(),n.present[0]),'Retomada');tab='Cena';publish(r.state,'Retomada em '+place(world(n))+'. '+(world(n).line||intro(world(n))));return
+ let r=C.note(n,N.action(n,uid(),n.present[0]),'Retomada');tab='Cena';publish(r.state,'Retomada em '+place(world(n),n)+'. '+(world(n).line||intro(world(n),n)));return
  }
  if(a.startsWith('select-')){selected=a.slice(7);tab='Cena';generation++;render();return}
  if(a.startsWith('use-')){let [id,item]=a.slice(4).split('~');let r=C.useCypher(s,N.action(s,uid(),id),item);publish(r.state,r.event.nome+' · '+r.event.efeito);return}
@@ -547,7 +555,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
   return;
  }
  if(a.startsWith('nav-')){
-  if(a==='nav-talk-geirn'){note('Geirn, o Prefeito de Druissi, ajusta o manto: “Uma das nossas jovens desapareceu dentro da Nave Semeadora lá em cima. Se entrarem pelo mezanino, tragam-na de volta ou descubram o que há lá.”');return}
+  if(a==='nav-talk-geirn'){note('Geirn aperta as mãos: “Minha esposa desapareceu na estrutura sob Druissi. Se vocês entrarem pelo mezanino, por favor, procurem por ela.”');return}
   if(a==='nav-talk-theybis'){note('Theybis Hozai, representante da Ordem da Verdade, baixa a voz: “Não destruam nada sem antes coletar uma amostra das sementes. A Ordem recompensa quem traz conhecimento intacto.”');return}
   if(a==='nav-enter-mezanino'){note('Vocês sobem a rampa metálica até o mezanino da Nave Semeadora. Painéis escuros zumbem suavemente.',(nw,n)=>{n.scene='semeadora-mezanino'});return}
   if(a==='nav-to-druissi'){note('Vocês descem a rampa metálica e retornam à praça de Druissi.',(nw,n)=>{n.scene='druissi-praca'});return}
@@ -627,7 +635,7 @@ async function handle(a){status('');if(busy&&!a.startsWith('tab-')&&!['silence',
  case 'sample':if(!w.volume)throw Error('Aumente o volume do ambiente para ouvir.');await ambience(mapFor(w).get(w.pos).terrain,w.volume);break;
  case 'add':{let name=get('companion').value.trim();if(!name)throw Error('Digite o nome do companheiro.');let n=clone(s),h=readCreation('comp',name,'h-'+uid(),'curadoria');n.heroes.push(h);n.present.push(h.id);n.rev++;commit(n);break}
  case 'opinions':opinions();break;
- case 'approve':{let proposal=w.proposal;if(!proposal||!s.present.includes(proposal.id))break;let r=C.note(s,N.action(s,uid(),proposal.id),proposal.text);world(r.state).aid={id:proposal.id,pos:w.pos,side:w.side};publish(r.state,proposal.text.replace('propõe:','age:'));break}
+ case 'approve':{let proposal=w.proposal;if(!MasterKernel.validAid(s,w,proposal,hero().id,'curadoria')){let n=clone(s);world(n).proposal=null;commit(n);throw Error('Proposta não está mais disponível nesta cena.')}if(MasterKernel.validAid(s,w,w.aid,hero().id))throw Error('Já existe apoio disponível.');let r=C.note(s,N.action(s,uid(),proposal.id),proposal.text);world(r.state).aid=MasterKernel.aidStamp(r.state,world(r.state),proposal.id,hero().id);publish(r.state,proposal.text.replace('propõe:','age:'));break}
  case 'reject':{let n=clone(s);world(n).proposal=null;commit(n);break}
  case 'connect':{let model=get('model').value.trim();if(!/^[\w./-]+$/.test(model))throw Error('Nome de modelo inválido.');apiKey=get('key').value.trim()||apiKey;let n=clone(s);world(n).model=model;world(n).stream=!!get('stream-sse')?.checked;commit(n);status('Configuração aplicada: '+model+(world(n).stream?' (SSE)':''));break}
  case 'chat':{const q=get('question').value.trim();if(!q)throw Error('Escreva a pergunta.');let answer=localChat(q)||await remote(q,true);let n=clone(s);world(n).chat.push({role:'Você',text:q},{role:'Mestre',text:answer});commit(n);break}
