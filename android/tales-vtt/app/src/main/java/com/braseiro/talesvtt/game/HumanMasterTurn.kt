@@ -63,6 +63,7 @@ object HumanMasterTurn {
     val a=MotorTurnRecovery.normalizeLocations(s,gm,intent,packet).actions
     val opening=intent.type=="adventure_start"
     val tests=a.filterIsInstance<MotorAction.TestRequest>()
+    if(intent.type in setOf("help_request","item_proposal")) MotorTurnRecovery.requireValid(a.none { it is MotorAction.WorldPatch || it is MotorAction.PresentNpcs || it is MotorAction.SecretNpcUpsert || it is MotorAction.SecretCountdownUpsert },"support_readonly_world","Ajuda e itens durante um teste não alteram relógio, local, elenco ou ameaças.")
     MotorTurnRecovery.requireValid(tests.size<=1 && (!opening || tests.isEmpty()),"test_count","Solicite no máximo um teste e nenhum antes da primeira ação.")
     val required=mandatoryTrouble(intent)
     if(required!=null) MotorTurnRecovery.requireValid(tests.singleOrNull()?.let { TalesSkillCatalog.canonicalSkill(it.skill)==required }==true,"required_test","Solicite Trouble de Investigação antes do resultado.")

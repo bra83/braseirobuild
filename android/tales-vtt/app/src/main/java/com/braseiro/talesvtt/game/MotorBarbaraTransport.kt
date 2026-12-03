@@ -110,6 +110,7 @@ class MotorBarbaraTransport(private val context: Context) {
     intent: MotorIntent,
     gameState: GameState,
     privateState: GmPrivateState,
+    agenda:List<com.braseiro.talesvtt.life.AdventureNpc> = emptyList(),
     onPreview: (String) -> Unit = {}
   ): Result<MotorTransportResult> = withContext(Dispatchers.IO) {
     runCatching {
@@ -124,7 +125,7 @@ class MotorBarbaraTransport(private val context: Context) {
         .put("contents", JSONArray().put(
           JSONObject()
             .put("role", "user")
-            .put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) buildReadOnlyPrompt(intent,gameState) else buildUserPrompt(intent, gameState, privateState))))
+            .put("parts", JSONArray().put(JSONObject().put("text", if (readOnly) buildReadOnlyPrompt(intent,gameState) else buildUserPrompt(intent, gameState, privateState,agenda))))
         ))
         .put("generationConfig", MotorTextSettings.generation(model,if(readOnly) 1024 else 8192))
 
@@ -340,7 +341,7 @@ class MotorBarbaraTransport(private val context: Context) {
     append("\nPergunta: ").append(question)
   }
 
-  private fun buildUserPrompt(intent: MotorIntent, state: GameState, gm: GmPrivateState): String {
+  private fun buildUserPrompt(intent: MotorIntent, state: GameState, gm: GmPrivateState,agenda:List<com.braseiro.talesvtt.life.AdventureNpc>): String {
     val intentJson = JSONObject().put("type", intent.type)
     intent.text?.let { intentJson.put("text", it) }
     intent.successes?.let { intentJson.put("successes", it) }
@@ -464,12 +465,13 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("correcao_obrigatoria",intent.correction?.let { "Resposta anterior rejeitada integralmente. Refaça o MESMO turno a partir do estado confirmado. Corrija: $it. Não repita consequências anteriores." }.orEmpty())
       .put("player_visible_state", publicState)
       .put("gm_private", privateJson)
+      .put("npc_agendas",JSONArray(agenda.filter { it.schedule.isNotEmpty() }.map { n -> JSONObject().put("id",n.id).put("schedule",JSONArray(n.schedule.map { entry -> JSONObject().put("period",entry.period).put("location_id",entry.locationId) })) }))
       .put("mechanical_contract", RulesProfiles.mechanicalContract(state.rulesProfile))
       .put("reference_context", ragContext)
       .put("reference_instruction", "Contexto opcional somente para ambientação, nomes, lore e conteúdo narrativo. NUNCA use estes trechos para decidir ou alterar regras, pools, bônus, condições, XP, recuperação, Itens ou Problema Estendido. A autoridade mecânica é mechanical_contract + engine local; se houver conflito, ignore o contexto de referência.")
       .put("allowed_scene_assets", JSONArray(MotorBarbaraFirewall.allowedSceneAssets.toList()))
       .put("host_required_skill",HumanMasterTurn.mandatoryTrouble(intent) ?: "")
-      .put("world_life_candidate",if(intent.type=="world_beat") runCatching { lifeEngine.sampleLifeEvent(state.rulesProfile.name,state.narrativeJournal.size,state.scene.location,capabilities=if(state.scene.presentNpcs.isNotEmpty()) setOf("related_person") else emptySet()) }.getOrNull()?.takeIf { it.passedCoherenceFilter }?.manifestation?.description.orEmpty() else "")
+      .put("world_life_candidate",if(intent.type=="world_beat" || (intent.type in setOf("free_action","curated_approved","travel_request","master_turn") && state.narrativeJournal.size>0 && state.narrativeJournal.size%4==0)) runCatching { lifeEngine.sampleLifeEvent(state.rulesProfile.name,state.narrativeJournal.size,state.scene.location,capabilities=if(state.scene.presentNpcs.isNotEmpty()) setOf("related_person") else emptySet()) }.getOrNull()?.takeIf { it.passedCoherenceFilter }?.manifestation?.description.orEmpty() else "")
       .put("task", when(intent.type) {
         "adventure_start" -> "Abertura fiel à introdução e gancho recebidos; situe macro, meso e micro. Sem nova premissa ou teste inicial. Dê a primeira decisão."
         "world_beat" -> "Mostre uma reação causal nova do mundo, sem deslocar ou decidir pelos personagens manuais. Preserve o local. world_life_candidate é uma possibilidade sorteada localmente; use-a somente se coerente com fatos e pessoas confirmados."
@@ -507,7 +509,7 @@ REGRAS INEGOCIÁVEIS:
 - Nunca misture perfis. Se active_profile=tales_kid, não use Shame/Scars/Friction nem regras Flood. Se active_profile=flood_teen, não use Luck/Pride nem regras de idade/alvos Tales.
 - Nunca mencione quantidade de segredos, IDs privados ou conteúdo não revelado.
 - Preserve continuidade de NPCs recorrentes, fatos duradouros e ameaças em progresso usando secret_npc_upsert, secret_world_fact_upsert e secret_countdown_upsert. Reutilize o mesmo id para atualizar; essas ações são memória privada e nunca revelam conteúdo por si.
-- Registre NPC recorrente quando ele ganhar nome/papel persistente ou mudar de local/status. Registre fato privado quando ele precisar continuar verdadeiro em cenas futuras. Atualize countdown somente quando a ficção realmente avançar a ameaça.
+- Agendas privadas npc_agendas são rotinas de NPCs importados. Quando o relógio confirmado cruza a rotina, respeite o destino; mudanças por acontecimentos concretos podem ser registradas via @secret_npc_upsert. Não revele automaticamente NPCs desconhecidos. world_life_candidate é uma sugestão opcional do motor local, só use se causal e sem roubar a ação do jogador.\n- Registre NPC recorrente quando ele ganhar nome/papel persistente ou mudar de local/status. Registre fato privado quando ele precisar continuar verdadeiro em cenas futuras. Atualize countdown somente quando a ficção realmente avançar a ameaça.
 - Para revelar pista/local/conexão privada, use apenas reveal_clue/reveal_location/reveal_connection com ID existente em gm_private ou cadastrado neste turno. Para deslocamento autorizado, use o nome exato do destino revelado. Se o destino novo foi alcançado, registre @secret_location_add e @reveal_location antes de @world_patch. Não revele locais distantes por mera menção. Se há teste para chegar, mantenha o local até a resolução.
 - scene_visual/world_patch só podem usar os assets de cena enviados em allowed_scene_assets.
 - session_end/mystery_end apenas abrem o fluxo de encerramento; você nunca calcula ou concede XP.

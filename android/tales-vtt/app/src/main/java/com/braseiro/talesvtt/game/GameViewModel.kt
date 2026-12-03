@@ -353,7 +353,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     // Commit the replay ticket with its exact state before sending the network request.
     prefs.edit().putString(KEY_AUTOSAVE,GameSnapshotCodec.encode(stateSnapshot)).putString(KEY_GM_AUTOSAVE,GmPrivateSnapshotCodec.encode(privateSnapshot)).putString(KEY_PENDING_TURN,pendingTurn!!.encode()).apply()
     viewModelScope.launch {
-      motorTransport.request(intent, stateSnapshot, privateSnapshot) { preview ->
+      val agenda=currentAdventureInstanceId?.let(adventureRepo::loadInstance)?.let { adventureRepo.getPackage(it.packageId) }?.npcs.orEmpty()
+      motorTransport.request(intent, stateSnapshot, privateSnapshot,agenda) { preview ->
         _motorStatus.value = _motorStatus.value.copy(streamingNarrative = preview, lastMessage = "Mestre narrando…")
       }
         .onSuccess { transport ->
@@ -361,11 +362,13 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             markMotorTransportOffline("A sessão mudou; nenhuma consequência foi aplicada.")
             return@onSuccess
           }
-          val trial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
+          val rawTrial=MotorBarbaraFirewall.apply(stateSnapshot,privateSnapshot,transport.parsed.packet)
           val inst=currentAdventureInstanceId?.let(adventureRepo::loadInstance)
           val pkg=inst?.let { adventureRepo.getPackage(it.packageId) }
+          val projected=com.braseiro.talesvtt.life.NpcAgenda.project(stateSnapshot,privateSnapshot,rawTrial.gameState,rawTrial.privateState,pkg)
+          val trial=rawTrial.copy(gameState=projected.game,privateState=projected.privateState)
           val atFinal=inst?.let { it.copy(currentLocationId=pkg?.locations?.firstOrNull { l -> l.name==trial.gameState.scene.location }?.id ?: it.currentLocationId) }
-          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)
+          val progressErrors=AdventureRuntimeProgress.validate(atFinal,pkg,transport.parsed.packet)+(if(projected.invalidCast) listOf("Elenco: a agenda confirmada deslocou um NPC; respeite o novo horário ou justifique explicitamente sua permanência.") else emptyList())
           if(trial.rejected.isNotEmpty() || transport.parsed.rejectedWireActions.isNotEmpty() || progressErrors.isNotEmpty()) {
             rejectOrRepair(intent,stateSnapshot,privateSnapshot,MotorTurnRecovery.correction(trial.rejected+transport.parsed.rejectedWireActions)+(if(progressErrors.isNotEmpty()) "; "+progressErrors.joinToString("; ") else ""),retryIncomplete)
             return@onSuccess
@@ -759,7 +762,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     val gmLocations = pkg.locations.associate { it.id to PrivateLocation(id = it.id, name = it.name) }
     val gmNpcs = pkg.npcs.associate { npc ->
-      val defaultLoc = npc.schedule.firstOrNull()?.locationId ?: ""
+      val defaultLoc = com.braseiro.talesvtt.life.NpcAgenda.scheduledLocation(npc,_state.value.scene.time,pkg.locations.map{it.id}.toSet()).orEmpty()
       val desc = npc.goals.joinToString("; ")
       npc.id to PrivateNpc(id = npc.id, name = npc.name, role = npc.role, description = desc, location = defaultLoc)
     }
@@ -770,6 +773,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     )
 
     // Create and save active adventure playthrough instance
+    if(existingTimeline==null) adventureRepo.saveTimeline(WorldTimelineState(worldId,timelineId,seasonYear=season,currentWeather=weather))
     val instance = adventureRepo.createInstance(pkg, timelineId = timelineId)
     currentAdventureInstanceId = instance.instanceId
     prefs.edit().putString(KEY_ACTIVE_INSTANCE_ID, instance.instanceId).apply()
