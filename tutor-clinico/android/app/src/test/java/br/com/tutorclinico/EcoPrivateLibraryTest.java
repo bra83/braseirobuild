@@ -22,6 +22,20 @@ public class EcoPrivateLibraryTest {
             assertEquals("\"palavra\"",EcoPrivateLibrary.expression(db,"palavra"));
         }
     }
+    @Test public void privateCitationRequiresLiteralOrderedFragmentsAndIdentity() {
+        assertTrue(EcoPrivateLibrary.citationMatches("Uma frase suficientemente extensa e literal. Trecho omitido. Outra frase da fonte.","Uma frase suficientemente extensa e literal. … Outra frase da fonte."));
+        assertFalse(EcoPrivateLibrary.citationMatches("Uma frase suficientemente extensa e literal. Outra frase da fonte.","Outra frase da fonte. … Uma frase suficientemente extensa e literal."));
+        assertFalse(EcoPrivateLibrary.citationMatches("Uma frase suficientemente extensa e literal.","Uma frase suficientemente extensa inventada."));
+        try(SQLiteDatabase db=SQLiteDatabase.create(null)){
+            db.execSQL("CREATE VIRTUAL TABLE busca USING fts4(id,pagina,arquivo,texto)");
+            String file="Klein_Origins_Transference.pdf",hash="a".repeat(64),quote="Um excerto fictício suficientemente longo para o teste.";
+            db.execSQL("INSERT INTO busca VALUES (?,?,?,?)",new Object[]{hash,1,file,quote});
+            String ref=file+" · página PDF 1 · SHA-256 "+hash;
+            assertTrue(EcoPrivateLibrary.verifyDatabase(db,ref,"As origens da transferência (1952)","Melanie Klein",quote));
+            assertFalse(EcoPrivateLibrary.verifyDatabase(db,ref,"As origens da transferência (1952)","Anna Freud",quote));
+            assertFalse(EcoPrivateLibrary.verifyDatabase(db,ref.replace("PDF 1","PDF 2"),"As origens da transferência (1952)","Melanie Klein",quote));
+        }
+    }
     @Test public void authorCatalogNeverConfusesResearchAboutAuthorWithAuthorship() {
         assertEquals(16,EcoPrivateLibraryCatalog.filesFor("Freud").size());
         assertEquals(1,EcoPrivateLibraryCatalog.filesFor("Anna Freud").size());

@@ -384,6 +384,12 @@ public final class MainActivity extends Activity {
     }
     private final class Bridge {
         @JavascriptInterface public boolean privateLibraryInstalled(){return unlocked&&EcoPrivateLibrary.installed(getApplicationContext());}
+        @JavascriptInterface public boolean privateLibraryVerifyCitation(String ref,String title,String author,String quote){
+            if(!unlocked)return false;
+            final long epoch=accessEpoch;
+            try{return EcoPrivateLibrary.verify(getApplicationContext(),ref,title,author,quote)&&unlocked&&epoch==accessEpoch;}
+            catch(Exception e){return false;}
+        }
         @JavascriptInterface public String privateLibrarySearch(String query){return privateLibrarySearchForAuthor(query,"");}
         @JavascriptInterface public String privateLibrarySearchForAuthor(String query,String author){
             if(!unlocked)return "{\"error\":\"ECO bloqueado\"}";

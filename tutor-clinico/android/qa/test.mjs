@@ -2071,3 +2071,10 @@ test('ECO RAG plans all citation pairs and records omissions without truncation'
 });
 
 test('ECO proveniência exige autor inequívoco, inclusive nomes completos e aliases do catálogo',()=>{assert.match(js("ecoTheoryStatus(ecoPerspectiveCatalogRows('Freud').find(x=>x.title==='Conflito e defesa'))"),/Núcleo conceitual conferido/);assert.match(js("ecoTheoryStatus(ecoPerspectiveCatalogRows('Benjamin').find(x=>x.title==='Terceiridade e reparação'))"),/Corroboração parcial/);assert.equal(js("ecoPrimaryReviewFor({title:'Conflito e defesa',ref:'Inibições, sintomas e ansiedade (1926)',author:'Anna Freud'})"),null);assert.equal(js("ecoPrimaryReviewFor({title:'Conflito e defesa',ref:'Inibições, sintomas e ansiedade (1926)',author:''})"),null);assert.match(js("ecoTheoryStatus({title:'Terceiridade e reparação',ref:'Beyond Doer and Done To: An Intersubjective View of Thirdness (2004), PMID 14750464',author:'Outro Benjamin'})"),/conferência primária pendente/);});
+
+test('ECO RAG privado: NLI em português não pontua excerto estrangeiro',()=>{
+ context.privatePlanFixture={draft:'Hipótese provisória [S1]. Referência teórica [S2].',selected:[{i:0},{i:1}],rows:[{sourceScope:'paciente',text:'Relato fictício.'},{sourceScope:'teoria',privateLibrary:true,language:'eng',text:'An original English passage.'}]};
+ const p=js('ecoAiVerificationPlan(privatePlanFixture)');assert.equal(p.pairs.length,1);assert.equal(p.omitted.length,1);assert.match(p.omitted[0].reason,/idioma/);
+ assert.equal(js('ecoAiIntegratedDraftIssues(privatePlanFixture).length'),0);
+ context.privatePlanFixture.draft='Afirmação sem fonte [S9].';assert.ok(js('ecoAiIntegratedDraftIssues(privatePlanFixture).length')>=2);
+});

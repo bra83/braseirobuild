@@ -96,6 +96,32 @@ final class EcoPrivateLibrary {
         }
         return sum;
     }
+    // A stored citation must still resolve to the same authenticated PDF and page.
+    // FTS snippets can include ellipses; verify each retained literal fragment in order.
+    static boolean citationMatches(String page,String snippet){
+        if(page==null||snippet==null||snippet.trim().length()<30||snippet.length()>1200)return false;
+        int at=0,chars=0;
+        for(String part:snippet.split(" … ",-1)){
+            if(part.isEmpty())continue;
+            int found=page.indexOf(part,at);if(found<0)return false;
+            chars+=part.trim().length();at=found+part.length();
+        }
+        return chars>=30;
+    }
+    static boolean verify(Context c,String ref,String title,String author,String quote)throws Exception{
+        if(!installed(c))return false;
+        try(SQLiteDatabase db=open(file(c))){return verifyDatabase(db,ref,title,author,quote);}
+    }
+    static boolean verifyDatabase(SQLiteDatabase db,String ref,String title,String author,String quote){
+        if(ref==null||ref.length()>600||title==null||author==null)return false;
+        java.util.regex.Matcher m=java.util.regex.Pattern.compile("^(.+) · página PDF ([1-9][0-9]{0,5}) · SHA-256 ([a-f0-9]{64})$").matcher(ref);
+        if(!m.matches())return false;
+        EcoPrivateLibraryCatalog.Source meta=EcoPrivateLibraryCatalog.source(m.group(1));
+        if(meta==null||!title.equals(meta.title)||!author.equals(meta.authors))return false;
+        try(Cursor cur=db.rawQuery("SELECT texto FROM busca WHERE id=? AND arquivo=? AND pagina=?",new String[]{m.group(3),m.group(1),m.group(2)})){
+            return cur.moveToFirst()&&citationMatches(cur.getString(0),quote)&&!cur.moveToNext();
+        }
+    }
     static JSONArray search(Context c,String query)throws Exception{return search(c,query,"");}
     static JSONArray search(Context c,String query,String author)throws Exception{
         JSONArray out=new JSONArray();
