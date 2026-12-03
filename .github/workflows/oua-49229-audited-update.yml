@@ -191,6 +191,17 @@ jobs:
           JS
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --ignore-scripts --no-audit --no-fund
+          # Resolve any newly exposed production advisories within declared dependency ranges.
+          # Do not use --force, downgrade Firebase, or bypass the final audit.
+          for pass in 1 2 3; do
+            if npm audit --omit=dev --json > "$RUNNER_TEMP/oua-repair/npm-audit-pass-$pass.json"; then
+              break
+            fi
+            npm audit fix --package-lock-only --omit=dev --ignore-scripts --no-fund --json > "$RUNNER_TEMP/oua-repair/npm-audit-fix-$pass.json" || true
+            npm ci --ignore-scripts --no-audit --no-fund
+          done
+          npm ls pdfjs-dist websocket-driver ws --all > "$RUNNER_TEMP/oua-repair/repaired-dependency-tree.txt"
+          cat "$RUNNER_TEMP/oua-repair/repaired-dependency-tree.txt"
           npm ls @grpc/grpc-js firebase --all > "$RUNNER_TEMP/oua-repair/firebase-grpc-tree.txt"
           cat "$RUNNER_TEMP/oua-repair/firebase-grpc-tree.txt"
           cp package.json "$RUNNER_TEMP/oua-repair/package.json"
