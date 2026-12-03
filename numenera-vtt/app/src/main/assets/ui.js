@@ -64,8 +64,9 @@ function readCreation(prefix,name,id,control){
  return C.createClassHero({id,nome:name,tipo:v('type'),descritor:v('desc').trim(),foco:v('official-focus')||v('focus').trim(),controle:control,points:Object.fromEntries(C.stats.map(k=>[k,Number(v(k))])),margem:v('edge'),skill:v('skill').trim(),abilities:[...new Set(extraAbs)].slice(0,2),officialDescriptor:v('official-desc'),knowledge:v('knowledge').split(';').map(x=>x.trim()).filter(Boolean)});
 }
 const CAMPAIGNS_KEY='braseiro.cypher.campaigns.v1';
-function loadCampaignSlots(){const data=JSON.parse(storage.getItem(CAMPAIGNS_KEY)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Arquivo de campanhas inválido.');return data}
-function saveCampaignSlot(state){const all=loadCampaignSlots();all[state.id]={id:state.id,mission:state.mission,updatedAt:Date.now(),data:state};storage.setItem(CAMPAIGNS_KEY,JSON.stringify(all))}
+const campaignSlots=CampaignSlots.create(storage);
+function loadCampaignSlots(){return campaignSlots.metadata()}
+function saveCampaignSlot(state){campaignSlots.save(state)}
 function bundledRegions(){return globalThis.BRASEIRO_PRELOADED_ATLAS?.regions||[]}
 function bundledRegion(id){return bundledRegions().find(r=>r.atlas.id===id)}
 function bundledImage(w){const r=bundledRegion(w.atlasData?.id),meta=w.atlasData?.imageCalibration;if(!r||!meta||r.atlas.imageCalibration.sha256!==meta.sha256)return null;return {data:r.dataUrl,cal:AtlasCore.calibrate(meta.a,meta.b,meta.width,meta.height,meta.source),bundled:true}}
@@ -73,7 +74,7 @@ function opening(){
  const built=bundledRegions(),preferred=built.length?'atlas-builtin-0':'ponte';
  const advOpts=built.map((r,i)=>option('atlas-builtin-'+i,r.atlas.name+' · atlas incluído',preferred)).join('')+(globalThis.Adventures?Adventures.CATALOG.map(a=>option(a.id,a.title+(a.kind==='demo'?' · demonstração':a.kind==='sandbox'?' · exploração':' · adaptação em revisão'),preferred)).join(''):'');
  const slots=Object.values(loadCampaignSlots());
- const savedHtml=slots.length?'<section><h2>Campanhas salvas</h2>'+slots.map(c=>'<p>'+esc(c.mission)+' · '+esc(c.data?.heroes?.[0]?.nome||'Grupo')+' '+btn('camp-load-'+c.id,'Abrir')+' '+btn('camp-del-'+c.id,'Arquivar')+'</p>').join('')+'</section>':'';
+ const savedHtml=slots.length?'<section><h2>Campanhas salvas</h2>'+slots.map(c=>'<p>'+esc(c.mission)+' · '+esc(c.hero||'Grupo')+' '+btn('camp-load-'+c.id,'Abrir')+' '+btn('camp-del-'+c.id,'Arquivar')+'</p>').join('')+'</section>':'';
  return '<section><div class="eyebrow">Expedição ao Nono Mundo</div><h1>Braseiro Numenera</h1><p>Escolha uma aventura ou campanha. Esta versão candidata ainda não contém o atlas integral nem todas as regras automatizadas.</p>'+(advOpts?field('adventure-pick','Aventura / Campanha',advOpts):'')+'<label>Nome do herói<input id="name" maxlength="60" placeholder="Explorador"></label>'+btn('start','Entrar com ficha de demonstração',false,'primary')+creationForm('new')+btn('start-custom','Criar herói e iniciar campanha')+'</section>'+savedHtml+backupImport();
 }
 function backupImport(){return '<label>Restaurar campanha<input type="file" id="backup" accept=".json,application/json"></label>'}
@@ -264,7 +265,7 @@ function render(){const theme=s?world().theme:'default';BraseiroThemes.apply(the
 
 function checkpoint(n){
  const {events,checkpoints,...state}=n;
- const snap=clone(state);
+ const snap=clone(state);if(snap.world?.atlasData){snap.world.atlasRef={id:snap.world.atlasData.id,sha256:snap.world.atlasData.imageCalibration?.sha256||null};delete snap.world.atlasData}
  n.checkpoints={...(checkpoints||{}),[events.at(-1).id]:snap};
  const ids=Object.keys(n.checkpoints);while(ids.length>18||ids.length>1&&JSON.stringify(n.checkpoints).length>(n.world?.atlasData?650000:1800000))delete n.checkpoints[ids.shift()];
 }
@@ -390,8 +391,8 @@ async function free(input){
 function get(id){return document.getElementById(id)}
 async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele a rolagem física.');status('');if(a==='master-cancel'){cancelMaster();return}if(busy&&!a.startsWith('tab-')&&!['silence','camp-exit'].includes(a))throw Error('O Mestre está respondendo. Aguarde ou saia da campanha.');if(a.startsWith('tab-')){const next=a.slice(4);if(next!==tab){tabHistory.push(tab);if(tabHistory.length>30)tabHistory.shift();tab=next}render();return}if(a==='rules-search'){ruleQuery=get('rules-query').value;render();return}
  if(a==='camp-exit'){cancelMaster();nativeAmbience=false;window.TableAudio?.stopAll?.();hush();stopAmbience();storage.removeItem(KEY);generation++;s=null;tab='Cena';tabHistory=[];mediaDraft=null;atlasPackage=null;render();return}
- if(a.startsWith('camp-load-')){nativeAmbience=false;window.TableAudio?.stopAll?.();const slots=loadCampaignSlots(),slot=slots[a.slice(10)];if(!slot?.data)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';commit(slot.data);status('Campanha carregada.');return}
- if(a.startsWith('camp-del-')){const slots=loadCampaignSlots();const id=a.slice(9);if(!confirm('Arquivar esta campanha? Exporte um backup antes se deseja recuperá-la.'))return;delete slots[id];storage.setItem(CAMPAIGNS_KEY,JSON.stringify(slots));render();status('Campanha arquivada.');return}
+ if(a.startsWith('camp-load-')){nativeAmbience=false;window.TableAudio?.stopAll?.();const state=campaignSlots.load(a.slice(10));if(!state)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';selected='';pick=state.world?.pos||'0,0';commit(state);status('Campanha carregada.');return}
+ if(a.startsWith('camp-del-')){const slots=loadCampaignSlots();const id=a.slice(9);if(!confirm('Arquivar esta campanha? Exporte um backup antes se deseja recuperá-la.'))return;campaignSlots.remove(id);render();status('Campanha arquivada.');return}
  if(a==='start'||a==='start-custom'){
   const advId=get('adventure-pick')?.value||'ponte';
   let n=N.start(get('name').value.trim()||'Explorador');
@@ -587,7 +588,7 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
  if(a.startsWith('resume-')){
  const id=a.slice(7),snap=s.checkpoints?.[id];if(!snap||s.pending)return;
  if(!confirm('Abrir uma ramificação neste ponto e conservar o diário anterior?'))return;
- let n=clone(snap);world(n).aid=null;world(n).proposal=null;n.mission='ramo-'+uid();n.rev=s.rev+1;n.checkpoints=clone(s.checkpoints);n.events=clone(s.events);
+ let n=clone(snap);const ref=world(n).atlasRef;if(ref){const source=[world().atlasData,...bundledRegions().map(r=>r.atlas)].find(a=>a&&a.id===ref.id&&(a.imageCalibration?.sha256||null)===ref.sha256);if(!source)throw Error('Atlas original desta retomada não disponível. Importe a região correspondente.');world(n).atlasData=clone(source);delete world(n).atlasRef}world(n).aid=null;world(n).proposal=null;n.mission='ramo-'+uid();n.rev=s.rev+1;n.checkpoints=clone(s.checkpoints);n.events=clone(s.events);
  for(const h of s.heroes)if(!n.heroes.some(x=>x.id===h.id))n.heroes.push(clone(h));
  let r=C.note(n,N.action(n,uid(),n.present[0]),'Retomada');tab='Cena';publish(r.state,'Retomada em '+place(world(n),n)+'. '+(world(n).line||intro(world(n),n)));return
  }
