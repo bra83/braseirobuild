@@ -32,8 +32,8 @@ class PersistentLifeEngine(
   private val seed: Long = 19860925L
 ) {
   private val rng = Random(seed)
-  private val cachedTalesManifestations = mutableListOf<MatrixManifestation>()
-  private val cachedFloodManifestations = mutableListOf<MatrixManifestation>()
+  private val cachedTalesManifestations = mutableListOf<LifeManifestationVariant>()
+  private val cachedFloodManifestations = mutableListOf<LifeManifestationVariant>()
   private var loaded = false
 
   @Synchronized
@@ -43,7 +43,7 @@ class PersistentLifeEngine(
     val am = context.assets
     val catalog = JSONObject(am.open(root + "catalog.json").bufferedReader().use { it.readText() })
     val packs = catalog.getJSONArray("packs")
-    fun readProfile(packId: String, profile: String): List<MatrixManifestation> {
+    fun readProfile(packId: String, profile: String): List<LifeManifestationVariant> {
       val descriptor = (0 until packs.length()).map { packs.getJSONObject(it) }.single { it.getString("id") == packId }
       val bytes = am.open(root + "packs/" + packId + ".json").use { it.readBytes() }
       val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it.toInt() and 0xff) }
@@ -63,7 +63,7 @@ class PersistentLifeEngine(
       }
       require(manifestations.map { it.id }.distinct().size == 100)
       require(manifestations.map { it.description }.distinct().size == 100)
-      return manifestations
+      return LifeManifestationVariants.decode(manifestations,tables.getJSONArray("manifestation"))
     }
     // Do not mutate either cache until both complete packages have been validated.
     val tales = readProfile("tales-kids", "TALES_KIDS")
@@ -94,7 +94,8 @@ class PersistentLifeEngine(
     profile: String,
     turnCount: Int,
     currentLocation: String,
-    isOffScene: Boolean = false
+    isOffScene: Boolean = false,
+    capabilities:Set<String> = emptySet()
   ): MatrixOutcome {
     require(profile == "TALES_KIDS" || profile == "FLOOD_TEENS") { "Perfil de vida inválido." }
     loadMatricesIfNeeded()
@@ -109,8 +110,7 @@ class PersistentLifeEngine(
     val timingRoll = turnRng.nextInt(1, 15) // 1 to 14 fictional days delay
 
     val list = if (profile == "FLOOD_TEENS") cachedFloodManifestations else cachedTalesManifestations
-    val safeIndex = ((manifestationRoll - 1) % list.size).coerceIn(0, list.size - 1)
-    val candidate = list[safeIndex]
+    val candidate=LifeManifestationVariants.select(list,turnRng,capabilities)
 
     // Coherence Filter predicates
     var passed = true

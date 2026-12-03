@@ -467,7 +467,7 @@ class MotorBarbaraTransport(private val context: Context) {
       .put("reference_instruction", "Contexto opcional somente para ambientação, nomes, lore e conteúdo narrativo. NUNCA use estes trechos para decidir ou alterar regras, pools, bônus, condições, XP, recuperação, Itens ou Problema Estendido. A autoridade mecânica é mechanical_contract + engine local; se houver conflito, ignore o contexto de referência.")
       .put("allowed_scene_assets", JSONArray(MotorBarbaraFirewall.allowedSceneAssets.toList()))
       .put("host_required_skill",HumanMasterTurn.mandatoryTrouble(intent) ?: "")
-      .put("world_life_candidate",if(intent.type=="world_beat") runCatching { lifeEngine.sampleLifeEvent(state.rulesProfile.name,state.narrativeJournal.size,state.scene.location) }.getOrNull()?.takeIf { it.passedCoherenceFilter }?.manifestation?.description.orEmpty() else "")
+      .put("world_life_candidate",if(intent.type=="world_beat") runCatching { lifeEngine.sampleLifeEvent(state.rulesProfile.name,state.narrativeJournal.size,state.scene.location,capabilities=if(state.scene.presentNpcs.isNotEmpty()) setOf("related_person") else emptySet()) }.getOrNull()?.takeIf { it.passedCoherenceFilter }?.manifestation?.description.orEmpty() else "")
       .put("task", when(intent.type) {
         "adventure_start" -> "Abertura fiel à introdução e gancho recebidos; situe macro, meso e micro. Sem nova premissa ou teste inicial. Dê a primeira decisão."
         "world_beat" -> "Mostre uma reação causal nova do mundo, sem deslocar ou decidir pelos personagens manuais. Preserve o local. world_life_candidate é uma possibilidade sorteada localmente; use-a somente se coerente com fatos e pessoas confirmados."

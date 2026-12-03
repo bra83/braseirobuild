@@ -89,6 +89,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   val adventureStarted: StateFlow<Boolean> = _adventureStarted.asStateFlow()
   private var currentAdventureInstanceId: String? = prefs.getString(KEY_ACTIVE_INSTANCE_ID, null)
 
+  private var autoBackupRunning=false
   private var pendingTurn:PendingMotorTurn?=PendingMotorTurn.decode(prefs.getString(KEY_PENDING_TURN,null))
   private var rejectedTurn:Triple<MotorIntent,GameState,GmPrivateState>?=null
 
@@ -323,7 +324,11 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   private fun requestMotor(intent: MotorIntent, retryIncomplete: Boolean = true) {
     if (_motorStatus.value.busy || _motorStatus.value.questionBusy) return
     if (!motorTransport.hasApiKey()) {
+      pendingTurn=PendingMotorTurn.create(intent,_state.value,gmPrivateState,currentAdventureInstanceId)
+      rejectedTurn=Triple(intent,_state.value,gmPrivateState)
+      prefs.edit().putString(KEY_PENDING_TURN,pendingTurn!!.encode()).apply()
       markMotorTransportOffline("Motor Barbara pronto, mas a chave Gemini não está configurada nesta build.")
+      _motorStatus.value=_motorStatus.value.copy(retryAvailable=true)
       return
     }
     rejectedTurn=null
@@ -1165,13 +1170,14 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
   }
 
   fun importKid(uri: Uri) {
+    if(_motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null) return
     viewModelScope.launch {
       runCatching {
         val text = getApplication<Application>().contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8).use { input ->
           requireNotNull(input) { "Ficha não pôde ser aberta." }
           input.readText()
         }
-        KidJsonCodec.decodeForProfile(text,_state.value.rulesProfile)
+        KidJsonCodec.decodeForProfile(text,_state.value.rulesProfile).also { kid -> require(_state.value.group.members.none { !it.name.equals(_state.value.kid.name,true) && it.name.equals(kid.name,true) }){"Já existe outro personagem com esse nome."} }
       }.onSuccess { kid ->
         val members = _state.value.group.members.toMutableList()
         if (members.isNotEmpty()) {
@@ -1263,7 +1269,6 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     return true
   }
 
-  private var autoBackupRunning=false
   private fun persistAutosave() {
     val snapshot = _state.value
     val updatedMembers = snapshot.group.members.map { member ->
