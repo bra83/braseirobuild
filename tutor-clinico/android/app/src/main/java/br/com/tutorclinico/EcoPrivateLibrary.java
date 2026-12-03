@@ -81,10 +81,11 @@ final class EcoPrivateLibrary {
             }
         }
         Set<String> stop=new HashSet<>(Arrays.asList("para","como","sobre","este","essa","isso","qual","quais","uma","das","dos","com","sem","por","que","the","and","with","meu","minha","mais","muito","quando","porque","tambem","estou","sinto","tenho","falar"));
-        for(String token:q.split(" +"))if(token.length()>=4&&!stop.contains(token)&&terms.size()<24)terms.add(token);
+        // Prefer the controlled multilingual concepts when recognized; generic words otherwise drown them out.
+        if(terms.isEmpty())for(String token:q.split(" +"))if(token.length()>=4&&!stop.contains(token)&&terms.size()<24)terms.add(token);
         return String.join(" OR ",terms.stream().limit(24).map(EcoPrivateLibrary::quoted).collect(java.util.stream.Collectors.toList()));
     }
-    private static double score(byte[] bytes){
+    static double score(byte[] bytes){
         ByteBuffer b=ByteBuffer.wrap(bytes).order(ByteOrder.nativeOrder());
         if(b.remaining()<8)return 0;
         int phrases=b.getInt(),cols=b.getInt();double sum=0;
@@ -98,25 +99,27 @@ final class EcoPrivateLibrary {
     static JSONArray search(Context c,String query)throws Exception{
         JSONArray out=new JSONArray();
         if(!installed(c)||query==null||query.length()>500||query.trim().isEmpty())return out;
-        try(SQLiteDatabase db=open(file(c))){
+        try(SQLiteDatabase db=open(file(c))){return searchDatabase(db,query);}
+    }
+    // Separate the DB query from filesystem access for regression tests with a synthetic corpus.
+    static JSONArray searchDatabase(SQLiteDatabase db,String query)throws Exception{
+        JSONArray out=new JSONArray();
+        if(query==null||query.length()>500||query.trim().isEmpty())return out;
             String expr=expression(db,query);if(expr.isEmpty())return out;
-            List<JSONObject> rows=new ArrayList<>();
+            Map<String,List<JSONObject>> perSource=new HashMap<>();
+            Comparator<JSONObject> order=Comparator.<JSONObject>comparingDouble(x->x.optDouble("score")).reversed().thenComparing(x->x.optString("arquivo")).thenComparingInt(x->x.optInt("pagina_pdf"));
             try(Cursor cur=db.rawQuery("SELECT b.arquivo,b.id,b.pagina,f.idioma,snippet(busca,'','',' … ',3,48),matchinfo(busca,'pcx') FROM busca b JOIN fontes f ON b.id=f.id WHERE busca MATCH ?",new String[]{expr})){
                 while(cur.moveToNext()){
                     String s=cur.getString(4);if(s==null||s.trim().length()<30||s.length()>1200)continue;
                     JSONObject x=new JSONObject().put("arquivo",cur.getString(0)).put("sha256",cur.getString(1)).put("pagina_pdf",cur.getInt(2)).put("idioma",cur.getString(3)).put("trecho_original",s).put("score",score(cur.getBlob(5)));
-                    rows.add(x);
-                    // Retain the best bounded candidate set even for a broad query.
-                    if(rows.size()>=160){rows.sort((a,b)->Double.compare(b.optDouble("score"),a.optDouble("score")));rows.subList(80,rows.size()).clear();}
+                    if(x.optDouble("score")<=0)continue;
+                    List<JSONObject> best=perSource.computeIfAbsent(x.getString("sha256"),k->new ArrayList<>());
+                    best.add(x);best.sort(order);if(best.size()>3)best.remove(best.size()-1);
                 }
             }
-            rows.sort((a,b)->Double.compare(b.optDouble("score"),a.optDouble("score")));
-            Map<String,Integer> per=new HashMap<>();
-            for(JSONObject row:rows){
-                String key=row.getString("sha256");int n=per.getOrDefault(key,0);
-                if(n>=3)continue;per.put(key,n+1);out.put(row);if(out.length()>=24)break;
-            }
-        }
+            List<JSONObject> rows=new ArrayList<>();for(List<JSONObject> best:perSource.values())rows.addAll(best);
+            rows.sort(order);
+            for(JSONObject row:rows){out.put(row);if(out.length()>=24)break;}
         return out;
     }
 }
