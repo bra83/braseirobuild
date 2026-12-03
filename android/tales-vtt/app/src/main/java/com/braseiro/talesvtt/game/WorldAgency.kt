@@ -6,13 +6,17 @@ import org.json.JSONArray
 /** Small, persistent autonomous social simulation. All spontaneous facts originate
  * in a concrete event involving already established NPCs/locations. */
 data class AgencyLead(val id:String,val npcId:String,val location:String,val created:Long,
-  val due:Long,val stage:Int=0,val witnessIds:Set<String> = emptySet(),val offered:Boolean=false) {
+  val due:Long,val stage:Int=0,val witnessIds:Set<String> = emptySet(),val offered:Boolean=false,
+  val kind:String="unsigned_notice",val followup:String="decidiu procurar uma segunda informação sobre o aviso sem assinatura.",
+  val pause:String="encerrou a busca por ora, sem confirmar a origem do aviso.",val followupDelay:Int=120,val reportedStage:Int=0) {
   fun json()=JSONObject().put("id",id).put("npc",npcId).put("location",location).put("created",created)
-    .put("due",due).put("stage",stage).put("witnesses",JSONArray(witnessIds.toList())).put("offered",offered)
+    .put("due",due).put("stage",stage).put("witnesses",JSONArray(witnessIds.toList())).put("offered",offered).put("kind",kind).put("followup",followup).put("pause",pause)
+    .put("followupDelay",followupDelay).put("reportedStage",reportedStage)
   companion object { fun read(o:JSONObject):AgencyLead {
     val a=o.optJSONArray("witnesses")?:JSONArray()
     return AgencyLead(o.getString("id"),o.getString("npc"),o.getString("location"),o.getLong("created"),
-      o.getLong("due"),o.optInt("stage").coerceIn(0,2),(0 until a.length()).map{a.getString(it)}.toSet(),o.optBoolean("offered"))
+      o.getLong("due"),o.optInt("stage").coerceIn(0,2),(0 until a.length()).map{a.getString(it)}.toSet(),o.optBoolean("offered"),o.optString("kind","unsigned_notice"),o.optString("followup","decidiu procurar uma segunda informação sobre o aviso sem assinatura."),
+      o.optString("pause","encerrou a busca por ora, sem confirmar a origem do aviso."),o.optInt("followupDelay",120).coerceIn(15,1440),o.optInt("reportedStage").coerceIn(0,2))
   }}
 }
 data class AgencyState(val nextPulse:Long=0L,val cooldowns:Map<String,Long> = emptyMap(),
@@ -61,18 +65,18 @@ object WorldAgency {
         leads[l.id]=l.copy(stage=2);continue
       }
       if(l.stage==0){
-        val next=l.copy(stage=1,due=l.due+120)
+        val next=l.copy(stage=1,due=l.due+l.followupDelay)
         leads[l.id]=next
         val eventId=l.id+":followup"
         occurrences[eventId]=WorldOccurrence(eventId,"agency_followup",now,place(n),
-          n.name+" decidiu procurar uma segunda informação sobre o aviso sem assinatura.")
-        remember(n,"Decidiu procurar a origem do aviso sem assinatura.")
+          n.name+" "+l.followup)
+        remember(n,l.followup)
       }else{
         leads[l.id]=l.copy(stage=2)
         val eventId=l.id+":closed"
         occurrences[eventId]=WorldOccurrence(eventId,"agency_followup",now,place(n),
-          n.name+" encerrou a busca por ora, sem confirmar a origem do aviso.")
-        remember(n,"Busca interrompida; origem do aviso continua desconhecida.")
+          n.name+" "+l.pause)
+        remember(n,l.pause)
       }
     }
     var nextPulse=agency.nextPulse.takeIf{it>0}?: (before.worldElapsedMinutes+15)
@@ -87,25 +91,33 @@ object WorldAgency {
         val others=active.filter{it.id!=n.id&&place(it).equals(loc,true)}
         val visible=observable&&n.id in cast&&current(n)
         val social=before.npcDirectory[n.id]?.sociability?:50
-        val open=leads.values.any{it.stage<2}
+        val open=leads.values.any{it.stage<2&&it.location.equals(loc,true)}
+        val story=if(!open&&leads.values.count{it.stage<2}<3) AgencyStories.choose(n,loc,after,gm,leads.values) else null
         // Authored, non-supernatural mini-mystery: the simulation creates an actual
         // unsigned notice as a world fact, rather than merely suggesting one to Gemini.
         // A notice is introduced only by an NPC at an established place.
         val id="agency:"+n.id+":"+now
-        if(!open && social>=40 && (visible||others.isNotEmpty())){
-          val text="Um aviso sem assinatura foi encontrado em "+loc+". A origem ainda é desconhecida."
+        if(story!=null && social>=40 && (visible||others.isNotEmpty())){
+          val text=story.fact
           val witnesses=(others.map{it.id}+n.id).toSet()
-          leads[id]=AgencyLead(id,n.id,loc,now,now+60,witnessIds=witnesses,offered=visible)
+          leads[id]=AgencyLead(id,n.id,loc,now,now+story.initialDelay,witnessIds=witnesses,offered=visible,
+            kind=story.kind,followup=story.followup,pause=story.pause,followupDelay=story.followupDelay)
           facts[id]=SocialFact(id,text,loc,now,witnesses)
           remember(n,text,id)
           others.forEach{remember(it,text,id)}
-          occurrences[id]=WorldOccurrence(id,"agency_mystery",now,loc,n.name+" encontrou um aviso sem assinatura. A origem permanece em aberto.",
-            if(visible)n.name+" comenta: — Encontrei um aviso sem assinatura aqui. Não sei quem deixou. Se quiserem, podemos conversar sobre isso." else "",visible)
+          occurrences[id]=WorldOccurrence(id,"agency_mystery",now,loc,text,
+            if(visible)n.name+" comenta: — "+story.invitation else "",visible)
           if(visible)publish(occurrences.getValue(id).publicObservation)
         }else if(visible){
           // Direct initiative is a concrete invitation; never assume a reply.
-          val text=if(mind(n).fear>=65) n.name+" hesita antes de perguntar: — Vocês viram alguma coisa diferente por aqui?"
-            else n.name+" toma a iniciativa: — Ei, vocês têm um minuto? Queria saber o que anda acontecendo por aqui."
+          val m=mind(n)
+          val profile=before.npcDirectory[n.id]
+          val text=when{
+            m.fear>=65 -> n.name+" hesita antes de perguntar: — Vocês viram alguma coisa diferente por aqui?"
+            m.trust>=75 && profile?.goal?.isNotBlank()==true -> n.name+" comenta: — Estou cuidando de uma tarefa. Se tiverem um minuto, podemos conversar."
+            m.suspicion>=65 -> n.name+" observa vocês por um instante. — O que trouxe vocês até aqui?"
+            else -> n.name+" toma a iniciativa: — Ei, vocês têm um minuto? Queria saber o que anda acontecendo por aqui."
+          }
           occurrences[id]=WorldOccurrence(id,"agency_contact",now,loc,text,text,true)
           remember(n,"Iniciou conversa com o grupo.")
           publish(text)
@@ -118,6 +130,18 @@ object WorldAgency {
         cooldowns[n.id]=now+120
       }
       nextPulse=now+30
+    }
+    // A follow-up becomes visible only through the actual initiating NPC.
+    // It is not teleported into the player's knowledge from a remote location.
+    if(observable){
+      val update=leads.values.filter{it.offered&&it.stage>it.reportedStage}.sortedBy{it.due}.firstOrNull{l->
+        active.any{it.id==l.npcId&&it.id in cast&&current(it)&&mind(it).trust>=40&&mind(it).fear<65}
+      }
+      if(update!=null){
+        val n=active.first{it.id==update.npcId}
+        publish(n.name+(if(update.stage==1)" comenta que "+update.followup else " explica que "+update.pause))
+        leads[update.id]=update.copy(reportedStage=update.stage)
+      }
     }
     // Known reports can reach the group on ordinary turns, without a special
     // rumor query. Exactly one unreported item per pulse; a named speaker
