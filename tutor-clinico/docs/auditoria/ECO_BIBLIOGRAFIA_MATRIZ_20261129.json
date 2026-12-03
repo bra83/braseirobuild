@@ -1169,21 +1169,69 @@
     "author": "Lacan",
     "title": "Significante",
     "ref": "A instância da letra no inconsciente (1957)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-linstance-de-la-lettre-dans-linconscient-ou-la-raison-depuis-freud-1957/"
+    ],
+    "primary_review": {
+      "title": "Significante",
+      "ref": "A instância da letra no inconsciente (1957)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-linstance-de-la-lettre-dans-linconscient-ou-la-raison-depuis-freud-1957/",
+      "edition": "Écrits, Seuil, 1966; texto de 1957, transcrição francesa",
+      "section": "pp. 501–502, estrutura da cadeia significante",
+      "assessment": "A significação depende das relações entre elementos da cadeia, e não de correspondência fixa entre palavra e sentido. A pergunta clínica é editorial.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Estádio do espelho",
     "ref": "O estádio do espelho como formador da função do eu (1949)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/"
+    ],
+    "primary_review": {
+      "title": "Estádio do espelho",
+      "ref": "O estádio do espelho como formador da função do eu (1949)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/01/les-ecrits-le-stade-du-miroir-comme-formateur-de-la-fonction-du-je-telle-quelle-nous-est-revelee-dans-lexperience-psychanalytique-1949/",
+      "edition": "Écrits, Seuil, 1966; texto de 1949, transcrição francesa",
+      "section": "pp. 93–95, identificação à imagem especular",
+      "assessment": "O texto formula a constituição do eu pela identificação à imagem antecipada de unidade corporal. Trata-se de construção teórica, não teste de desenvolvimento.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
     "author": "Lacan",
     "title": "Demanda e desejo",
     "ref": "A direção do tratamento e os princípios de seu poder (1958)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-la-direction-de-la-cure-et-les-principes-de-son-pouvoir-1958/"
+    ],
+    "primary_review": {
+      "title": "Demanda e desejo",
+      "ref": "A direção do tratamento e os princípios de seu poder (1958)",
+      "author": "Lacan",
+      "date": "2026-12-03",
+      "url": "https://recherche-lacan.gnipl.fr/2015/07/03/les-ecrits-la-direction-de-la-cure-et-les-principes-de-son-pouvoir-1958/",
+      "edition": "Écrits, Seuil, 1966; texto de 1958, transcrição francesa",
+      "section": "seção V, §14, pp. 633–636",
+      "assessment": "Distingue satisfação da necessidade, efeitos da demanda e lugar do desejo na direção da análise. Não permite deduzir desejo inconsciente específico de uma frase.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1380,7 +1428,23 @@
     "author": "Bion",
     "title": "Função alfa",
     "ref": "Learning from Experience (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1"
+    ],
+    "primary_review": {
+      "title": "Função alfa",
+      "ref": "Learning from Experience (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1",
+      "edition": "Learning from Experience, Tavistock, 1962",
+      "section": "Cap. III, §§1–3, reprodução p. 1",
+      "assessment": "Modelo de transformação da experiência sensorial e emocional em material disponível para pensamento. Não corresponde a função cerebral mensurável por transcrição.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1925,7 +1989,23 @@
     "author": "Bion",
     "title": "Elementos beta",
     "ref": "Aprendendo com a experiência (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1"
+    ],
+    "primary_review": {
+      "title": "Elementos beta",
+      "ref": "Aprendendo com a experiência (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://dravni.co.il/wp-content/uploads/2016/10/Bion-W.R.-1962.-Ch-3-4-.-Learning-from-Experience.pdf#page=1",
+      "edition": "Learning from Experience, Tavistock, 1962",
+      "section": "Cap. III, §§2–3, reprodução p. 1",
+      "assessment": "Designa impressões e emoções não transformadas segundo a hipótese de Bion; distingue esses elementos de lembranças elaboradas. Não permite classificar uma fala como elemento beta.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
@@ -1939,7 +2019,23 @@
     "author": "Bion",
     "title": "Reverie",
     "ref": "Aprendendo com a experiência (1962)",
-    "status": "conferência primária pendente"
+    "status": "núcleo conceitual conferido; revisão editorial/edição e validação RAG pendentes",
+    "locators": [
+      "https://p-c-c.org/wp-content/uploads/2016/07/BION.Chapters-7.8.12.18.pdf#page=8"
+    ],
+    "primary_review": {
+      "title": "Reverie",
+      "ref": "Aprendendo com a experiência (1962)",
+      "author": "Bion",
+      "date": "2026-12-03",
+      "url": "https://p-c-c.org/wp-content/uploads/2016/07/BION.Chapters-7.8.12.18.pdf#page=8",
+      "edition": "Learning from Experience, 1962",
+      "section": "Cap. XII, §§10–11, p. 36",
+      "assessment": "O conceito é formulado como receptividade emocional na relação inicial e fator da função alfa. Sua extensão à escuta adulta não confirma conteúdos projetados pelo paciente.",
+      "scope": "Conferência pontual da definição teórica contra passagem primária consultada; não certifica obra integral, tradução, diagnóstico ou eficácia. Perguntas e cautelas são editoriais.",
+      "result": "núcleo conceitual conferido contra passagem primária",
+      "rag_change": false
+    }
   },
   {
     "module": "verbete",
