@@ -1552,6 +1552,23 @@ test('ECO square home: all 16 real destinations, explicit patient selection, no 
 });
 
 
+test('ECO arquivo revisado exige identidade completa e referências por afirmação',()=>{
+ const row=js('ecoLibraryChunks().find(x=>!x.studyOnly&&!x.personalId&&x.author&&x.ref)');
+ context.citationFixture={scope:'teoria',quote:row.text,title:row.title,ref:row.ref,author:row.author,source:row.source};
+ assert.equal(js('ecoAiTheoryCitationValid(citationFixture)'),true);
+ assert.equal(js('ecoAiTheoryCitationValid({...citationFixture,author:""})'),false);
+ assert.equal(js('ecoAiTheoryCitationValid({...citationFixture,author:"Autor errado"})'),false);
+ assert.equal(js('ecoAiTheoryCitationValid({...citationFixture,quote:"Texto inventado"})'),false);
+ const study=js('ecoLibraryChunks().find(x=>x.studyOnly)');
+ context.studyCitation={scope:'teoria',quote:study.text,title:study.title,ref:study.ref,author:study.author,source:study.source};
+ assert.equal(js('ecoAiTheoryCitationValid(studyCitation)'),false);
+ context.reviewSources=[{scope:'manual'},context.citationFixture];
+ assert.equal(js('ecoAiReviewedTextIssues("Relato [S1]. Teoria [S2].",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1]. Afirmação sem fonte.",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1]. Teoria [S3].",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1].",reviewSources,"integrado")'),'');
+ assert.notEqual(js('ecoAiReviewedTextIssues("Relato [S1] [Sx].",reviewSources,"manual")'),'');
+});
 test('ECO AI clinical tasks: session filter, explicit archival, invalidation and restricted print',()=>{
  const before=js('JSON.stringify(state)'),old=context.window.NativeVault.analyzeSemantic;let payload=null;
  try{
