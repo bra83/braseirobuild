@@ -204,7 +204,7 @@ fun AppNavGraph(
     composable("npc-directory") {
       com.braseiro.talesvtt.screens.NpcDirectoryScreen(gameState,dataStatus,motorStatus,
         gameViewModel::saveDirectoryNpc,gameViewModel::importDirectoryNpc,gameViewModel::exportDirectoryNpc,
-        gameViewModel::setNpcPortrait,gameViewModel::suggestDirectoryNpc,{navController.popBackStack()})
+        gameViewModel::setNpcPortrait,gameViewModel::suggestDirectoryNpc,{navController.popBackStack()},gameViewModel::deleteDirectoryNpcs)
     }
     composable("living-world") {
       com.braseiro.talesvtt.screens.LivingWorldScreen(gameState,adventureStarted,motorStatus,

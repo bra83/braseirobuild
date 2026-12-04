@@ -278,6 +278,7 @@ data class GameState(
   val actionDraft: String = "",
   val npcPortraits: Map<String,String> = emptyMap(),
   val npcDirectory: Map<String,NpcDirectoryEntry> = emptyMap(),
+  val deletedNpcs: Map<String,String> = emptyMap(),
   val worldArchive: List<String> = emptyList(),
   val worldDay:Int=1,
   val worldElapsedMinutes:Long=0L,

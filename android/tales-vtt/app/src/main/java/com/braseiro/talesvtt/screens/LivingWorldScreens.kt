@@ -125,7 +125,8 @@ fun LivingWorldScreen(state:GameState,started:Boolean,motor:MotorRuntimeStatus,o
 @Composable
 fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatus,
   onSave:(NpcDirectoryEntry,String?)->Boolean,onImport:(Uri)->Unit,onExport:(String,Uri)->Unit,
-  onPortrait:(String,Uri)->Unit,onSuggest:suspend ()->Result<NpcDirectoryEntry>,onBack:()->Unit) {
+  onPortrait:(String,Uri)->Unit,onSuggest:suspend ()->Result<NpcDirectoryEntry>,onBack:()->Unit,
+  onDelete:(Set<String>)->Boolean={false}) {
   val context=LocalContext.current
   val scope=rememberCoroutineScope()
   var draft by remember { mutableStateOf<NpcDirectoryEntry?>(null) }
@@ -134,6 +135,9 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
   var error by remember { mutableStateOf("") }
   var exportId by remember { mutableStateOf("") }
   var portraitId by remember { mutableStateOf("") }
+  var selecting by remember { mutableStateOf(false) }
+  var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
+  var confirmDelete by remember { mutableStateOf(false) }
   val importLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onImport) }
   val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if(uri!=null && exportId.isNotBlank()) onExport(exportId,uri) }
   val portraitLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if(uri!=null && portraitId.isNotBlank()) onPortrait(portraitId,uri) }
@@ -154,16 +158,37 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
       OutlinedButton(onClick={importLauncher.launch(arrayOf("application/json","text/plain","application/octet-stream","application/zip","application/x-zip-compressed"))},enabled=!locked,modifier=Modifier.fillMaxWidth()) { Text("IMPORTAR NPC JSON / PACOTE ZIP") }
       OutlinedTextField(query,{query=it},label={Text("Buscar NPC")},modifier=Modifier.fillMaxWidth(),singleLine=true)
       val entries=state.npcDirectory.values.filter { it.name.contains(query,true)||it.role.contains(query,true) }.sortedWith(compareBy<NpcDirectoryEntry>{it.archived}.thenBy{it.name})
+      val deletionLocked=locked||generating||state.activeTest!=null||state.companionRound!=null
+      val validSelected=selected.intersect(state.npcDirectory.keys)
+      if(!selecting){
+        OutlinedButton(onClick={selecting=true;selected=emptySet()},enabled=!deletionLocked&&entries.isNotEmpty(),
+          modifier=Modifier.fillMaxWidth()){Text("SELECIONAR NPCs PARA EXCLUIR")}
+      }else{
+        Text("${validSelected.size} selecionado(s)",style=MaterialTheme.typography.titleMedium)
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+          TextButton(onClick={selected=selected+entries.map{it.id}},enabled=!deletionLocked){Text("Selecionar visíveis")}
+          TextButton(onClick={selecting=false;selected=emptySet()}){Text("Cancelar")}
+        }
+        Button(onClick={confirmDelete=true},enabled=validSelected.isNotEmpty()&&!deletionLocked,
+          colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error,onContainerColor=MaterialTheme.colorScheme.onError),
+          modifier=Modifier.fillMaxWidth()){Text("EXCLUIR (${validSelected.size})")}
+      }
+      if(confirmDelete)AlertDialog(onDismissRequest={confirmDelete=false},title={Text("Excluir ${validSelected.size} NPC(s)?")},
+        text={Text("Esta ação remove as fichas, retratos, tokens e vínculos desses NPCs do mundo atual. O histórico da aventura será mantido. NPCs essenciais ao mistério podem afetar sua continuidade.")},
+        confirmButton={TextButton(onClick={if(onDelete(validSelected)){selecting=false;selected=emptySet();confirmDelete=false}else{confirmDelete=false;error="Não foi possível excluir os NPCs."}},
+          enabled=validSelected.isNotEmpty()&&!deletionLocked){Text("Excluir definitivamente",color=MaterialTheme.colorScheme.error)}},
+        dismissButton={TextButton(onClick={confirmDelete=false}){Text("Cancelar")}})
       if(entries.isEmpty()) Text("Nenhum NPC encontrado.")
       entries.forEach { n ->
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
           val encoded=state.npcPortraits[n.id]
           val image=remember(encoded) { runCatching { encoded?.let { val bytes=Base64.decode(it,Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap() } }.getOrNull() }
           if(image!=null) Image(image,n.name,Modifier.size(84.dp))
-          Text(n.name,style=MaterialTheme.typography.titleMedium)
+          if(selecting)Row{Checkbox(n.id in selected,{checked->selected=if(checked)selected+n.id else selected-n.id},enabled=!deletionLocked);Text(n.name,style=MaterialTheme.typography.titleMedium)}
+          else Text(n.name,style=MaterialTheme.typography.titleMedium)
           Text(listOf(n.role,if(n.archived) "Arquivado" else if(state.scene.presentNpcs.any { it.id==n.id }) "Presente na cena" else "Fora da cena",n.lastSeen.takeIf { it.isNotBlank() }?.let { "Último local conhecido: "+it }.orEmpty()).filter{it.isNotBlank()}.joinToString(" • "))
           if(n.description.isNotBlank()) Text(n.description)
-          OutlinedButton(onClick={draft=n;error=""},enabled=!locked) { Text("ABRIR FICHA") }
+          OutlinedButton(onClick={draft=n;error=""},enabled=!locked&&!selecting) { Text("ABRIR FICHA") }
           Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
             TextButton(onClick={portraitId=n.id;portraitLauncher.launch(arrayOf("image/*"))},enabled=!locked) { Text("Retrato") }
             TextButton(onClick={exportId=n.id;exportLauncher.launch("NPC_"+n.name.replace(Regex("[^a-zA-Z0-9_-]"),"_")+".json")}) { Text("Exportar") }

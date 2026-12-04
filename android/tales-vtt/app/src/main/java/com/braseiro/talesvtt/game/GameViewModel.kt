@@ -804,6 +804,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       group = _state.value.group,
       characterSheets = _state.value.characterSheets,
       npcDirectory = if(keepDirectory) previousWorld.npcDirectory else emptyMap(),
+      deletedNpcs = if(keepDirectory) previousWorld.deletedNpcs else emptyMap(),
       npcPortraits = if(keepDirectory) previousWorld.npcPortraits.filterKeys { it in previousWorld.npcDirectory } else emptyMap(),
       worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
       worldDay=if(keepDirectory) previousWorld.worldDay else 1,
@@ -863,7 +864,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     val gmLocations = pkg.locations.associate { it.id to PrivateLocation(id = it.id, name = it.name) }
-    val gmNpcs = pkg.npcs.associate { npc ->
+    val gmNpcs = pkg.npcs.filterNot{NpcDeletion.isDeleted(_state.value,it.id,it.name)}.associate { npc ->
       val defaultLoc = com.braseiro.talesvtt.life.NpcAgenda.scheduledLocation(npc,_state.value.scene.time,pkg.locations.map{it.id}.toSet()).orEmpty()
       val desc = npc.goals.joinToString("; ")
       npc.id to PrivateNpc(id = npc.id, name = npc.name, role = npc.role, description = desc, location = defaultLoc)
@@ -1104,6 +1105,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       group = _state.value.group.copy(members = refreshedMembers),
       characterSheets = _state.value.characterSheets,
       npcDirectory = if(keepDirectory) previousWorld.npcDirectory else emptyMap(),
+      deletedNpcs = if(keepDirectory) previousWorld.deletedNpcs else emptyMap(),
       npcPortraits = if(keepDirectory) previousWorld.npcPortraits.filterKeys { it in previousWorld.npcDirectory } else emptyMap(),
       worldArchive = if(keepDirectory) archivePublicWorld(previousWorld) else emptyList(),
       worldDay=if(keepDirectory) previousWorld.worldDay else 1,
@@ -1277,13 +1279,27 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       require(gmPrivateState.npcs.size<500 || existing!=null) { "Limite de NPCs do Mestre atingido." }
       val privateNpc=NpcDirectoryEntry.mergePrivate(n,existing,s.scene.time)
       gmPrivateState=gmPrivateState.copy(npcs=gmPrivateState.npcs+(n.id to privateNpc))
-      _state.value=s.copy(npcDirectory=s.npcDirectory+(n.id to n),
+      _state.value=s.copy(npcDirectory=s.npcDirectory+(n.id to n),deletedNpcs=NpcDeletion.restoreMarkers(s,listOf(n)),
         scene=s.scene.copy(presentNpcs=s.scene.presentNpcs.filterNot{n.archived&&it.id==n.id}.map{if(it.id==n.id)it.copy(name=n.name) else it}),
         npcPortraits=if(portrait==null) s.npcPortraits else s.npcPortraits+(n.id to portrait))
       persistAutosave()
       _dataStatus.value="NPC salvo no cadastro."
       true
     }.getOrElse { _dataStatus.value=it.message ?: "NPC inválido."; false }
+  }
+
+  fun deleteDirectoryNpcs(ids:Set<String>):Boolean {
+    if(archiveBusy || pendingTurn!=null || _motorStatus.value.busy || _motorStatus.value.questionBusy || _state.value.activeTest!=null || _state.value.companionRound!=null){
+      _dataStatus.value="Finalize o turno ou teste antes de excluir NPCs.";return false
+    }
+    return runCatching {
+      val next=NpcDeletion.delete(_state.value,gmPrivateState,ids)
+      gmPrivateState=next.gm
+      _state.value=next.game
+      persistAutosave()
+      _dataStatus.value="${ids.size} NPC(s) excluído(s)."
+      true
+    }.getOrElse{_dataStatus.value=it.message?:"Não foi possível excluir os NPCs.";false}
   }
 
   fun importDirectoryNpc(uri:Uri) {
@@ -1346,7 +1362,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           }
           require(sites.size<=100) { "Limite de 100 organizações." }
           gmPrivateState=gmPrivateState.copy(npcs=privateNpcs)
-          _state.value=s.copy(npcDirectory=directory,npcPortraits=portraits,civicSites=sites,
+          _state.value=s.copy(npcDirectory=directory,npcPortraits=portraits,civicSites=sites,deletedNpcs=NpcDeletion.restoreMarkers(s,entries.map{it.first}),
             scene=s.scene.copy(presentNpcs=s.scene.presentNpcs.filterNot{directory[it.id]?.archived==true}.map{npc->directory[npc.id]?.let{npc.copy(name=it.name)}?:npc}))
           persistAutosave()
           _dataStatus.value="${entries.size} NPC(s) e ${pack.sites.size} organização(ões) importados."

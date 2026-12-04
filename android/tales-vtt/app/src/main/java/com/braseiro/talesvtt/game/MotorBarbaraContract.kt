@@ -442,6 +442,7 @@ object MotorBarbaraFirewall {
           val n=action.npc.copy(id=action.npc.id.trim(),name=action.npc.name.trim(),role=action.npc.role.trim(),description=action.npc.description.trim(),location=action.npc.location.trim(),status=action.npc.status.trim().ifBlank{"active"})
           when {
             n.id.isBlank() || n.name.isBlank() -> rejected += "ação[$index] secret_npc_upsert: id/nome inválidos."
+            NpcDeletion.isDeleted(state,n.id,n.name) -> rejected += "NPC excluído pelo jogador; não o recrie."
             n.id.length>120 || n.name.length>180 || n.role.length>240 || n.description.length>4000 || n.location.length>240 || n.status.length>120 -> rejected += "ação[$index] secret_npc_upsert: campo excede limite local."
             gm.npcs.size>=500 && n.id !in gm.npcs -> rejected += "ação[$index] secret_npc_upsert: limite de NPCs privados atingido."
             else -> { gm=gm.copy(npcs=gm.npcs+(n.id to n)); accepted++ }

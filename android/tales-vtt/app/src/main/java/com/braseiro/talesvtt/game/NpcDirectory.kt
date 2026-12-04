@@ -63,7 +63,7 @@ data class NpcDirectoryEntry(
     fun observe(state:GameState): Map<String,NpcDirectoryEntry> {
       val known=state.npcDirectory.toMutableMap()
       state.scene.presentNpcs.forEach { npc ->
-        if(npc.id.isNotBlank() && npc.name.isNotBlank()) {
+        if(npc.id.isNotBlank() && npc.name.isNotBlank() && !NpcDeletion.isDeleted(state,npc.id,npc.name)) {
           val old=known[npc.id] ?: NpcDirectoryEntry(id=npc.id,name=npc.name)
           if(!old.archived)known[npc.id]=old.copy(lastSeen=state.scene.location)
         }

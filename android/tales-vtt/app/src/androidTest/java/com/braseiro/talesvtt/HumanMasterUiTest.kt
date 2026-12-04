@@ -63,4 +63,19 @@ class HumanMasterUiTest {
    compose.onNodeWithText("6 hora(s)").performClick()
    compose.runOnIdle { assertEquals(360,selected) }
  }
+ @Test fun selectMultipleNpcsAndConfirmDeletion(){
+   val a=NpcDirectoryEntry(id="a",name="Eva")
+   val b=NpcDirectoryEntry(id="b",name="Karin")
+   var deleted=emptySet<String>()
+   val state=mutableStateOf(GameState(npcDirectory=mapOf("a" to a,"b" to b)))
+   compose.setContent { TalesVttTheme {
+     com.braseiro.talesvtt.screens.NpcDirectoryScreen(state.value,"",MotorRuntimeStatus(),{_,_->true},{},{_,_->},{_,_->},{Result.success(a)},{},
+       onDelete={ids->deleted=ids;state.value=state.value.copy(npcDirectory=state.value.npcDirectory-ids);true})
+   } }
+   compose.onNodeWithText("SELECIONAR NPCs PARA EXCLUIR").performScrollTo().performClick()
+   compose.onNodeWithText("Selecionar visíveis").performScrollTo().performClick()
+   compose.onNodeWithText("EXCLUIR (2)").performScrollTo().performClick()
+   compose.onNodeWithText("Excluir definitivamente").performClick()
+   compose.runOnIdle{assertEquals(setOf("a","b"),deleted);assertTrue(state.value.npcDirectory.isEmpty())}
+ }
 }
