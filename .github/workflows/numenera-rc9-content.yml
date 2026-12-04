@@ -4,6 +4,7 @@ on:
     branches: [numenera/rc7-integracao-rc6]
     paths:
       - 'numenera-vtt/rc8-overlay/**'
+      - 'numenera-vtt/scripts/rc9-*.py'
       - '.github/workflows/numenera-rc9-content.yml'
   workflow_dispatch:
 permissions:
@@ -28,4 +29,5 @@ jobs:
           path: |
             numenera-vtt/rc8-overlay/
             numenera-vtt/scripts/rc9-calendar.py
+            numenera-vtt/scripts/rc9-xp.py
           retention-days: 7
