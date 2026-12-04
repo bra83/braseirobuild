@@ -53,5 +53,19 @@
     "tested_commit": "57a2100c8e88cb57024c6db007c3baa78dc2b91c"
   },
   "clinical_validation": false,
-  "full_integration_verified": false
+  "full_integration_verified": false,
+  "batch_import": {
+    "commit": "0da6fdac822450eb088971ef3a6cdc7157405c07",
+    "qa_run": 47255954330,
+    "qa_artifact": 15803838776,
+    "qa_conclusion": "success",
+    "qa_sha256": "3d043b55b26a416c0436b8732176c2ddfe6c71cd479af26133da154073d55a55",
+    "scope": "240 arquivos sintéticos, transação única, validação integral, rollback, duplicatas, cancelamento e ponte sequencial em ambiente de teste",
+    "android_build": {
+      "run": 47255954268,
+      "status": "in_progress"
+    },
+    "physical_android_verified": false,
+    "producer_export_verified": false
+  }
 }
