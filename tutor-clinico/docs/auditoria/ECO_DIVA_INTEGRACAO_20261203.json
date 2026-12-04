@@ -45,7 +45,12 @@
   ],
   "build": {
     "run": 47246833468,
-    "status_at_record": "in_progress"
+    "status": "completed",
+    "conclusion": "success",
+    "artifact": 15800170540,
+    "sha256_zip": "0ce58be67672b7672c9dd920bde22395a082883458bdbdf737195b85546ea48f",
+    "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+    "tested_commit": "57a2100c8e88cb57024c6db007c3baa78dc2b91c"
   },
   "clinical_validation": false,
   "full_integration_verified": false
