@@ -1,0 +1,44 @@
+name: Numenera RC8 - ponte Android e ferramentas de integração
+on:
+  push:
+    branches: [numenera/rc7-integracao-rc6]
+    paths:
+      - 'numenera-vtt/app/src/main/java/br/com/braseiro/cypher/ParityBridge.java'
+      - '.github/workflows/numenera-rc8-bridge.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bridge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: numenera-vtt
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Compilar ponte nativa RC8
+        run: |
+          set -euo pipefail
+          test -f "$ANDROID_HOME/platforms/android-35/android.jar" || sdkmanager 'platforms;android-35'
+          test -x "$ANDROID_HOME/build-tools/35.0.0/d8" || sdkmanager 'build-tools;35.0.0'
+          mkdir -p /tmp/bridge/classes /tmp/bridge/output /tmp/bridge/artifact
+          javac --release 8 -cp "$ANDROID_HOME/platforms/android-35/android.jar" -d /tmp/bridge/classes numenera-vtt/app/src/main/java/br/com/braseiro/cypher/ParityBridge.java
+          "$ANDROID_HOME/build-tools/35.0.0/d8" --min-api 26 --lib "$ANDROID_HOME/platforms/android-35/android.jar" --output /tmp/bridge/output $(find /tmp/bridge/classes -name '*.class')
+          cp /tmp/bridge/output/classes.dex /tmp/bridge/artifact/bridge.dex
+      - name: Obter ferramentas de integração DEX
+        run: |
+          cd /tmp/bridge
+          cat > pom.xml <<'POM'
+          <project xmlns="http://maven.apache.org/POM/4.0.0"><modelVersion>4.0.0</modelVersion><groupId>br.com.braseiro</groupId><artifactId>rc8-tools</artifactId><version>1</version><dependencies><dependency><groupId>org.smali</groupId><artifactId>baksmali</artifactId><version>2.5.2</version></dependency><dependency><groupId>org.smali</groupId><artifactId>smali</artifactId><version>2.5.2</version></dependency></dependencies></project>
+          POM
+          mvn -q dependency:copy-dependencies -DoutputDirectory=/tmp/bridge/artifact/lib
+          java -cp '/tmp/bridge/artifact/lib/*' org.jf.baksmali.Main --version
+          java -cp '/tmp/bridge/artifact/lib/*' org.jf.smali.Main --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NUMENERA-RC8-BRIDGE-TOOLS
+          path: /tmp/bridge/artifact/
+          retention-days: 1
