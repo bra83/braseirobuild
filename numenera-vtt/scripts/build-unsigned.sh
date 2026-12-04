@@ -19,5 +19,6 @@ jar cf "$out/classes.jar" -C "$out/classes" .
 "$bt/zipalign" -c 4 "$out/handoff/base-SEM-ASSINATURA.apk"
 cp scripts/prepare-atlas.cjs scripts/prepare-audio.cjs scripts/assemble-private.py "$out/handoff/scripts/"
 cp "$src/assets/atlas-core.js" "$out/handoff/app/src/main/assets/"
+cp "$bt/lib/apksigner.jar" "$out/handoff/scripts/apksigner.jar"
 git rev-parse HEAD > "$out/handoff/COMMIT.txt"
 (cd "$out/handoff" && sha256sum base-SEM-ASSINATURA.apk > SHA256SUMS.txt)
