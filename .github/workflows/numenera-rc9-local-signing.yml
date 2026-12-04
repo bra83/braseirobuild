@@ -1,0 +1,40 @@
+name: Numenera RC9 - provisionamento local de assinatura
+on:
+  push:
+    branches: [numenera/rc7-integracao-rc6]
+    paths: ['.github/workflows/numenera-rc9-local-signing.yml']
+permissions:
+  contents: read
+jobs:
+  encrypted-transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: build-signing
+      - name: Preparar transferência criptografada para assinador local
+        shell: bash
+        run: |
+          set -eu
+          umask 077
+          mkdir -p "$RUNNER_TEMP/transfer"
+          cat > "$RUNNER_TEMP/public.pem" <<'EOF'
+          -----BEGIN PUBLIC KEY-----
+          MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAtojb862nrITg0xFsk2+R
+          2NsiuZILMjPjtiOxA2F0FOXwTIk5g/fv5gxMDqExltF62zX+pQLa7cRTZLD5msu9
+          JNQw+ypdrk+gXUAjRKFetzv3XV1tkq6nlwhjorutJFv3B9M3dgiZDFR4A11RwWwv
+          ThgiOCjSU2BpwVvy7vF4VCwBCVOLW5xhCufR0gHo0z25FqtIFS83qZLL1cpqVGHq
+          3Ru94CsD24WNQUKuV+tdFDgNMSP9JbbSoq85JwEu46kr+MEHf9e2uRkxZr2873uH
+          hys3b+obY6WYS7tIm6KnzpY8Q4m8Hrcunwz+TvMRLL6yCTHM5RLHSYKJY/g2Bq2m
+          TwIDAQAB
+          -----END PUBLIC KEY-----
+          EOF
+          openssl rand -hex 32 > "$RUNNER_TEMP/secret"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass file:"$RUNNER_TEMP/secret" -in build-signing/braseiro-stable-debug.keystore.b64 -out "$RUNNER_TEMP/transfer/keystore.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$RUNNER_TEMP/public.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$RUNNER_TEMP/secret" -out "$RUNNER_TEMP/transfer/wrap.enc"
+          rm -f "$RUNNER_TEMP/secret"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RC9-local-encrypted-transfer
+          path: ${{ runner.temp }}/transfer
+          retention-days: 1
