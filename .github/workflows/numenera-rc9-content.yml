@@ -1,0 +1,31 @@
+name: Numenera - QA de biblioteca local RC9
+on:
+  push:
+    branches: [numenera/rc7-integracao-rc6]
+    paths:
+      - 'numenera-vtt/rc8-overlay/**'
+      - '.github/workflows/numenera-rc9-content.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  content:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: numenera-vtt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Testes locais de paridade e biblioteca
+        run: node --test numenera-vtt/rc8-overlay/*.test.cjs
+      - name: Conferir sintaxe do módulo integrado
+        run: node --check numenera-vtt/rc8-overlay/assets/parity-ui.js
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NUMENERA-RC9-OVERLAY-VERIFICADO
+          path: |
+            numenera-vtt/rc8-overlay/
+            numenera-vtt/scripts/rc9-calendar.py
+          retention-days: 7
