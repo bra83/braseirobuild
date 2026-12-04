@@ -23,6 +23,15 @@ jobs:
         run: node --test numenera-vtt/rc8-overlay/*.test.cjs
       - name: Conferir sintaxe do módulo integrado
         run: node --check numenera-vtt/rc8-overlay/assets/parity-ui.js
+      - name: Aplicar e testar extensão de XP em assets de referência
+        run: |
+          mkdir -p "$RUNNER_TEMP/numenera-xp"
+          cp -r numenera-vtt/app/src/main/assets/. "$RUNNER_TEMP/numenera-xp/"
+          cp numenera-vtt/rc8-overlay/assets/xp-roll.js "$RUNNER_TEMP/numenera-xp/"
+          python numenera-vtt/scripts/rc9-xp.py "$RUNNER_TEMP/numenera-xp"
+          python numenera-vtt/scripts/rc9-xp-extended.py "$RUNNER_TEMP/numenera-xp"
+          node --check "$RUNNER_TEMP/numenera-xp/ui.js"
+          XP_MODULE="$RUNNER_TEMP/numenera-xp/xp-roll.js" node --test numenera-vtt/rc8-overlay/xp-roll-extended.qa.cjs
       - uses: actions/upload-artifact@v4
         with:
           name: NUMENERA-RC9-OVERLAY-VERIFICADO
@@ -30,4 +39,5 @@ jobs:
             numenera-vtt/rc8-overlay/
             numenera-vtt/scripts/rc9-calendar.py
             numenera-vtt/scripts/rc9-xp.py
+            numenera-vtt/scripts/rc9-xp-extended.py
           retention-days: 7
