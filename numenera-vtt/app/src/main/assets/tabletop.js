@@ -9,7 +9,14 @@ const tableScreens = {
 const tableAliases = {Cena:'Mestre IA', Grupo:'Heróis', Atlas:'Mapa', Mestre:'Config'};
 function campaignPage(w) {
  const title=w.atlasData?.name || (Adventures.getAdventure(MasterKernel.adventureKind(s,w))?.title||s.mission);
- return '<section><h1>Aventura</h1><h2>'+esc(title)+'</h2><p>'+esc(place(w))+' · '+esc(time(w))+'</p><div class="tokens">'+s.heroes.filter(h=>s.present.includes(h.id)).map(token).join('')+'</div>'+btn('tab-Cena','Continuar sessão',false,'primary')+'</section><section><h2>Campanha</h2>'+btn('camp-exit','Abrir outra campanha')+' '+btn('export','Exportar campanha')+backupImport()+'</section>';
+ const context=MasterKernel.sceneContext(s,w);
+ const combat=!!s.combat?.active;
+ const resume=combat?'Combate':'Cena';
+ const label=combat?'Retomar combate':s.pending?'Resolver teste pendente':'Continuar sessão';
+ const roster=livingHeroes().map(h=>token(h)).join('')+npcTokens(w);
+ return '<section><h1>'+esc(title)+'</h1><p>'+esc(place(w))+' · '+esc(time(w))+'</p><div class="tokens">'+roster+'</div><h2>Objetivo atual</h2><p>'+esc(context.objective)+'</p>'+btn('tab-'+resume,label,false,'primary')+'</section>'+
+ '<section><h2>Mesa</h2><div class="actions">'+btn('tab-Heróis','Abrir fichas')+btn('tab-Mapa','Abrir mapa')+btn('tab-Diário','Consultar diário')+'</div></section>'+
+ '<section><details><summary>Gerenciar campanha</summary>'+btn('camp-exit','Abrir outra campanha')+' '+btn('export','Exportar campanha')+backupImport()+'</details></section>';
 }
 function sessionPage(w) {return scene(w)+masterChat(w);}
 function companyPage(w) {

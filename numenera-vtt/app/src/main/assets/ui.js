@@ -15,7 +15,7 @@ const storage={
  setItem(key,value){if(!window.AndroidStore){localStorage.setItem(key,value);return}if(!AndroidStore.write(key,String(value)))throw Error('Não foi possível gravar os dados privados; confira o espaço disponível.');try{localStorage.removeItem(key)}catch(_){}},
  removeItem(key){if(window.AndroidStore){if(!AndroidStore.remove(key))throw Error('Não foi possível remover os dados privados.');try{localStorage.removeItem(key)}catch(_){}return}localStorage.removeItem(key)}
 };
-let s=null,tab='Cena',pick='0,0',selected='',busy=false,apiKey='',generation=0,tabHistory=[],atlasPackage=null;
+let s=null,tab=window.AndroidTable?'Aventura':'Cena',pick='0,0',selected='',busy=false,apiKey='',generation=0,tabHistory=[],atlasPackage=null;
 try{const raw=storage.getItem(KEY);if(raw)s=C.validate(JSON.parse(raw))}catch(err){status('Falha ao abrir campanha. Importe seu backup.')}
 function initial(){return {pos:'0,0',hours:16,miles:0,zoom:1,profile:'Imersivo',rate:1,volume:0,auto:false,voice:'',model:'gemini-2.5-flash',side:'oeste',chat:[],visited:['0,0'],story:{},line:'',proposal:null}}
 function world(state=s){return state.world??(state.world=initial())}
@@ -76,7 +76,7 @@ function opening(){
  const advOpts=built.map((r,i)=>option('atlas-builtin-'+i,r.atlas.name+' · atlas incluído',preferred)).join('')+(globalThis.Adventures?Adventures.CATALOG.map(a=>option(a.id,a.title+(a.kind==='demo'?' · demonstração':a.kind==='sandbox'?' · exploração':' · adaptação em revisão'),preferred)).join(''):'');
  let slots=[];let slotError='';try{slots=Object.values(loadCampaignSlots())}catch(e){slotError='<p role="alert">Não foi possível ler a lista de campanhas: '+esc(e.message)+'. Seus arquivos não foram apagados. Restaure um backup se necessário.</p>'}
  const savedHtml=slots.length?'<section><h2>Campanhas salvas</h2>'+slots.map(c=>'<p>'+esc(c.mission)+' · '+esc(c.hero||'Grupo')+' '+btn('camp-load-'+c.id,'Abrir')+' '+btn('camp-del-'+c.id,'Arquivar')+'</p>').join('')+'</section>':'';
- return '<section><div class="eyebrow">Expedição ao Nono Mundo</div><h1>Braseiro Numenera</h1><p>Escolha uma aventura ou campanha. Esta versão candidata ainda não contém o atlas integral nem todas as regras automatizadas.</p>'+(advOpts?field('adventure-pick','Aventura / Campanha',advOpts):'')+'<label>Nome do herói<input id="name" maxlength="60" placeholder="Explorador"></label>'+btn('start','Entrar com ficha de demonstração',false,'primary')+creationForm('new')+btn('start-custom','Criar herói e iniciar campanha')+'</section>'+slotError+savedHtml+backupImport();
+ return slotError+savedHtml+'<section><h1>Nova campanha</h1>'+(advOpts?field('adventure-pick','Aventura ou região',advOpts):'')+'<label>Nome do herói<input id="name" maxlength="60" placeholder="Explorador"></label>'+creationForm('new')+btn('start-custom','Iniciar com minha ficha',false,'primary')+' '+btn('start','Usar ficha de demonstração')+'</section><section><h2>Backup</h2>'+backupImport()+'</section>';
 }
 function backupImport(){return '<label>Restaurar campanha<input type="file" id="backup" accept=".json,application/json"></label>'}
 function token(h,kind='hero'){return '<span class="token '+kind+(kind==='hero'&&h.id===selected?' focused':'')+'" data-token-id="'+esc(h.id||'')+'">'+(h.portrait?'<img alt="" src="'+esc(h.portrait)+'">':'<i>'+esc(h.nome[0])+'</i>')+'<span>'+esc(h.nome)+'</span></span>'}
