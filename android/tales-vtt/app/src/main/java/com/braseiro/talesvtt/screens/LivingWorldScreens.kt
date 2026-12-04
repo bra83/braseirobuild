@@ -170,7 +170,7 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
           TextButton(onClick={selecting=false;selected=emptySet()}){Text("Cancelar")}
         }
         Button(onClick={confirmDelete=true},enabled=validSelected.isNotEmpty()&&!deletionLocked,
-          colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error,onContainerColor=MaterialTheme.colorScheme.onError),
+          colors=ButtonDefaults.buttonColors(containerColor=MaterialTheme.colorScheme.error,contentColor=MaterialTheme.colorScheme.onError),
           modifier=Modifier.fillMaxWidth()){Text("EXCLUIR (${validSelected.size})")}
       }
       if(confirmDelete)AlertDialog(onDismissRequest={confirmDelete=false},title={Text("Excluir ${validSelected.size} NPC(s)?")},
