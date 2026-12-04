@@ -10,6 +10,11 @@ import android.net.Uri;
 import android.security.keystore.KeyGenParameterSpec;
 import android.security.keystore.KeyProperties;
 import android.util.Base64;
+import android.util.AtomicFile;
+import android.widget.Toast;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.UUID;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import org.json.JSONObject;
@@ -139,6 +144,43 @@ public final class ParityBridge {
             }
         });
     }
+
+    /** Same-task import, with ClipData fallback as in D&D ShareReceiverActivity. */
+    public static Intent normalizeSharedIntent(Intent intent){
+        if(intent==null||!Intent.ACTION_SEND.equals(intent.getAction()))return intent;
+        String mime=intent.getType();if(mime==null||!mime.startsWith("image/"))return intent;
+        try{
+            Object src=intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if(!(src instanceof Uri)&&intent.getClipData()!=null&&intent.getClipData().getItemCount()>0){
+                Uri uri=intent.getClipData().getItemAt(0).getUri();
+                if(uri!=null)intent.putExtra(Intent.EXTRA_STREAM,uri);
+            }
+        }catch(Exception ignored){}
+        return intent;
+    }
+    private static AtomicFile pendingFile(Context c){return new AtomicFile(new File(c.getFilesDir(),"numenera-rc8-shared-inbox.json"));}
+    /** Store an actual copy before the source URI grant expires. Ack only after UI stores it. */
+    public static synchronized JSONObject persistShared(Context c, JSONObject obj)throws Exception{
+        obj.put("sharedId",UUID.randomUUID().toString());
+        AtomicFile f=pendingFile(c);FileOutputStream out=null;
+        try{out=f.startWrite();out.write(obj.toString().getBytes(StandardCharsets.UTF_8));f.finishWrite(out);return obj;}
+        catch(Exception ex){if(out!=null)f.failWrite(out);throw ex;}
+    }
+    @JavascriptInterface public String peekSharedImage(){
+        synchronized(ParityBridge.class){try{return new String(pendingFile(activity).readFully(),StandardCharsets.UTF_8);}catch(Exception e){return "";}}
+    }
+    @JavascriptInterface public boolean ackSharedImage(String id){
+        synchronized(ParityBridge.class){
+            try{
+                AtomicFile f=pendingFile(activity);
+                JSONObject item=new JSONObject(new String(f.readFully(),StandardCharsets.UTF_8));
+                if(id==null||!id.equals(item.optString("sharedId")))return false;
+                f.delete();return true;
+            }catch(Exception ex){return false;}
+        }
+    }
+    public void dispose(){stopTts();network.shutdownNow();}
+
     @JavascriptInterface public void sharePrompt(String prompt) {
         if(prompt==null||prompt.trim().isEmpty()||prompt.length()>24000)return;
         activity.runOnUiThread(()->{
@@ -148,6 +190,7 @@ public final class ParityBridge {
             Intent send=new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,prompt)
                 .setPackage("com.google.android.apps.bard");
             try{activity.startActivity(send);return;}catch(Exception ignored){}
+            Toast.makeText(activity,"Prompt copiado. Cole-o no Gemini se necessário.",Toast.LENGTH_LONG).show();
             try{
                 Intent launch=activity.getPackageManager().getLaunchIntentForPackage("com.google.android.apps.bard");
                 if(launch!=null){activity.startActivity(launch);return;}
