@@ -1,4 +1,4 @@
-name: Tales Flood 1.4.2 - Mundo Vivo 2.0 validation and gated release
+name: Tales Flood 1.4.3 - Mundo Vivo 2.0 validation and gated release
 on:
   push:
     branches: [fix/tales-1328-human-master]
@@ -38,7 +38,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tales-v1420-tests
+          name: tales-v1430-tests
           path: |
             ${{ runner.temp }}/tales-life-tests.txt
             android/tales-vtt/app/build/test-results/testDebugUnitTest
@@ -69,12 +69,12 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tales-v1420-interface-tests
+          name: tales-v1430-interface-tests
           path: android/tales-vtt/app/build/outputs/androidTest-results
           if-no-files-found: warn
 
   signed-upgrade:
-    if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[final-apk-1.4.2]')) || (github.event_name == 'workflow_dispatch' && inputs.build_final_apk == true) }}
+    if: ${{ (github.event_name == 'push' && contains(github.event.head_commit.message, '[final-apk-1.4.3]')) || (github.event_name == 'workflow_dispatch' && inputs.build_final_apk == true) }}
     needs: [verify, interface-tests]
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -102,12 +102,12 @@ jobs:
           BT="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)"
           APK_IN="android/tales-vtt/app/build/outputs/apk/release/app-release-unsigned.apk"
           "$BT/zipalign" -p -f 4 "$APK_IN" "$OUT/aligned.apk"
-          APK="$OUT/braseiro-tales-flood-v1.4.2.apk"
+          APK="$OUT/braseiro-tales-flood-v1.4.3.apk"
           "$BT/apksigner" sign --ks "$KS" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --v1-signing-enabled false --v2-signing-enabled true --out "$APK" "$OUT/aligned.apk"
           "$BT/apksigner" verify --verbose --print-certs "$APK" | tee "$OUT/APK_VERIFICATION.txt"
           grep -i '6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3' "$OUT/APK_VERIFICATION.txt"
           "$BT/aapt" dump badging "$APK" | tee "$OUT/APK_BADGING.txt"
-          grep "package: name='com.braseiro.talesvtt' versionCode='46' versionName='1.4.2'" "$OUT/APK_BADGING.txt"
+          grep "package: name='com.braseiro.talesvtt' versionCode='47' versionName='1.4.3'" "$OUT/APK_BADGING.txt"
           if grep -q 'application-debuggable' "$OUT/APK_BADGING.txt"; then exit 1; fi
           "$BT/zipalign" -c -v 4 "$APK"
           (cd "$OUT" && sha256sum "$(basename "$APK")" > SHA256SUMS.txt)
@@ -115,6 +115,6 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: tales-v1420-verified-signed-apk
+          name: tales-v1430-verified-signed-apk
           path: android/tales-vtt/release-artifacts/
           if-no-files-found: error

@@ -409,6 +409,7 @@ class MotorBarbaraTransport(private val context: Context) {
       )
       .put("group", JSONObject()
         .put("members", JSONArray(state.group.members.map { it.name }))
+        .put("relationships",JSONArray(GroupRoster.view(state).relationships.map{r->JSONObject().put("from",r.left).put("description",r.relation).put("to",r.right)}))
         .put("control_modes", JSONObject(state.group.members.associate { it.name to it.control.name }))
         .put("physical_positions",JSONObject(state.group.members.associate { it.name to PartyPosition.location(state,it) }))
         .put("present_members",JSONArray(PartyPosition.present(state).map { it.name }))

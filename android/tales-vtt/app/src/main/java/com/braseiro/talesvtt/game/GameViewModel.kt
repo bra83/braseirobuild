@@ -1589,7 +1589,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
       else snapshot.characterSheets[member.name] ?: legacy.optString(snapshot.rulesProfile.name+"|"+member.name).takeIf { it.isNotBlank() }
       stored?.let { member.name to it }
     }.toMap()
-    _state.value=snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets,npcDirectory=NpcDirectoryEntry.observe(snapshot))
+    _state.value=GroupRoster.synchronize(snapshot.copy(group=snapshot.group.copy(members=updatedMembers),characterSheets=sheets,npcDirectory=NpcDirectoryEntry.observe(snapshot)))
     rememberCurrentKid()
     if(pendingTurn!=null && pendingTurn!!.matches(_state.value,gmPrivateState,currentAdventureInstanceId).not()) {
       pendingTurn=null; rejectedTurn=null

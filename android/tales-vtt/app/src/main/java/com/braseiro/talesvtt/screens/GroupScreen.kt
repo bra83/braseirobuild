@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
@@ -25,6 +26,9 @@ import com.braseiro.talesvtt.components.PortraitSlot
 import com.braseiro.talesvtt.components.PrimaryButton
 import com.braseiro.talesvtt.components.SectionHeader
 import com.braseiro.talesvtt.game.GameState
+import com.braseiro.talesvtt.game.GroupRoster
+import com.braseiro.talesvtt.game.PartyPosition
+import androidx.compose.runtime.remember
 import com.braseiro.talesvtt.game.RulesProfile
 import com.braseiro.talesvtt.model.AppDestination
 import com.braseiro.talesvtt.model.ContextIconType
@@ -41,8 +45,9 @@ fun GroupScreen(
   modifier: Modifier = Modifier
 ) {
   val flood = gameState.rulesProfile == RulesProfile.FLOOD_TEENS
+  val roster=remember(gameState.kid,gameState.group.members,gameState.characterSheets,gameState.rulesProfile){GroupRoster.view(gameState)}
   val contextItems = listOf(
-    ContextItemData("grp_members", if(flood) "Teens Presentes" else "Kids Presentes", "${gameState.group.members.size} ${if(flood) "Teens" else "Kids"}", ContextIconType.CHARACTERS, isHighlighted = true),
+    ContextItemData("grp_members", if(flood) "Teens Presentes" else "Kids Presentes", "${PartyPosition.present(gameState).size} ${if(flood) "Teens" else "Kids"}", ContextIconType.CHARACTERS, isHighlighted = true),
     ContextItemData("grp_loc", "Local Atual", gameState.scene.location, ContextIconType.LOCATION),
     if(flood) ContextItemData("grp_friction", "Friction", gameState.kid.friction.ifBlank { "Não definida" }, ContextIconType.MYSTERY)
     else ContextItemData("grp_hideout", "Esconderijo", gameState.group.hideoutName, ContextIconType.MYSTERY)
@@ -65,15 +70,15 @@ fun GroupScreen(
     SectionHeader(title = if(flood) "NOSSOS TEENS" else "NOSSOS KIDS", color = AppTheme.colors.accentCyan)
     Spacer(modifier = Modifier.height(Dimens.spacing8))
 
-    gameState.group.members.chunked(2).forEach { rowMembers ->
+    roster.entries.chunked(2).forEach { rowMembers ->
       Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimens.spacing8)
       ) {
-        rowMembers.forEach { member ->
-          val isCurrentKid = member.name.equals(gameState.kid.name, ignoreCase = true)
-          val currentPortraitAsset = if (isCurrentKid) gameState.kid.portraitAssetKey else member.portraitAssetKey
-          val currentPortraitImage = if (isCurrentKid) gameState.kid.portraitImageBase64 else null
+        rowMembers.forEach { entry ->
+          val member=entry.member
+          val currentPortraitAsset=entry.portraitAsset
+          val currentPortraitImage=entry.portraitImage
           val stateLabel = when {
             member.broken -> "Quebrado"
             member.conditions.isEmpty() -> "OK"
@@ -86,8 +91,8 @@ fun GroupScreen(
           }
           GroupKidCard(
             modifier = Modifier.weight(1f),
-            name = member.name.substringBefore(' '),
-            archetype = member.archetype,
+            name = member.name,
+            archetype = entry.archetype,
             imageRes = portraitDrawable(currentPortraitAsset),
             imageBase64 = currentPortraitImage,
             state = stateLabel,
@@ -104,7 +109,8 @@ fun GroupScreen(
     SectionHeader(title = "RELAÇÕES DO GRUPO", color = AppTheme.colors.accentPurple)
     Spacer(modifier = Modifier.height(Dimens.spacing8))
     AppPanel {
-      gameState.group.relationships.forEach { relationship ->
+      if(roster.relationships.isEmpty())Text("Nenhuma relação entre os membros atuais foi definida nas fichas.",style=AppTheme.typography.body)
+      roster.relationships.forEach { relationship ->
         RelationshipLine(relationship.left, relationship.relation, relationship.right)
       }
     }
@@ -220,15 +226,12 @@ private fun RelationshipLine(left: String, verb: String, right: String) {
   Row(
     modifier = Modifier
       .fillMaxWidth()
-      .height(34.dp),
+      .heightIn(min=34.dp),
     verticalAlignment = Alignment.CenterVertically
   ) {
-    Text(text = left, style = AppTheme.typography.body.copy(color = AppTheme.colors.accentCyan))
-    Spacer(modifier = Modifier.width(5.dp))
-    Text(text = verb, style = AppTheme.typography.body.copy(color = AppTheme.colors.textPrimary))
-    if (right.isNotBlank()) {
-      Spacer(modifier = Modifier.width(5.dp))
-      Text(text = right, style = AppTheme.typography.body.copy(color = AppTheme.colors.accentPurple))
+    Column(Modifier.weight(1f)){
+      Text(text=left+" → "+right,style=AppTheme.typography.body.copy(color=AppTheme.colors.accentCyan))
+      Text(text=verb,style=AppTheme.typography.bodySmall.copy(color=AppTheme.colors.textPrimary))
     }
   }
 }
@@ -239,5 +242,5 @@ private fun portraitDrawable(assetKey: String): Int = when (assetKey.removeSuffi
   "kid_portrait_02", "tales_type_popular" -> R.drawable.kid_portrait_02
   "kid_portrait_03", "tales_type_jock" -> R.drawable.kid_portrait_03
   "kid_portrait_04", "tales_type_bookworm" -> R.drawable.kid_portrait_04
-  else -> R.drawable.kid_portrait_01
+  else -> R.drawable.nav_kid
 }
