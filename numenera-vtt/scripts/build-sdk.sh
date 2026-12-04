@@ -24,7 +24,7 @@ if [ "${NUMENERA_QA_LITE:-0}" != "1" ]; then
   info="$("$bt/aapt" dump badging "$NUMENERA_PREVIOUS_APK" | sed -n '/^package:/p')"
   [[ "$info" == *"name='br.com.braseiro.cypher'"* ]] || { echo "Pacote Android anterior incompatível." >&2; exit 1; }
   version="$(printf "%s" "$info" | sed -n "s/.*versionCode='\([0-9]*\)'.*/\1/p")"
-  [[ "$version" =~ ^[0-9]+$ ]] && [ "$version" -lt 7 ] || { echo "VersionCode novo precisa superar o APK anterior." >&2; exit 1; }
+  [[ "$version" =~ ^[0-9]+$ ]] && [ "$version" -lt 11 ] || { echo "VersionCode novo precisa superar o APK anterior." >&2; exit 1; }
   prior="$("$bt/apksigner" verify --print-certs "$NUMENERA_PREVIOUS_APK" | sed -n "s/^Signer #1 certificate SHA-256 digest: //p")"
   if [ -n "$expected" ] && [ "$expected" != "$prior" ]; then echo "Certificado informado não corresponde ao APK anterior." >&2; exit 1; fi
   expected="$prior"
@@ -55,8 +55,11 @@ final="$out/apk/$filename"
 tmp="$out/signed-pending.apk"
 rm -f "$final" "$tmp"
 trap 'rm -f "$tmp"' EXIT
-sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode="7" android:versionName="0.10.0-dev" @' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
-"$bt/aapt2" link -0 wav -o "$out/base.apk" -I "$jar" --manifest "$out/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 -A "$assets"
+sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode="11" android:versionName="0.10.0-rc5" @' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
+"$bt/aapt2" compile --dir "$src/res" -o "$out/launcher.zip"
+"$bt/aapt2" link -0 wav -o "$out/base.apk" -I "$jar" --manifest "$out/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 -A "$assets" "$out/launcher.zip"
+"$bt/aapt" dump badging "$out/base.apk" > "$out/badging.txt"
+grep -Eq "launchable-activity:.*icon=\x27res/" "$out/badging.txt" || grep -Eq "application-icon-[0-9]+:\x27res/" "$out/badging.txt"
 javac --release 8 -classpath "$jar" -d "$out/classes" "$src/java/br/com/braseiro/cypher/MainActivity.java"
 jar cf "$out/classes.jar" -C "$out/classes" .
 "$bt/d8" --lib "$jar" --min-api 26 --output "$out/dex" "$out/classes.jar"

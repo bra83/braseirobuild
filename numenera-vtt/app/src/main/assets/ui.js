@@ -30,7 +30,7 @@ function weather(w){return AtlasCore.conditions(mapFor(w),w).weather}
 function ambientProfile(w){const map=mapFor(w),h=map.get(w.pos),c=AtlasCore.conditions(map,w);return SoundLibrary.profile(h.terrain,c.weather,c.period,h.pois?.map(p=>p.kind).join(' ')||'')}
 const importedMaps=new WeakMap();
 function mapFor(w){if(!w.atlasData)return atlas;let m=importedMaps.get(w.atlasData);if(!m){m=AtlasCore.load(w.atlasData);importedMaps.set(w.atlasData,m)}return AtlasCore.applyTerrain(m,w.terrainOverrides,w.pos)}
-function validateLiving(w){MasterKernel.validateSceneRoster(w);LivingWorld.validateEconomy(w?.economy);if(w?.quests){if(!Array.isArray(w.quests)||w.quests.length>100||new Set(w.quests.map(q=>q.id)).size!==w.quests.length||w.quests.some(q=>!q||typeof q.id!=='string'||typeof q.title!=='string'||!q.title.trim()||q.title.length>100||typeof q.objective!=='string'||!q.objective.trim()||q.objective.length>500||typeof q.done!=='boolean'||(q.location!==undefined&&(typeof q.location!=='string'||q.location.length>300))||(q.notes!==undefined&&(!Array.isArray(q.notes)||q.notes.length>20||q.notes.some(x=>typeof x!=='string'||!x.trim()||x.length>500)))))throw Error('Missões secundárias inválidas.');}if(!w?.atlasData)return;if(!w.living)w.living=LivingWorld.start(w.hours);LivingWorld.validate(w.living,mapFor(w));if(w.living.clock!==w.hours)throw Error('Relógio do Mundo Vivo incompatível.')}
+function validateLiving(w){MasterKernel.validateSceneRoster(w);LivingWorld.validateEconomy(w?.economy);if(w?.quests){if(!Array.isArray(w.quests)||w.quests.length>100||new Set(w.quests.map(q=>q.id)).size!==w.quests.length||w.quests.some(q=>!q||typeof q.id!=='string'||typeof q.title!=='string'||!q.title.trim()||q.title.length>100||typeof q.objective!=='string'||!q.objective.trim()||q.objective.length>500||typeof q.done!=='boolean'||(q.location!==undefined&&(typeof q.location!=='string'||q.location.length>300))||(q.notes!==undefined&&(!Array.isArray(q.notes)||q.notes.length>20||q.notes.some(x=>typeof x!=='string'||!x.trim()||x.length>500)))))throw Error('Missões secundárias inválidas.');}if(!w?.atlasData)return;if(!w.living)w.living=LivingWorld.start(w.hours);const regionMap=mapFor(w);LivingWorld.validate(w.living,regionMap);if(bundledRegion(w.atlasData.id))w.living=LivingWorld.populateExpedition(w.living,regionMap,w.pos);if(w.living.clock!==w.hours)throw Error('Relógio do Mundo Vivo incompatível.')}
 function worldContext(w){const ctx=LivingWorld.context(w.living,w.pos);const eco=LivingWorld.localEconomy(s,w,C.allCatalogGear()||[]);return {...ctx,localResources:{scrapRemaining:eco.node.remaining},merchant:{name:eco.merchant.name,stock:eco.merchant.stock.map(({nome,quantity,price})=>({nome,quantity,price}))},quests:(w.quests||[]).map(({title,objective,done,location,notes})=>({title,objective,done,location,notes:notes?.slice(-3)}))}}
 function npcTokens(w){return MasterKernel.presentNpcs(s,w).map(n=>token({nome:n.name,portrait:n.portrait,id:n.id},'npc')).join('')}
 function place(w,state=s){
@@ -676,14 +676,18 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
   publish(r.state,r.event.nome+' transferido para '+s.heroes.find(x=>x.id===toId).nome+'.');return;
  }
  if(a.startsWith('hero-portrait-gen-')){
-  const hid=a.slice(18),h=s.heroes.find(x=>x.id===hid);if(!h)throw Error('Herói não encontrado.');
+  const requestCampaign=s.id,requestRevision=s.rev;
+  const hid=a.slice('hero-portrait-gen-'.length),h=s.heroes.find(x=>x.id===hid);if(!h)throw Error('Herói não encontrado.');
   const promptTxt=MediaStore.buildPortraitPrompt({name:h.nome,tipo:h.tipo,descritor:h.descritor,foco:h.foco});
   busy=true;render();status('Gerando retrato de '+h.nome+'…');
   try{
    const img=await MediaStore.generateImageWithGemini({apiKey,prompt:promptTxt});
-   let n=clone(s);n.heroes.find(x=>x.id===hid).portrait=img.dataUrl;
-   await MediaStore.saveRecord({id:'portrait-'+s.id+'-'+hid,kind:'portrait',heroId:hid,dataUrl:img.dataUrl,source:img.model});
-   commit(n);status('Retrato atualizado para '+h.nome+'.');
+   const portrait=await cropPortrait(await (await fetch(img.dataUrl)).blob());
+   if(s?.id!==requestCampaign||s.rev!==requestRevision)throw Error('A campanha mudou durante a geração do retrato.');
+   let n=clone(s);n.heroes.find(x=>x.id===hid).portrait=portrait;
+   commit(n);
+   await MediaStore.saveRecord({id:'portrait-'+s.id+'-'+hid,kind:'portrait',heroId:hid,dataUrl:portrait,source:img.model});
+   status('Retrato atualizado para '+h.nome+'.');
   }finally{busy=false;render();status('')}
   return;
  }
@@ -733,11 +737,13 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
   note(hero().nome+' rola d'+sides+' manual: '+val+'.');return;
  }
  if(a==='scene-gen'){
+  const campaign=s.id,sceneId=s.scene,rev=s.rev;
   const promptTxt=MediaStore.buildScenePrompt({place:place(w),weather:weather(w),time:time(w),entities:s.heroes.filter(x=>s.present.includes(x.id)).map(x=>x.nome).join(', '),revealedSummary:w.line||intro(w)});
   busy=true;render();status('Gerando imagem da cena…');
   try{
    const img=await MediaStore.generateImageWithGemini({apiKey,prompt:promptTxt});
-   mediaDraft={kind:'scene',sceneId:s.scene,rev:s.rev,dataUrl:img.dataUrl,source:img.model};
+   if(s?.id!==campaign||s.scene!==sceneId||s.rev!==rev)throw Error('A cena mudou durante a geração da imagem.');
+   mediaDraft={kind:'scene',sceneId,rev,dataUrl:img.dataUrl,source:img.model};
   }finally{busy=false;render();status('')}
   return;
  }

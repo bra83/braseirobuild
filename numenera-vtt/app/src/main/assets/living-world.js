@@ -7,6 +7,19 @@ const id=x=>typeof x==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(x);
 const hour=x=>Number.isFinite(x)&&x>=0&&x<=1e9;
 const kinds=['rumor','meeting','move','faction','encounter','notice'];
 function start(at){need(hour(at),'Relógio inválido');return {version:1,clock:at,npcs:[],factions:[],agenda:[],history:[],pending:[]}}
+function populateExpedition(l,map,hex){
+ if(l.expeditionStarted||[l.npcs,l.agenda,l.factions,l.history,l.pending].some(list=>list.length))return l;
+ const state=clone(l);
+ for(const faction of CANONICAL_FACTIONS)state.factions.push({...faction,influence:1});
+ state.npcs.push({id:'exp-cartografa',name:'Vela',role:'Cartógrafa',description:'Compara as linhas gravadas numa placa com o horizonte.',hex,active:true},
+  {id:'exp-batedor',name:'Orin',role:'Batedor',description:'Transporta uma haste que vibra perto de tecnologia antiga.',hex,active:true});
+ state.agenda.push({id:'exp-pulso',kind:'rumor',at:l.clock+1,hex,public:true,title:'O sinal da haste',description:'Vela registra três pulsos regulares e oferece o registro aos viajantes.'});
+ const origin=map.get(hex);
+ const neighbor=Array.from(map.entries()).find(([,h])=>h.passable!==false&&adjacent(origin,h));
+ if(neighbor)state.agenda.push({id:'exp-patrulha',kind:'move',at:l.clock+2,hex,destination:neighbor[0],npcId:'exp-batedor',public:true,title:'Partida de Orin',description:'Orin parte para rastrear o sinal no hex vizinho.'});
+ state.expeditionStarted=true;
+ return validate(state,map);
+}
 function validate(l,map){
  need(l&&l.version===1&&hour(l.clock),'Mundo Vivo inválido');
  for(const [k,max] of [['npcs',100],['factions',50],['agenda',200],['history',200],['pending',50]])need(Array.isArray(l[k])&&l[k].length<=max,'Limite inválido: '+k);
@@ -169,5 +182,5 @@ function craftOrRepair(hero,{mode,outputItem,componentId,componentCost=1,hours=2
  }
  return {hero:nh,mode,hours,success,output:success?outputItem:null};
 }
-return {start,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,immediate,economyKey,localEconomy,validateEconomy,firstEncounter,travelWindow,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,salvageItem,craftOrRepair};
+return {start,populateExpedition,validate,addNpc,addFaction,schedule,cancel,present,advance,resolve,immediate,economyKey,localEconomy,validateEconomy,firstEncounter,travelWindow,context,kinds,CANONICAL_FACTIONS,formatNinthWorldDate,generateBiomeEncounter,tradeBuy,tradeSell,forageResource,salvageItem,craftOrRepair};
 });

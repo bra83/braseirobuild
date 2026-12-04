@@ -9,8 +9,11 @@ out=build/unsigned-public
 rm -rf "$out"
 mkdir -p "$out/classes" "$out/dex" "$out/handoff/scripts" "$out/handoff/app/src/main/assets"
 # Only public assets. No private map, audio recordings or signer are used here.
-sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode="10" android:versionName="0.10.0-rc4" @' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
-"$bt/aapt2" link -0 wav -o "$out/base.apk" -I "$jar" --manifest "$out/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 -A "$src/assets"
+sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode="11" android:versionName="0.10.0-rc5" @' "$src/AndroidManifest.xml" > "$out/AndroidManifest.xml"
+"$bt/aapt2" compile --dir "$src/res" -o "$out/launcher.zip"
+"$bt/aapt2" link -0 wav -o "$out/base.apk" -I "$jar" --manifest "$out/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 -A "$src/assets" "$out/launcher.zip"
+"$bt/aapt" dump badging "$out/base.apk" > "$out/badging.txt"
+grep -Eq "launchable-activity:.*icon=\x27res/" "$out/badging.txt" || grep -Eq "application-icon-[0-9]+:\x27res/" "$out/badging.txt"
 javac --release 8 -classpath "$jar" -d "$out/classes" "$src/java/br/com/braseiro/cypher/MainActivity.java"
 jar cf "$out/classes.jar" -C "$out/classes" .
 "$bt/d8" --lib "$jar" --min-api 26 --output "$out/dex" "$out/classes.jar"
