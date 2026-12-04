@@ -544,14 +544,14 @@
     ]
   },
   "approved_release": {
-    "commit": "57a2100c8e88cb57024c6db007c3baa78dc2b91c",
-    "run": 47246833468,
-    "apk_artifact": 15800170540,
-    "model_artifact": 15797356165,
+    "commit": "69bedc2168e580ea0f87b4634b87f2608f931108",
+    "run": 47342846392,
+    "apk_artifact": 15849285306,
+    "model_artifact": 15847922446,
     "version": "0.26.0-arm64-rc1",
     "versionCode": 31,
     "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
-    "apk_zip_sha256": "0ce58be67672b7672c9dd920bde22395a082883458bdbdf737195b85546ea48f"
+    "apk_zip_sha256": "6e6f226c6e3ba372bde39b7f3312a77f6f07bca83d8ced336d621dba83813d88"
   },
   "release_policy": "Escopo congelado: os 42 critérios originais, 76 fontes privadas e catálogo existente. Não exigir novos livros ou módulos como condição arbitrária. Distinguir aprovação automatizada da versão, revisão documental, teste físico e parecer independente. Não reabrir critérios encerrados sem regressão demonstrável. Não rotular RC1 como homologação científica integral."
 }

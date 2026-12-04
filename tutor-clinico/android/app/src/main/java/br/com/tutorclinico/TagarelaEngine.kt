@@ -63,7 +63,14 @@ internal class TagarelaEngine(context: Context, private val mode:String): AutoCl
                 encoder=File(root,"encoder.int8.onnx").absolutePath, decoder=File(root,"decoder.int8.onnx").absolutePath, joiner=File(root,"joiner.int8.onnx").absolutePath),
                 tokens=File(root,"tokens.txt").absolutePath,numThreads=4,debug=false,provider="cpu",modelType="nemotron"),
             enableEndpoint=false,decodingMethod="greedy_search")) else null
-        recognizer=if(online==null) OfflineRecognizer(config=OfflineRecognizerConfig(
+        recognizer=if(mode=="turbo") OfflineRecognizer(config=OfflineRecognizerConfig(
+            featConfig=FeatureConfig(sampleRate=16000,featureDim=128),
+            modelConfig=OfflineModelConfig(whisper=OfflineWhisperModelConfig(
+                encoder=File(root,"turbo-encoder.int8.onnx").absolutePath,
+                decoder=File(root,"turbo-decoder.int8.onnx").absolutePath,
+                language="pt",task="transcribe"),
+                tokens=File(root,"turbo-tokens.txt").absolutePath,numThreads=4,debug=false,provider="cpu"),
+            decodingMethod="greedy_search")) else if(online==null) OfflineRecognizer(config=OfflineRecognizerConfig(
             featConfig=FeatureConfig(sampleRate=16000,featureDim=128),
             modelConfig=OfflineModelConfig(
                 transducer=OfflineTransducerModelConfig(

@@ -9,7 +9,8 @@ import org.json.JSONObject;
 /** Only accepts fixed models matching the trusted manifest embedded at build time. */
 final class EcoOptionalAsr {
  static final String[] NAMES={"encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt"};
- static boolean known(String id){return "parakeet".equals(id)||"nemotron".equals(id);}
+ static boolean known(String id){return "parakeet".equals(id)||"nemotron".equals(id)||"turbo".equals(id);}
+ static String[] names(String id){return "turbo".equals(id)?new String[]{"turbo-encoder.int8.onnx","turbo-decoder.int8.onnx","turbo-tokens.txt"}:NAMES;}
  static JSONObject manifest(Context c,String id)throws Exception{
   if(!known(id))throw new IOException("Modelo desconhecido");
   try(InputStream in=c.getAssets().open("asr-optional-manifest.json")){
@@ -20,11 +21,11 @@ final class EcoOptionalAsr {
  }
  static File root(Context c,String id){if(!known(id))throw new IllegalArgumentException();return new File(c.getNoBackupFilesDir(),"asr-optional-"+id);}
  static boolean available(Context c,String id){
-  try{JSONObject m=manifest(c,id);for(String n:NAMES){File f=new File(root(c,id),n);if(!f.isFile()||f.length()!=m.getJSONObject(n).getLong("size"))return false;}return true;}catch(Exception e){return false;}
+  try{JSONObject m=manifest(c,id);for(String n:names(id)){File f=new File(root(c,id),n);if(!f.isFile()||f.length()!=m.getJSONObject(n).getLong("size"))return false;}return true;}catch(Exception e){return false;}
  }
  static File verified(Context c,String id)throws Exception{
   JSONObject m=manifest(c,id);File root=root(c,id);
-  for(String name:NAMES)EcoModelAssets.verifyInstalled(new File(root,name),m.getJSONObject(name).getString("sha256"),()->true);
+  for(String name:names(id))EcoModelAssets.verifyInstalled(new File(root,name),m.getJSONObject(name).getString("sha256"),()->true);
   return root;
  }
  static void clean(File p){File[] files=p.listFiles();if(files!=null)for(File f:files)f.delete();p.delete();}
@@ -38,7 +39,7 @@ final class EcoOptionalAsr {
    while((ch=z.read())!=-1){if(ident.size()>=32||!active.getAsBoolean())throw new IOException("Pacote inválido");ident.write(ch);}
    String id=ident.toString("UTF-8");JSONObject m=manifest(c,id);File dest=root(c,id);
    if(dest.exists()){verified(c,id);return id;}
-   Set<String> names=new HashSet<>(Arrays.asList(NAMES));
+   Set<String> names=new HashSet<>(Arrays.asList(names(id)));
    while((e=z.getNextEntry())!=null){
     String name=e.getName();if(e.isDirectory()||!names.remove(name))throw new IOException("Entrada inesperada");
     JSONObject meta=m.getJSONObject(name);long size=meta.getLong("size"),total=0;

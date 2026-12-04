@@ -1,0 +1,37 @@
+{
+  "baseline": "69bedc2168e580ea0f87b4634b87f2608f931108",
+  "approved_build": 47342846392,
+  "parakeet": {
+    "run": 47342846373,
+    "artifact": 15847600472,
+    "sha256": "40ec1e5af1830ef92317babf4f0db807806fa010308b3fd0e7089cc47a11ddb0",
+    "fixture_seconds": 6.994,
+    "processing_seconds": 0.7157861949999926,
+    "rtf": 0.10234746619719463,
+    "transcript": "Bom dia. Hoje vamos tomar sobre a família e o trabalho. Não senti medo.",
+    "expected": "Bom dia. Hoje vamos conversar sobre a família e o trabalho. Não senti medo.",
+    "scope": "synthetic CPU host smoke only; not mobile nor clinical accuracy"
+  },
+  "nemotron": {
+    "run": 47342846373,
+    "status": "failed Portuguese smoke, no approved downloadable package"
+  },
+  "tagarela": {
+    "status": "already included",
+    "source": "https://huggingface.co/joaorura/parakeet-tdt-0.6b-v3-ptBR-sherpa-onnx-int8",
+    "original_checkpoint": "alexandreacff/parakeet-tdt-v3-ptBR-30s",
+    "decision": "no duplicate weights"
+  },
+  "turbo": {
+    "status": "implemented optional receiver and CI; pending tests",
+    "source": "https://huggingface.co/csukuangfj/sherpa-onnx-whisper-turbo/commit/2ca6ff69fc878651b770880507669577ac41c2ff"
+  },
+  "pending": [
+    "Tagarela v2 export compatible with native runtime",
+    "Qwen3-ASR 0.6B tokenizer and model pipeline",
+    "physical benchmarks",
+    "deferred diarization"
+  ],
+  "offline": true,
+  "default_changed": false
+}

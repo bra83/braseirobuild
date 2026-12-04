@@ -82,12 +82,12 @@ object WhisperFileEngine {
         var model: WhisperModel? = null
         var tagarela: TagarelaEngine? = null
         var diarizer: SegmentDiarizer? = null
-        val mode = if(requestedModel=="vosk")"vosk" else if(requestedModel in listOf("tagarela","parakeet","nemotron"))requestedModel else if(requestedModel=="base")"base" else "small"
-        val modelName = if(mode=="vosk") "VOSK PT-BR" else if(mode=="tagarela") "TAGARELA" else if(mode=="parakeet") "PARAKEET V3" else if(mode=="nemotron") "NEMOTRON 3.5" else if(mode=="base") "WHISPER BASE" else "WHISPER SMALL Q5"
+        val mode = if(requestedModel=="vosk")"vosk" else if(requestedModel in listOf("tagarela","parakeet","nemotron","turbo"))requestedModel else if(requestedModel=="base")"base" else "small"
+        val modelName = if(mode=="vosk") "VOSK PT-BR" else if(mode=="tagarela") "TAGARELA" else if(mode=="parakeet") "PARAKEET V3" else if(mode=="nemotron") "NEMOTRON 3.5" else if(mode=="turbo") "WHISPER LARGE V3 TURBO" else if(mode=="base") "WHISPER BASE" else "WHISPER SMALL Q5"
         val asset = if(mode=="base") MODEL_BASE else MODEL_SMALL
         try {
             listener.state(modelName+" · PREPARANDO MODELO OFFLINE")
-            if(mode=="vosk") diarizer=SegmentDiarizer(context,clusters) else if(mode in listOf("tagarela","parakeet","nemotron")) tagarela = TagarelaEngine.getOrCreate(context,mode) else model = runBlocking { Whisper.loadModelFromAsset(context, asset) }
+            if(mode=="vosk") diarizer=SegmentDiarizer(context,clusters) else if(mode in listOf("tagarela","parakeet","nemotron","turbo")) tagarela = TagarelaEngine.getOrCreate(context,mode) else model = runBlocking { Whisper.loadModelFromAsset(context, asset) }
             if (!listener.isActive()) return false
 
             // Skip already-committed PCM during resume. No duplicate segments are emitted.

@@ -10,5 +10,17 @@
     "revision": "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
     "feat": 80,
     "streaming": true
+  },
+  "turbo": {
+    "repo": "csukuangfj/sherpa-onnx-whisper-turbo",
+    "revision": "2ca6ff69fc878651b770880507669577ac41c2ff",
+    "feat": 128,
+    "streaming": false,
+    "kind": "whisper",
+    "files": [
+      "turbo-encoder.int8.onnx",
+      "turbo-decoder.int8.onnx",
+      "turbo-tokens.txt"
+    ]
   }
 }

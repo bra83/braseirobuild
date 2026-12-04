@@ -13,9 +13,9 @@ def metadata(spec):
     assert data["sha"]==spec["revision"]
     entries={x["rfilename"]:x for x in data["siblings"]}
     result={}
-    for name in NAMES:
+    for name in spec.get("files",NAMES):
         entry=entries[name]
-        if name=="tokens.txt":
+        if name.endswith(".txt"):
             with request("https://huggingface.co/"+spec["repo"]+"/resolve/"+spec["revision"]+"/"+name) as r: raw=r.read(1000001)
             assert 0<len(raw)<=1000000
             assert hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()==entry["blobId"]
@@ -43,8 +43,13 @@ def run_model(key,spec,expected,out):
             urllib.request.urlretrieve(url,p/name)
             assert (p/name).stat().st_size==v["size"] and sha(p/name)==v["sha256"], name
         x=fixture(p)
-        args=dict(encoder=str(p/NAMES[0]),decoder=str(p/NAMES[1]),joiner=str(p/NAMES[2]),tokens=str(p/NAMES[3]),num_threads=4,sample_rate=16000,feature_dim=spec["feat"])
-        if spec["streaming"]:
+        names=spec.get("files",NAMES)
+        if spec.get("kind")=="whisper":
+            r=so.OfflineRecognizer.from_whisper(encoder=str(p/names[0]),decoder=str(p/names[1]),tokens=str(p/names[2]),num_threads=4,language="pt",task="transcribe")
+            stream=r.create_stream();start=time.monotonic()
+            stream.accept_waveform(16000,x);r.decode_stream(stream);text=stream.result.text
+        elif spec["streaming"]:
+            args=dict(encoder=str(p/NAMES[0]),decoder=str(p/NAMES[1]),joiner=str(p/NAMES[2]),tokens=str(p/NAMES[3]),num_threads=4,sample_rate=16000,feature_dim=spec["feat"])
             r=so.OnlineRecognizer.from_transducer(**args,enable_endpoint_detection=False)
             stream=r.create_stream()
             stream.set_option("language","pt")
@@ -57,6 +62,7 @@ def run_model(key,spec,expected,out):
             result=r.get_result(stream)
             text=result if isinstance(result,str) else result.text
         else:
+            args=dict(encoder=str(p/NAMES[0]),decoder=str(p/NAMES[1]),joiner=str(p/NAMES[2]),tokens=str(p/NAMES[3]),num_threads=4,sample_rate=16000,feature_dim=spec["feat"])
             r=so.OfflineRecognizer.from_transducer(**args,model_type="nemo_transducer")
             stream=r.create_stream();start=time.monotonic()
             stream.accept_waveform(16000,x);r.decode_stream(stream);text=stream.result.text
@@ -67,7 +73,7 @@ def run_model(key,spec,expected,out):
         out.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(out/("ECO-ASR-"+key+".zip"),"w",compression=zipfile.ZIP_STORED,allowZip64=False) as z:
             z.writestr("model-id.txt",key)
-            for name in NAMES:z.write(p/name,name)
+            for name in names:z.write(p/name,name)
         (out/(key+"-benchmark.json")).write_text(json.dumps(dict(model=key,revision=spec["revision"],transcript=text,seconds=elapsed,audio_seconds=len(x)/16000,rtf=elapsed/(len(x)/16000),synthetic=True,android=False),ensure_ascii=False,indent=2))
 parser=argparse.ArgumentParser()
 parser.add_argument("--manifest",action="store_true")
