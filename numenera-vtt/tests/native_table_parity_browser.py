@@ -40,7 +40,8 @@ with sync_playwright() as p:
  assert denied.evaluate("openTableScreen('Mapa')===true")
  assert 'Crie ou abra' in denied.evaluate('tableMessage')
  denied.locator('#name').fill('QA sem localStorage');denied.locator('[data-act=start]').click()
- denied.wait_for_function("!!s && destination==='Mestre IA'")
+ denied.wait_for_function("!!s")
+ assert denied.evaluate("destination==='Mestre IA'"),denied.evaluate("({destination,tab,message:tableMessage})")
  for name in denied.evaluate('Object.keys(Tabletop.screens)'):
   assert denied.evaluate('name=>openTableScreen(name)',name)
   denied.wait_for_function('name=>destination===name',arg=name)

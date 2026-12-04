@@ -459,6 +459,7 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
  if(a.startsWith('camp-load-')){stopEffect();nativeAmbience=false;window.TableAudio?.stopAll?.();const state=campaignSlots.load(a.slice(10));if(!state)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';selected='';pick=state.world?.pos||'0,0';commit(state);status('Campanha carregada.');return}
  if(a.startsWith('camp-del-')){const slots=loadCampaignSlots();const id=a.slice(9);if(!confirm('Arquivar esta campanha? Exporte um backup antes se deseja recuperá-la.'))return;campaignSlots.remove(id);render();status('Campanha arquivada.');return}
  if(a==='start'||a==='start-custom'){
+  tab='Cena';
   const advId=get('adventure-pick')?.value||'ponte';
   let n=N.start(get('name').value.trim()||'Explorador');
   if(a==='start-custom')n.heroes[0]=readCreation('new',get('name').value.trim()||'Explorador','heroi','jogador');
