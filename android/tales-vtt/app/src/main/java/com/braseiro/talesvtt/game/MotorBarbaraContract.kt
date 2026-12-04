@@ -443,6 +443,7 @@ object MotorBarbaraFirewall {
           when {
             n.id.isBlank() || n.name.isBlank() -> rejected += "ação[$index] secret_npc_upsert: id/nome inválidos."
             NpcDeletion.isDeleted(state,n.id,n.name) -> rejected += "NPC excluído pelo jogador; não o recrie."
+            n.id !in gm.npcs && state.npcDirectory.values.count{HumanMasterTurn.fold(it.name)==HumanMasterTurn.fold(n.name)}==1 && state.npcDirectory.values.any{it.id!=n.id&&HumanMasterTurn.fold(it.name)==HumanMasterTurn.fold(n.name)} -> rejected += "NPC já cadastrado: reutilize o identificador existente."
             n.id.length>120 || n.name.length>180 || n.role.length>240 || n.description.length>4000 || n.location.length>240 || n.status.length>120 -> rejected += "ação[$index] secret_npc_upsert: campo excede limite local."
             gm.npcs.size>=500 && n.id !in gm.npcs -> rejected += "ação[$index] secret_npc_upsert: limite de NPCs privados atingido."
             else -> { gm=gm.copy(npcs=gm.npcs+(n.id to n)); accepted++ }

@@ -12,6 +12,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -134,13 +140,16 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
   var generating by remember { mutableStateOf(false) }
   var error by remember { mutableStateOf("") }
   var exportId by remember { mutableStateOf("") }
-  var portraitId by remember { mutableStateOf("") }
+  var portraitId by rememberSaveable { mutableStateOf("") }
   var selecting by remember { mutableStateOf(false) }
   var selected by remember { mutableStateOf<Set<String>>(emptySet()) }
   var confirmDelete by remember { mutableStateOf(false) }
   val importLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(onImport) }
   val exportLauncher=rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> if(uri!=null && exportId.isNotBlank()) onExport(exportId,uri) }
-  val portraitLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if(uri!=null && portraitId.isNotBlank()) onPortrait(portraitId,uri) }
+  val portraitLauncher=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    if(uri!=null && portraitId.isNotBlank()) onPortrait(portraitId,uri)
+    portraitId=""
+  }
   val locked=motor.busy || motor.questionBusy || motor.retryAvailable
   WorldPage("NPCs",onBack) {
     Text("Cadastro público de personagens não jogáveis. Criar um NPC não o coloca automaticamente na cena.")
@@ -181,27 +190,29 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
       if(entries.isEmpty()) Text("Nenhum NPC encontrado.")
       entries.forEach { n ->
         Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(5.dp)) {
-          val encoded=state.npcPortraits[n.id]
-          val image=remember(encoded) { runCatching { encoded?.let { val bytes=Base64.decode(it,Base64.DEFAULT); BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap() } }.getOrNull() }
-          if(image!=null) Image(image,n.name,Modifier.size(84.dp))
+          NpcPortraitPreview(n.name,NpcPortraits.resolve(state,n.id,n.name),n.id)
           if(selecting)Row{Checkbox(n.id in selected,{checked->selected=if(checked)selected+n.id else selected-n.id},enabled=!deletionLocked);Text(n.name,style=MaterialTheme.typography.titleMedium)}
           else Text(n.name,style=MaterialTheme.typography.titleMedium)
           Text(listOf(n.role,if(n.archived) "Arquivado" else if(state.scene.presentNpcs.any { it.id==n.id }) "Presente na cena" else "Fora da cena",n.lastSeen.takeIf { it.isNotBlank() }?.let { "Último local conhecido: "+it }.orEmpty()).filter{it.isNotBlank()}.joinToString(" • "))
           if(n.description.isNotBlank()) Text(n.description)
           OutlinedButton(onClick={draft=n;error=""},enabled=!locked&&!selecting) { Text("ABRIR FICHA") }
           Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
-            TextButton(onClick={portraitId=n.id;portraitLauncher.launch(arrayOf("image/*"))},enabled=!locked) { Text("Retrato") }
+            TextButton(onClick={portraitId=n.id;portraitLauncher.launch(arrayOf("image/*"))},enabled=!locked) { Text("Importar foto") }
             TextButton(onClick={exportId=n.id;exportLauncher.launch("NPC_"+n.name.replace(Regex("[^a-zA-Z0-9_-]"),"_")+".json")}) { Text("Exportar") }
           }
           TextButton(onClick={
             val prompt="Retrato quadrado, personagem fictício, estilo cinematográfico retrofuturista anos 80/90, sem texto. Nome: "+n.name+". "+n.role+". "+n.description
             context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,prompt),"Gerar retrato em outro aplicativo"))
-          }) { Text("Gerar retrato • compartilhar prompt") }
+          }) { Text("Gerar foto em outro app") }
+          Text("Após gerar, salve a foto e toque em Importar foto. O retrato aparece na ficha e no token quando o NPC estiver presente.",style=MaterialTheme.typography.bodySmall)
         }}
       }
     } else {
       val n=draft!!
       Text(if(n.id in state.npcDirectory) "Editar NPC" else "Novo NPC",style=MaterialTheme.typography.titleLarge)
+      NpcPortraitPreview(n.name,NpcPortraits.resolve(state,n.id,n.name),n.id)
+      if(n.id in state.npcDirectory) OutlinedButton(onClick={portraitId=n.id;portraitLauncher.launch(arrayOf("image/*"))},enabled=!locked){Text("IMPORTAR / TROCAR FOTO")}
+      else Text("Salve a ficha para importar um retrato.",style=MaterialTheme.typography.bodySmall)
       OutlinedTextField(n.name,{draft=n.copy(name=it)},label={Text("Nome")},modifier=Modifier.fillMaxWidth(),singleLine=true)
       OutlinedTextField(n.role,{draft=n.copy(role=it)},label={Text("Papel / profissão")},modifier=Modifier.fillMaxWidth())
       OutlinedTextField(n.description,{draft=n.copy(description=it)},label={Text("Aparência, personalidade e motivações públicas")},modifier=Modifier.fillMaxWidth(),minLines=3)
@@ -225,5 +236,19 @@ fun NpcDirectoryScreen(state:GameState,dataStatus:String,motor:MotorRuntimeStatu
       Button(onClick={if(onSave(n,null)) draft=null},enabled=n.name.isNotBlank()&&!locked,modifier=Modifier.fillMaxWidth()) { Text("SALVAR NPC") }
       OutlinedButton(onClick={draft=null},modifier=Modifier.fillMaxWidth()) { Text("CANCELAR") }
     }
+  }
+}
+
+@Composable
+private fun NpcPortraitPreview(name:String,encoded:String?,id:String){
+  val image=remember(encoded){runCatching{encoded?.let{val bytes=Base64.decode(it,Base64.DEFAULT);BitmapFactory.decodeByteArray(bytes,0,bytes.size)?.asImageBitmap()}}.getOrNull()}
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+    Surface(shape=CircleShape,color=MaterialTheme.colorScheme.surfaceVariant,modifier=Modifier.size(84.dp)){
+      Box(contentAlignment=Alignment.Center){
+        if(image!=null)Image(image,"Retrato de "+name,Modifier.fillMaxSize().testTag("directory_portrait_"+id),contentScale=ContentScale.Crop)
+        else Text(name.split(' ').filter{it.isNotBlank()}.take(2).joinToString(""){it.take(1).uppercase()}.ifBlank{"?"})
+      }
+    }
+    Text(if(image!=null)"Retrato salvo" else "Sem foto importada",style=MaterialTheme.typography.bodySmall)
   }
 }

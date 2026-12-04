@@ -1389,7 +1389,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
   fun setNpcPortrait(npcId:String,uri:Uri) {
-    val identity=gmPrivateState.npcs[npcId] ?: return
+    val initial=_state.value
+    val name=initial.npcDirectory[npcId]?.name?:initial.scene.presentNpcs.firstOrNull{it.id==npcId}?.name?:gmPrivateState.npcs[npcId]?.name
+    if(name==null||NpcDeletion.isDeleted(initial,npcId,name)){_dataStatus.value="NPC não disponível para importar foto.";return}
     val campaign=currentAdventureInstanceId
     viewModelScope.launch {
       runCatching {
@@ -1408,9 +1410,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
           Base64.encodeToString(bytes,Base64.NO_WRAP)
         }
       }.onSuccess { encoded ->
-        if(campaign!=currentAdventureInstanceId || gmPrivateState.npcs[npcId]?.name!=identity.name) return@onSuccess
-        _state.value=_state.value.copy(npcPortraits=_state.value.npcPortraits+(npcId to encoded))
+        val current=_state.value
+        val currentName=current.npcDirectory[npcId]?.name?:current.scene.presentNpcs.firstOrNull{it.id==npcId}?.name?:gmPrivateState.npcs[npcId]?.name
+        if(campaign!=currentAdventureInstanceId || currentName!=name || NpcDeletion.isDeleted(current,npcId,name)){_dataStatus.value="NPC ou campanha mudou; foto não aplicada.";return@onSuccess}
+        _state.value=current.copy(npcPortraits=current.npcPortraits+(npcId to encoded))
         persistAutosave()
+        _dataStatus.value="Retrato de $name importado e salvo."
       }.onFailure { _dataStatus.value="Retrato do NPC não importado: ${it.message}" }
     }
   }

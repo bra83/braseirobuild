@@ -38,7 +38,7 @@ import com.braseiro.talesvtt.ui.theme.AppTheme
       val image=remember(portraits[npc.id]) { runCatching { Base64.decode(portraits[npc.id].orEmpty(),Base64.DEFAULT).let { BitmapFactory.decodeByteArray(it,0,it.size)?.asImageBitmap() } }.getOrNull() }
       Column(horizontalAlignment=Alignment.CenterHorizontally,modifier=Modifier.width(72.dp).clickable { target=npc.id; picker.launch(arrayOf("image/*")) }) {
         Box(Modifier.size(56.dp).clip(CircleShape).background(AppTheme.colors.surfaceSecondary).testTag("npc_token_"+npc.id),contentAlignment=Alignment.Center) {
-          if(image!=null) Image(image,npc.name,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize())
+          if(image!=null) Image(image,"Retrato de "+npc.name,contentScale=ContentScale.Crop,modifier=Modifier.fillMaxSize().testTag("npc_portrait_"+npc.id))
           else Text(npc.name.split(' ').take(2).joinToString(""){it.take(1).uppercase()},style=AppTheme.typography.cardTitle)
         }
         Text(npc.name,style=AppTheme.typography.caption,maxLines=2)

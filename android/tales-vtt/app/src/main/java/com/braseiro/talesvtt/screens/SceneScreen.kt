@@ -115,7 +115,7 @@ fun SceneScreen(
 
     Spacer(modifier = Modifier.height(Dimens.spacing12))
     Text("Personagem ativo: ${gameState.kid.name} • ${control.label}",style=AppTheme.typography.bodySmall)
-    com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,gameState.npcPortraits,onNpcPortrait)
+    com.braseiro.talesvtt.components.SceneNpcTokens(scene.presentNpcs,com.braseiro.talesvtt.game.NpcPortraits.forScene(gameState),onNpcPortrait)
     var companionsOpen by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     androidx.compose.material3.OutlinedButton(onClick={companionsOpen=!companionsOpen},modifier=Modifier.fillMaxWidth()){Text("COMPANHEIROS • POSIÇÕES E TURNOS")}
     if(companionsOpen || gameState.companionRound!=null) {
