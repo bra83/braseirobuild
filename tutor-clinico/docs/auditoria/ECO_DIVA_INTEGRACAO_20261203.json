@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "scope": "Intercâmbio educacional Do Zero ao Divã → ECO, JSON v1. Separado da homologação científica.",
+  "tested_commit": "57a2100c8e88cb57024c6db007c3baa78dc2b91c",
+  "qa_run": 47246833437,
+  "qa_artifact": 15792454706,
+  "qa_artifact_sha256": "7bda2dbe359dd6c465db6e2f03a5918d438a8a02b25615c9f6088e4d9248b8e0",
+  "qa_conclusion": "success",
+  "verified": [
+    {
+      "test": "240 identificadores M01.A–M60.D",
+      "result": "pass",
+      "scope": "pacotes sintéticos, não exportações reais"
+    },
+    {
+      "test": "Reimportação idempotente; alteração somente do título",
+      "result": "pass"
+    },
+    {
+      "test": "Validação de esquema, referência, data, URL, conteúdo",
+      "result": "pass"
+    },
+    {
+      "test": "Interface Chromium: seleção simulada e colagem real",
+      "result": "pass"
+    },
+    {
+      "test": "Persistência simulada via bridge, reabertura, cancelamento e rollback",
+      "result": "pass"
+    },
+    {
+      "test": "Isolamento de casos, agenda, referência anterior e RAG por padrão",
+      "result": "pass"
+    }
+  ],
+  "pending": [
+    {
+      "test": "Executar exportador real do Divã 14.1.0 com seus cartões contra o importador atual",
+      "reason": "ZIP fonte não localizado nos arquivos acessíveis nem Drive; referência anterior de sandbox não disponível nesta sessão"
+    },
+    {
+      "test": "Intercâmbio Android físico com os dois aplicativos, preservando base",
+      "reason": "Sem acesso ao aparelho; Chromium simula bridge"
+    }
+  ],
+  "build": {
+    "run": 47246833468,
+    "status_at_record": "in_progress"
+  },
+  "clinical_validation": false,
+  "full_integration_verified": false
+}
