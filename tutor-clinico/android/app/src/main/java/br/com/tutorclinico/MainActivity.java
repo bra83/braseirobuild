@@ -190,6 +190,19 @@ public final class MainActivity extends Activity {
         view.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS);
         if(android.os.Build.VERSION.SDK_INT>=29)view.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
     }
+    private void deliverDivaStudyBatch(java.util.ArrayList<String> payload,String token,long epoch,int index){
+        if(!privateOperationAuthorized()||accessEpoch!=epoch||web==null){divaStudyBusy.set(false);return;}
+        try{
+            if(index==payload.size()){
+                web.evaluateJavascript("window.nativeDivaStudyBatchFinish("+JSONObject.quote(token)+")",v->{divaStudyBusy.set(false);});
+                return;
+            }
+            String raw=payload.get(index);
+            web.evaluateJavascript("window.nativeDivaStudyBatchAppend("+JSONObject.quote(token)+","+JSONObject.quote(raw)+")",v->{
+                if("true".equals(v))deliverDivaStudyBatch(payload,token,epoch,index+1);else divaStudyBusy.set(false);
+            });
+        }catch(Exception ignored){divaStudyBusy.set(false);}
+    }
     private static byte[] readLimited(InputStream in, int max) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] chunk = new byte[8192]; int n;
@@ -405,11 +418,11 @@ public final class MainActivity extends Activity {
         }
         @JavascriptInterface public void importDivaStudy(){
             if(!unlocked)return;
-            main.post(()->reauthenticate("Importar cartão educacional do Divã",()->{
+            main.post(()->reauthenticate("Importar cartões educacionais do Divã",()->{
                 if(!privateOperationAuthorized()||divaStudyPickerPending||divaStudyBusy.get()||archiveBusy.get()||semanticBusy.get()||ml.isRecording()||ml.isTranscribing()||ml.isPaused()||ml.hasPendingAudio()){
                     showToast("Finalize o processamento atual.");return;
                 }
-                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+                Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);
                 try{divaStudyPickerPending=true;startActivityForResult(picker,DIVA_STUDY_CODE);}
                 catch(Exception e){divaStudyPickerPending=false;showToast("Seletor indisponível.");}
             }));
@@ -1246,25 +1259,40 @@ public final class MainActivity extends Activity {
         super.onActivityResult(code,result,data);
         if(code==DIVA_STUDY_CODE){
             boolean expected=divaStudyPickerPending;divaStudyPickerPending=false;
-            if(!expected||result!=RESULT_OK||data==null||data.getData()==null||!privateOperationAuthorized()||!divaStudyBusy.compareAndSet(false,true))return;
-            final Uri uri=data.getData();final long epoch=accessEpoch;
+            if(!expected||result!=RESULT_OK||data==null||!privateOperationAuthorized()||!divaStudyBusy.compareAndSet(false,true))return;
+            final java.util.ArrayList<Uri> uris=new java.util.ArrayList<>();
+            if(data.getClipData()!=null){
+                android.content.ClipData clip=data.getClipData();
+                if(clip.getItemCount()>240){divaStudyBusy.set(false);showToast("Selecione no máximo 240 arquivos.");return;}
+                for(int n=0;n<clip.getItemCount();n++){Uri u=clip.getItemAt(n).getUri();if(u==null){divaStudyBusy.set(false);showToast("Seleção inválida.");return;}uris.add(u);}
+            }else if(data.getData()!=null)uris.add(data.getData());
+            if(uris.isEmpty()){divaStudyBusy.set(false);return;}
+            final long epoch=accessEpoch;
             new Thread(()->{
-                String payload=null;byte[] bytes=null;
-                try(InputStream in=getContentResolver().openInputStream(uri)){
-                    if(in==null)throw new java.io.IOException("Arquivo indisponível");
-                    bytes=readLimited(in,1_000_004);
-                    String raw=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
-                    if(raw.startsWith("\uFEFF"))raw=raw.substring(1);
-                    if(raw.length()>250000||raw.indexOf(0)>=0)throw new java.io.IOException("Arquivo inválido");
-                    JSONObject p=new JSONObject(raw);
-                    if(!"do-zero-ao-diva.educacional.v1".equals(p.optString("schema")))throw new java.io.IOException("Esquema inválido");
-                    payload=raw;
-                }catch(Exception ignored){}finally{if(bytes!=null)java.util.Arrays.fill(bytes,(byte)0);divaStudyBusy.set(false);}
-                final String selected=payload;
+                java.util.ArrayList<String> payload=new java.util.ArrayList<>();int total=0;
+                try{
+                    for(Uri uri:uris){
+                        byte[] bytes=null;
+                        try(InputStream in=getContentResolver().openInputStream(uri)){
+                            if(in==null)throw new java.io.IOException("Arquivo indisponível");
+                            bytes=readLimited(in,1_000_004);
+                            String raw=StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+                            if(raw.startsWith("\uFEFF"))raw=raw.substring(1);
+                            total+=raw.length();
+                            if(raw.length()>250000||total>8000000||raw.indexOf(0)>=0)throw new java.io.IOException("Arquivo inválido");
+                            JSONObject p=new JSONObject(raw);
+                            if(!"do-zero-ao-diva.educacional.v1".equals(p.optString("schema")))throw new java.io.IOException("Esquema inválido");
+                            payload.add(raw);
+                        }finally{if(bytes!=null)java.util.Arrays.fill(bytes,(byte)0);}
+                    }
+                }catch(Exception ignored){payload.clear();}
                 main.post(()->{
-                    if(!privateOperationAuthorized()||accessEpoch!=epoch||web==null)return;
-                    if(selected==null){showToast("Selecione um JSON educacional válido do Divã.");return;}
-                    web.evaluateJavascript("window.nativeDivaStudyImport("+JSONObject.quote(selected)+")",null);
+                    if(!privateOperationAuthorized()||accessEpoch!=epoch||web==null){divaStudyBusy.set(false);return;}
+                    if(payload.isEmpty()){divaStudyBusy.set(false);showToast("Lote inválido. Nenhum cartão importado.");return;}
+                    final String token=java.util.UUID.randomUUID().toString();
+                    try{web.evaluateJavascript("window.nativeDivaStudyBatchStart("+JSONObject.quote(token)+","+payload.size()+")",v->{
+                        if("true".equals(v))deliverDivaStudyBatch(payload,token,epoch,0);else divaStudyBusy.set(false);
+                    });}catch(Exception ignored){divaStudyBusy.set(false);}
                 });
             },"eco-diva-study-import").start();return;
         }

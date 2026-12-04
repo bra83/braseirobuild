@@ -50,3 +50,29 @@ console.log("Importação educacional Divã: validação de esquema, separação
  env.ecoDivaImport(JSON.stringify(p));assert.ok(env.state.ecoPersonalLibrary.find(r=>r.id==='diva-study-M01.A').title.includes(p.card.title));
  assert.equal(JSON.stringify(env.state.cases),baselineCases);assert.equal(JSON.stringify(env.state.appointments),baselineAppointments);
  console.log('PASS Divã: 240 identificadores sintéticos, reimportação idempotente, revisão só do título e isolamento clínico.');
+
+ // Batch import is one transaction. Invalid, duplicate or canceled batches are no-ops.
+ env.state=structuredClone(original);env.screen="study";env.errorLocked=false;env.window.confirm=()=>true;
+ const rawBatch=all.map(p=>JSON.stringify(p));
+ assert.equal(env.ecoDivaImportMany(rawBatch),true);
+ assert.equal(env.state.ecoPersonalLibrary.length,241);
+ const savedBatch=JSON.stringify(env.state);
+ assert.equal(env.ecoDivaImportMany(rawBatch),true);assert.equal(JSON.stringify(env.state),savedBatch);
+ assert.equal(env.ecoDivaImportMany([rawBatch[0],rawBatch[0]]),false);
+ assert.equal(env.ecoDivaImportMany([rawBatch[0],'{}']),false);
+ assert.equal(JSON.stringify(env.state),savedBatch);
+ const changedBatch=all.slice(0,2).map(x=>JSON.stringify({...x,card:{...x.card,title:'Revisto '+x.card.id}}));
+ failSave=true;assert.equal(env.ecoDivaImportMany(changedBatch),false);assert.equal(JSON.stringify(env.state),savedBatch);failSave=false;
+ env.window.confirm=()=>false;assert.equal(env.ecoDivaImportMany(changedBatch),false);assert.equal(JSON.stringify(env.state),savedBatch);env.window.confirm=()=>true;
+ assert.equal(env.window.nativeDivaStudyBatchStart('token',2),true);
+ assert.equal(env.window.nativeDivaStudyBatchAppend('token',changedBatch[0]),true);
+ assert.equal(JSON.stringify(env.state),savedBatch);
+ assert.equal(env.window.nativeDivaStudyBatchFinish('token'),false);
+ assert.equal(JSON.stringify(env.state),savedBatch);
+ assert.equal(env.window.nativeDivaStudyBatchStart('token2',2),true);
+ assert.equal(env.window.nativeDivaStudyBatchAppend('token2',changedBatch[0]),true);
+ assert.equal(env.window.nativeDivaStudyBatchAppend('token2',changedBatch[1]),true);
+ assert.equal(env.window.nativeDivaStudyBatchFinish('token2'),true);
+ assert.ok(env.state.ecoPersonalLibrary.find(x=>x.id==='diva-study-M01.A').title.includes('Revisto'));
+ assert.deepEqual(env.state.cases,original.cases);assert.deepEqual(env.state.appointments,original.appointments);
+ console.log('PASS Divã lote: 240 arquivos, transação única, validação integral, rollback, duplicatas, cancelamento e ponte sequencial.');
