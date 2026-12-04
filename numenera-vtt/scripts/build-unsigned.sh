@@ -13,7 +13,9 @@ sed 's@<manifest @<manifest package="br.com.braseiro.cypher" android:versionCode
 "$bt/aapt2" compile --dir "$src/res" -o "$out/launcher.zip"
 "$bt/aapt2" link -0 wav -o "$out/base.apk" -I "$jar" --manifest "$out/AndroidManifest.xml" --min-sdk-version 26 --target-sdk-version 35 -A "$src/assets" "$out/launcher.zip"
 "$bt/aapt" dump badging "$out/base.apk" > "$out/badging.txt"
-grep -Eq "launchable-activity:.*icon=\x27res/" "$out/badging.txt" || grep -Eq "application-icon-[0-9]+:\x27res/" "$out/badging.txt"
+"$bt/aapt" dump xmltree "$out/base.apk" AndroidManifest.xml > "$out/manifest-tree.txt"
+grep -E 'android:icon.*=@0x' "$out/manifest-tree.txt"
+unzip -Z1 "$out/base.apk" | grep -F 'ic_launcher.xml'
 javac --release 8 -classpath "$jar" -d "$out/classes" "$src/java/br/com/braseiro/cypher/MainActivity.java"
 jar cf "$out/classes.jar" -C "$out/classes" .
 "$bt/d8" --lib "$jar" --min-api 26 --output "$out/dex" "$out/classes.jar"
