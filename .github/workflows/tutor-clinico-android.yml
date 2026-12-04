@@ -83,6 +83,7 @@ jobs:
           test -x "$ECO_CHROME"
           node qa/ui_browser.mjs
           node qa/test-diva-ui.mjs
+          node qa/test-asr-optional-ui.mjs
       - name: Publicar evidências visuais de teste
         if: always()
         uses: actions/upload-artifact@v4

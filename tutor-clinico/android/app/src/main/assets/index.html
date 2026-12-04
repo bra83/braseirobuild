@@ -7005,6 +7005,17 @@ window.nativeSemanticResult=function(raw){
 window.nativeSemanticUnlocked=function(){ecoPrivateTranslationCancel();ecoPrivateLibraryResults=[];return ecoPrivateUnlockPrior();};
 
 
+const ecoOptionalSettingsPrior=settingsScreen;
+settingsScreen=function(){
+ let info={};try{info=JSON.parse(window.NativeVault?.getEngineInfo?.()||"{}");}catch(e){}
+ return '<section class="card"><h2>Novos motores offline de transcrição</h2><p>Parakeet V3 INT8: '+(info.parakeetAvailable?'instalado':'pacote separado necessário')+'<br>Nemotron 3.5 INT8: '+(info.nemotronAvailable?'instalado':'pacote separado necessário')+'</p><p class="small muted">Selecione o ZIP oficial do ECO. O aplicativo verifica os pesos e não envia áudio pela internet. Motores experimentais para arquivos; desempenho no aparelho ainda não homologado.</p>'+btn("Instalar modelo de transcrição","ecoOptionalAsrInstall","secondary")+'</section>'+ecoOptionalSettingsPrior();
+};
+const ecoOptionalActPrior=act;
+act=function(name,id,button){
+ if(name==="ecoOptionalAsrInstall"&&screen==="settings"){if(typeof window.NativeVault?.importOptionalAsr==="function")window.NativeVault.importOptionalAsr();else notify("Instalador indisponível.","red");return;}
+ return ecoOptionalActPrior(name,id,button);
+};
+
 /* Do Zero ao Divã: isolated educational import; never write clinical collections. */
 function ecoDivaParse(raw){
  const fail=()=>{throw Error("Pacote educacional inválido ou não suportado.");};
@@ -7096,14 +7107,4 @@ act=function(name,id,button){
  return ecoDivaActPrior(name,id,button);
 };
 
-const ecoOptionalSettingsPrior=settingsScreen;
-settingsScreen=function(){
- let info={};try{info=JSON.parse(window.NativeVault?.getEngineInfo?.()||"{}");}catch(e){}
- return '<section class="card"><h2>Novos motores offline de transcrição</h2><p>Parakeet V3 INT8: '+(info.parakeetAvailable?'instalado':'pacote separado necessário')+'<br>Nemotron 3.5 INT8: '+(info.nemotronAvailable?'instalado':'pacote separado necessário')+'</p><p class="small muted">Selecione o ZIP oficial do ECO. O aplicativo verifica os pesos e não envia áudio pela internet. Motores experimentais para arquivos; desempenho no aparelho ainda não homologado.</p>'+btn("Instalar modelo de transcrição","ecoOptionalAsrInstall","secondary")+'</section>'+ecoOptionalSettingsPrior();
-};
-const ecoOptionalActPrior=act;
-act=function(name,id,button){
- if(name==="ecoOptionalAsrInstall"&&screen==="settings"){if(typeof window.NativeVault?.importOptionalAsr==="function")window.NativeVault.importOptionalAsr();else notify("Instalador indisponível.","red");return;}
- return ecoOptionalActPrior(name,id,button);
-};
 </script></body></html>

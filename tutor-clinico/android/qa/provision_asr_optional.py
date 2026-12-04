@@ -47,7 +47,7 @@ def run_model(key,spec,expected,out):
         if spec["streaming"]:
             r=so.OnlineRecognizer.from_transducer(**args,enable_endpoint_detection=False)
             stream=r.create_stream()
-            stream.set_option("language","pt-BR")
+            stream.set_option("language","pt")
             start=time.monotonic()
             for offset in range(0,len(x),16000):
                 stream.accept_waveform(16000,x[offset:offset+16000])
