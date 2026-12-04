@@ -372,6 +372,8 @@ public final class MainActivity extends Activity {
         }
         embeddingCache.clear();releaseWarmSemantic();ml.start(selectedMicEngine);
     }
+    private static final int OPTIONAL_ASR_CODE=28491;
+    private boolean optionalAsrPickerPending=false;
     private void chooseAudioFile(){
         if(!unlocked){jsCallback("nativeMlState","ERRO ARQUIVO: app bloqueado");return;}
         Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -583,10 +585,19 @@ public final class MainActivity extends Activity {
                 } catch(RuntimeException e) { pendingTranscriptToken = null; showToast("Não foi possível abrir o seletor de texto."); }
             });
         }
+        @JavascriptInterface public void importOptionalAsr(){
+            if(!unlocked)return;
+            main.post(()->reauthenticate("Instalar motor de transcrição offline",()->{
+                if(!privateOperationAuthorized()||optionalAsrPickerPending||privateLibraryBusy.get()||archiveBusy.get()||semanticBusy.get()||ml.isRecording()||ml.isTranscribing()||ml.hasPendingAudio()){showToast("Finalize a operação atual.");return;}
+                try{optionalAsrPickerPending=true;startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),OPTIONAL_ASR_CODE);}
+                catch(Exception e){optionalAsrPickerPending=false;showToast("Seletor indisponível.");}
+            }));
+        }
         @JavascriptInterface public void selectAudioFileWithModel(boolean confirmed,String model){
             if(!unlocked||!confirmed){jsCallback("nativeMlState","AUTORIZAÇÃO NÃO CONFIRMADA");return;}
             main.post(()->{
-                selectedAsrModel="vosk".equals(model)?"vosk":"tagarela".equals(model)?"tagarela":"base".equals(model)?"base":"small";
+                if(EcoOptionalAsr.known(model)&&!EcoOptionalAsr.available(getApplicationContext(),model)){jsCallback("nativeMlState","ERRO: instale o pacote ASR em Configurações");return;}
+                selectedAsrModel=EcoOptionalAsr.known(model)?model:"vosk".equals(model)?"vosk":"tagarela".equals(model)?"tagarela":"base".equals(model)?"base":"small";
                 chooseAudioFile();
             });
         }
@@ -683,6 +694,8 @@ public final class MainActivity extends Activity {
                 }catch(Exception ignored){info.put("signerSha256","");}
                 info.put("micEngine", selectedMicEngine);
                 info.put("tagarelaAvailable", true);
+                info.put("parakeetAvailable",EcoOptionalAsr.available(getApplicationContext(),"parakeet"));
+                info.put("nemotronAvailable",EcoOptionalAsr.available(getApplicationContext(),"nemotron"));
                 info.put("whisperAvailable", true);
                 info.put("voskAvailable", true);
                 info.put("overlapAvailable",NeuralOverlapEngine.available(getApplicationContext()));
@@ -1257,6 +1270,20 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code,result,data);
+        if(code==OPTIONAL_ASR_CODE){
+            boolean expected=optionalAsrPickerPending;optionalAsrPickerPending=false;
+            if(!expected||result!=RESULT_OK||data==null||data.getData()==null||!privateOperationAuthorized()||!privateLibraryBusy.compareAndSet(false,true))return;
+            final long epoch=accessEpoch;final Uri uri=data.getData();
+            showToast("Verificando pacote de transcrição offline…");
+            new Thread(()->{
+                String id=null;
+                try{id=EcoOptionalAsr.install(getApplicationContext(),uri,()->unlocked&&accessEpoch==epoch&&!isDestroyed());}
+                catch(Exception ignored){}
+                finally{privateLibraryBusy.set(false);}
+                final String installed=id;
+                main.post(()->{if(unlocked&&accessEpoch==epoch){showToast(installed==null?"Pacote inválido ou incompleto.":"Motor offline instalado: "+installed);if(web!=null)web.evaluateJavascript("window.render&&render()",null);}});
+            },"eco-asr-install").start();return;
+        }
         if(code==DIVA_STUDY_CODE){
             boolean expected=divaStudyPickerPending;divaStudyPickerPending=false;
             if(!expected||result!=RESULT_OK||data==null||!privateOperationAuthorized()||!divaStudyBusy.compareAndSet(false,true))return;

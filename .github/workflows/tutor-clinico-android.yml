@@ -170,6 +170,7 @@ jobs:
           sudo apt-get install -y espeak-ng
           python -m pip install --only-binary=:all: sherpa-onnx==1.13.3
           python qa/provision_tagarela.py
+          python qa/provision_asr_optional.py --manifest
       - name: Validar detector neural de sobreposição de falas
         run: python qa/provision_overlap.py
       - name: Validar separação neural real de duas vozes

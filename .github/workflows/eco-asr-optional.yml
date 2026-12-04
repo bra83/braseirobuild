@@ -1,0 +1,39 @@
+name: ECO - modelos ASR opcionais
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths:
+      - 'tutor-clinico/android/qa/provision_asr_optional.py'
+      - 'tutor-clinico/android/qa/asr_optional_models.json'
+      - '.github/workflows/eco-asr-optional.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  model:
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [parakeet, nemotron]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install --only-binary=:all: sherpa-onnx==1.13.3 numpy
+      - run: python qa/provision_asr_optional.py --model ${{ matrix.model }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECO-ASR-${{ matrix.model }}-offline
+          path: tutor-clinico/android/build/asr-optional/*
+          compression-level: 0

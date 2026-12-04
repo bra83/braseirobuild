@@ -1,0 +1,14 @@
+{
+  "parakeet": {
+    "repo": "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
+    "revision": "ed5d745623472f97cfc2e6c2916ee248798fc5a8",
+    "feat": 128,
+    "streaming": false
+  },
+  "nemotron": {
+    "repo": "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
+    "revision": "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
+    "feat": 80,
+    "streaming": true
+  }
+}

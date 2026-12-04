@@ -205,7 +205,7 @@ final class MlSessionEngine implements RecognitionListener {
         if (busy() || destroyed || hasPendingAudio() || currentJobId.isEmpty()) { events.state("ERRO · CONTEXTO INDISPONÍVEL OU OPERAÇÃO EM ANDAMENTO"); return; }
         if (uri == null) { events.state("ERRO ARQUIVO: seleção inválida"); return; }
         recoveryMode=false;
-        fileModelName = "vosk".equals(modelName)?"vosk":"tagarela".equals(modelName)?"tagarela":"base".equals(modelName)?"base":"small";
+        fileModelName = "vosk".equals(modelName)?"vosk":("tagarela".equals(modelName)||EcoOptionalAsr.known(modelName))?modelName:"base".equals(modelName)?"base":"small";
         setActiveEphemeralKey(null);
         speakerClusters.clear();
         wanted=true;retainedUri=uri;pendingFile=uri;
@@ -508,7 +508,7 @@ final class MlSessionEngine implements RecognitionListener {
             if (key == null) return false;
 
             String savedModel = dbHelper.getAppConfig("asr:" + jobId);
-            if (!java.util.Arrays.asList("tagarela","base","small","vosk").contains(savedModel)) savedModel = "tagarela";
+            if (!java.util.Arrays.asList("tagarela","base","small","vosk","parakeet","nemotron").contains(savedModel)) savedModel = "tagarela";
             setJobContext(jobId, job.optString("case_id"), job.optString("session_id"));
             fileModelName = savedModel;
             recoveryMode = true;

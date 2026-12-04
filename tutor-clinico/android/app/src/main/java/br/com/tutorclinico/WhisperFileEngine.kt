@@ -82,12 +82,12 @@ object WhisperFileEngine {
         var model: WhisperModel? = null
         var tagarela: TagarelaEngine? = null
         var diarizer: SegmentDiarizer? = null
-        val mode = if(requestedModel=="vosk")"vosk" else if(requestedModel=="tagarela")"tagarela" else if(requestedModel=="base")"base" else "small"
-        val modelName = if(mode=="vosk") "VOSK PT-BR" else if(mode=="tagarela") "TAGARELA" else if(mode=="base") "WHISPER BASE" else "WHISPER SMALL Q5"
+        val mode = if(requestedModel=="vosk")"vosk" else if(requestedModel in listOf("tagarela","parakeet","nemotron"))requestedModel else if(requestedModel=="base")"base" else "small"
+        val modelName = if(mode=="vosk") "VOSK PT-BR" else if(mode=="tagarela") "TAGARELA" else if(mode=="parakeet") "PARAKEET V3" else if(mode=="nemotron") "NEMOTRON 3.5" else if(mode=="base") "WHISPER BASE" else "WHISPER SMALL Q5"
         val asset = if(mode=="base") MODEL_BASE else MODEL_SMALL
         try {
             listener.state(modelName+" · PREPARANDO MODELO OFFLINE")
-            if(mode=="vosk") diarizer=SegmentDiarizer(context,clusters) else if(mode=="tagarela") tagarela = TagarelaEngine.getOrCreate(context) else model = runBlocking { Whisper.loadModelFromAsset(context, asset) }
+            if(mode=="vosk") diarizer=SegmentDiarizer(context,clusters) else if(mode in listOf("tagarela","parakeet","nemotron")) tagarela = TagarelaEngine.getOrCreate(context,mode) else model = runBlocking { Whisper.loadModelFromAsset(context, asset) }
             if (!listener.isActive()) return false
 
             // Skip already-committed PCM during resume. No duplicate segments are emitted.
@@ -265,7 +265,7 @@ object WhisperFileEngine {
                 return
             }
             if(tagarela!=null){
-                listener.state("TAGARELA · TRANSCRIBINDO "+(baseMs/1000)+"s")
+                listener.state(modelName+" · TRANSCRIBINDO "+(baseMs/1000)+"s")
                 val voice=diarizer?.analyze(bytes,java.util.function.BooleanSupplier { listener.isActive() })
                 reportOverlapUnavailable()
                 if(!listener.isActive())return
@@ -279,7 +279,7 @@ object WhisperFileEngine {
                 listener.progress(processedFrames*1000L/SAMPLE_RATE)
                 val elapsed=(android.os.SystemClock.elapsedRealtime()-wallStart).coerceAtLeast(1L)
                 val speed=(processedFrames*1000L/SAMPLE_RATE-initialMs).toDouble()/elapsed
-                listener.state("TAGARELA · TRECHO "+chunkIndex+" CONCLUÍDO · "+String.format(java.util.Locale.US,"%.2fx",speed)+" TEMPO REAL")
+                listener.state(modelName+" · TRECHO "+chunkIndex+" CONCLUÍDO · "+String.format(java.util.Locale.US,"%.2fx",speed)+" TEMPO REAL")
                 return
             }
             val wav = File.createTempFile(CACHE_PREFIX, ".wav", context.cacheDir)

@@ -5,9 +5,10 @@ import com.k2fsa.sherpa.onnx.*
 import java.io.File
 
 /** TAGARELA PT-BR fine-tune, INT8 sherpa-onnx TDT export; no network. Caches recognizer to avoid repeated initialization. */
-internal class TagarelaEngine(context: Context): AutoCloseable {
+internal class TagarelaEngine(context: Context, private val mode:String): AutoCloseable {
     data class Span(val text:String,val start:Long,val end:Long)
-    private val recognizer: OfflineRecognizer
+    private val recognizer: OfflineRecognizer?
+    private val online: OnlineRecognizer?
     private val whitespace = Regex("\\s+")
 
     companion object {
@@ -16,8 +17,9 @@ internal class TagarelaEngine(context: Context): AutoCloseable {
         private var releasePending = false
 
         @Synchronized
-        fun getOrCreate(context: Context): TagarelaEngine {
-            val engine = cachedInstance ?: TagarelaEngine(context.applicationContext).also { cachedInstance = it }
+        fun getOrCreate(context: Context, mode:String): TagarelaEngine {
+            if(cachedInstance?.mode!=mode && cachedInstance!=null){check(leases==0);releaseCached()}
+            val engine = cachedInstance ?: TagarelaEngine(context.applicationContext,mode).also { cachedInstance = it }
             leases++
             return engine
         }
@@ -39,9 +41,9 @@ internal class TagarelaEngine(context: Context): AutoCloseable {
     }
 
     init {
-        val root=File(context.noBackupFilesDir,"tagarela-bf31b61")
+        val root=if(mode=="tagarela") File(context.noBackupFilesDir,"tagarela-bf31b61") else EcoOptionalAsr.verified(context,mode)
         if(!root.exists()&&!root.mkdirs())error("Não foi possível preparar TAGARELA")
-        for(name in listOf("encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt")){
+        if(mode=="tagarela") for(name in listOf("encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt")){
             val file=File(root,name)
             val asset="tagarela/$name"
             val size=context.assets.openFd(asset).use { it.length }
@@ -55,7 +57,13 @@ internal class TagarelaEngine(context: Context): AutoCloseable {
                 }finally{tmp.delete()}
             }
         }
-        recognizer=OfflineRecognizer(config=OfflineRecognizerConfig(
+        online=if(mode=="nemotron") OnlineRecognizer(config=OnlineRecognizerConfig(
+            featConfig=FeatureConfig(sampleRate=16000,featureDim=80),
+            modelConfig=OnlineModelConfig(transducer=OnlineTransducerModelConfig(
+                encoder=File(root,"encoder.int8.onnx").absolutePath, decoder=File(root,"decoder.int8.onnx").absolutePath, joiner=File(root,"joiner.int8.onnx").absolutePath),
+                tokens=File(root,"tokens.txt").absolutePath,numThreads=4,debug=false,provider="cpu"),
+            enableEndpoint=false,decodingMethod="greedy_search")) else null
+        recognizer=if(online==null) OfflineRecognizer(config=OfflineRecognizerConfig(
             featConfig=FeatureConfig(sampleRate=16000,featureDim=128),
             modelConfig=OfflineModelConfig(
                 transducer=OfflineTransducerModelConfig(
@@ -63,19 +71,36 @@ internal class TagarelaEngine(context: Context): AutoCloseable {
                     decoder=File(root,"decoder.int8.onnx").absolutePath,
                     joiner=File(root,"joiner.int8.onnx").absolutePath),
                 tokens=File(root,"tokens.txt").absolutePath,modelType="nemo_transducer",numThreads=4,debug=false,provider="cpu"),
-            decodingMethod="greedy_search"))
+            decodingMethod="greedy_search")) else null
     }
     @Synchronized
     fun decode(pcm:ByteArray):List<Span>{
         val audio=FloatArray(pcm.size/2){i->((pcm[2*i].toInt() and 255) or (pcm[2*i+1].toInt() shl 8)).toShort()/32768f}
-        val stream=recognizer.createStream()
+        val onlineEngine=online
+        val result=if(onlineEngine!=null){
+            val stream=onlineEngine.createStream()
+            try{
+                stream.setOption("language","pt-BR")
+                for(i in audio.indices step 16000){
+                    stream.acceptWaveform(audio.copyOfRange(i,minOf(i+16000,audio.size)),16000)
+                    while(onlineEngine.isReady(stream))onlineEngine.decode(stream)
+                }
+                stream.acceptWaveform(FloatArray(16000),16000);stream.inputFinished()
+                while(onlineEngine.isReady(stream))onlineEngine.decode(stream)
+                val r=onlineEngine.getResult(stream)
+                Triple(r.text,r.tokens,r.timestamps)
+            }finally{stream.release()}
+        }else{
+            val engine=requireNotNull(recognizer);val stream=engine.createStream()
+            try{stream.acceptWaveform(audio,16000);engine.decode(stream);val r=engine.getResult(stream);Triple(r.text,r.tokens,r.timestamps)}
+            finally{stream.release()}
+        }
         try{
-            stream.acceptWaveform(audio,16000);recognizer.decode(stream)
-            val r=recognizer.getResult(stream);val text=r.text.trim()
+            val text=result.first.trim()
             if(text.isEmpty())return emptyList()
             val max=pcm.size/32L
             // Use native token timestamps only when token reconstruction matches the actual transcript.
-            val tokens=r.tokens;val times=r.timestamps
+            val tokens=result.second;val times=result.third
             fun clean(s:String)=s.replace('▁',' ').trim().replace(whitespace," ")
             if(tokens.isEmpty()||tokens.size!=times.size||times.any{!it.isFinite()||it<0}||
                 clean(tokens.joinToString(""))!=clean(text)||(1 until times.size).any{times[it]<times[it-1]})
@@ -94,7 +119,7 @@ internal class TagarelaEngine(context: Context): AutoCloseable {
             }
             emit(tokens.lastIndex)
             return if(out.isNotEmpty()&&clean(out.joinToString(" "){it.text})==clean(text))out else listOf(Span(text,0,max))
-        }finally{stream.release()}
+        }finally{audio.fill(0f)}
     }
-    override fun close(){recognizer.release()}
+    override fun close(){recognizer?.release();online?.release()}
 }
