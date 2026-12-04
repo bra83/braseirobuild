@@ -4366,7 +4366,7 @@ let ecoLibraryRun=null,ecoLibrarySerial=0;
 function ecoPersonalSemanticChunks(){
  const out=[];
  for(const r of state?.ecoPersonalLibrary||[]){
-  if(r.archived||r.semanticConfirmed!==true||!r.id||!r.title||!r.ref||typeof r.body!=='string')continue;
+  if(r.archived||r.semanticConfirmed!==true||r.studyOnly===true||String(r.id||'').startsWith('diva-material-')||!r.id||!r.title||!r.ref||typeof r.body!=='string')continue;
   const source=r.body,author=r.author||'Autor não classificado';
   // Preserve exact substrings, with offset and original reference, no inferred authorship.
   for(let start=0;start<source.length;){
@@ -5068,7 +5068,7 @@ const ecoCustomCase=caseScreen;caseScreen=function(){const html=ecoCustomCase(),
 const ecoAdminSettings=settingsScreen;settingsScreen=function(){return ecoAdminSettings()+ecoTemplatePanel();};
 function ecoPersonalLibraryPanel(){
  const rows=(state.ecoPersonalLibrary||[]).filter(x=>!x.archived),query=ecoPersonalQuery.toLowerCase();
- return '<section class="card"><h2>Biblioteca pessoal</h2><p class="small muted">Somente material teórico próprio, licenciado ou de domínio público. Não inclua dados de pacientes. Referências inseridas não foram verificadas pelo ECO.</p><div class="field"><label>Título</label><input id="ecoPersonalTitle" maxlength="200"></div><div class="field"><label>Autor para classificação teórica (opcional)</label><select id="ecoPersonalAuthor"><option value="">Não classificado</option>'+ecoPerspectiveCatalog.map(x=>'<option value="'+esc(x[1])+'">'+esc(x[2])+'</option>').join('')+'</select></div><div class="field"><label>Autor, edição, páginas</label><input id="ecoPersonalRef" maxlength="400"></div><div class="field"><label>Notas ou texto autorizado</label><textarea id="ecoPersonalBody" rows="6" maxlength="100000"></textarea></div><label class="choice"><input type="checkbox" id="ecoPersonalConfirm">Confirmo o direito de armazenar o conteúdo e ausência de dados clínicos.</label><label class="choice"><input type="checkbox" id="ecoPersonalSemantic">Permitir uso desta referência na pesquisa neural e no RAG. A autoria e a referência são de minha responsabilidade.</label>'+btn('Adicionar referência','ecoPersonalAdd','secondary')+'<div class="field"><label>Pesquisar biblioteca pessoal</label><input id="ecoPersonalSearch" value="'+esc(ecoPersonalQuery)+'"></div>'+btn('Pesquisar','ecoPersonalSearch','secondary')+rows.filter(r=>[r.title,r.ref,r.body].join(' ').toLowerCase().includes(query)).map(r=>'<details class="card"><summary>'+esc(r.title)+'</summary><p>'+esc(r.ref)+'</p><p style="white-space:pre-wrap">'+esc(r.body)+'</p>'+btn(r.semanticConfirmed?'Retirar da pesquisa neural':'Autorizar pesquisa neural','ecoPersonalToggleSemantic','secondary','data-id="'+esc(r.id)+'"')+btn('Arquivar referência','ecoPersonalArchive','ghost','data-id="'+esc(r.id)+'"')+'</details>').join('')+'</section>';
+ return '<section class="card"><h2>Biblioteca pessoal</h2><p class="small muted">Somente material teórico próprio, licenciado ou de domínio público. Não inclua dados de pacientes. Referências inseridas não foram verificadas pelo ECO.</p><div class="field"><label>Título</label><input id="ecoPersonalTitle" maxlength="200"></div><div class="field"><label>Autor para classificação teórica (opcional)</label><select id="ecoPersonalAuthor"><option value="">Não classificado</option>'+ecoPerspectiveCatalog.map(x=>'<option value="'+esc(x[1])+'">'+esc(x[2])+'</option>').join('')+'</select></div><div class="field"><label>Autor, edição, páginas</label><input id="ecoPersonalRef" maxlength="400"></div><div class="field"><label>Notas ou texto autorizado</label><textarea id="ecoPersonalBody" rows="6" maxlength="100000"></textarea></div><label class="choice"><input type="checkbox" id="ecoPersonalConfirm">Confirmo o direito de armazenar o conteúdo e ausência de dados clínicos.</label><label class="choice"><input type="checkbox" id="ecoPersonalSemantic">Permitir uso desta referência na pesquisa neural e no RAG. A autoria e a referência são de minha responsabilidade.</label>'+btn('Adicionar referência','ecoPersonalAdd','secondary')+'<div class="field"><label>Pesquisar biblioteca pessoal</label><input id="ecoPersonalSearch" value="'+esc(ecoPersonalQuery)+'"></div>'+btn('Pesquisar','ecoPersonalSearch','secondary')+rows.filter(r=>[r.title,r.ref,r.body].join(' ').toLowerCase().includes(query)).map(r=>'<details class="card"><summary>'+esc(r.title)+'</summary><p>'+esc(r.ref)+'</p><p style="white-space:pre-wrap">'+esc(r.body)+'</p>'+(r.studyOnly===true||String(r.id||'').startsWith('diva-material-')?'<p class="small muted">Material exclusivo de estudo; não alimenta a análise clínica.</p>':btn(r.semanticConfirmed?'Retirar da pesquisa neural':'Autorizar pesquisa neural','ecoPersonalToggleSemantic','secondary','data-id="'+esc(r.id)+'"'))+btn('Arquivar referência','ecoPersonalArchive','ghost','data-id="'+esc(r.id)+'"')+'</details>').join('')+'</section>';
 }
 let ecoPersonalQuery='';
 const ecoPersonalStudy=studyScreen;studyScreen=function(){return ecoPersonalStudy()+ecoPersonalLibraryPanel();};
@@ -5096,6 +5096,7 @@ act=function(name,id,button){
  }
  if(name==='ecoPersonalToggleSemantic'&&screen==='study'){
   const r=(state.ecoPersonalLibrary||[]).find(x=>x.id===id&&!x.archived);if(!r)return;
+  if(r.studyOnly===true||String(r.id||'').startsWith('diva-material-')){notify('Material educacional exclusivo de estudo.','red');return;}
   if(!r.semanticConfirmed&&!window.confirm('Confirma que possui direito de uso do material, que ele não contém dados clínicos e que pode ser usado pela IA local?'))return;
   ecoLibraryCancel();ecoAiCancel();ecoPerspectiveCancel();
   change(()=>{r.semanticConfirmed=!r.semanticConfirmed;});return;
@@ -7012,11 +7013,17 @@ function ecoDivaParse(raw){
  const str=(x,max=10000,empty=false)=>typeof x==="string"&&x.length<=max&&!x.includes("\u0000")&&(empty||x.trim().length>0);
  if(typeof raw!=="string"||raw.length>250000)fail();
  let p;try{p=JSON.parse(raw.replace(/^\uFEFF/,""));}catch(e){fail();}
- if(!keys(p,["schema","purpose","card","references","review"])||p.schema!=="do-zero-ao-diva.educacional.v1"||!str(p.purpose,500))fail();
- const c=p.card;
+ const material=p?.schema==="do-zero-ao-diva.material.v1";
+ if(!keys(p,["schema","purpose",material?"material":"card","references","review"])||(!material&&p.schema!=="do-zero-ao-diva.educacional.v1")||!str(p.purpose,500))fail();
+ const c=material?p.material:p.card;
+ const kinds={caso:"Caso de estudo",oficina:"Oficina",laboratorio:"Laboratório",exercicio:"Exercício",avaliacao:"Avaliação"};
+ if(material){
+  if(!keys(c,["id","kind","title","sections"])||!Object.hasOwn(kinds,c.kind)||!str(c.id,80)||!/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(c.id)||!str(c.title,160)||!Array.isArray(c.sections)||c.sections.length<1||c.sections.length>60)fail();
+  for(const section of c.sections)if(!keys(section,["title","text"])||!str(section.title,160)||!str(section.text,20000))fail();
+ }
  const dateValid=v=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(v))return false;const d=new Date(v+'T00:00:00Z');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v;};
  const urlValid=v=>{try{const u=new URL(v);return (u.protocol==='https:'||u.protocol==='http:')&&!!u.hostname&&!u.username&&!u.password&&!/\s/.test(v);}catch(e){return false;}};
- if(!keys(c,["id","title","question","answer","explanation"])||!/^M(?:0[1-9]|[1-5]\d|60)\.[A-D]$/.test(c.id)||!str(c.title,160)||!["question","answer","explanation"].every(k=>str(c[k])))fail();
+ if(!material&&(!keys(c,["id","title","question","answer","explanation"])||!/^M(?:0[1-9]|[1-5]\d|60)\.[A-D]$/.test(c.id)||!str(c.title,160)||!["question","answer","explanation"].every(k=>str(c[k]))))fail();
  if(!Array.isArray(p.references)||p.references.length>40)fail();
  const refs=new Set();
  for(const r of p.references){
@@ -7030,10 +7037,11 @@ function ecoDivaParse(raw){
    if(!keys(q,["source","edition","locator","url","claim"],["evidence"])||!refs.has(q.source)||!["edition","locator","claim"].every(k=>str(q[k],10000))||!str(q.url,3000)||!/^https?:\/\//i.test(q.url)||!urlValid(q.url)||Object.hasOwn(q,"evidence")&&!str(q.evidence,10000,true))fail();
   }
  }
- const lines=["MATERIAL EDUCACIONAL IMPORTADO DO ZERO AO DIVÃ — não é prontuário, orientação clínica individual ou fonte primária.", "Pergunta: "+c.question,"Resposta: "+c.answer,"Explicação: "+c.explanation,"Referências declaradas pelo Divã:",...p.references.map(r=>r.id+" — "+r.author+". "+r.title+" ("+r.year+"). "+r.locator)];
+ const lines=["MATERIAL EDUCACIONAL IMPORTADO DO ZERO AO DIVÃ — não é prontuário, orientação clínica individual ou fonte primária.",...(material?[kinds[c.kind]+" — exclusivamente para estudo, sem recuperação clínica automática.",...c.sections.map(s=>s.title+":\n"+s.text)]:["Pergunta: "+c.question,"Resposta: "+c.answer,"Explicação: "+c.explanation]),"Referências declaradas pelo Divã:",...p.references.map(r=>r.id+" — "+r.author+". "+r.title+" ("+r.year+"). "+r.locator)];
  if(v){lines.push("Conferência do Divã ("+v.date+"): "+v.status,"Limites: "+v.limits,...v.passages.map(q=>[q.source,q.edition,q.locator,q.claim,q.evidence||"",q.url].filter(Boolean).join(" · ")));}
  else lines.push("Sem conferência bibliográfica individual registrada.");
  const body=lines.join("\n\n");if(body.length>100000)fail();
+ if(material)return {id:"diva-material-"+c.kind+"-"+c.id,title:"Divã · "+kinds[c.kind]+" · "+c.title,ref:"Do Zero ao Divã — material educacional v1, "+c.kind+"/"+c.id+"; referências e limites no texto.",body,author:"",semanticConfirmed:false,studyOnly:true};
  return {id:"diva-study-"+c.id,title:"Divã · "+c.id+" · "+c.title,ref:"Do Zero ao Divã — pacote educacional v1, "+c.id+"; referências e limites no texto.",body,author:"",semanticConfirmed:false};
 }
 function ecoDivaImportMany(raws){
@@ -7043,21 +7051,21 @@ function ecoDivaImportMany(raws){
   const rows=raws.map(ecoDivaParse),ids=new Set();
   const existing=state.ecoPersonalLibrary||[],byId=new Map(existing.map(r=>[r.id,r]));
   for(const row of rows){
-   if(ids.has(row.id))throw Error("Cartão duplicado no lote. Nenhum registro alterado.");
+   if(ids.has(row.id))throw Error("Material duplicado no lote. Nenhum registro alterado.");
    ids.add(row.id);
    const old=byId.get(row.id);
-   if(old&&old.ref!==row.ref)throw Error("Conflito de identidade do cartão. Nenhum registro alterado.");
+   if(old&&old.ref!==row.ref)throw Error("Conflito de identidade do material. Nenhum registro alterado.");
   }
   const changed=rows.filter(row=>{const old=byId.get(row.id);return !old||old.title!==row.title||old.body!==row.body||old.ref!==row.ref;});
-  if(!changed.length){notify("Todos os cartões selecionados já estão na biblioteca pessoal.");return true;}
+  if(!changed.length){notify("Todos os materiais selecionados já estão na biblioteca pessoal.");return true;}
   const updates=changed.filter(r=>byId.has(r.id)).length;
-  if(!window.confirm("Importar "+changed.length+" cartão(ões) educacionais do Divã ("+updates+" atualizações)?\nNenhum prontuário será criado. Pesquisa neural desativada nos cartões novos ou alterados."))return false;
+  if(!window.confirm("Importar "+changed.length+" material(is) educacional(is) do Divã ("+updates+" atualizações)?\nNenhum prontuário será criado. Pesquisa neural desativada nos cartões novos ou alterados."))return false;
   if(updates){ecoLibraryCancel();ecoAiCancel();ecoPerspectiveCancel();}
   const ok=change(()=>{
    const map=new Map(changed.map(row=>[row.id,row]));
    state.ecoPersonalLibrary=existing.map(old=>{const row=map.get(old.id);if(!row)return old;map.delete(old.id);return {...row,createdAt:old.createdAt||new Date().toISOString(),archived:!!old.archived};}).concat([...map.values()].map(row=>({...row,createdAt:new Date().toISOString()})));
   });
-  if(ok)notify(changed.length+" cartão(ões) educacionais salvos na biblioteca pessoal.");
+  if(ok)notify(changed.length+" material(is) educacional(is) salvos na biblioteca pessoal.");
   return !!ok;
  }catch(e){notify(e.message||"Lote inválido.","red");return false;}
 }
@@ -7080,7 +7088,7 @@ window.nativeDivaStudyBatchFinish=function(token){
 };
 window.nativeDivaStudyImport=ecoDivaImport;
 const ecoDivaStudyPrior=studyScreen;
-studyScreen=function(){return '<section class="card"><h2>Importar cartões do Zero ao Divã</h2><p class="small muted">Selecione até 240 arquivos educacionais JSON v1 de uma vez. O lote é validado antes da gravação; qualquer erro preserva os registros anteriores. Material separado dos prontuários e da pesquisa neural.</p>'+btn("Selecionar um ou vários JSON do Divã","ecoDivaPick","secondary")+'<details><summary>Alternativa: colar JSON</summary><div class="field"><label>Conteúdo do arquivo JSON</label><textarea id="ecoDivaJson" rows="5" maxlength="250000"></textarea></div>'+btn("Importar JSON colado","ecoDivaPaste","secondary")+'</details></section>'+ecoDivaStudyPrior();};
+studyScreen=function(){return '<section class="card"><h2>Importar materiais do Zero ao Divã</h2><p class="small muted">Selecione até 240 arquivos educacionais JSON v1 de uma vez: cartões ou materiais de estudo (casos, oficinas, laboratórios, exercícios e avaliações, quando exportados no contrato compatível). O lote é validado antes da gravação; qualquer erro preserva os registros anteriores. Material separado dos prontuários e da pesquisa neural.</p>'+btn("Selecionar um ou vários JSON do Divã","ecoDivaPick","secondary")+'<details><summary>Alternativa: colar JSON</summary><div class="field"><label>Conteúdo do arquivo JSON</label><textarea id="ecoDivaJson" rows="5" maxlength="250000"></textarea></div>'+btn("Importar JSON colado","ecoDivaPaste","secondary")+'</details></section>'+ecoDivaStudyPrior();};
 const ecoDivaActPrior=act;
 act=function(name,id,button){
  if(name==="ecoDivaPick"&&screen==="study"){if(typeof window.NativeVault?.importDivaStudy==="function")window.NativeVault.importDivaStudy();else notify("Use a alternativa de colar JSON nesta versão.","red");return;}

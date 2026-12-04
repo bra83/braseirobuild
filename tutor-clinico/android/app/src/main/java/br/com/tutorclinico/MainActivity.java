@@ -1281,7 +1281,8 @@ public final class MainActivity extends Activity {
                             total+=raw.length();
                             if(raw.length()>250000||total>8000000||raw.indexOf(0)>=0)throw new java.io.IOException("Arquivo inválido");
                             JSONObject p=new JSONObject(raw);
-                            if(!"do-zero-ao-diva.educacional.v1".equals(p.optString("schema")))throw new java.io.IOException("Esquema inválido");
+                            String schema=p.optString("schema");
+                            if(!"do-zero-ao-diva.educacional.v1".equals(schema)&&!"do-zero-ao-diva.material.v1".equals(schema))throw new java.io.IOException("Esquema inválido");
                             payload.add(raw);
                         }finally{if(bytes!=null)java.util.Arrays.fill(bytes,(byte)0);}
                     }

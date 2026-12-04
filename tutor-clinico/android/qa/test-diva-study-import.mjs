@@ -76,3 +76,20 @@ console.log("Importação educacional Divã: validação de esquema, separação
  assert.ok(env.state.ecoPersonalLibrary.find(x=>x.id==='diva-study-M01.A').title.includes('Revisto'));
  assert.deepEqual(env.state.cases,original.cases);assert.deepEqual(env.state.appointments,original.appointments);
  console.log('PASS Divã lote: 240 arquivos, transação única, validação integral, rollback, duplicatas, cancelamento e ponte sequencial.');
+
+ // New explicitly versioned study-only material contract, not existing exporter evidence.
+ const extraKinds=['caso','oficina','laboratorio','exercicio','avaliacao'];
+ const extra=extraKinds.map(kind=>({schema:'do-zero-ao-diva.material.v1',purpose:'estudo teórico',material:{id:'ED-01',kind,title:'Exemplo '+kind,sections:[{title:'Contexto',text:'Situação fictícia para estudo.'},{title:'Discussão',text:'Explicação didática.'}]},references:[],review:null}));
+ const originalExtra=JSON.stringify(env.state);
+ const extraRaw=extra.map(x=>JSON.stringify(x));
+ assert.equal(env.ecoDivaImportMany(extraRaw),true);
+ for(const k of extraKinds){const r=env.state.ecoPersonalLibrary.find(x=>x.id==='diva-material-'+k+'-ED-01');assert.ok(r&&r.studyOnly===true&&r.semanticConfirmed===false&&r.body.includes('Explicação didática.'));}
+ const afterExtra=JSON.stringify(env.state);
+ assert.equal(env.ecoDivaImportMany(extraRaw),true);assert.equal(JSON.stringify(env.state),afterExtra);
+ for(const mutate of [x=>x.material.kind='prontuario',x=>x.material.id='../x',x=>x.material.sections=[],x=>x.material.sections[0].patientId='x',x=>x.progress={},x=>x.material.notes='x',x=>x.material.kind='__proto__',x=>x.schema='do-zero-ao-diva.material.v2']){
+  const bad=structuredClone(extra[0]);mutate(bad);assert.equal(env.ecoDivaImportMany([extraRaw[1],JSON.stringify(bad)]),false);assert.equal(JSON.stringify(env.state),afterExtra);
+ }
+ const mixed=structuredClone(extra[0]);mixed.material.id='ED-02';const fresh=structuredClone(all[0]);fresh.card.title='Revisão mista';
+ assert.equal(env.ecoDivaImportMany([JSON.stringify(mixed),JSON.stringify(fresh)]),true);
+ assert.deepEqual(env.state.cases,original.cases);assert.deepEqual(env.state.appointments,original.appointments);
+ console.log('PASS Divã material v1: cinco tipos, lote misto, rejeição de dados estruturados pessoais e isolamento.');
