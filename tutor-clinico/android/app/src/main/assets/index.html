@@ -7041,7 +7041,7 @@ function ecoDivaImport(raw){
  try{
   const row=ecoDivaParse(raw),old=(state.ecoPersonalLibrary||[]).find(x=>x.id===row.id);
   if(old&&old.ref!==row.ref)throw Error('Conflito de identidade do cartão: referência existente preservada.');
-  if(old&&old.body===row.body&&old.ref===row.ref){notify("Este cartão já está na biblioteca pessoal.");return;}
+  if(old&&old.title===row.title&&old.body===row.body&&old.ref===row.ref){notify("Este cartão já está na biblioteca pessoal.");return;}
   if(!window.confirm((old?"Atualizar o cartão educacional existente? ":"Importar este cartão para a biblioteca pessoal? ")+row.title+"\nNenhum prontuário será criado. Pesquisa neural desativada por padrão."))return;
   // A revisão substitui o texto anterior; invalida operações neurais e exige nova autorização.
   if(old){ecoLibraryCancel();ecoAiCancel();ecoPerspectiveCancel();}

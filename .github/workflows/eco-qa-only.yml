@@ -9,6 +9,7 @@ on:
       - 'tutor-clinico/docs/auditoria/ECO_REVISAO_ACERVO_CURTO_175_20261203.json'
       - 'tutor-clinico/android/qa/test-scientific-ledger.mjs'
       - 'tutor-clinico/android/qa/test-diva-study-import.mjs'
+      - 'tutor-clinico/android/qa/test-diva-ui.mjs'
   workflow_dispatch:
 
 permissions:
@@ -97,6 +98,7 @@ jobs:
           export ECO_CHROME="$(node -e "console.log(require(process.env.ECO_UI_DEPS+'/node_modules/playwright-core').chromium.executablePath())")"
           test -x "$ECO_CHROME"
           node qa/ui_browser.mjs
+          node qa/test-diva-ui.mjs
       - name: Publicar evidências visuais de teste
         if: always()
         uses: actions/upload-artifact@v4

@@ -35,3 +35,18 @@ env.errorLocked=true;packet.card.id="M01.C";env.ecoDivaImport(JSON.stringify(pac
 env.screen="case";packet.card.id="M01.B";env.ecoDivaImport(JSON.stringify(packet));assert.equal(env.state.ecoPersonalLibrary.length,2);
 assert.deepEqual(env.state.cases,original.cases);assert.deepEqual(env.state.appointments,original.appointments);
 console.log("Importação educacional Divã: validação de esquema, separação clínica, duplicatas, confirmação e rollback OK.");
+
+ // Exhaust the existing 60 modules x 4 IDs using synthetic packets, never claiming producer export.
+ env.screen="study";env.window.confirm=()=>true;
+ const all=Array.from({length:60},(_,i)=>['A','B','C','D'].map(k=>({...structuredClone(packet),card:{...packet.card,id:'M'+String(i+1).padStart(2,'0')+'.'+k,title:'Cartão fictício '+(i+1)+k}}))).flat();
+ const baselineCases=JSON.stringify(env.state.cases),baselineAppointments=JSON.stringify(env.state.appointments);
+ for(const p of all)env.ecoDivaImport(JSON.stringify(p));
+ assert.equal(env.state.ecoPersonalLibrary.filter(r=>r.id.startsWith('diva-study-')).length,240);
+ const once=JSON.stringify(env.state.ecoPersonalLibrary);
+ for(const p of all)env.ecoDivaImport(JSON.stringify(p));
+ assert.equal(JSON.stringify(env.state.ecoPersonalLibrary),once);
+ assert.ok(env.state.ecoPersonalLibrary.filter(r=>r.id.startsWith('diva-study-')).every(r=>r.semanticConfirmed===false));
+ const p=structuredClone(all[0]);p.card.title='Título revisado sem alterar o corpo';
+ env.ecoDivaImport(JSON.stringify(p));assert.ok(env.state.ecoPersonalLibrary.find(r=>r.id==='diva-study-M01.A').title.includes(p.card.title));
+ assert.equal(JSON.stringify(env.state.cases),baselineCases);assert.equal(JSON.stringify(env.state.appointments),baselineAppointments);
+ console.log('PASS Divã: 240 identificadores sintéticos, reimportação idempotente, revisão só do título e isolamento clínico.');

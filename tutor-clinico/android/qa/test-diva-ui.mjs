@@ -1,0 +1,55 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+const require=createRequire(path.join(process.env.ECO_UI_DEPS,'package.json'));
+const {chromium}=require('playwright-core');
+const html=fs.readFileSync(new URL('../app/src/main/assets/index.html',import.meta.url),'utf8').replaceAll('{{ECO_APP_ICON}}','');
+const browser=await chromium.launch({executablePath:process.env.ECO_CHROME,headless:true,args:['--no-sandbox']});
+try{
+ const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.setContent(html);
+ await page.evaluate(()=>{
+  window.fixtureRaw=JSON.stringify({version:1,cases:[{id:'demo',nome:'Caso fictício',sessoes:[]}],appointments:[{id:'ag',date:'2026-12-03'}],ecoPersonalLibrary:[{id:'prior',title:'Referência prévia',ref:'Original',body:'Preservar',semanticConfirmed:false}]});
+  window.failWrite=false;window.acceptImport=true;window.pickCalls=0;
+  window.NativeVault={loadState:()=>window.fixtureRaw,saveState:v=>{if(window.failWrite)return 'ERROR';window.fixtureRaw=v;return 'OK'},importDivaStudy:()=>{window.pickCalls++}};
+  window.confirm=()=>window.acceptImport;window.appUnlock();
+ });
+ const study=()=>page.locator('#bottom [data-id="study"]').click();
+ await study();
+ const before=await page.evaluate(()=>({cases:JSON.stringify(state.cases),appointments:JSON.stringify(state.appointments),prior:JSON.stringify(state.ecoPersonalLibrary[0]),grounding:ecoGroundingChunks().length}));
+ const packet={schema:'do-zero-ao-diva.educacional.v1',purpose:'estudo teórico',card:{id:'M60.D',title:'Cartão de integração fictício',question:'Pergunta de estudo',answer:'Resposta fictícia',explanation:'Explicação com acentos — vínculos.'},references:[{id:'R1',author:'Autor fictício',title:'Referência fictícia',year:2000,locator:'p. 1'}],review:{date:'2026-12-03',status:'parcial',limits:'Limitação de teste',passages:[{source:'R1',edition:'Edição fictícia',locator:'p. 1',url:'https://example.org/reference',claim:'Afirmação de teste'}]}};
+ const raw=JSON.stringify(packet);
+ await page.locator('[data-act="ecoDivaPick"]').click();
+ assert.equal(await page.evaluate(()=>window.pickCalls),1);
+ await page.evaluate(x=>window.nativeDivaStudyImport(x),raw);
+ const read=()=>page.evaluate(()=>JSON.parse(JSON.stringify(state.ecoPersonalLibrary.find(r=>r.id==='diva-study-M60.D')||null)));
+ const first=await read();assert.ok(first.body.includes('Limitação de teste'));assert.equal(first.semanticConfirmed,false);
+ assert.ok(first.title.includes('Cartão de integração fictício'));
+ await page.evaluate(x=>window.nativeDivaStudyImport(x),raw);
+ assert.equal(await page.evaluate(()=>state.ecoPersonalLibrary.length),2);
+ await page.evaluate(()=>window.appUnlock());await study();
+ assert.deepEqual(await read(),first);
+ const revision=structuredClone(packet);revision.card.title='Título revisado';revision.card.explanation='Explicação revisada';
+ await page.evaluate(()=>window.acceptImport=false);
+ await page.evaluate(x=>window.nativeDivaStudyImport(x),JSON.stringify(revision));assert.deepEqual(await read(),first);
+ await page.evaluate(()=>{window.acceptImport=true;window.failWrite=true;});
+ await page.evaluate(x=>window.nativeDivaStudyImport(x),JSON.stringify(revision));assert.deepEqual(await read(),first);
+ await page.evaluate(()=>{window.failWrite=false;});
+ // Actual paste path in the rendered interface.
+ await page.locator('details').filter({has:page.locator('#ecoDivaJson')}).first().locator('summary').first().click();
+ await page.locator('#ecoDivaJson').fill(JSON.stringify(revision));
+ await page.locator('[data-act="ecoDivaPaste"]').click();
+ const changed=await read();assert.ok(changed.body.includes('Explicação revisada'));assert.ok(changed.title.includes('Título revisado'));assert.equal(changed.semanticConfirmed,false);
+ await page.evaluate(()=>window.appUnlock());await study();assert.deepEqual(await read(),changed);
+ const after=await page.evaluate(()=>({cases:JSON.stringify(state.cases),appointments:JSON.stringify(state.appointments),prior:JSON.stringify(state.ecoPersonalLibrary[0]),grounding:ecoGroundingChunks().length}));
+ assert.deepEqual(after,before);
+ assert.equal(await page.evaluate(()=>ecoPersonalSemanticChunks().some(r=>r.personalId==='diva-study-M60.D')),false);
+ await page.locator('#bottom [data-id="home"]').click();
+ await page.evaluate(x=>window.nativeDivaStudyImport(x),JSON.stringify({...packet,card:{...packet.card,id:'M60.C'}}));
+ assert.equal(await page.evaluate(()=>state.ecoPersonalLibrary.length),2);
+ assert.deepEqual(errors,[]);
+ fs.mkdirSync('build/eco-ui',{recursive:true});fs.writeFileSync('build/eco-ui/diva-integration.json',JSON.stringify({synthetic:true,android_physical:false,producer_export_verified:false,tests:['picker simulated bridge','paste','duplicate','reopen','cancel','failed persistence rollback','clinical isolation','RAG opt-out','wrong screen']},null,2));
+ console.log('PASS Divã Chromium: seletor simulado, colagem real, persistência, reabertura, rollback e isolamento.');
+}finally{await browser.close();}
