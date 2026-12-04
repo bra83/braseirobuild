@@ -34,6 +34,7 @@ jobs:
             tutor-clinico/android
             .github/workflows/tutor-clinico-android.yml
             tutor-clinico/docs/auditoria/ECO_CIENTIFICA_CRITERIOS_20261129.json
+            tutor-clinico/docs/auditoria/ECO_REVISAO_ACERVO_CURTO_175_20261203.json
           sparse-checkout-cone-mode: false
           fetch-depth: 1
       - name: Configurar Java 17
@@ -57,6 +58,8 @@ jobs:
           javac -d /tmp/eco-backup-stream-tests app/src/main/java/br/com/tutorclinico/EcoBackupStream.java qa/EcoBackupStreamTest.java
           java -Xmx32m -cp /tmp/eco-backup-stream-tests br.com.tutorclinico.EcoBackupStreamTest
           node qa/test.mjs
+          node qa/test-diva-study-import.mjs
+          node qa/test-scientific-ledger.mjs
           node qa/audit_clinical_generation.mjs --self-test
           mkdir -p /tmp/eco-spool-tests
           javac -d /tmp/eco-spool-tests app/src/main/java/br/com/tutorclinico/LiveSpoolInput.java app/src/main/java/br/com/tutorclinico/AuthenticatedSpoolReader.java qa/AuthenticatedSpoolReaderTest.java

@@ -53,6 +53,8 @@ jobs:
           javac -d /tmp/eco-backup-stream-tests app/src/main/java/br/com/tutorclinico/EcoBackupStream.java qa/EcoBackupStreamTest.java
           java -Xmx32m -cp /tmp/eco-backup-stream-tests br.com.tutorclinico.EcoBackupStreamTest
           node qa/test.mjs
+          node qa/test-diva-study-import.mjs
+          node qa/test-scientific-ledger.mjs
           python3 - <<'PY'
           import json, pathlib
           root=pathlib.Path('../docs/auditoria')
