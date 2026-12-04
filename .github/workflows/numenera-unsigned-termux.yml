@@ -3,6 +3,7 @@ on:
   push:
     branches: [numenera/paridade-dnd-20261203]
     paths:
+      - 'numenera-vtt/app/src/main/**'
       - 'numenera-vtt/scripts/build-unsigned.sh'
       - 'numenera-vtt/scripts/assemble-private.py'
       - '.github/workflows/numenera-unsigned-termux.yml'
