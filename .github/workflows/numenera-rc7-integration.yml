@@ -1,0 +1,38 @@
+name: Numenera RC7 - integração e ferramentas
+on:
+  push:
+    branches: [numenera/rc7-integracao-rc6]
+    paths:
+      - 'numenera-vtt/scripts/**'
+      - '.github/workflows/numenera-rc7-integration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validar sintaxe e regressão do checkout RC5
+        working-directory: numenera-vtt
+        run: |
+          python -m py_compile scripts/apply-rc6-corrections.py scripts/repack-rc7.py
+          node --test tests/*.test.cjs
+      - name: Ferramenta oficial para assinatura privada
+        run: |
+          test -f "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" || sdkmanager 'build-tools;35.0.0'
+          mkdir -p "$RUNNER_TEMP/numenera-tools"
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" "$RUNNER_TEMP/numenera-tools/"
+          java -jar "$RUNNER_TEMP/numenera-tools/apksigner.jar" version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NUMENERA-RC7-ANDROID-SIGNER-TOOL
+          path: ${{ runner.temp }}/numenera-tools/apksigner.jar
+          retention-days: 1
