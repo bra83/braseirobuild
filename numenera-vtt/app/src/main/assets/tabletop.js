@@ -49,8 +49,8 @@ function updateQuest(a) {
 }
 window.openTableScreen = function(name) {
  if(physicalRollPending||!Object.hasOwn(tableScreens,name))return;
- if(!s){status('Abra uma campanha em Aventura.');return;}
- guard(()=>handle('tab-'+name));
+ if(!s){tab='Aventura';render();if(name!=='Aventura')status('Crie ou abra uma campanha para acessar '+name+'.');return true;}
+ guard(()=>handle('tab-'+name));return true;
 };
 window.stopTableAudio = function(){cancelMaster();hush();stopAmbience();window.TableAudio?.stopAll();status('Áudio interrompido.');};
 

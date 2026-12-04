@@ -507,7 +507,7 @@ public final class MainActivity extends Activity {
     }
 
     private void navigateTable(String page) {
-        web.evaluateJavascript("window.openTableScreen && openTableScreen("+JSONObject.quote(page)+")",null);
+        web.evaluateJavascript("typeof window.openTableScreen==='function' && window.openTableScreen("+JSONObject.quote(page)+")",result->{if(!"true".equals(result))tableStatus.setText("Mesa indisponível. Verifique a mensagem de inicialização.");});
     }
 
     /* Native shell adapted from D&D Normal MainActivity.buildShell. */
@@ -546,7 +546,7 @@ public final class MainActivity extends Activity {
         root.addView(tableNav,-1,dp(50));
         root.addView(web,new android.widget.LinearLayout.LayoutParams(-1,0,1));
         tableStatus = new android.widget.TextView(this);
-        tableStatus.setText("Aventura");
+        tableStatus.setText("Carregando mesa…");
         tableStatus.setTextColor(0xffbbae97);
         tableStatus.setBackgroundColor(0xff120f0d);
         tableStatus.setTextSize(12);
@@ -583,7 +583,7 @@ public final class MainActivity extends Activity {
                 for(int i=0;i<navigation.size();i++){
                     android.widget.Button b=navigation.get(i);
                     boolean selected=SCREENS[i].equals(name);
-                    b.setEnabled(campaign||selected);
+                    b.setEnabled(true); // Explain the campaign requirement instead of leaving dead controls.
                     b.setSelected(selected);
                     b.setTextColor(selected?navBg:navInk);
                     b.setBackgroundTintList(android.content.res.ColorStateList.valueOf(selected?navGold:navPanel));
@@ -651,8 +651,13 @@ public final class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
+            @Override public void onPageFinished(WebView v,String url){super.onPageFinished(v,url);v.evaluateJavascript("typeof window.openTableScreen === 'function'",result->{if(!"true".equals(result))tableStatus.setText("Falha ao inicializar a mesa. Os dados salvos foram preservados.");});}
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onConsoleMessage(android.webkit.ConsoleMessage msg) {
+                if(msg.messageLevel()==android.webkit.ConsoleMessage.MessageLevel.ERROR)android.util.Log.e("NumeneraWeb",msg.message()+" at "+msg.lineNumber());
+                return super.onConsoleMessage(msg);
+            }
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (chooser != null) chooser.onReceiveValue(null);
                 chooser = cb;

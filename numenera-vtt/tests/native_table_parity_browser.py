@@ -32,5 +32,19 @@ with sync_playwright() as p:
  assert page.evaluate('world().quests[0].done')
  assert page.evaluate("world().quests[0].notes[0]")=='Localizamos a fonte.'
  assert not errors,errors
+ # Native storage must work when legacy localStorage is unavailable.
+ denied=b.new_page(viewport={'width':415,'height':815})
+ denied_errors=[];denied.on('pageerror',lambda e:denied_errors.append(str(e)))
+ denied.add_init_script("""window.AndroidTable={screen(name,active){window.destination=name},status(message){window.tableMessage=message},palette(raw){}};const nativeData=new Map();window.AndroidStore={read:k=>nativeData.get(k)||'',write:(k,v)=>{nativeData.set(k,v);return true},remove:k=>{nativeData.delete(k);return true}};Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Access denied','SecurityError')}})""")
+ denied.goto((Path(__file__).resolve().parents[1]/'app/src/main/assets/index.html').as_uri())
+ assert denied.evaluate("openTableScreen('Mapa')===true")
+ assert 'Crie ou abra' in denied.evaluate('tableMessage')
+ denied.locator('#name').fill('QA sem localStorage');denied.locator('[data-act=start]').click()
+ denied.wait_for_function("!!s && destination==='Mestre IA'")
+ for name in denied.evaluate('Object.keys(Tabletop.screens)'):
+  assert denied.evaluate('name=>openTableScreen(name)',name)
+  denied.wait_for_function('name=>destination===name',arg=name)
+  assert denied.locator('#app section').count(),name
+ assert not denied_errors,denied_errors
  b.close()
  print('PASS: 15 destinos nativos, missões secundárias e paleta sincronizada')
