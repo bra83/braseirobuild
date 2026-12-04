@@ -6,6 +6,9 @@ on:
       - codex/eco-023-takeover-20261125
     paths:
       - '.github/workflows/eco-qa-only.yml'
+      - 'tutor-clinico/docs/auditoria/ECO_REVISAO_ACERVO_CURTO_175_20261203.json'
+      - 'tutor-clinico/android/qa/test-scientific-ledger.mjs'
+      - 'tutor-clinico/android/qa/test-diva-study-import.mjs'
   workflow_dispatch:
 
 permissions:
