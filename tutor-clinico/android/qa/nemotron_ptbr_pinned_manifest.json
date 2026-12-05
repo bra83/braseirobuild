@@ -1,0 +1,18 @@
+{
+  "encoder.int8.onnx": {
+    "size": 657395106,
+    "sha256": "423157d5f12a36d23d59f6cc35699a21ff3b16dcb0dcf381cf0d754848d8fe24"
+  },
+  "decoder.int8.onnx": {
+    "size": 14978075,
+    "sha256": "c6c9a412e06d7555e6befc151eb61a4d5235f620d463787f101d17c3561a0980"
+  },
+  "joiner.int8.onnx": {
+    "size": 9504438,
+    "sha256": "5b0a73f8ce51d797b576bfcab63099b82f8aabf28f97d1e39acc94656ce2b702"
+  },
+  "tokens.txt": {
+    "size": 131440,
+    "sha256": "729cc103155bafa785f9cd45746cd41cabe97eab7182fc04d594129587958f8a"
+  }
+}
