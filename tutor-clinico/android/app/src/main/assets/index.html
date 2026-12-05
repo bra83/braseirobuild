@@ -433,7 +433,7 @@ function ecoFichaSource(session,origin){
  if(!session)return "";
  if(origin==="manual")return String(session.texto||"");
  if(origin==="revisado")return String(session.mlRevisada||"");
- if(origin==="paciente")return (session.mlSegments||[]).filter(s=>s.speaker==="paciente").map(s=>String(s.text||"")).join("\n");
+ if(origin==="paciente")return ecoAnalysisRows(session,"paciente").map(s=>s.text).join("\n");
  return "";
 }
 function ecoFichaValid(c,item){
@@ -1404,9 +1404,21 @@ function ecoEventPanel(){
 
 let ecoNeuralRun=null,ecoNeuralSerial=0;
 let ecoAnalysisScope="paciente";
+function ecoHasUnalignedRevision(session){
+ const revised=String(session?.mlRevisada||"").trim();
+ if(!revised)return false;
+ // Only identical text (apart from whitespace) can safely inherit existing turn attribution.
+ const compact=t=>String(t||"").normalize("NFC").trim().replace(/\s+/gu," ");
+ const original=String(session?.mlTranscricao||"").trim()||(session?.mlSegments||[]).map(s=>String(s.text||"")).join(" ");
+ return compact(revised)!==compact(original);
+}
 function ecoAnalysisRows(session,scope=ecoAnalysisScope){
  const ss=session?.mlSegments||[];
  if(scope==="revisado")return String(session?.mlRevisada||"").split(/\n+|(?<=[.!?…])\s+/u).filter(t=>t.trim()).map(text=>({text,atMs:null,speaker:"desconhecido",source:"revisada sem falante",index:null}));
+ if(ecoHasUnalignedRevision(session)){
+  if(!["todos","desconhecido"].includes(scope))return [];
+  return String(session.mlRevisada).split(/\n+|(?<=[.!?…])\s+/u).filter(t=>t.trim()).map(text=>({text,atMs:null,speaker:"desconhecido",source:"revisada sem falante",index:null}));
+ }
  if(ss.length)return ss.flatMap((s,index)=>{
   const speaker=["paciente","terapeuta"].includes(s.speaker)?s.speaker:"desconhecido";
   if(scope!=="todos"&&scope!==speaker)return [];
@@ -1419,8 +1431,8 @@ function ecoAnalysisRows(session,scope=ecoAnalysisScope){
 }
 function ecoScopeName(scope){return ({paciente:"Somente paciente",terapeuta:"Somente terapeuta",desconhecido:"Sem identificação",todos:"Todos os falantes (exploratório)",revisado:"Texto revisado sem identificação"})[scope]||"Somente paciente";}
 function ecoScopeControls(session){
- const ss=session?.mlSegments||[],p=ss.filter(s=>s.speaker==="paciente").length,t=ss.filter(s=>s.speaker==="terapeuta").length,u=ss.length-p-t;
- return '<label class="field">Discurso a analisar <select data-eco-analysis-scope>'+["paciente","terapeuta","desconhecido","todos","revisado"].map(s=>'<option value="'+s+'" '+(s===ecoAnalysisScope?"selected":"")+'>'+esc(ecoScopeName(s))+'</option>').join("")+'</select></label><p class="eco-caption">Paciente: '+p+' · Terapeuta: '+t+' · Sem identificação: '+u+' trechos. O padrão exclui intervenções do terapeuta e falas indefinidas.</p>'+(ecoAnalysisScope==="paciente"&&!p?'<p class="alert">Confirme os falantes para analisar o paciente. Nenhuma fala indefinida será atribuída automaticamente a ele.</p>':"")+(session?.mlRevisada&&ecoAnalysisScope!=="revisado"?'<p class="eco-caption">O texto revisado integral não tem alinhamento por falante. Neste filtro, usamos os trechos originais com identificação; selecione o texto revisado separadamente se desejar.</p>':"");
+ const ss=session?.mlSegments||[],p=ecoAnalysisRows(session,"paciente").length,t=ecoAnalysisRows(session,"terapeuta").length,u=ecoAnalysisRows(session,"desconhecido").length;
+ return '<label class="field">Discurso a analisar <select data-eco-analysis-scope>'+["paciente","terapeuta","desconhecido","todos","revisado"].map(s=>'<option value="'+s+'" '+(s===ecoAnalysisScope?"selected":"")+'>'+esc(ecoScopeName(s))+'</option>').join("")+'</select></label><p class="eco-caption">Paciente: '+p+' · Terapeuta: '+t+' · Sem identificação: '+u+' trechos. O padrão exclui intervenções do terapeuta e falas indefinidas.</p>'+(ecoAnalysisScope==="paciente"&&!p?'<p class="alert">Confirme os falantes para analisar o paciente. Nenhuma fala indefinida será atribuída automaticamente a ele.</p>':"")+(ecoHasUnalignedRevision(session)?'<p class="alert">O texto revisado difere do original e não tem alinhamento por falante. A análise individual de paciente e terapeuta fica indisponível para não interpretar falas antigas como corrigidas. Selecione Texto revisado sem identificação para exploração sem atribuição.</p>':"");
 }
 function ecoNeuralRows(){
  return ecoAnalysisRows(sessionDraft);
@@ -1541,7 +1553,7 @@ function ecoCloudSize(count,rows){
 }
 function ecoWordRows(session,scope=null){
  const raw=session?.mlSegments||[];
- const rows=scope?ecoAnalysisRows(session,scope).map(r=>({...r,startMs:r.atMs})):raw.length?raw.map((e,i)=>({...e,index:i})):
+ const rows=(scope||ecoHasUnalignedRevision(session))?ecoAnalysisRows(session,scope||"revisado").map(r=>({...r,startMs:r.atMs})):raw.length?raw.map((e,i)=>({...e,index:i})):
   [{text:session?.mlRevisada||session?.mlTranscricao||(session?.origem==="manual"?session?.texto:"")||"",startMs:null,endMs:null,index:0,speaker:"desconhecido"}];
  const counts=new Map(),locations=new Map(),total=new Set();
  for(const item of rows){
@@ -4667,7 +4679,7 @@ function ecoAiSourceInventory(c,from='',to='',session=''){
  return {sessions:sessions.length,patient:ecoReviewRows(scoped,'paciente','','').length,manual:ecoReviewRows(scoped,'manual','','').length,unknown:sessions.reduce((n,s)=>n+ecoAnalysisRows(s,'desconhecido').length,0),theory:ecoGroundingChunks().length};
 }
 function ecoAiInventoryText(x){
- return 'Sessões no filtro: '+x.sessions+' · Falas do paciente: '+x.patient+' · Notas manuais: '+x.manual+' · Trechos sem falante: '+x.unknown+' · Passagens teóricas: '+x.theory+'.'+(!x.patient&&!x.manual?' Nenhuma fonte clínica elegível. Revise os papéis dos falantes ou salve uma nota manual; o texto original não foi excluído.':'');
+ return 'Sessões no filtro: '+x.sessions+' · Falas do paciente: '+x.patient+' · Notas manuais: '+x.manual+' · Trechos sem falante: '+x.unknown+' · Passagens teóricas: '+x.theory+'.'+(!x.patient&&!x.manual?' Nenhuma fonte clínica elegível. Revise os papéis dos falantes ou salve uma nota manual. Revisões integrais sem alinhamento ficam fora das fontes atribuídas ao paciente; o texto original não foi excluído.':'');
 }
 function ecoQwenStatusText(info){
  if(info.llmAdvancedAvailable===true)return 'Qwen 1.5B detectado · preferencial; integridade verificada na execução.';
