@@ -1,0 +1,40 @@
+name: ECO - conversao Nemotron PT-BR
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths:
+      - 'tutor-clinico/android/qa/export_nemotron_ptbr.py'
+      - '.github/workflows/eco-nemotron-ptbr-export.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install conversion dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng libsndfile1 ffmpeg
+          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install Cython packaging wheel
+          python -m pip install 'nemo_toolkit[asr]==2.8.0rc0' onnx onnxruntime sherpa-onnx==1.13.3 kaldi-native-fbank huggingface_hub sentencepiece
+      - name: Export pinned PT-BR checkpoint and test real inference
+        run: python qa/export_nemotron_ptbr.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ECO-Nemotron-PTBR-conversion-candidate
+          path: tutor-clinico/android/build/nemotron-ptbr-candidate/*
+          if-no-files-found: ignore
+          compression-level: 0

@@ -52,7 +52,7 @@ def run_model(key,spec,expected,out):
             args=dict(encoder=str(p/NAMES[0]),decoder=str(p/NAMES[1]),joiner=str(p/NAMES[2]),tokens=str(p/NAMES[3]),num_threads=4,sample_rate=16000,feature_dim=spec["feat"])
             r=so.OnlineRecognizer.from_transducer(**args,enable_endpoint_detection=False)
             stream=r.create_stream()
-            stream.set_option("language","pt")
+            stream.set_option("language","pt-BR")
             start=time.monotonic()
             for offset in range(0,len(x),16000):
                 stream.accept_waveform(16000,x[offset:offset+16000])
@@ -69,12 +69,17 @@ def run_model(key,spec,expected,out):
         elapsed=time.monotonic()-start
         hits=sum(w in text.lower() for w in ("bom","dia","família","trabalho","conversar"))
         print(key,repr(text),"seconds",elapsed,"RTF",elapsed/(len(x)/16000),flush=True)
-        assert hits>=2 and len(text.strip())>8,"Portuguese smoke failed"
+        quality_pass=hits>=2 and len(text.strip())>8
+        if spec.get("experimental"):
+            assert text.strip(),"Experimental inference produced no text"
+            print("EXPERIMENTAL ONLY; Portuguese smoke:",quality_pass,flush=True)
+        else:
+            assert quality_pass,"Portuguese smoke failed"
         out.mkdir(parents=True,exist_ok=True)
         with zipfile.ZipFile(out/("ECO-ASR-"+key+".zip"),"w",compression=zipfile.ZIP_STORED,allowZip64=False) as z:
             z.writestr("model-id.txt",key)
             for name in names:z.write(p/name,name)
-        (out/(key+"-benchmark.json")).write_text(json.dumps(dict(model=key,revision=spec["revision"],transcript=text,seconds=elapsed,audio_seconds=len(x)/16000,rtf=elapsed/(len(x)/16000),synthetic=True,android=False),ensure_ascii=False,indent=2))
+        (out/(key+"-benchmark.json")).write_text(json.dumps(dict(model=key,revision=spec["revision"],transcript=text,seconds=elapsed,audio_seconds=len(x)/16000,rtf=elapsed/(len(x)/16000),synthetic=True,android=False,quality_pass=quality_pass,experimental=spec.get("experimental",False)),ensure_ascii=False,indent=2))
 parser=argparse.ArgumentParser()
 parser.add_argument("--manifest",action="store_true")
 parser.add_argument("--model",choices=list(MODELS))

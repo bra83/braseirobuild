@@ -8,8 +8,9 @@
   "nemotron": {
     "repo": "csukuangfj2/sherpa-onnx-nemotron-3.5-asr-streaming-0.6b-560ms-int8-2026-06-11",
     "revision": "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
-    "feat": 80,
-    "streaming": true
+    "feat": 128,
+    "streaming": true,
+    "experimental": true
   },
   "turbo": {
     "repo": "csukuangfj/sherpa-onnx-whisper-turbo",

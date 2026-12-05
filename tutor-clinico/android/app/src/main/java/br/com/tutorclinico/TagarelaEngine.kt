@@ -58,7 +58,7 @@ internal class TagarelaEngine(context: Context, private val mode:String): AutoCl
             }
         }
         online=if(mode=="nemotron") OnlineRecognizer(config=OnlineRecognizerConfig(
-            featConfig=FeatureConfig(sampleRate=16000,featureDim=80),
+            featConfig=FeatureConfig(sampleRate=16000,featureDim=128),
             modelConfig=OnlineModelConfig(transducer=OnlineTransducerModelConfig(
                 encoder=File(root,"encoder.int8.onnx").absolutePath, decoder=File(root,"decoder.int8.onnx").absolutePath, joiner=File(root,"joiner.int8.onnx").absolutePath),
                 tokens=File(root,"tokens.txt").absolutePath,numThreads=4,debug=false,provider="cpu",modelType="nemotron"),
@@ -87,7 +87,7 @@ internal class TagarelaEngine(context: Context, private val mode:String): AutoCl
         val result=if(onlineEngine!=null){
             val stream=onlineEngine.createStream()
             try{
-                stream.setOption("language","pt")
+                stream.setOption("language","pt-BR")
                 for(i in audio.indices step 16000){
                     stream.acceptWaveform(audio.copyOfRange(i,minOf(i+16000,audio.size)),16000)
                     while(onlineEngine.isReady(stream))onlineEngine.decode(stream)
