@@ -692,19 +692,25 @@ test('ECO neural: progresso, cancelamento e resultado tardio não travam interfa
  js('delete window.NativeVault.analyzeSemantic;delete window.NativeVault.cancelSemantic;ecoNeuralRun=null');
 });
 
-test('ECO 0.14 paciente exclui terapeuta e indefinido mesmo quando existe revisão global',()=>{
- context.scopeFixture={mlSegments:[{text:"Tenho medo de perder meu trabalho.",speaker:"paciente",startMs:0},{text:"Conte sobre sua família.",speaker:"terapeuta",startMs:2000},{text:"Família e trabalho.",speaker:"desconhecido",startMs:3000}],mlRevisada:"Texto revisado de ambos."};
- assert.equal(js('ecoAnalysisRows(scopeFixture,"paciente").length'),1);
+test('ECO 0.14 paciente exclui terapeuta, indefinido e fontes antigas quando revisão diverge',()=>{
+ context.scopeFixture={mlTranscricao:"Tenho medo de perder meu trabalho. Conte sobre sua família. Família e trabalho.",mlSegments:[{text:"Tenho medo de perder meu trabalho.",speaker:"paciente",startMs:0},{text:"Conte sobre sua família.",speaker:"terapeuta",startMs:2000},{text:"Família e trabalho.",speaker:"desconhecido",startMs:3000}],mlRevisada:"Texto revisado de ambos."};
+ assert.equal(js('ecoAnalysisRows(scopeFixture,"paciente").length'),0);
+ assert.equal(js('ecoAnalysisRows(scopeFixture,"terapeuta").length'),0);
+ assert.equal(js('ecoAnalysisRows(scopeFixture,"desconhecido")[0].text'),'Texto revisado de ambos.');
+ assert.equal(js('ecoAnalysisRows(scopeFixture,"revisado")[0].speaker'),'desconhecido');
+ assert.equal(js('ecoAnalysisRows(scopeFixture,"todos")[0].atMs'),null);
+ assert.equal(js('ecoAnalysisRows({mlTranscricao:"Texto sem falante."},"paciente").length'),0);
+ js('scopeFixture.mlRevisada=scopeFixture.mlTranscricao');
  assert.equal(js('ecoAnalysisRows(scopeFixture,"paciente")[0].index'),0);
  assert.equal(js('ecoAnalysisRows(scopeFixture,"terapeuta")[0].index'),1);
  assert.equal(js('ecoAnalysisRows(scopeFixture,"desconhecido")[0].index'),2);
- assert.equal(js('ecoAnalysisRows(scopeFixture,"revisado")[0].speaker'),'desconhecido');
- assert.equal(js('ecoAnalysisRows({mlTranscricao:"Texto sem falante."},"paciente").length'),0);
  assert.ok(!js('ecoWordRows(scopeFixture,"paciente")').some(x=>x.word==="familia"));
  assert.ok(js('ecoWordRows(scopeFixture,"terapeuta")').some(x=>x.word==="familia"));
- js('ecoAnalysisScope="paciente";sessionDraft.mlSegments=scopeFixture.mlSegments;sessionDraft.mlRevisada=scopeFixture.mlRevisada');
+ js('scopeFixture.mlSegments[0].reviewedText="Não tenho medo de perder meu trabalho.";scopeFixture.mlRevisada=ecoSegmentJoined(scopeFixture,true);ecoAnalysisScope="paciente";sessionDraft.mlSegments=scopeFixture.mlSegments;sessionDraft.mlTranscricao=scopeFixture.mlTranscricao;sessionDraft.mlRevisada=scopeFixture.mlRevisada');
  assert.equal(js('ecoNeuralRows().length'),1);
  assert.equal(js('ecoNeuralRows()[0].speaker'),'paciente');
+ assert.equal(js('ecoNeuralRows()[0].text'),'Não tenho medo de perder meu trabalho.');
+ assert.equal(js('sessionDraft.mlSegments[0].text'),'Tenho medo de perder meu trabalho.');
 });
 
 test('ECO acústica independe de falas do paciente sem misturar o discurso do terapeuta',()=>{context.acousticFilterFixture={mlSegments:[{text:"Pergunta sobre trabalho",speaker:"terapeuta"}],mlAcoustic:[{atMs:0,rmsDbFs:-21,nearSilenceRatio:0.2}]};js('ecoAnalysisScope="paciente"');const h=js('ecoAnalyticsPanel(acousticFilterFixture)');assert.match(h,/Nenhum termo disponível neste filtro/);assert.match(h,/dBFS médio/);assert.match(h,/-21\.0/);assert.doesNotMatch(h,/Pergunta sobre trabalho/);assert.doesNotMatch(h,/data-id="trabalho"/);});
