@@ -11,6 +11,7 @@ on:
       - 'tutor-clinico/android/qa/test-diva-study-import.mjs'
       - 'tutor-clinico/android/qa/test-diva-ui.mjs'
       - 'tutor-clinico/android/qa/test-asr-optional-ui.mjs'
+      - 'tutor-clinico/android/qa/test.mjs'
   workflow_dispatch:
 
 permissions:
