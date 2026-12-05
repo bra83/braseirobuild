@@ -1338,6 +1338,7 @@ const ecoActionRules=[
  {kind:"Perda mencionada",verb:/\b(perdi|perdeu|morreu|falecimento|morte)\b/giu}
 ];
 function ecoSourceUnits(session){
+ if(ecoSegmentRevisionAligned(session))return ecoAnalysisRows(session,"todos").flatMap(u=>u.text.split(/(?<=[.!?…])\s+|\n+/u).filter(x=>x.trim()).map(text=>({...u,text})));
  const revised=!!session?.mlRevisada?.trim();
  if(revised){
   return String(session.mlRevisada).split(/(?<=[.!?…])\s+|\n+/u)
@@ -1404,9 +1405,36 @@ function ecoEventPanel(){
 
 let ecoNeuralRun=null,ecoNeuralSerial=0;
 let ecoAnalysisScope="paciente";
+function ecoRevisionCompact(t){return String(t||"").normalize("NFC").trim().replace(/\s+/gu," ");}
+function ecoSegmentEffective(s){return typeof s?.reviewedText==="string"&&s.reviewedText.trim()?s.reviewedText.trim():String(s?.text||"").trim();}
+function ecoSegmentJoined(session,reviewed=false){return (session?.mlSegments||[]).map(s=>reviewed?ecoSegmentEffective(s):String(s.text||"").trim()).filter(Boolean).join("\n");}
+function ecoSegmentRevisionAligned(session){
+ const ss=session?.mlSegments||[];
+ return ss.some(s=>typeof s.reviewedText==="string"&&s.reviewedText.trim())&&
+  ecoRevisionCompact(session?.mlRevisada)===ecoRevisionCompact(ecoSegmentJoined(session,true))&&
+  (!String(session?.mlTranscricao||"").trim()||ecoRevisionCompact(session.mlTranscricao)===ecoRevisionCompact(ecoSegmentJoined(session,false)));
+}
+function ecoSaveSegmentText(index,value){
+ const d=sessionDraft,s=d?.mlSegments?.[index],text=String(value||"").trim();
+ if(!s||!Number.isInteger(index)||!text||text.length>12000||ecoIsCapturing()||ecoIsPaused()){notify("Trecho inválido, vazio ou áudio em andamento.","red");return false;}
+ if(ecoHasUnalignedRevision(d)){notify("A revisão integral possui alterações sem alinhamento. Preserve essa versão antes de editar por trecho.","red");return false;}
+ if(d.mlTranscricao?.trim()&&ecoRevisionCompact(d.mlTranscricao)!==ecoRevisionCompact(ecoSegmentJoined(d,false))){notify("Os trechos não cobrem todo o texto original. Não foi feita nenhuma substituição.","red");return false;}
+ const old=JSON.parse(JSON.stringify(s)),oldRevised=d.mlRevisada,before=state.mlDraft;
+ // A free-form revision equal to the original explicitly supersedes old segment edits.
+ const priorEdits=d.mlSegments.map(x=>x.reviewedText);
+ if(!ecoSegmentRevisionAligned(d))for(const x of d.mlSegments)delete x.reviewedText;
+ if(text===String(s.text||"").trim())delete s.reviewedText;else s.reviewedText=text;
+ d.mlRevisada=ecoSegmentJoined(d,true);
+ const payload={caseId:openedId,session:JSON.parse(JSON.stringify(d))};state.mlDraft=payload;
+ let ok=false;try{ok=window.NativeVault?.saveDraft?window.NativeVault.saveDraft(JSON.stringify(payload))==="OK":!!persist();}catch(e){}
+ if(!ok){d.mlSegments.forEach((x,i)=>{if(priorEdits[i]===undefined)delete x.reviewedText;else x.reviewedText=priorEdits[i];});if(oldRevised===undefined)delete d.mlRevisada;else d.mlRevisada=oldRevised;state.mlDraft=before;notify("Falha ao salvar a correção. O original foi preservado.","red");return false;}
+ ecoNeuralCancel("Fonte revisada. Execute novamente a análise.");ecoNeuralRun=null;
+ notify("Correção salva no rascunho. Salve a sessão para atualizar as análises do caso.");
+ return true;
+}
 function ecoHasUnalignedRevision(session){
  const revised=String(session?.mlRevisada||"").trim();
- if(!revised)return false;
+ if(!revised||ecoSegmentRevisionAligned(session))return false;
  // Only identical text (apart from whitespace) can safely inherit existing turn attribution.
  const compact=t=>String(t||"").normalize("NFC").trim().replace(/\s+/gu," ");
  const original=String(session?.mlTranscricao||"").trim()||(session?.mlSegments||[]).map(s=>String(s.text||"")).join(" ");
@@ -1422,9 +1450,10 @@ function ecoAnalysisRows(session,scope=ecoAnalysisScope){
  if(ss.length)return ss.flatMap((s,index)=>{
   const speaker=["paciente","terapeuta"].includes(s.speaker)?s.speaker:"desconhecido";
   if(scope!=="todos"&&scope!==speaker)return [];
-  const text=String(s.text||"").trim();if(!text)return [];
+  const corrected=ecoSegmentRevisionAligned(session)&&typeof s.reviewedText==="string"&&s.reviewedText.trim();
+  const text=corrected?ecoSegmentEffective(s):String(s.text||"").trim();if(!text)return [];
   // Keep the original ASR turn intact, rather than breaking every sentence into tiny fragments.
-  return [{text,atMs:s.startMs??null,speaker,source:session?.origem==='texto'?'texto importado':"transcrição automática",index}];
+  return [{text,atMs:s.startMs??null,speaker,source:corrected?"trecho revisado com falante":session?.origem==='texto'?'texto importado':"transcrição automática",index}];
  });
  if(!["todos","desconhecido"].includes(scope))return [];
  return String(session?.mlTranscricao||"").split(/\n+|(?<=[.!?…])\s+/u).filter(t=>t.trim()).map(text=>({text,atMs:null,speaker:"desconhecido",source:"transcrição automática sem falante",index:null}));
@@ -1553,7 +1582,7 @@ function ecoCloudSize(count,rows){
 }
 function ecoWordRows(session,scope=null){
  const raw=session?.mlSegments||[];
- const rows=(scope||ecoHasUnalignedRevision(session))?ecoAnalysisRows(session,scope||"revisado").map(r=>({...r,startMs:r.atMs})):raw.length?raw.map((e,i)=>({...e,index:i})):
+ const rows=(scope||ecoHasUnalignedRevision(session)||ecoSegmentRevisionAligned(session))?ecoAnalysisRows(session,scope||(ecoSegmentRevisionAligned(session)?"todos":"revisado")).map(r=>({...r,startMs:r.atMs})):raw.length?raw.map((e,i)=>({...e,index:i})):
   [{text:session?.mlRevisada||session?.mlTranscricao||(session?.origem==="manual"?session?.texto:"")||"",startMs:null,endMs:null,index:0,speaker:"desconhecido"}];
  const counts=new Map(),locations=new Map(),total=new Set();
  for(const item of rows){
@@ -1842,7 +1871,7 @@ function ecoSpeakerRows(ss,filter="todos",query=""){
   if(filter==="manuais"&&!s.speakerManual)return false;
   if(/^(falante[1-4]|sobreposicao)$/.test(filter)&&s.cluster!==filter)return false;
   if(["paciente","terapeuta"].includes(filter)&&s.speaker!==filter)return false;
-  return !query||norm(s.text).includes(norm(query))||ecoTimecode(s.startMs).includes(query);
+  return !query||norm(s.text).includes(norm(query))||norm(ecoSegmentEffective(s)).includes(norm(query))||ecoTimecode(s.startMs).includes(query);
  });
 }
 function ecoSeparatedReview(){
@@ -1867,7 +1896,7 @@ function ecoSegmentReview(){
  '<p class="eco-caption">'+rows.length+' trechos correspondentes · página '+(ecoSpeakerPage+1)+' de '+pages+'</p>'+nav+
  page.map(({s,index})=>'<div class="eco-evidence" id="ecoSegment-'+index+'"><small>'+esc(s.startMs==null?'Sem horário de áudio':ecoTimecode(s.startMs)+' — '+ecoTimecode(s.endMs??s.startMs))+' · '+esc(s.origem||"motor desconhecido")+'</small><p><strong>'+esc(ecoSpeakerLabel(s))+'</strong> · '+esc(s.text||"")+'</p>'+(s.speakerManual?'<small class="eco-pill">Correção registrada</small>':"")+'<label class="eco-caption">Corrigir falante <select data-eco-speaker="'+index+'">'+
  [["grupo","Seguir grupo automático"],["desconhecido","Indefinido"],["paciente","Paciente"],["terapeuta","Terapeuta"]].map(([v,l])=>'<option value="'+v+'" '+((s.speakerManual?(s.speaker||"desconhecido"):"grupo")===v?"selected":"")+'>'+l+'</option>').join("")+
- '</select></label></div>').join("")+(!page.length?'<p class="muted">Nenhum trecho neste filtro.</p>':'')+nav+'</section>';
+ '</select></label><details><summary>Corrigir texto deste trecho</summary><p class="eco-caption">Original preservado. A correção mantém o falante e o intervalo, sem garantir o conteúdo.</p><textarea rows="3" maxlength="12000" data-eco-segment-text="'+index+'">'+esc(ecoSegmentRevisionAligned(sessionDraft)?ecoSegmentEffective(s):s.text||"")+'</textarea>'+btn("Salvar correção do trecho","ecoSaveSegmentText","secondary",'data-id="'+index+'"')+'</details></div>').join("")+(!page.length?'<p class="muted">Nenhum trecho neste filtro.</p>':'')+nav+'</section>';
 }
 function ecoOpenSpeakerAt(index){
  ecoSpeakerContext=openedId+"|"+sessionDraft.id;ecoSpeakerFilter="todos";ecoSpeakerSearch="";
@@ -2023,7 +2052,7 @@ function ecoWorkspace(){
   out+='<p class="eco-caption">Trecho parcial: <span id="ecoPartial">'+esc(ecoPartial)+'</span></p><p class="eco-mutednote">O texto de cada trecho é salvo em rascunho criptografado, junto aos minutos e à origem do reconhecimento.</p></section>';
  out+=ecoTimeline(sessionDraft);
  }else if(ecoWorkspaceTab==="analise"){
-  out+='<section class="eco-outline" id="ecoAnalysisTranscript"><h2>Transcrição reconhecida</h2><p class="eco-caption">'+(sessionDraft.mlRevisada?.trim()?'Versão editada pelo usuário. A atribuição dos falantes continua vinculada aos trechos originais.':'Texto automático ainda não revisado.')+'</p><div class="eco-live">'+esc(sessionDraft.mlRevisada?.trim()||sessionDraft.mlTranscricao||"Ainda não há transcrição.")+'</div>'+(sessionDraft.mlRevisada?.trim()&&sessionDraft.mlTranscricao?'<details><summary>Consultar original automático</summary><div class="eco-live">'+esc(sessionDraft.mlTranscricao)+'</div></details>':'')+btn("Corrigir transcrição","ecoWorkspaceTab","secondary",'data-id="revisar"')+'</section>';
+  out+='<section class="eco-outline" id="ecoAnalysisTranscript"><h2>Transcrição reconhecida</h2><p class="eco-caption">'+(sessionDraft.mlRevisada?.trim()?(ecoSegmentRevisionAligned(sessionDraft)?'Versão revisada por trecho, com vínculo ao falante e intervalo original.':'Versão editada pelo usuário. A atribuição dos falantes continua vinculada aos trechos originais.'):'Texto automático ainda não revisado.')+'</p><div class="eco-live">'+esc(sessionDraft.mlRevisada?.trim()||sessionDraft.mlTranscricao||"Ainda não há transcrição.")+'</div>'+(sessionDraft.mlRevisada?.trim()&&sessionDraft.mlTranscricao?'<details><summary>Consultar original automático</summary><div class="eco-live">'+esc(sessionDraft.mlTranscricao)+'</div></details>':'')+btn("Corrigir transcrição","ecoWorkspaceTab","secondary",'data-id="revisar"')+'</section>';
   out+='<section class="eco-outline" id="ecoSpeakerPanel"><h2>Identificação dos falantes</h2>'+ecoSpeakerGroups(sessionDraft.mlSegments||[])+
     '<p class="eco-caption">Agrupamentos automáticos somente quando disponíveis; falas ambíguas continuam sem atribuição.</p>'+btn("Revisar falantes por trecho","ecoWorkspaceTab","secondary",'data-id="revisar"')+'</section>';
   out+=ecoAnalyticsPanel(sessionDraft);
@@ -3702,6 +3731,7 @@ act=function(name,id,button){
   if(name==="ecoNeuralCancel"){ecoNeuralCancel();return;}
   if(name==="ecoWorkspaceTab"){ecoWorkspaceTab=id;render();return}
   if(name==="ecoTagsCategory"){ecoCategory=id;render();return}
+  if(name==="ecoSaveSegmentText"){const ix=Number(id);if(screen==="session"&&Number.isInteger(ix)&&ix>=0){const input=document.querySelector('[data-eco-segment-text="'+ix+'"]');if(input&&ecoSaveSegmentText(ix,input.value))ecoRenderKeepPosition(ix);}return;}
   if(name==="ecoRefreshCriticalReview"){if(sessionDraft&&screen==="session"){const input=document.querySelector('[data-field="mlRevisada"]');if(input)sessionDraft.mlRevisada=input.value;render();}return;}
   if(name==="ecoBenchmark"){
     try{
@@ -4012,7 +4042,7 @@ function ecoReviewRows(c,scope,from,to){
  const rows=[];
  for(const s of (c?.sessoes||[]).filter(s=>(!from||s.data>=from)&&(!to||s.data<=to)).sort((a,b)=>String(a.data||'').localeCompare(String(b.data||'')))){
   const units=scope==='manual'?(s.origem==='manual'?ecoSourceUnits(s).filter(u=>u.source==='nota clínica manual'):[]):ecoAnalysisRows(s,'paciente');
-  for(const u of units)if(u.text?.trim())rows.push({text:u.text,atMs:u.atMs??null,speaker:scope==='manual'?'desconhecido':'paciente',source:scope==='manual'?'nota clínica manual':s.origem==='texto'?'texto importado atribuído ao paciente':'transcrição atribuída ao paciente',sessionId:s.id,sessionDate:s.data||''});
+  for(const u of units)if(u.text?.trim())rows.push({text:u.text,atMs:u.atMs??null,speaker:scope==='manual'?'desconhecido':'paciente',source:scope==='manual'?'nota clínica manual':u.source==='trecho revisado com falante'?'trecho revisado atribuído ao paciente':s.origem==='texto'?'texto importado atribuído ao paciente':'transcrição atribuída ao paciente',sessionId:s.id,sessionDate:s.data||''});
  }
  return rows;
 }
@@ -6936,7 +6966,7 @@ function ecoTranscriptPdfHtml(c,s,mode,raw,isDraft){
  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:A4;margin:19mm 18mm}body{font:11pt/1.55 Arial,sans-serif;color:#111}h1{font-size:18pt;margin:0 0 12pt}header{border-bottom:1px solid #aaa;padding-bottom:10pt;margin-bottom:14pt}p{margin:4pt 0}article{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;orphans:3;widows:3}.notice{font-size:9pt;color:#555}</style></head><body><header><h1>'+esc(title)+'</h1><p>Caso: '+esc(c.nome||c.id)+' · Sessão: '+esc(s.id||'rascunho')+'</p><p>Data clínica: '+esc(s.data||'Não registrada')+(s.hora?' · '+esc(s.hora):'')+'</p><p>Origem: '+esc(s.importSource||s.origem||'Não registrada')+'</p><p class="notice">Documento confidencial, não criptografado fora do ECO. '+(isDraft?'Rascunho não necessariamente salvo. ':'')+'Texto integral da versão selecionada, sem inferência diagnóstica. Falantes e conteúdo dependem de conferência humana.</p></header><article>'+esc(raw)+'</article></body></html>';
 }
 function ecoTranscriptSpeakerText(s){
- const segments=(s.mlSegments||[]).filter(x=>String(x.text||'').trim());
+ const segments=ecoAnalysisRows(s,"todos").filter(x=>String(x.text||'').trim());
  if(!segments.some(x=>['paciente','terapeuta'].includes(x.speaker)))return '';
  return segments.flatMap(x=>String(x.text).split(/\r\n|\n|\r/u).filter(t=>t.trim()).map(t=>{
   // Avoid reinterpreting an unlabeled turn as an identified speaker on reimport.
