@@ -10,6 +10,7 @@ on:
     paths:
       - 'tutor-clinico/android/**'
       - '.github/workflows/tutor-clinico-android.yml'
+      - 'tutor-clinico/docs/auditoria/ECO_RELEASE_GATE.json'
   workflow_dispatch:
 
 concurrency:
@@ -21,6 +22,8 @@ permissions:
 
 jobs:
   build:
+    # The active ECO branch runs fast QA on changes; packaging requires an explicit release decision.
+    if: github.event_name == 'workflow_dispatch' || github.ref_name != 'codex/eco-023-takeover-20261125' || contains(github.event.head_commit.message, '[eco-release]')
     name: Testar e gerar APK
     runs-on: ubuntu-24.04 # Playwright 1.51.1 supports Noble; avoid ubuntu-latest drift
     defaults:
