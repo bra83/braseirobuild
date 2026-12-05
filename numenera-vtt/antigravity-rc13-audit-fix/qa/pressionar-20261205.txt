@@ -1,0 +1,9 @@
+Node v22.16.0
+1..288
+# tests 288
+# pass 288
+# fail 0
+# cancelled 0
+# skipped 0
+PASS Pressionar: interface, direção escolhida, rolagem simulada, custo, movimento conjunto e save
+Hashes dos quatro arquivos confrontados com execução local.
