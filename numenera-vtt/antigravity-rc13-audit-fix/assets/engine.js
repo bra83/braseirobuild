@@ -74,6 +74,7 @@ function coverBetween(c,fromId,toId){
  return cov.some(k=>{const p=cellPoint(k);return segmentHitsCell(a,b,p.x,p.y,1.65);});
 }
 function isAutomatonFoe(f){return Boolean(f?.automaton||/aranha de aço|aut[oô]mato|rob[oô]|mesomeme|constructo|drone|sentinela mecân/i.test(String(f?.name||'')));}
+function validatePushDestination(c,id,dest){const from=c.positions[id],end=cellKey(dest.x,dest.y);need(!(c.terrain?.blocked||[]).some(k=>{const p=cellPoint(k);return k===end||segmentHitsCell(from,dest,p.x,p.y,1.45);}), 'Obstáculo impede empurrar; escolha outro efeito');need(!wallBlocks(c,from,dest),'Barreira impede empurrar; escolha outro efeito');const start=cellKey(from.x,from.y);need(!Object.entries(c.positions).some(([k,p])=>{if(k===id||c.foes.some(f=>f.id===k&&f.hp<=0))return false;const cell=cellKey(p.x,p.y);return cell===end||(cell!==start&&segmentHitsCell(from,dest,p.x,p.y,1.45));}),'Combatente impede empurrar; escolha outro efeito');}
 function tacticalRoute(c,id,tx,ty,limit=30){
  need(c.tactical2d&&c.positions?.[id],'Posição tática indisponível');int(tx,-1000,1000,'Destino X');int(ty,-1000,1000,'Destino Y');const from=c.positions[id],dist=Math.hypot(tx-from.x,ty-from.y);need(dist>0&&dist<=limit,'Destino fora do alcance');
  const obstacles=new Set(c.terrain?.blocked||[]);const occupied=new Set(Object.entries(c.positions).filter(([k])=>k!==id&&!c.foes.some(f=>f.id===k&&f.hp<=0)).map(([,p])=>cellKey(p.x,p.y)));const start=cellKey(from.x,from.y),end=cellKey(tx,ty);need(!obstacles.has(end)&&!occupied.has(end),'Destino ocupado ou bloqueado');
@@ -123,7 +124,7 @@ function combatSpecialEffect(s,a,{foeId,effectKind}){return direct(s,a,'combate-
  if(effectKind==='atordoar')f.effects.dazed=1;
  else if(effectKind==='desarmar')f.effects.disarmed=true;
  else if(effectKind==='dano-extra')f.hp=Math.max(0,f.hp-(pending.die-16));
- else if(effectKind==='empurrar'){need(c.positions,'Posições necessárias para empurrar');const from=c.positions[h.id],to=c.positions[f.id];if(typeof to==='object'){let dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);if(!d){dx=1;dy=0;d=1}const dest={x:int(to.x+Math.round(3*dx/d),-1000,1000,'Posição X'),y:int(to.y+Math.round(3*dy/d),-1000,1000,'Posição Y')};need(!c.terrain?.blocked.includes(cellKey(dest.x,dest.y)),'Obstáculo impede empurrar; escolha outro efeito');c.positions[f.id]=dest}else c.positions[f.id]=int(to+(to>=from?3:-3),-1000,1000,'Posição')}
+ else if(effectKind==='empurrar'){need(c.positions,'Posições necessárias para empurrar');const from=c.positions[h.id],to=c.positions[f.id];if(typeof to==='object'){let dx=to.x-from.x,dy=to.y-from.y,d=Math.hypot(dx,dy);if(!d){dx=1;dy=0;d=1}const dest={x:int(to.x+Math.round(3*dx/d),-1000,1000,'Posição X'),y:int(to.y+Math.round(3*dy/d),-1000,1000,'Posição Y')};validatePushDestination(c,f.id,dest);c.positions[f.id]=dest}else c.positions[f.id]=int(to+(to>=from?3:-3),-1000,1000,'Posição')}
  delete c.pendingSpecial;advance(n);return {foeId,foe:f.name,effectKind,remaining:f.hp,attackId:pending.attackId};
 })}
 

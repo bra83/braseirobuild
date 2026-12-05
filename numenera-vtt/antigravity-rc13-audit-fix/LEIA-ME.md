@@ -8,3 +8,6 @@ QA: copiar os testes sobre a árvore de QA da fonte anterior, apontando assets a
 
 ## Correção de rota tática
 Obstáculo remoto não força desvio pela grade quando o segmento direto está livre. Verificados isoladamente quatro cenários com o código de rota: caminho livre, mesma célula, obstáculo na trajetória e barreira. Adicionado teste de regressão Node. A suíte integral de 277 testes anterior não foi reexecutada nesta revisão; não gerar APK ainda.
+
+## Efeito especial: empurrar
+Deslocamento forçado não pode atravessar barreira ativa, obstáculo ou outro combatente vivo. Bloqueio mantém efeito pendente para escolha alternativa. Seis verificações isoladas do validador geométrico aprovadas; teste de integração Node adicionado, ainda não executado. Nenhum APK gerado.
