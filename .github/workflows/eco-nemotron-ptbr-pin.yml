@@ -1,0 +1,56 @@
+name: ECO - fixar manifesto Nemotron PT-BR sem APK
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-nemotron-ptbr-pin.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android/qa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Obter artefato autenticado e fixar manifesto
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api repos/${{ github.repository }}/actions/artifacts/15917327172/zip > /tmp/eco-ptbr.zip
+          python tutor-clinico/android/qa/pin_nemotron_ptbr_manifest.py /tmp/eco-ptbr.zip
+      - name: Verificar hashes dos arquivos internos e identidade do pacote
+        run: |
+          python - <<'PY'
+          import hashlib,json,pathlib,shutil,tempfile,zipfile
+          pin=pathlib.Path("tutor-clinico/android/qa/nemotron_ptbr_pinned_manifest.json")
+          manifest=json.loads(pin.read_text())
+          with zipfile.ZipFile("/tmp/eco-ptbr.zip") as outer, tempfile.TemporaryDirectory() as tmp:
+              candidates=[n for n in outer.namelist() if n.endswith("ECO-ASR-nemotron-ptbr-CANDIDATE.zip")]
+              assert len(candidates)==1
+              target=pathlib.Path(tmp)/"candidate.zip"
+              with outer.open(candidates[0]) as src,target.open("wb") as dst:
+                  shutil.copyfileobj(src,dst)
+              with zipfile.ZipFile(target) as model:
+                  assert model.namelist()[0]=="model-id.txt"
+                  assert model.read("model-id.txt")==b"nemotron-ptbr"
+                  assert len(model.namelist())==len(manifest)+1
+                  assert set(model.namelist())==set(manifest)|{"model-id.txt"}
+                  for name,meta in manifest.items():
+                      assert model.getinfo(name).file_size==meta["size"],name
+                      with model.open(name) as f:
+                          assert hashlib.file_digest(f,"sha256").hexdigest()==meta["sha256"],name
+          print("PASS: pinned manifest matches every file in the conversion artifact")
+          print("NEMOTRON_PTBR_PINNED_MANIFEST="+json.dumps(manifest,separators=(",",":")))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECO-Nemotron-PTBR-pinned-manifest
+          path: tutor-clinico/android/qa/nemotron_ptbr_pinned_manifest.json
+          if-no-files-found: error
