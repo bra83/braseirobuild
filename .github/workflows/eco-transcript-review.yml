@@ -2,8 +2,13 @@ name: ECO - revisão de transcrição sem APK
 on:
   push:
     branches: [codex/eco-023-takeover-20261125]
-    paths: ['.github/workflows/eco-transcript-review.yml']
+    paths:
+      - '.github/workflows/eco-transcript-review.yml'
+      - 'tutor-clinico/android/app/src/main/assets/index.html'
   workflow_dispatch:
+concurrency:
+  group: eco-transcript-review-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
