@@ -7,7 +7,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, zipfile
 from pathlib import Path, PurePosixPath
 
 HANDOFF_SHA = 'ee81cba9fc5bc5744e733f8286f2a49c5b5f922514617027331d8ca66824eed8'
-BROWSER_TESTS = ('antigravity_abilities_browser.py','area_barrier_browser.py','press_browser.py','media_resume_browser.py','tts_cancel_browser.py','tts_bridge_browser.py','regional_continuity_browser.py','presence_parity_browser.py','native_table_parity_browser.py','master_transport_browser.py','physical_dice_browser.py','martial_moves_browser.py','cypher_consequences_browser.py','browser_audit_smoke.py','rc11_acceptance.py')
+BROWSER_TESTS = ('antigravity_abilities_browser.py','area_barrier_browser.py','press_browser.py','media_resume_browser.py','tts_cancel_browser.py','tts_bridge_browser.py','regional_continuity_browser.py','presence_parity_browser.py','native_table_parity_browser.py','master_transport_browser.py','physical_dice_browser.py','martial_moves_browser.py','cypher_consequences_browser.py','browser_audit_smoke.py','rc11_acceptance.py','android_store_prompt_browser.py','kokoro_continuity_browser.py')
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()

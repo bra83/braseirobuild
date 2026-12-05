@@ -1,12 +1,12 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "4744e68cf07254b17ab4a8a01383c97536d06a00",
+  "previousCommit": "fb49abc63c79c006bce020d365bfed48b98e4411",
   "testCount": 288,
-  "status": "RC14 assinado e verificado; 288/288 Node e 15/15 percursos Chromium em execução integral anterior à assinatura; Android físico e Gemini real pendentes",
+  "status": "RC15: correções de armazenamento Android e fila Kokoro, dois testes Chromium focados passaram; regressão integral pendente",
   "files": {
     "assets/engine.js": "8335b05475e1e58f0f5467e7e8fd1b95345aa0f6ee903aa24bdc521e39bfa9c7",
-    "assets/ui.js": "560c88778f68c944d92ca1c14230c80d8603c9023423b475cb5d185eac4a5773",
-    "assets/parity-ui.js": "b62cdce406bff32e8bac185d92aeaa7016df13e36d6db2e2f462e4970262fb0b",
+    "assets/ui.js": "95b06caaf823738f7b5d1de03bffc58fc00c3e96ad9931fe74a5637ac8ed4a10",
+    "assets/parity-ui.js": "d651ad0ccfa84f388f6cb05cd6cae5601450a297df96b08a61de8c4435beb847",
     "assets/xp-roll.js": "26572b345182a80d2ff42607048692a065c3514deb92eeee2ca4982c224386c2",
     "tests/engine.test.cjs": "813eb8e476891ef9ff31d17555929d8d19615d53880425f89647b65e73518b25",
     "tests/type-review.test.cjs": "9ffd95f47ec9a7aeb58d1d71cf4943883f09036165bde1ab085ffb14205a24da",
@@ -17,7 +17,9 @@
     "tests/combat-input.test.cjs": "b549a809862881537b24c8f1409d6cdb112153e7f59f889a60e783ef57dc2680",
     "tests/press_browser.py": "65eee4da3210636e790461f5f9d64b40dae2aa5d6f985fccd3f43adb5d3afc86",
     "tests/media_resume_browser.py": "293222a0484d4f43f209651f7329878b5eb7461ef58d0c75dfbd24cdfb1608ad",
-    "tests/tts_cancel_browser.py": "4807f53488f201757a5ca037a1ff2ce67a3e39522931bd63dc78e9eb29dbc197"
+    "tests/tts_cancel_browser.py": "4807f53488f201757a5ca037a1ff2ce67a3e39522931bd63dc78e9eb29dbc197",
+    "tests/android_store_prompt_browser.py": "8a0af9bfbed2257c79fb7250cd5221553bb59b7e198649046c1bd7218441a592",
+    "tests/kokoro_continuity_browser.py": "3750bbde1305b0aa8a55c3a7100b93e195c1f9c923efa03d5ae7c8fd1a81c5ec"
   },
   "baseAssets": {
     "assets/engine.js": "24ced8658332780efd2120439c83ae79e0313a9143a419a360f27f802eecfb32",
@@ -27,12 +29,12 @@
   },
   "verification": {
     "script": "verify_rc13.py",
-    "sha256": "023bc1519b684bebd6cbc585f21ecb2c1a4b51e507db73c989ccede99b02d1c3",
+    "sha256": "e61f4b2751cc8f4d8ff46517d039155fe65748355a158e5d29023731b51e0e4d",
     "handoffSha256": "ee81cba9fc5bc5744e733f8286f2a49c5b5f922514617027331d8ca66824eed8",
     "nodePassed": 288,
     "browserPassed": 15
   },
-  "release": {
+  "previousRelease": {
     "versionName": "0.10.0-rc14",
     "versionCode": 17,
     "package": "br.com.braseiro.cypher",

@@ -9,11 +9,19 @@ const status=msg=>{document.querySelector('#message').textContent=msg;window.And
 const btn=(id,label,off=false,cls='')=>'<button data-act="'+id+'" class="'+cls+'" '+(off?'disabled':'')+'>'+esc(label)+'</button>';
 const option=(v,label,current)=>'<option value="'+esc(v)+'" '+(v===current?'selected':'')+'>'+esc(label)+'</option>';
 const field=(id,label,body)=>'<label>'+label+'<select id="'+id+'">'+body+'</select></label>';
+// A RC13/14 aceita apenas saves, slots e o prefixo atlas no AndroidStore.
+// Namespace reservado sem barra: imageKey() sempre contém campanha/atlas.
+const nativeParityKeys=Object.freeze({
+ 'braseiro.numenera.tts.v1':'braseiro.atlas.image.v1.__numenera_parity_tts_v1',
+ 'braseiro.numenera.image-destination.v1':'braseiro.atlas.image.v1.__numenera_parity_destination_v1',
+ 'braseiro.numenera.image-inbox.v1':'braseiro.atlas.image.v1.__numenera_parity_inbox_v1'
+});
+const nativeStorageKey=key=>Object.hasOwn(nativeParityKeys,key)?nativeParityKeys[key]:key;
 // Android files are authoritative after first successful migration. Browser retains its testable storage adapter.
 const storage={
- getItem(key){if(!window.AndroidStore)return localStorage.getItem(key);const native=AndroidStore.read(key);if(native)return native;let legacy=null;try{legacy=localStorage.getItem(key)}catch(_){}if(legacy!==null){if(!AndroidStore.write(key,legacy))throw Error('Não foi possível migrar os dados privados.');try{localStorage.removeItem(key)}catch(_){}}return legacy},
- setItem(key,value){if(!window.AndroidStore){localStorage.setItem(key,value);return}if(!AndroidStore.write(key,String(value)))throw Error('Não foi possível gravar os dados privados; confira o espaço disponível.');try{localStorage.removeItem(key)}catch(_){}},
- removeItem(key){if(window.AndroidStore){if(!AndroidStore.remove(key))throw Error('Não foi possível remover os dados privados.');try{localStorage.removeItem(key)}catch(_){}return}localStorage.removeItem(key)}
+ getItem(key){if(!window.AndroidStore)return localStorage.getItem(key);const native=AndroidStore.read(nativeStorageKey(key));if(native)return native;let legacy=null;try{legacy=localStorage.getItem(key)}catch(_){}if(legacy!==null){if(!AndroidStore.write(nativeStorageKey(key),legacy))throw Error('Não foi possível migrar os dados privados.');try{localStorage.removeItem(key)}catch(_){}}return legacy},
+ setItem(key,value){if(!window.AndroidStore){localStorage.setItem(key,value);return}if(!AndroidStore.write(nativeStorageKey(key),String(value)))throw Error('Não foi possível gravar os dados privados; confira o espaço disponível.');try{localStorage.removeItem(key)}catch(_){}},
+ removeItem(key){if(window.AndroidStore){if(!AndroidStore.remove(nativeStorageKey(key)))throw Error('Não foi possível remover os dados privados.');try{localStorage.removeItem(key)}catch(_){}return}localStorage.removeItem(key)}
 };
 let s=null,tab=window.AndroidTable?'Aventura':'Cena',pick='0,0',selected='',busy=false,apiKey='',generation=0,tabHistory=[],atlasPackage=null;
 try{const raw=storage.getItem(KEY);if(raw)s=C.validate(JSON.parse(raw))}catch(err){status('Falha ao abrir campanha. Importe seu backup.')}
@@ -476,11 +484,12 @@ async function remote(input,chat,{narrative=false}={}){
  const destLabel=narrative?'#result + diário':chat?'chat':'adjudicação/pending';
  const baseBody={systemInstruction:{parts:[{text:instruction}]},contents:[{role:'user',parts:[{text:JSON.stringify(payload)}]}],generationConfig:{responseMimeType:'text/plain',...(isModel38Text(requestedModel)?{thinkingConfig:{thinkingLevel:'LOW'}}:{})}};let sawNarrative=false;
  const router=CastSpeech.createRouter(currentCast(s,w));
- const safeSentence=sentence=>{const clean=MasterKernel.NarrativeGuardService.sanitize(sentence);if(clean&&MasterKernel.NarrativeGuardService.validate(clean).valid){const speech=router.route(clean);speakStreamChunk(speech.text,w,speech.speaker)}};
+ const speechBatch=window.braseiroCreateSpeechBatch?.(w);
+ const safeSentence=sentence=>{const clean=MasterKernel.NarrativeGuardService.sanitize(sentence);if(clean&&MasterKernel.NarrativeGuardService.validate(clean).valid){const speech=router.route(clean);if(speechBatch)speechBatch.push(speech.text,speech.speaker);else speakStreamChunk(speech.text,w,speech.speaker)}};
  // Render and speak only visible fiction; never leak test outcomes or control lines.
  let visibleLen=0,speechBuf='';
  function consumeVisible(full){if(!spoken)return false;if(narrative&&/^\s*[\[{]/.test(full))throw Error('O Mestre devolveu dados estruturados em vez de narração.');const visible=decision?StreamText.decisionVisible(full):full;if(!visible)return false;const delta=visible.slice(visibleLen);visibleLen=visible.length;if(!delta)return false;if(delta.trim())sawNarrative=true;liveNarration=MasterKernel.NarrativeGuardService.sanitize(visible);if(get('result'))get('result').textContent=liveNarration;if(w.auto&&speechToken===voiceEpoch){speechBuf+=delta;const chunks=StreamText.takeSentences(speechBuf);speechBuf=chunks.rest;for(const sentence of chunks.sentences)safeSentence(sentence)}return true;}
- function flushVisible(){if(spoken&&w.auto&&speechToken===voiceEpoch&&speechBuf.trim())safeSentence(speechBuf);speechBuf='';}
+ function flushVisible(){if(spoken&&w.auto&&speechToken===voiceEpoch){if(speechBuf.trim())safeSentence(speechBuf);speechBatch?.flush()}speechBuf='';}
  try{
   let words='',acceptedModel=requestedModel,routeUsed=useStream?'sse':'direct',httpStatus=200,contentType=useStream?'text/event-stream':'application/json',firstChunkMs=null;
   if(typeof window.AndroidGemini?.requestText==='function'){

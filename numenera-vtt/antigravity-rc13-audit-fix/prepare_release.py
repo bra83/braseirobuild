@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Planeja a atualização RC14 sobre RC13. Não gera APK por padrão."""
+"""Planeja a atualização RC15 sobre RC13. Não gera APK por padrão."""
 import argparse, hashlib, json, os, re, struct, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 
@@ -13,11 +13,11 @@ def need(ok, message):
 
 def manifest_next(data):
     old = '0.10.0-rc13'.encode('utf-16le')
-    new = '0.10.0-rc14'.encode('utf-16le')
+    new = '0.10.0-rc15'.encode('utf-16le')
     need(data.count(old) == 1 and data.count(PACKAGE.encode('utf-16le')) == 1, 'Manifesto inesperado')
     need(struct.unpack_from('<IIIHBBI', data, 1980) == (36,8,0xffffffff,8,0,16,16), 'versionCode inesperado')
     result = bytearray(data.replace(old, new))
-    struct.pack_into('<I', result, 1996, 17)
+    struct.pack_into('<I', result, 1996, 18)
     return bytes(result)
 
 def signature(name):
@@ -84,7 +84,7 @@ def main():
     p.add_argument('--assemble',action='store_true'); p.add_argument('--handoff',type=Path); p.add_argument('--output',type=Path)
     a=p.parse_args(); apk=a.apk.resolve(); overlay=a.overlay.resolve()
     changes,protected=plan(apk,overlay)
-    print(json.dumps({'package':PACKAGE,'versionCode':17,'versionName':'0.10.0-rc14','changed':list(changes),'preserved':len(protected),'certificateRequired':CERT},indent=2))
+    print(json.dumps({'package':PACKAGE,'versionCode':18,'versionName':'0.10.0-rc15','changed':list(changes),'preserved':len(protected),'certificateRequired':CERT},indent=2))
     if not a.assemble: print('Preflight OK. Nenhum APK gerado.'); return
     need(a.handoff is not None and a.output is not None,'Informe handoff e saída')
     assemble(apk,overlay,a.handoff.resolve(),a.output.resolve(),changes,protected)
