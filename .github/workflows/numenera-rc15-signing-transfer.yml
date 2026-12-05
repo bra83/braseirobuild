@@ -1,0 +1,50 @@
+name: Numenera RC15 - provisao local do assinador de desenvolvimento
+on:
+  push:
+    branches: [numenera/rc7-integracao-rc6]
+    paths: ['.github/workflows/numenera-rc15-signing-transfer.yml']
+permissions:
+  contents: read
+jobs:
+  encrypted-transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: build-signing
+          persist-credentials: false
+      - name: Validar certificado original e encapsular assinador existente
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          mkdir -p "$RUNNER_TEMP/rc15-encrypted"
+          cat > "$temp/public.pem" <<'EOF'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEA3NwI6pIURrozB0/KjRUv
+          ms67oNpnjoyIUkI2/wIKT43nCF8hNK2YsTUZFEbCJeRpKcxPWEQ9EkQpmTbaxsTI
+          5akjCW5m88xE/tSlr472EK8buWLcmBaPHreavJioSq4IN85fHPGn89PNBu2pJzNL
+          kd+RahwJxitbKQosYX9OjMXjeJQBhXQy9oNSLeActwtMzmCz7jQ+sIEOrn2or1O8
+          UGVMKQZ7Ofv6ECLe0Xj2OrCwZfW/Tv6yascyJIHCoGDywQxhHKPWy7HgMwOU6OU/
+          A0S0Vr1/zcwtomFx3w8O8WmnrO1hY4NQ1z23TSSItPP5/Wk9G3TsPV3733ckDphC
+          gx2qXr8VVxj9z6RaLyyQdEnJW7wslnrsF0yzB1IOxfVxnJzCtRSA2hzdNp5YhunF
+          zICmbYegZ8SC2uWyygDuSDCY0/Lir1PK/XRV+O8LQzTCtY0CPshqPjeEwSGkJpkQ
+          n3WHQhfyP5ZPtqhPVygHIBVmaaJPMXzijgKXMdUbIAflAgMBAAE=
+          -----END PUBLIC KEY-----
+          EOF
+          base64 -d build-signing/braseiro-stable-debug.keystore.b64 > "$temp/stable.p12"
+          export NUMENERA_STORE_PASS=android
+          actual="$(keytool -exportcert -keystore "$temp/stable.p12" -storepass:env NUMENERA_STORE_PASS -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+          test "$actual" = '6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3'
+          openssl rand -hex 32 > "$temp/secret"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass file:"$temp/secret" -in "$temp/stable.p12" -out "$RUNNER_TEMP/rc15-encrypted/keystore.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$temp/public.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$temp/secret" -out "$RUNNER_TEMP/rc15-encrypted/wrap.enc"
+          echo 'Certificado de desenvolvimento existente confirmado; somente envelope cifrado.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NUMENERA-RC15-ENCRYPTED-DEV-SIGNER
+          path: ${{ runner.temp }}/rc15-encrypted/
+          retention-days: 1
