@@ -17,3 +17,6 @@ Validação compartilhada com efeito especial de empurrão. Ataque mantém dano/
 
 ## Integridade de turnos e modificadores
 Ataques e defesas rejeitam recursos manuais fora de 0–2 antes do limite de bônus; defesa exige participação no combate; personagem morto não pode agir pelo turno. Três testes executados com motor integral e catálogo da árvore versionada anterior (não o catálogo extraído do APK RC13). Suíte RC13 completa ainda pendente. Nenhum APK gerado.
+
+## Alcance, coordenadas e visibilidade
+Validação do alcance também no combate abstrato; saves não podem misturar coordenadas 1D/2D; capacidades manuais e de debuff respeitam linha de visão no campo tático. Seis testes de entrada/turno executados com o motor e o catálogo versionado anterior (não extraído do APK RC13). Nenhum APK gerado.
