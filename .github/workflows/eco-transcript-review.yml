@@ -56,7 +56,7 @@ jobs:
             await page.locator('[data-act="ecoWorkspaceTab"][data-id="analise"]').click();
             const panel=page.locator('#ecoAnalysisTranscript');
             assert.equal(await panel.locator('.eco-live').first().textContent(),revised);
-            assert.equal(await panel.locator('details .eco-live').textContent(),original);
+            assert.equal(await panel.locator('.eco-live').last().textContent(),original);
             assert.match(await panel.textContent(),/atribuição dos falantes continua vinculada/);
             await page.locator('[data-act="ecoWorkspaceTab"][data-id="revisar"]').click();
             await reveal();
@@ -93,6 +93,32 @@ jobs:
             assert.ok(sources.mismatch.all.every(r=>r.speaker==='desconhecido'&&r.atMs===null));
             assert.equal(sources.aligned[0].text,'Eu não senti medo.');
             assert.equal(sources.alignedReview[0].speaker,'paciente');
+            await page.evaluate(()=>{
+              sessionDraft.mlSegments=[{text:'Eu não senti medo.',speaker:'paciente',startMs:0},{text:'Ninguém falou nada.',speaker:'terapeuta',startMs:4000}];
+              sessionDraft.mlRevisada=sessionDraft.mlTranscricao;
+              ecoWorkspaceTab='revisar';render();
+            });
+            const editor=page.locator('[data-eco-segment-text="0"]');
+            await editor.evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});
+            await editor.fill('Eu senti medo.');
+            await page.locator('#ecoSegment-0 [data-act="ecoSaveSegmentText"]').click();
+            const result=await page.evaluate(()=>({raw:sessionDraft.mlTranscricao,originalSegment:sessionDraft.mlSegments[0].text,reviewed:sessionDraft.mlRevisada,patient:ecoAnalysisRows(sessionDraft,'paciente'),therapist:ecoAnalysisRows(sessionDraft,'terapeuta'),perspective:ecoPerspectiveRows({sessoes:[sessionDraft]},sessionDraft.id),exported:ecoTranscriptSpeakerText(sessionDraft),aligned:ecoSegmentRevisionAligned(sessionDraft)}));
+            assert.equal(result.raw,original);
+            assert.equal(result.originalSegment,'Eu não senti medo.');
+            assert.equal(result.reviewed,'Eu senti medo.\nNinguém falou nada.');
+            assert.equal(result.patient[0].text,'Eu senti medo.');
+            assert.equal(result.patient[0].atMs,0);
+            assert.equal(result.therapist[0].text,'Ninguém falou nada.');
+            assert.equal(result.perspective[0].text,'Eu senti medo.');
+            assert.equal(result.exported,'Paciente: Eu senti medo.\nTerapeuta: Ninguém falou nada.');
+            assert.equal(result.aligned,true);
+            const fail=await page.evaluate(()=>{
+              window.NativeVault.saveDraft=()=> 'ERRO';
+              const before=JSON.stringify(sessionDraft);
+              const saved=ecoSaveSegmentText(0,'Texto que não deve persistir.');
+              return {saved,unchanged:before===JSON.stringify(sessionDraft)};
+            });
+            assert.deepEqual(fail,{saved:false,unchanged:true});
             assert.deepEqual(errors,[]);
             console.log('PASS: real Chromium review navigation, source preservation, negation counts and warnings; mock native bridge only.');
           }finally{await browser.close();}
