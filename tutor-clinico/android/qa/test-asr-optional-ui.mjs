@@ -25,6 +25,8 @@ try{
  assert.ok(await page.locator('option[value="parakeet"]').count());
  assert.ok(await page.locator('option[value="nemotron"]').count());
  assert.ok(await page.locator('option[value="turbo"]').count());
+ assert.ok(await page.locator('option[value="nemotron-ptbr"]').count());
+ assert.match(await panel.textContent(),/Nemotron PT-BR INT8: pacote separado necessário/);
  assert.match(await panel.textContent(),/Whisper Large V3 Turbo INT8: pacote separado necessário/);
  assert.ok(await page.evaluate(()=>{ecoStatus='PARAKEET V3 · LENDO ÁUDIO';return ecoIsCapturing()&&ecoIsTranscribing()}));
  assert.ok(await page.evaluate(()=>{ecoStatus='NEMOTRON 3.5 · LENDO ÁUDIO';return ecoIsCapturing()&&ecoIsTranscribing()}));

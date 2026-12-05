@@ -1,0 +1,15 @@
+{
+  "conversion_run": 47483095543,
+  "artifact": 15917327172,
+  "artifact_sha256": "1ad6a7f30e4f5a9777405665bdfb1290258635f0ac422e4a9f098282978ec287",
+  "source": "ottema/nemotron-3.5-asr-ptbr",
+  "synthetic_wer": [
+    0.5,
+    0.1,
+    0.6
+  ],
+  "synthetic_mean_wer": 0.4,
+  "quality": "experimental only, not suitable as clinical default",
+  "android": "integration committed; pending build and device",
+  "note": "Next commit must pin printed individual manifest to avoid dependence on artifact expiry."
+}

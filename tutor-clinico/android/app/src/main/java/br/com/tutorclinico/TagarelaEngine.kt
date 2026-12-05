@@ -57,7 +57,7 @@ internal class TagarelaEngine(context: Context, private val mode:String): AutoCl
                 }finally{tmp.delete()}
             }
         }
-        online=if(mode=="nemotron") OnlineRecognizer(config=OnlineRecognizerConfig(
+        online=if(mode=="nemotron"||mode=="nemotron-ptbr") OnlineRecognizer(config=OnlineRecognizerConfig(
             featConfig=FeatureConfig(sampleRate=16000,featureDim=128),
             modelConfig=OnlineModelConfig(transducer=OnlineTransducerModelConfig(
                 encoder=File(root,"encoder.int8.onnx").absolutePath, decoder=File(root,"decoder.int8.onnx").absolutePath, joiner=File(root,"joiner.int8.onnx").absolutePath),

@@ -508,7 +508,7 @@ final class MlSessionEngine implements RecognitionListener {
             if (key == null) return false;
 
             String savedModel = dbHelper.getAppConfig("asr:" + jobId);
-            if (!java.util.Arrays.asList("tagarela","base","small","vosk","parakeet","nemotron","turbo").contains(savedModel)) savedModel = "tagarela";
+            if (!java.util.Arrays.asList("tagarela","base","small","vosk","parakeet","nemotron","nemotron-ptbr","turbo").contains(savedModel)) savedModel = "tagarela";
             setJobContext(jobId, job.optString("case_id"), job.optString("session_id"));
             fileModelName = savedModel;
             recoveryMode = true;

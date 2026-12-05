@@ -9,7 +9,7 @@ import org.json.JSONObject;
 /** Only accepts fixed models matching the trusted manifest embedded at build time. */
 final class EcoOptionalAsr {
  static final String[] NAMES={"encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt"};
- static boolean known(String id){return "parakeet".equals(id)||"nemotron".equals(id)||"turbo".equals(id);}
+ static boolean known(String id){return "parakeet".equals(id)||"nemotron".equals(id)||"nemotron-ptbr".equals(id)||"turbo".equals(id);}
  static String[] names(String id){return "turbo".equals(id)?new String[]{"turbo-encoder.int8.onnx","turbo-decoder.int8.onnx","turbo-tokens.txt"}:NAMES;}
  static JSONObject manifest(Context c,String id)throws Exception{
   if(!known(id))throw new IOException("Modelo desconhecido");

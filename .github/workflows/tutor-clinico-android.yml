@@ -172,6 +172,13 @@ jobs:
           python -m pip install --only-binary=:all: sherpa-onnx==1.13.3
           python qa/provision_tagarela.py
           python qa/provision_asr_optional.py --manifest
+          if test -f qa/nemotron_ptbr_pinned_manifest.json; then
+            python -c 'import json,pathlib; p=pathlib.Path("app/src/main/assets/asr-optional-manifest.json"); m=json.loads(p.read_text()); m["nemotron-ptbr"]=json.loads(pathlib.Path("qa/nemotron_ptbr_pinned_manifest.json").read_text()); p.write_text(json.dumps(m,indent=2)+"\n")'
+          else
+            curl --fail --silent --show-error --location --retry 3 -H "Authorization: Bearer ${{ github.token }}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/${{ github.repository }}/actions/artifacts/15917327172/zip" -o /tmp/eco-nemotron-ptbr.zip
+            python qa/pin_nemotron_ptbr_manifest.py /tmp/eco-nemotron-ptbr.zip
+            rm /tmp/eco-nemotron-ptbr.zip
+          fi
       - name: Validar detector neural de sobreposição de falas
         run: python qa/provision_overlap.py
       - name: Validar separação neural real de duas vozes

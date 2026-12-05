@@ -696,6 +696,7 @@ public final class MainActivity extends Activity {
                 info.put("tagarelaAvailable", true);
                 info.put("parakeetAvailable",EcoOptionalAsr.available(getApplicationContext(),"parakeet"));
                 info.put("nemotronAvailable",EcoOptionalAsr.available(getApplicationContext(),"nemotron"));
+                info.put("nemotronPtbrAvailable",EcoOptionalAsr.available(getApplicationContext(),"nemotron-ptbr"));
                 info.put("turboAvailable",EcoOptionalAsr.available(getApplicationContext(),"turbo"));
                 info.put("whisperAvailable", true);
                 info.put("voskAvailable", true);
