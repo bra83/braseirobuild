@@ -6,6 +6,11 @@ on:
       - '.github/workflows/numenera-rc14-gate.yml'
       - 'numenera-vtt/antigravity-rc13-audit-fix/**'
   workflow_dispatch:
+    inputs:
+      require_private_qa:
+        description: 'Exigir QA integral com APK e handoff privados'
+        type: boolean
+        default: true
 permissions:
   contents: read
 concurrency:
@@ -62,6 +67,7 @@ jobs:
       - name: Gate integral com entrada privada, se provisionada
         shell: bash
         env:
+          REQUIRE_PRIVATE_QA: ${{ github.event_name == 'workflow_dispatch' && inputs.require_private_qa }}
           APK_URL: ${{ secrets.NUMENERA_RC13_APK_URL }}
           HANDOFF_URL: ${{ secrets.NUMENERA_RC13_HANDOFF_URL }}
         run: |
@@ -69,13 +75,17 @@ jobs:
           if [ -z "$APK_URL" ] || [ -z "$HANDOFF_URL" ]; then
             echo "::warning::Entradas privadas nao provisionadas. Somente gate de codigo e ferramentas; nao e homologacao integral."
             echo "Gate de codigo e SDK; QA integral nao executada nesta rodada." >> "$GITHUB_STEP_SUMMARY"
+            if [ "$REQUIRE_PRIVATE_QA" = "true" ]; then
+              echo "::error::Gate integral solicitado, mas entradas privadas ausentes."
+              exit 1
+            fi
             exit 0
           fi
           umask 077
           temp="$(mktemp -d)"
           trap 'rm -rf "$temp"' EXIT
-          curl --fail --silent --location --proto '=https' --output "$temp/original.apk" "$APK_URL"
-          curl --fail --silent --location --proto '=https' --output "$temp/handoff.zip" "$HANDOFF_URL"
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 300 --output "$temp/original.apk" "$APK_URL"
+          curl --fail --silent --location --proto '=https' --proto-redir '=https' --connect-timeout 20 --max-time 300 --output "$temp/handoff.zip" "$HANDOFF_URL"
           unset APK_URL HANDOFF_URL
           python -m pip install --quiet playwright
           python -m playwright install --with-deps chromium
