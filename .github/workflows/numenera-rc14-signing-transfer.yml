@@ -1,0 +1,50 @@
+name: Numenera RC14 - provisao local do assinador de desenvolvimento
+on:
+  push:
+    branches: [numenera/rc7-integracao-rc6]
+    paths: ['.github/workflows/numenera-rc14-signing-transfer.yml']
+permissions:
+  contents: read
+jobs:
+  encrypted-transfer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: build-signing
+          persist-credentials: false
+      - name: Validar certificado original e encapsular assinador existente
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          mkdir -p "$RUNNER_TEMP/rc14-encrypted"
+          cat > "$temp/public.pem" <<'EOF'
+          -----BEGIN PUBLIC KEY-----
+          MIIBojANBgkqhkiG9w0BAQEFAAOCAY8AMIIBigKCAYEAqLJ+NzR9/ypyR91G9kGh
+          AT/7+sT4wJRn2CeMWj3o/HOsWWMxuuQ6WzkfKmBkT4ZuMbhLk6WbuFfZvh85GZNz
+          wXglrVxHa0Tp8pHVSlvPXyVN1vy3bw65GUbh8I5hKRTKgbI85Q4e7jq8eQ2qunlt
+          sDQzqsN74QnjM3CYshFh4NAQWc29BKqNO8H+gN3LJW4r7jQhrd+gHQCzMNLvEkMX
+          811sn+kTlA7NgoIukfqkvMciY+iarCkOTet46o1g0BFyVJgMti+ZDu/AMvWrtJ4S
+          SJIwJ6EOd1H9GlT5t4m2eU/vyFwa8sXU6J6ka+PfwV8RRoKfqQdrTvqELTWjhTXy
+          q76PkB1X8er70MXA9s2z8yX77fXJEp4hW9taMz8Miz0Fsv+757NdDgjqQibhsMog
+          pmGpeDpMwN/EWMYb2D3FgYr5Zpq0h6Ee+zwmXk+nulO200CV6upC8/5FgtExk//1
+          dwHbjaNAwdbAXsNLPD3b7PU63lADYruCYb30NU6RpVtlAgMBAAE=
+          -----END PUBLIC KEY-----
+          EOF
+          base64 -d build-signing/braseiro-stable-debug.keystore.b64 > "$temp/stable.p12"
+          export NUMENERA_STORE_PASS=android
+          actual="$(keytool -exportcert -keystore "$temp/stable.p12" -storepass:env NUMENERA_STORE_PASS -alias androiddebugkey | sha256sum | cut -d' ' -f1)"
+          test "$actual" = '6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3'
+          openssl rand -hex 32 > "$temp/secret"
+          openssl enc -aes-256-cbc -salt -pbkdf2 -iter 200000 -pass file:"$temp/secret" -in "$temp/stable.p12" -out "$RUNNER_TEMP/rc14-encrypted/keystore.enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$temp/public.pem" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in "$temp/secret" -out "$RUNNER_TEMP/rc14-encrypted/wrap.enc"
+          echo 'Certificado de desenvolvimento existente confirmado; somente envelope cifrado.'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NUMENERA-RC14-ENCRYPTED-DEV-SIGNER
+          path: ${{ runner.temp }}/rc14-encrypted/
+          retention-days: 1
