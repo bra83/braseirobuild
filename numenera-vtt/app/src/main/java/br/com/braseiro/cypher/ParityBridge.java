@@ -161,8 +161,10 @@ public final class ParityBridge {
     private static AtomicFile pendingFile(Context c){return new AtomicFile(new File(c.getFilesDir(),"numenera-rc8-shared-inbox.json"));}
     /** Store an actual copy before the source URI grant expires. Ack only after UI stores it. */
     public static synchronized JSONObject persistShared(Context c, JSONObject obj)throws Exception{
-        obj.put("sharedId",UUID.randomUUID().toString());
-        AtomicFile f=pendingFile(c);FileOutputStream out=null;
+        AtomicFile f=pendingFile(c);
+        try { f.readFully(); throw new IllegalStateException("Existe uma imagem pendente. Confirme ou descarte antes de compartilhar outra."); }
+        catch(java.io.FileNotFoundException empty) { /* no pending image */ }
+        obj.put("sharedId",UUID.randomUUID().toString());FileOutputStream out=null;
         try{out=f.startWrite();out.write(obj.toString().getBytes(StandardCharsets.UTF_8));f.finishWrite(out);return obj;}
         catch(Exception ex){if(out!=null)f.failWrite(out);throw ex;}
     }

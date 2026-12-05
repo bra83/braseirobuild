@@ -56,6 +56,7 @@ public final class MainActivity extends Activity {
     private long utteranceSequence = 0;
     private SharedPreferences prefs;
     private WebView web;
+    private ParityBridge parityBridge;
     private ValueCallback<Uri[]> chooser;
     private String pendingExport;
     private String pendingMediaKind = "scene";
@@ -270,7 +271,7 @@ public final class MainActivity extends Activity {
         String mime = detectMime(bytes);
         if (mime == null) throw new IllegalStateException("Formato inválido. Use PNG, JPEG ou WebP.");
         String ext = "image/png".equals(mime) ? "png" : "image/webp".equals(mime) ? "webp" : "jpg";
-        String id = "media-" + System.currentTimeMillis() + "." + ext;
+        String id = "media-" + java.util.UUID.randomUUID().toString() + "." + ext;
         File outFile = new File(mediaDir(), id);
         try (FileOutputStream fos = new FileOutputStream(outFile)) { fos.write(bytes); }
         String dataUrl = "data:" + mime + ";base64," + Base64.encodeToString(bytes, Base64.NO_WRAP);
@@ -345,6 +346,7 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String consumePendingSharedImage() {
             String out = pendingSharedMediaJson;
             pendingSharedMediaJson = null;
+            if (out == null && parityBridge != null) out = parityBridge.peekSharedImage();
             return out == null ? "" : out;
         }
 
@@ -386,12 +388,13 @@ public final class MainActivity extends Activity {
     }
 
     private void handleIncomingIntent(Intent intent) {
+        intent = ParityBridge.normalizeSharedIntent(intent);
         if (intent == null) return;
         if (Intent.ACTION_SEND.equals(intent.getAction()) && intent.getType() != null && intent.getType().startsWith("image/")) {
             Uri uri = intent.getParcelableExtra(Intent.EXTRA_STREAM);
             if (uri != null) {
                 try {
-                    JSONObject obj = ingestImageUri(uri);
+                    JSONObject obj = ParityBridge.persistShared(this, ingestImageUri(uri));
                     pendingSharedMediaJson = obj.toString();
                     if (web != null) {
                         final String js = "window.onAndroidMediaImported&&window.onAndroidMediaImported('shared'," + JSONObject.quote(obj.toString()) + ")";
@@ -416,7 +419,7 @@ public final class MainActivity extends Activity {
     }
 
     @Override protected void onPause() { super.onPause(); stopTracks(); if (tts != null) tts.stop(); }
-    @Override protected void onDestroy() { voiceGeneration++;voiceReady=false;stopTracks(); if(impactPool!=null){impactPool.release();impactPool=null;} if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
+    @Override protected void onDestroy() { if(parityBridge!=null){parityBridge.dispose();parityBridge=null;} voiceGeneration++;voiceReady=false;stopTracks(); if(impactPool!=null){impactPool.release();impactPool=null;} if (tts != null) { tts.stop(); tts.shutdown(); } super.onDestroy(); }
     @Override protected void onNewIntent(Intent intent) { super.onNewIntent(intent); setIntent(intent); handleIncomingIntent(intent); }
 
     private static final int PICK_AUDIO = 40;
@@ -603,7 +606,7 @@ public final class MainActivity extends Activity {
             pendingExport = b.getString("export");
             pendingMediaKind = b.getString("mediaKind", "scene");
         }
-        handleIncomingIntent(getIntent());
+        if(b==null)handleIncomingIntent(getIntent());
 
         web = new WebView(this);
         web.setBackgroundColor(android.graphics.Color.rgb(13, 23, 30));
@@ -648,6 +651,7 @@ public final class MainActivity extends Activity {
         web.addJavascriptInterface(new Voice(), "AndroidVoice");
         web.addJavascriptInterface(new AndroidMedia(), "AndroidMedia");
         web.addJavascriptInterface(new AndroidStore(), "AndroidStore");
+        parityBridge = new ParityBridge(this, web);
 
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }

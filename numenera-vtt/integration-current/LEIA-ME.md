@@ -5,3 +5,6 @@ Base: RC9, pacote e assinatura preserváveis. Runtime completo e fontes Smali do
 Para executar testes: criar os links app/src/main/assets e tests/assets para assets, então ASSET_ROOT="$PWD/assets" node --test tests/*.test.cjs. Testes Python de DOM usam Chromium e, conforme o teste, armazenamento e pontes simulados.
 
 RC13: retorno de região conserva missão, arte, NPCs, estado e configuração vocal; teste de navegador aprovado. Prévia e confirmação aplicam a mesma perícia.
+
+## Fonte Android — ponte de paridade
+A fonte Java versionada agora registra AndroidParity, normaliza compartilhamento por ClipData, persiste imagem antes de perder a permissão URI, rejeita sobrescrita de imagem pendente, evita reimportação em recriação da Activity, usa ID único de mídia e libera a ponte no encerramento. Manifest declara visibilidade do Gemini. Esta alteração é da fonte Java anterior; não modifica DEX do APK RC13 Antigravity. A persistência por ACK depende da interface parity-ui integrada; na UI antiga, o consumo legado não confirma o arquivo persistente. Necessário integrar e validar fonte/UI juntas em Android. Sem compilação ou teste de API real.
