@@ -2002,13 +2002,14 @@
       "title": "Transferência e relações objetais",
       "reference": "The Origins of Transference (1952)",
       "summary": "Considerar como relações e expectativas podem aparecer no encontro analítico, distinguindo experiência narrada de fantasia hipotética.",
-      "classification": "corroboração parcial por trecho primário",
+      "classification": "obra citada — confronto pontual em tradução, limites explícitos",
       "locators": [
         "https://pubmed.ncbi.nlm.nih.gov/12999365/",
         "https://melanie-klein-trust.org.uk/resources/reading-list-kleinian-technique/",
-        "https://pep-web.org/content/IJP.033.0433A"
+        "https://pep-web.org/content/IJP.033.0433A",
+        "https://irp.cdn-website.com/08f495c5/files/uploaded/As%20origens%20da%20transferencia.pdf#page=1"
       ],
-      "review_section": "Entrada de 1952, The Origins of Transference · Melanie Klein Trust — Reading list: Kleinian technique | Lista institucional de técnica kleiniana, entrada de 1952 | The Origins of Transference, IJP 33 (1952), 433–438; trecho indexado sobre reativação de relações objetais, afetos e defesas",
+      "review_section": "Entrada de 1952, The Origins of Transference · Melanie Klein Trust — Reading list: Kleinian technique | Lista institucional de técnica kleiniana, entrada de 1952 | The Origins of Transference, IJP 33 (1952), 433–438; trecho indexado sobre reativação de relações objetais, afetos e defesas | As origens da transferência (1952), tradução portuguesa, pp. impressas 71 e 77–78; original IJP 33, 433–438",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2040,6 +2041,17 @@
           "sha": null,
           "url": "https://pep-web.org/content/IJP.033.0433A",
           "assessment": "O trecho autoral indexado vincula a transferência à atualização de experiências relacionais anteriores e de modos defensivos. Sustenta o núcleo relacional da síntese, não a identificação certa de fantasias em uma fala. Abertura direta bloqueada; verificação limitada ao trecho indexado, não ao artigo integral."
+        },
+        {
+          "type": "confronto textual primário",
+          "kind": "obra citada",
+          "file": null,
+          "sha": null,
+          "url": "https://irp.cdn-website.com/08f495c5/files/uploaded/As%20origens%20da%20transferencia.pdf#page=1",
+          "section": "As origens da transferência (1952), tradução portuguesa, pp. impressas 71 e 77–78; original IJP 33, 433–438",
+          "page": 71,
+          "assessment": "O artigo discute reativação de relações objetais, afetos e defesas e considera o conjunto do material, incluindo a vida cotidiana. Sustenta o núcleo teórico da perspectiva; a distinção entre relato e hipótese é precaução editorial do ECO, não citação da autora.",
+          "access": "Texto consultado; imagem da p. 71 verificada. A edição da tradução não foi certificada."
         }
       ]
     },
@@ -2341,11 +2353,12 @@
       "title": "Trabalho do negativo",
       "reference": "Le travail du négatif (1993)",
       "summary": "Explorar o lugar de ausências, vazios e dificuldades de representação no discurso, sem tomar silêncio como prova de patologia.",
-      "classification": "obra complementar",
+      "classification": "obra citada — confronto pontual em tradução, limites explícitos",
       "locators": [
-        "https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html"
+        "https://www.leseditionsdeminuit.fr/livre-Travail_du_n%C3%A9gatif_%28Le%29-2670-1-1-0-1.html",
+        "https://spms.com.br/wp-content/uploads/2022/01/GRREN-A.-O-trabalho-do-negativo-e-o-alucinatorio-a-alucinacao-negativa.-In-O-Trabalho-do-Negaivo.-Cap.-7.-Pag.-177-232-1.pdf#page=50"
       ],
-      "review_section": "The Dead Mother, discussão inicial de estados de vazio, luto branco e negativo · Green_Dead_Mother.pdf",
+      "review_section": "The Dead Mother, discussão inicial de estados de vazio, luto branco e negativo · Green_Dead_Mother.pdf | O trabalho do negativo, cap. 7, O trabalho do negativo e o alucinatório: a alucinação negativa, pp. impressas 226–227",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -2357,6 +2370,17 @@
           "sha": null,
           "url": null,
           "assessment": "Green associa estados de vazio e desinvestimento a uma hipótese metapsicológica. O capítulo é anterior e distinto do livro de 1993; silêncio ou ausência relatada não confirma essa hipótese."
+        },
+        {
+          "type": "confronto textual primário",
+          "kind": "obra citada",
+          "file": null,
+          "sha": null,
+          "url": "https://spms.com.br/wp-content/uploads/2022/01/GRREN-A.-O-trabalho-do-negativo-e-o-alucinatorio-a-alucinacao-negativa.-In-O-Trabalho-do-Negaivo.-Cap.-7.-Pag.-177-232-1.pdf#page=50",
+          "section": "O trabalho do negativo, cap. 7, O trabalho do negativo e o alucinatório: a alucinação negativa, pp. impressas 226–227",
+          "page": 226,
+          "assessment": "Distingue recalque e alucinação negativa na relação entre percepção e representação e discute a estrutura enquadrante. Sustenta investigação de dificuldades representacionais, sem justificar inferência de patologia a partir de silêncio. A pergunta clínica é editorial.",
+          "access": "Camada textual consultada; captura visual indisponível; não certifica a tradução."
         }
       ]
     },
