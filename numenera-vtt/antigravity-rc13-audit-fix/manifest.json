@@ -1,8 +1,8 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "fb49abc63c79c006bce020d365bfed48b98e4411",
+  "previousCommit": "85bfcf25259a18ca8096bf3fc7175c3aa66488bc",
   "testCount": 288,
-  "status": "RC15: correções de armazenamento Android e fila Kokoro, dois testes Chromium focados passaram; regressão integral pendente",
+  "status": "RC15 assinado; 288/288 Node e 17/17 Chromium; Android físico e Gemini reais pendentes",
   "files": {
     "assets/engine.js": "8335b05475e1e58f0f5467e7e8fd1b95345aa0f6ee903aa24bdc521e39bfa9c7",
     "assets/ui.js": "95b06caaf823738f7b5d1de03bffc58fc00c3e96ad9931fe74a5637ac8ed4a10",
@@ -32,7 +32,7 @@
     "sha256": "e61f4b2751cc8f4d8ff46517d039155fe65748355a158e5d29023731b51e0e4d",
     "handoffSha256": "ee81cba9fc5bc5744e733f8286f2a49c5b5f922514617027331d8ca66824eed8",
     "nodePassed": 288,
-    "browserPassed": 15
+    "browserPassed": 17
   },
   "previousRelease": {
     "versionName": "0.10.0-rc14",
@@ -40,6 +40,21 @@
     "package": "br.com.braseiro.cypher",
     "sizeBytes": 20325749,
     "sha256": "0d3a0fe4199497d95a8fcc2ae1dde746e8dbacd074cd2e7a084584421bd210bc",
+    "certificateSha256": "6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3",
+    "signatures": {
+      "v2": true,
+      "v3": true
+    },
+    "zipalign": true,
+    "unchangedEntries": 66,
+    "delivery": "privada; APK não publicado no GitHub"
+  },
+  "release": {
+    "versionName": "0.10.0-rc15",
+    "versionCode": 18,
+    "package": "br.com.braseiro.cypher",
+    "sizeBytes": 20329845,
+    "sha256": "001b38a0733a5b996e27647f5b6e403a775d76fb93c864f6c3d6b1c18bd2090e",
     "certificateSha256": "6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3",
     "signatures": {
       "v2": true,

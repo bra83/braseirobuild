@@ -1,0 +1,7 @@
+RC15: 288/288 Node, 17/17 Chromium, gate integral concluído antes de assinatura.
+PASS android_store_prompt_browser.py — cópia, envio, destino, confirmação, voz e armazenamento com allowlist Android reproduzida.
+PASS kokoro_continuity_browser.py — uma síntese ativa, sequência por onDone, texto completo e cancelamento.
+APK 20329845 bytes; SHA-256 001b38a0733a5b996e27647f5b6e403a775d76fb93c864f6c3d6b1c18bd2090e.
+Certificado original 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3; v2/v3 true, zipalign e CRC OK.
+RC14 → RC15: AndroidManifest.xml, assets/ui.js, assets/parity-ui.js.
+Ponte simulada; latência real e instalação no aparelho pendentes.
