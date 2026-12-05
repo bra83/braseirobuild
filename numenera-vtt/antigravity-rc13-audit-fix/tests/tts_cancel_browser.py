@@ -1,0 +1,12 @@
+from test_origin import boot
+import os
+from playwright.sync_api import sync_playwright
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.getenv('CHROMIUM','/usr/bin/chromium'),args=['--no-sandbox']); page=b.new_page(); errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+ boot(page,'''window.requests=[];window.ducks=[];window.stops=0;window.players=[];window.Audio=class{constructor(url){this.url=url;this.paused=true;players.push(this)}play(){if(window.failPlayback)return Promise.reject(Error('play denied'));this.paused=false;return Promise.resolve()}pause(){this.paused=true}removeAttribute(){}};window.AndroidParity={hasTtsKey:()=>true,synthesizeSpeech(raw){requests.push(JSON.parse(raw));if(window.throwAfterReply){window.answer(requests.at(-1).id);throw Error('late native error')}},stopTts(){stops++;if(window.throwStop)throw Error('stop failed')},setAudioDucking(x){ducks.push(x)}};window.answer=id=>onAndroidParityTts(JSON.stringify({id,kind:'audio',payload:JSON.stringify({data:'AAAAAA==',mimeType:'audio/pcm;rate=24000'})}));''',{'braseiro.numenera.tts.v1':'{"backend":"gemini","model":"gemini-2.5-flash-preview-tts","voice":"Charon"}'})
+ page.locator('#name').fill('Ari');page.locator('[data-act=start]').click();page.wait_for_function('!!s')
+ page.evaluate("speak('Primeira fala.',world())");page.wait_for_function('requests.length===1');page.evaluate("window.oldId=requests[0].id;speak('Segunda fala.',world())");page.wait_for_function('requests.length===2');page.evaluate('answer(oldId)');assert page.evaluate('players.length')==0
+ page.evaluate('answer(requests[1].id)');page.wait_for_function('players.length===1&&!players[0].paused');page.evaluate("window.throwStop=true;speak('Terceira fala.',world())");page.wait_for_function('requests.length===3');assert page.evaluate('players[0].paused');page.evaluate('answer(requests[2].id)');page.wait_for_function('players.length===2&&!players[1].paused');page.evaluate('onBraseiroPause()');assert page.evaluate('players[1].paused&&ducks.at(-1)===false')
+ page.evaluate("window.throwStop=false;window.throwAfterReply=true;speak('Quarta fala.',world())");page.wait_for_function('players.length===3&&!players[2].paused');page.evaluate('players[2].onended()');page.wait_for_function('ducks.at(-1)===false')
+ assert not errors,errors
+ b.close();print('PASS: resposta atrasada ignorada, troca de narração, falha de stop nativo, pausa de Activity e resposta síncrona seguida de exceção; áudio e ponte simulados')

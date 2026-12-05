@@ -29,3 +29,6 @@ Atacante e alvo avançam pelo mesmo vetor curto de até 15 m escolhido na interf
 
 ## Retorno de imagens na interface RC13
 Recuperação da fila no foco e ao voltar à visibilidade; confirmação protegida por ID e destino atual; troca de imagem bloqueada durante confirmação; fila vazia gravada explicitamente; adversários vivos disponíveis para reatribuição manual. Teste Chromium com imagem PNG real, ponte de compartilhamento, storage e MediaStore simulados: retorno, deduplicação, cena, descarte e adversário aprovados. 288/288 Node reexecutados. Não valida compartilhamento nativo nem API real. Nenhum APK gerado.
+
+## Cancelamento e ciclo de vida TTS
+Cancelamento tolera falha da ponte, aborta fetch de fallback e isola o callback de playback por sessão. Pausa da Activity encerra narração e restaura volume; retomada manual só informa sucesso após play confirmado. Chromium valida respostas atrasadas, substituição de narração, exceções nativas e pausa com áudio e ponte simulados. DEX classes2 original contém nomes dos métodos AndroidParity de TTS, ducking e mídia; inspeção de strings não comprova execução. 288/288 Node aprovados. Sem APK.

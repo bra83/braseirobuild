@@ -1,0 +1,2 @@
+Node: 288 testes, 288 aprovados, 0 falhas, 0 ignorados.
+PASS: resposta atrasada ignorada, troca de narração, falha de stop nativo, pausa de Activity e resposta síncrona seguida de exceção; áudio e ponte simulados
