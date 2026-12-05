@@ -1,0 +1,6 @@
+Preflight executado sobre APK original RC13 SHA-256 de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb.
+Pacote br.com.braseiro.cypher; versionCode original 16, proposto 17; versionName proposto 0.10.0-rc14.
+5 entradas planejadas para alteração; 66 preservadas; 20 faixas de áudio preservadas.
+Certificado original: 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3.
+JAR verified. V2 ainda não verificada por apksigner.
+Preflight OK. Nenhum APK gerado.
