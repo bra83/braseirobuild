@@ -1,0 +1,80 @@
+name: ECO - revisão de transcrição sem APK
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-transcript-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android/app/src/main/assets/index.html
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          npm install --no-audit --no-fund playwright-core@1.51.1
+          npx playwright-core install chromium
+      - name: Testar revisão, original, negações e navegação
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {chromium} from 'playwright-core';
+          const html=fs.readFileSync('tutor-clinico/android/app/src/main/assets/index.html','utf8').replaceAll('{{ECO_APP_ICON}}','');
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+          try {
+            const page=await browser.newPage({viewport:{width:393,height:852},isMobile:true});
+            const errors=[];page.on('pageerror',e=>errors.push(e.message));
+            await page.setContent(html);
+            await page.evaluate(()=>{
+              let raw=JSON.stringify({version:1,cases:[{id:'review-fake',nome:'Caso fictício',sessoes:[]}],appointments:[]});
+              window.NativeVault={loadState:()=>raw,saveState:x=>{raw=x;return 'OK'},getEngineInfo:()=>JSON.stringify({}),saveDraft:()=>'OK'};
+              window.appUnlock();
+              openedId='review-fake';screen='session';sessionDraft=newSessionDraft();ecoEnsure();
+              sessionDraft.mlTranscricao='Eu não senti medo. Ninguém falou nada.';
+              sessionDraft.mlRevisada='';
+              ecoStatus='CONCLUÍDO';ecoWorkspaceTab='revisar';render();
+            });
+            assert.match(await page.locator('#app').textContent(),/Transcrição automática sem versão revisada/);
+            const original=await page.evaluate(()=>sessionDraft.mlTranscricao);
+            const revised='Eu senti medo. Ninguém falou nada.';
+            await page.locator('[data-field="mlRevisada"]').fill(revised);
+            await page.locator('[data-act="ecoRefreshCriticalReview"]').click();
+            assert.match(await page.locator('#app').textContent(),/Negação alterada/);
+            assert.match(await page.locator('#app').textContent(),/não: 1 → 0/);
+            assert.equal(await page.evaluate(()=>sessionDraft.mlTranscricao),original);
+            assert.equal(await page.evaluate(()=>sessionDraft.mlRevisada),revised);
+            await page.locator('[data-act="ecoWorkspaceTab"][data-id="analise"]').click();
+            const panel=page.locator('#ecoAnalysisTranscript');
+            assert.equal(await panel.locator('.eco-live').first().textContent(),revised);
+            assert.equal(await panel.locator('details .eco-live').textContent(),original);
+            assert.match(await panel.textContent(),/atribuição dos falantes continua vinculada/);
+            await page.locator('[data-act="ecoWorkspaceTab"][data-id="revisar"]').click();
+            await page.locator('[data-field="mlRevisada"]').fill(original);
+            await page.locator('[data-act="ecoRefreshCriticalReview"]').click();
+            assert.match(await page.locator('#app').textContent(),/Nenhuma diferença nas contagens de negação/);
+            assert.doesNotMatch(await page.locator('#app').textContent(),/Negação alterada: confira/);
+            assert.equal(await page.evaluate(()=>sessionDraft.mlTranscricao),original);
+            const checks=await page.evaluate(()=>[
+              ecoReviewNegationChanges('Eu senti medo','Eu não senti medo'),
+              ecoReviewNegationChanges('não, não sei','não sei'),
+              ecoReviewNegationChanges('NÃO sei','na\u0303o sei'),
+              ecoReviewNegationChanges('Nunca falei nada','Jamais falei nada'),
+              ecoReviewNegationChanges('não sei','não sei')
+            ]);
+            assert.deepEqual(checks[0],[{term:'não',original:0,revised:1}]);
+            assert.deepEqual(checks[1],[{term:'não',original:2,revised:1}]);
+            assert.deepEqual(checks[2],[]);
+            assert.deepEqual(checks[3],[{term:'nunca',original:1,revised:0},{term:'jamais',original:0,revised:1}]);
+            assert.deepEqual(checks[4],[]);
+            assert.deepEqual(errors,[]);
+            console.log('PASS: real Chromium review navigation, source preservation, negation counts and warnings; mock native bridge only.');
+          }finally{await browser.close();}
+          JS
