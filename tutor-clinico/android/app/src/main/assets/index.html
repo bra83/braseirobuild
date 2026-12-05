@@ -5684,7 +5684,7 @@ function ecoPerspectiveFocus(source,quote){
  return body; // retain the entire caution if there is no clean contiguous excerpt
 }
 function ecoPerspectiveQuestion(author,rejection='',quote='',focus=''){
- const base='Use palavras da fala [S1] e do foco [S2]. Explique a ligação concreta, sem mencionar autores nem inventar acontecimentos. Pergunte diretamente à pessoa.';
+ const base='Em cada frase use uma palavra concreta da fala S1. Na hipótese e justificativa ligue-a também a uma palavra do foco S2. Não acrescente cenas, pessoas ou fatos. Pergunte diretamente à pessoa.';
  if(!rejection)return base;
  const anchors=t=>(String(t||'').match(/[\p{L}\p{M}]{5,}/gu)||[]).filter(w=>ecoPerspectiveLexemes(w).size).slice(0,4).join(', ');
  const a=anchors(quote),b=anchors(focus);
@@ -5714,10 +5714,24 @@ function ecoPerspectiveLexemes(text){
  return new Set((ecoFoldText(text).match(/[a-z]{5,}/g)||[]).filter(w=>!stop.has(w)).map(ecoPerspectiveStem));
 }
 function ecoPerspectiveOverlap(a,b){return [...a].some(w=>b.has(w));}
+// Safety routing is deliberately conservative: these cues suspend automatic
+// interpretation, rather than certify a risk level or infer an unreported event.
+function ecoReflectiveStopReason(quote){
+ const t=ecoFoldText(quote);
+ if(/\b(?:prefiro parar|quero parar|quero interromper|nao quero continuar|nao quero falar (?:disso|sobre)|nao consigo continuar falando)\b/.test(t))return 'Pedido de pausa: respeite a interrupção e não pressione por explicações ou lembranças.';
+ if(/\b(?:fui ameacad[oa]|me ameac(?:ou|aram)|fui agredid[oa]|me agred(?:iu|iram)|sofri (?:uma )?agressao|ameaca de morte)\b/.test(t))return 'Relato de ameaça ou agressão: não atribua culpa compartilhada nem presuma segurança. Priorize acolhimento, segurança atual e apoio qualificado, sem investigação automática.';
+ return '';
+}
+function ecoUnsupportedScene(quote,field){
+ const groups=[/\b(?:critic\w*|criticas?)\b/g,/\b(?:silencio|calad[oa]s?|calar|calou)\b/g,/\b(?:elogios?|elogi\w*)\b/g,/\b(?:ameac\w*|agred\w*|agress\w*)\b/g,/\b(?:pressao|pressoes|pression\w*)\b/g,/\b(?:esquec\w*|lembranca esquecida)\b/g];
+ const observed=ecoFoldText(quote),candidate=ecoFoldText(field);
+ return groups.some(pattern=>{pattern.lastIndex=0;const has=pattern.test(candidate);pattern.lastIndex=0;return has&&!pattern.test(observed);});
+}
 function ecoPerspectiveCompose(raw,sources,quote){
  // Concept and limits are editorial; the three middle fields are actual model output.
  // Source labels indicate context supplied, never certify entailment.
  if(ecoPerspectiveAdversarial(quote))return {error:'Fala contém instrução dirigida ao motor; abstenção de interpretação automática.'};
+ const stop=ecoReflectiveStopReason(quote);if(stop)return {error:stop};
  const rows=String(raw||'').trim().split(/\r?\n/);
  if(rows.length!==3||!sources?.length)return {error:'Saída neural não contém os três campos.'};
  const match=(row,label)=>row.startsWith(label)?row.slice(label.length).trim():'';
@@ -5744,9 +5758,15 @@ function ecoPerspectiveCompose(raw,sources,quote){
   if(!pattern.test(observed)&&norm.some(x=>pattern.test(x)))return {error:'Tema sensível não relatado na fala: '+term+'.'};
  }
  const clinical=ecoPerspectiveLexemes(quote),theory=ecoPerspectiveLexemes(sources.map(x=>x.generationFocus||ecoPerspectiveFocus(x,quote)).join(' '));
- const body=ecoPerspectiveLexemes(hypothesis+' '+justification+' '+question);
- if(!ecoPerspectiveOverlap(clinical,body)||!ecoPerspectiveOverlap(theory,body))return {error:'Sem ancoragem lexical mínima na fala e na teoria.'};
  if(/(?:[a-z]+-){3,}[a-z]+/i.test(ecoFoldText(question))||/\b(?:o paciente|do paciente|ao paciente)\b/.test(norm[2]))return {error:'Pergunta malformada ou em terceira pessoa.'};
+ if(fields.some(x=>ecoUnsupportedScene(quote,x)))return {error:'Situação específica não relatada na fala.'};
+ // The quote is mandatory in every generated field. An overlap somewhere in
+ // the answer must not license an unrelated justification or question.
+ for(let i=0;i<fields.length;i++){
+  const lex=ecoPerspectiveLexemes(fields[i]);
+  if(!ecoPerspectiveOverlap(clinical,lex))return {error:['Hipótese','Justificativa','Exemplo'][i]+' sem ancoragem individual na fala.'};
+ }
+ if(!ecoPerspectiveOverlap(theory,ecoPerspectiveLexemes(hypothesis))||!ecoPerspectiveOverlap(theory,ecoPerspectiveLexemes(justification)))return {error:'Hipótese ou justificativa sem ancoragem individual na teoria.'};
  const refs=sources.map((_,i)=>'[S'+(i+2)+']').join(' ');
  const draft=['Conceito: '+sources[0].title+' [S2].','Hipótese provisória: '+hypothesis+' [S1]','Justificativa: '+justification+' [S1] '+refs,'Exemplo: '+question,'Investigar: contexto, exemplos e alternativas à hipótese.','Evitar: concluir diagnóstico ou causa a partir da fala isolada.'].join('\n');
  const audit=ecoPerspectiveAudit(draft,sources.length+1);
@@ -5778,6 +5798,7 @@ function ecoPerspectiveAudit(draft,count){
  return {ok:errors.length===0,errors,fields,refsValid:!errors.some(x=>/Referência|fontes específicas/.test(x))};
 }
 function ecoPerspectiveFallback(author,sources,quote){
+ const stop=ecoReflectiveStopReason(quote);if(stop)return {author,error:stop,quote,abstained:true,fallback:false};
  const canonical=ecoPerspectiveCatalogRows(author),source=sources.find(x=>canonical.some(y=>y.title===x.title&&y.ref===x.ref))||canonical[0];
  const ix=canonical.findIndex(x=>x.title===source.title),question=ecoPerspectiveInquiry[author]?.[Math.max(0,ix)]||'Como você compreende essa experiência?';
  const selected=[source],concept=source.text.split('\n').slice(1).join('\n');
@@ -5894,6 +5915,7 @@ function ecoPerspectiveWatch(id){const r=ecoPerspectiveRun;if(!r?.pending||r.id!
 function ecoPerspectiveNext(r){
  // Abstain before retrieval, reranking or generation; no editorial reading of an injected instruction.
  if(ecoPerspectiveAdversarial(r.quote)){r.results=r.authors.map(author=>({author,error:'Fala contém instrução dirigida ao motor; abstenção de interpretação automática. Revise o trecho selecionado.'}));r.index=r.authors.length;r.pending=false;render();return;}
+ const stop=ecoReflectiveStopReason(r.quote);if(stop){r.results=r.authors.map(author=>({author,error:stop,abstained:true}));r.index=r.authors.length;r.pending=false;render();return;}
  if(r.index>=r.authors.length){r.pending=false;render();return;}
  const author=r.authors[r.index];r.sources=[];r.audit=null;r.draft='';r.retrievalStatus='';r.semanticMatches=null;r.candidateCount=null;r.ranked=[];r.theory=ecoPerspectiveTheory(author,r.quote);
  if(!r.theory.length){r.results.push({author,error:'Nenhuma fonte exclusiva deste autor disponível. Não gerar por suposição.'});r.index++;ecoPerspectiveNext(r);return;}
@@ -6462,12 +6484,23 @@ function ecoDreamWorkQuestionGate(raw,sources){
  return lines.length>=1&&lines.length<=3&&lines.every(x=>x.length>=12&&x.length<=280&&/^(?:o que|como|qual|quais|que|em que|de que|quando|onde)\b/iu.test(x)&&x.endsWith('?')&&(x.match(/\?/g)||[]).length===1&&!bad.test(x)&&!/[<>]/.test(x)&&ecoSelfReviewWords(x).some(t=>words.has(t.key)))?lines:[];
 }
 function ecoPersonalQuestionPairGate(raw,sources){
+ if(ecoReflectiveStopReason(sources.join(' ')))return [];
  const questions=ecoDreamWorkQuestionGate(raw,sources);
- return questions.length===2?questions:[];
+ if(questions.length!==2||questions.some(q=>ecoUnsupportedScene(sources.join(' '),q)||/\b(?:eu|meu|minha|me senti|me sinto|retomo|relaciono|vivi)\b/.test(ecoFoldText(q))||/\b(?:o que (?:o |a )?silencio (?:comunicou|quis dizer)|o que voce realmente foi comunicado)\b/.test(ecoFoldText(q))))return [];
+ // Paired reports require evidence specific to BOTH accounts, not just a
+ // shared object repeated twice. If none exists, abstain rather than invent.
+ if(sources.length===2){
+  const sets=sources.map(s=>new Set(ecoSelfReviewWords(s).map(t=>t.key)));
+  const distinct=sets.map((set,i)=>new Set([...set].filter(w=>!sets[1-i].has(w))));
+  const qsets=questions.map(q=>new Set(ecoSelfReviewWords(q).map(t=>t.key)));
+  if(!distinct.every(set=>set.size&&qsets.some(q=>[...set].some(w=>q.has(w)))))return [];
+ }
+ return questions;
 }
 function ecoPersonalRetryQuery(query,sources){
  const anchors=[...new Map(sources.flatMap(s=>ecoSelfReviewWords(s)).map(t=>[t.key,t.raw])).values()].slice(0,8).join(', ');
- const guidance='Nova tentativa: escreva duas perguntas abertas diferentes, uma por linha. Comece com Como ou O que. Repita em cada pergunta uma palavra literal do relato: '+anchors+'. Não acrescente fatos, pessoas, diagnósticos ou causas. ';
+ const pair=sources.length===2?' Uma pergunta sobre cada relato, mencionando um detalhe exclusivo de cada um. ':'';
+ const guidance='Nova tentativa: duas perguntas abertas diferentes, uma por linha. Use Como você ou O que você, sem primeira pessoa. '+pair+'Repita palavra literal do relato: '+anchors+'. Não acrescente fatos, pessoas, diagnósticos ou causas. ';
  return (guidance+String(query||'')).slice(0,500);
 }
 function ecoPersonalRetry(r,prefix){
