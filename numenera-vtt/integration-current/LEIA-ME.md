@@ -8,3 +8,6 @@ RC13: retorno de região conserva missão, arte, NPCs, estado e configuração v
 
 ## Fonte Android — ponte de paridade
 A fonte Java versionada agora registra AndroidParity, normaliza compartilhamento por ClipData, persiste imagem antes de perder a permissão URI, rejeita sobrescrita de imagem pendente, evita reimportação em recriação da Activity, usa ID único de mídia e libera a ponte no encerramento. Manifest declara visibilidade do Gemini. Esta alteração é da fonte Java anterior; não modifica DEX do APK RC13 Antigravity. A persistência por ACK depende da interface parity-ui integrada; na UI antiga, o consumo legado não confirma o arquivo persistente. Necessário integrar e validar fonte/UI juntas em Android. Sem compilação ou teste de API real.
+
+## Compatibilidade do recebimento com UI anterior
+Leitura nativa agora não destrutiva, sem cópia volátil concorrente. UI legada recupera a imagem na abertura, foco e carregamento de campanha, não sobrepõe prévia já aberta e confirma ACK somente após persistir a cena (ou descarte explícito). Bloqueia confirmação assíncrona se campanha/prévia mudou. Sintaxe JS e cinco contratos estáticos verificados; ainda não testado em dispositivo, nem integrado ao DEX RC13. Sem APK.

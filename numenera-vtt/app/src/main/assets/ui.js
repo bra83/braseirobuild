@@ -456,7 +456,7 @@ async function free(input){
 function get(id){return document.getElementById(id)}
 async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele a rolagem física.');status('');if(a==='master-cancel'){cancelMaster();return}if(busy&&!a.startsWith('tab-')&&!['silence','camp-exit'].includes(a))throw Error('O Mestre está respondendo. Aguarde ou saia da campanha.');if(a.startsWith('tab-')){const next=a.slice(4);if(next!==tab){tabHistory.push(tab);if(tabHistory.length>30)tabHistory.shift();tab=next}render();return}if(a==='rules-search'){ruleQuery=get('rules-query').value;render();return}
  if(a==='camp-exit'){stopEffect();cancelMaster();nativeAmbience=false;window.TableAudio?.stopAll?.();hush();stopAmbience();storage.removeItem(KEY);generation++;s=null;tab='Cena';tabHistory=[];mediaDraft=null;atlasPackage=null;render();return}
- if(a.startsWith('camp-load-')){stopEffect();nativeAmbience=false;window.TableAudio?.stopAll?.();const state=campaignSlots.load(a.slice(10));if(!state)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';selected='';pick=state.world?.pos||'0,0';commit(state);status('Campanha carregada.');return}
+ if(a.startsWith('camp-load-')){stopEffect();nativeAmbience=false;window.TableAudio?.stopAll?.();const state=campaignSlots.load(a.slice(10));if(!state)throw Error('Campanha não encontrada.');hush();stopAmbience();tab='Cena';selected='';pick=state.world?.pos||'0,0';mediaDraft=null;commit(state);recoverLegacyShared();status('Campanha carregada.');return}
  if(a.startsWith('camp-del-')){const slots=loadCampaignSlots();const id=a.slice(9);if(!confirm('Arquivar esta campanha? Exporte um backup antes se deseja recuperá-la.'))return;campaignSlots.remove(id);render();status('Campanha arquivada.');return}
  if(a==='start'||a==='start-custom'){
   tab='Cena';
@@ -749,12 +749,13 @@ async function handle(a){if(physicalRollPending)throw Error('Conclua ou cancele 
  }
  if(a==='scene-import-android'){if(window.AndroidMedia)AndroidMedia.importImage('scene');return}
  if(a==='media-confirm-scene'){
-  if(!mediaDraft||mediaDraft.kind!=='scene'||mediaDraft.sceneId!==s.scene)throw Error('Nenhuma prévia válida para esta cena.');
-  let n=clone(s),nw=world(n);nw.sceneImages=nw.sceneImages||{};nw.sceneImages[s.scene]=mediaDraft.dataUrl;
-  await MediaStore.saveRecord({id:'scene-'+s.id+'-'+s.scene,kind:'scene',sceneId:s.scene,dataUrl:mediaDraft.dataUrl,source:mediaDraft.source||'importada'});
-  mediaDraft=null;commit(n);status('Imagem da cena confirmada.');return;
+  if(!mediaDraft||mediaDraft.kind!=='scene'||mediaDraft.sceneId!==s.scene||(mediaDraft.campaign&&mediaDraft.campaign!==s.id))throw Error('Nenhuma prévia válida para esta cena.');
+  const draft=mediaDraft,origin=s,gen=generation;let n=clone(s),nw=world(n);nw.sceneImages=nw.sceneImages||{};nw.sceneImages[s.scene]=draft.dataUrl;
+  await MediaStore.saveRecord({id:'scene-'+s.id+'-'+s.scene,kind:'scene',sceneId:s.scene,dataUrl:draft.dataUrl,source:draft.source||'importada'});
+  if(s!==origin||generation!==gen||mediaDraft!==draft)throw Error('A campanha ou a prévia mudou; confirme novamente.');
+  commit(n);mediaDraft=null;render();ackLegacyShared(draft);status('Imagem da cena confirmada.');return;
  }
- if(a==='media-discard'){mediaDraft=null;render();return}
+ if(a==='media-discard'){const draft=mediaDraft;ackLegacyShared(draft);mediaDraft=null;render();return}
  if(a.startsWith('audio-play-')){const name=decodeURIComponent(a.slice(11));if(SoundLibrary.trackKind(name)==='effect'){await playEffect(name,w.volume||60);return}nativeAmbience=false;window.TableAudio?.stop?.('ambience');stopAmbience();await playRecording(decodeURIComponent(a.slice(11)),w.volume||60);return}
  if(a.startsWith('audio-remove-')){stopAmbience();await SoundLibrary.remove(decodeURIComponent(a.slice(13)));if(get('audio-results'))get('audio-results').textContent='Gravação removida. Atualize a lista.';return}
  switch(a){
@@ -816,10 +817,13 @@ document.addEventListener('change',event=>guard(async()=>{const el=event.target,
 }));
 window.onAndroidVoiceStatus=function(message){const node=get('tts-status');if(node)node.textContent=message;if(!busy&&node)render();status(message)};
 window.onAndroidTtsEvent=function(event){if(event==='error')status('O motor TTS não conseguiu reproduzir um trecho. Confira a voz selecionada.')};
+function ackLegacyShared(draft){if(draft?.sharedId&&window.AndroidParity?.ackSharedImage&&!AndroidParity.ackSharedImage(draft.sharedId))throw Error('Não foi possível confirmar a remoção da imagem pendente.');}
+function recoverLegacyShared(){if(!s||busy||physicalRollPending||mediaDraft)return;try{const raw=window.AndroidParity?.peekSharedImage?.()||window.AndroidMedia?.consumePendingSharedImage?.();if(raw)window.onAndroidMediaImported('shared',raw)}catch(e){status('Falha ao recuperar imagem pendente: '+e.message)}}
 window.onAndroidMediaImported=function(kind,rawJson){
  try{
   const obj=typeof rawJson==='string'?JSON.parse(rawJson):rawJson;
   if(!obj?.dataUrl||!s||busy||physicalRollPending)return;
+  if(kind==='shared'&&mediaDraft)return;
   if(kind&&kind.startsWith('portrait-')){
    const hid=kind.slice(9),n=clone(s),h=n.heroes.find(x=>x.id===hid);
    if(!h)return;
@@ -827,7 +831,7 @@ window.onAndroidMediaImported=function(kind,rawJson){
    MediaStore.saveRecord({id:'portrait-'+s.id+'-'+hid,kind:'portrait',heroId:hid,dataUrl:obj.dataUrl,source:'galeria'}).catch(()=>{});
    tab='Grupo';commit(n);status('Retrato importado para '+h.nome+'.');return;
   }
-  mediaDraft={kind:'scene',sceneId:s.scene,rev:s.rev,dataUrl:obj.dataUrl,source:kind==='shared'?'compartilhamento':'galeria'};tab='Cena';render();status('Prévia de imagem importada pronta para confirmar.');
+  mediaDraft={kind:'scene',campaign:s.id,sceneId:s.scene,rev:s.rev,dataUrl:obj.dataUrl,sharedId:kind==='shared'?obj.sharedId:null,source:kind==='shared'?'compartilhamento':'galeria'};tab='Cena';render();status('Prévia de imagem importada pronta para confirmar.');
  }catch(_){}
 };
 function migrate(state){
@@ -835,5 +839,6 @@ function migrate(state){
  if(!state.world){const w=world(state);w.story.discovered=state.events.some(x=>x.mission===state.mission&&x.description==='Examinar o emissor'&&x.success);w.line=state.events.filter(x=>x.mission===state.mission).at(-1)?.text||''}
 }
 if(s){try{const recovering=!!s.world?.pendingNarration;validateAtlasArchive(s);migrate(s);AtlasCore.validateWorld(s.world);validateLiving(s.world);pick=world(s).pos;selected=livingHeroes(s)[0]?.id||'';if(recovering){saveCampaignSlot(s);storage.setItem(KEY,JSON.stringify(s))}}catch(e){s=null;status('Campanha inválida. Restaure um backup válido.')}}
-if(window.AndroidMedia?.consumePendingSharedImage){const shared=AndroidMedia.consumePendingSharedImage();if(shared)window.onAndroidMediaImported('shared',shared)}
+recoverLegacyShared();
+window.addEventListener('focus',recoverLegacyShared);
 render();

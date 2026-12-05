@@ -60,7 +60,6 @@ public final class MainActivity extends Activity {
     private ValueCallback<Uri[]> chooser;
     private String pendingExport;
     private String pendingMediaKind = "scene";
-    private String pendingSharedMediaJson;
 
     private List<JSONObject> queryEngines() {
         List<JSONObject> out = new ArrayList<>();
@@ -344,10 +343,8 @@ public final class MainActivity extends Activity {
         }
 
         @JavascriptInterface public String consumePendingSharedImage() {
-            String out = pendingSharedMediaJson;
-            pendingSharedMediaJson = null;
-            if (out == null && parityBridge != null) out = parityBridge.peekSharedImage();
-            return out == null ? "" : out;
+            // Legacy caller: non-destructive read; only explicit ACK removes inbox.
+            return parityBridge == null ? "" : parityBridge.peekSharedImage();
         }
 
         @JavascriptInterface public boolean saveMedia(String id, String dataUrl) {
@@ -395,7 +392,6 @@ public final class MainActivity extends Activity {
             if (uri != null) {
                 try {
                     JSONObject obj = ParityBridge.persistShared(this, ingestImageUri(uri));
-                    pendingSharedMediaJson = obj.toString();
                     if (web != null) {
                         final String js = "window.onAndroidMediaImported&&window.onAndroidMediaImported('shared'," + JSONObject.quote(obj.toString()) + ")";
                         runOnUiThread(() -> web.evaluateJavascript(js, null));
