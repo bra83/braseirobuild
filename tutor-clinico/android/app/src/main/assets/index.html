@@ -310,6 +310,9 @@ function appUnlock(){
    }
    if(data.version!==1||!Array.isArray(data.cases)||!Array.isArray(data.appointments)) throw new Error('Esquema não reconhecido');
    state=data;errorLocked=false;
+   // Restore validated engine preferences before rendering or resuming a session.
+   ecoChosenAsr=["base","small","tagarela","vosk","parakeet","nemotron","nemotron-ptbr","turbo"].includes(state.settings?.asrModel)?state.settings.asrModel:"tagarela";
+   ecoChosenMic=["whisper-base","whisper-small","tagarela","vosk"].includes(state.settings?.micEngine)?state.settings.micEngine:"tagarela";
    // Recover the encrypted autosave even after OS process death. This cannot
    // restore a deleted temporary WAV, but preserves already transcribed text.
    const recovered=state.mlDraft;
