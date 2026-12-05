@@ -1,0 +1,124 @@
+{
+  "baseApkSha256": "2849b1ee9f2f2f6e9c975239e3c9e590a99f8e05a0a696d02924ef000956eeb9",
+  "basePackage": "br.com.braseiro.cypher",
+  "baseVersionCode": 15,
+  "assets": {
+    "assets/living-world.js": "2895486092b7e0610bda8b94858fc45fff2e31d7120ded8bee482d006d3082af",
+    "assets/atlas.js": "e63e1d64792b8d124925f826172d1bd3edb774f0b929aa03f729b343f023d755",
+    "assets/ui.js": "932182328182cf22edc8e678d0abdbfbac5bd56202cc5f34332bd65d758d5072",
+    "assets/supplemental-bestiary.js": "2065b230cf6033fefcfb5ace2da7f08d94728f30d2c9fd861b801ff1abf5dd1b",
+    "assets/xp-roll.js": "cff6b93b96af2e942f28658709c0a22b1db830eeefdfe66cf53687df465b874d",
+    "assets/sound-library.js": "48fe4225b26efe9dbf20d8aac54ff67fe14a380fab3ea900d3bc1d255d56a5ad",
+    "assets/table-media.js": "94533c353d65fdcbc986386ec7a340d9affbed6c28aa04ec13abaacff03f3afe",
+    "assets/adventures.js": "33c8987abe5ee9c01709f3ec161e269321487707d57480324dffeff48a63a79a",
+    "assets/atlas-core.js": "cc3fbaca1a4328dfeb9c2af48114764cf85f672b616845ac6c888f189c41de0d",
+    "assets/rules-catalog.js": "279f2b4c3713dce8c4b0fe8fcdcbdaaad2488c10e43bc6ca16bcdea7342cde88",
+    "assets/index.html": "61d778156017feda27ea52c23d637a8e329f523c34f9dafdff776dcab848183f",
+    "assets/numenera.js": "af04d7589df362863274c9feed82446e07d6c3baea8a4f0d629b9fc7bf72fb71",
+    "assets/parity-ui.js": "ce35c7528db067c573d86e6da1092729baccecdf0333dfe05c1023fdc1a086de",
+    "assets/boot-guard.js": "00fcb8907d806f7c98ae6c10ad5f00af0ca14b0cddadd12a9b5ccc05d5ec8a15",
+    "assets/master-kernel.js": "36fcd10458ef205f3512911451ed9ac8bb770662273ade1df9682c4c4a012307",
+    "assets/cast-speech.js": "8da1e66c3f80ae6e9cbf8b5b33b5c4a12f92ef6776d10b4cb49a42e8f6243f26",
+    "assets/engine.js": "566b520a7ca0726266047d2a2ce347af95adf110f3db64f4b28f08a73493eb9b",
+    "assets/mesa.css": "8fd69da0294a50baecb5f425134fc42f52aca88560be7cd16d3a18efb2332bbb",
+    "assets/campaign-slots.js": "11d329a3052457af1f30d3a9e4d28a4ce62110598bb278a11999ea8b60d8b269",
+    "assets/atlas-preloaded.js": "ca31afd6f4ddce14d6ffe1a3cbfb112f41b448c57a7e6d2a180d539014e32ea5",
+    "assets/stream-text.js": "7398117f196692135ba16bc42471282f848d601b459b7752c8054c389a830379",
+    "assets/parity-core.js": "572560e192c7468df30e1150efb5a841053445a44758b87bc47e5397f2cc6383",
+    "assets/sound.js": "bc1541801c2f6266770dc754e89f390709f3fbac2112a3611fc9f243d9e3eecb",
+    "assets/rules-library.js": "0a326183e42a5c646c31236a94d90ffb14655cdb9e3878061f25146baa75b929",
+    "assets/offline-content.js": "1acf9951bb6fb35bb306001b84ec5da4ad9be8b5f86805c33744ec17dc54853b",
+    "assets/audio-preloaded.js": "3c990dd4dd15ec07ad3003981c34cce8074ffae137160189cbc9e4c8aae005c8",
+    "assets/themes.js": "934227d1aefcac7b9ca671d881fd8b508a56f7a4442ee2969067234244c5451b",
+    "assets/physical-dice.js": "0bafbd2e1d88be9066ce6be7cbfc92973593b7032f0e30d845333de5c1859fcb",
+    "assets/media-store.js": "319cdd60999dd5b00f6210eb63343f49285111919e2724c6dbce5f3e9adce0f3",
+    "assets/tabletop.js": "def0dbea89fc667c4f7d2f29c9219d252581225bc528c79f6a0c433c30fb919d",
+    "assets/themes/gameboy_hcl_sequential_palettes.json": "be1114237df3a42e3f1c853474667f64ab751a7d1ed069f13c6642b2318f375c",
+    "assets/dice3d/dice3d_core.js": "0b79d3377cf541afc65a8b0098a650bfe6929a68f19aa347e5abc9cc7bfaeb56",
+    "assets/dice3d/dice3d_app.js": "089731b79e65b4e7f6126269a088e785b438d9398505d4e8a17c9ec872f83741",
+    "assets/audio/biblioteca_sons.json": "c105a0db45ed821333b741a1e9a1b46a5ca1d938803592c48e184a9544c5089a",
+    "assets/audio/private/track-15.wav": "2ae182c6304f776987887f1e4229131ac2ff6ff61113426ce7e47c0b491ff336",
+    "assets/audio/private/track-18.mp3": "b458183cbf82f205409db3f3b12ebe492b7cf8de8ae4920e9bb26c25b1c59dff",
+    "assets/audio/private/track-6.mp3": "36c06064853858bbae623ec8aec489bf87ef2891b6893705cf5b44f91d6aed62",
+    "assets/audio/private/track-16.mp3": "a6e5e7bd36e358d049f49b81404c9242d0883e5c1c0f9204f4bed4a8dce156d3",
+    "assets/audio/private/track-0.mp3": "a8bff65fbe3e5efd5f3e8963270e521a5c4fbaf99161882fc4be31ff540d7b5c",
+    "assets/audio/private/track-11.mp3": "469cbca6372bc2f76c0b04c7c9d40885dc2221e895b2da19058017b119949fad",
+    "assets/audio/private/track-3.mp3": "02c2a20b66db1809d527ee354e9a5f30fb98915e75063a622d6b54bb4deb81b2",
+    "assets/audio/private/track-12.mp3": "532695613973d4d8136ccd32d4cfdb1f9056b1750b48ace6d80c9a62d3e8f1a6",
+    "assets/audio/private/track-19.mp3": "77b596d08257fe4d3bc8326aa59ddad2720922d5deedfd07b51e3d88cb9ef228",
+    "assets/audio/private/track-1.mp3": "b9221d0a3f6b448b6d716b8452c0cc7ccc5381056248d67e48254426faafc531",
+    "assets/audio/private/track-4.wav": "dfea5fb046e8d2b01b2bd4364b38c6246edd070cfd29a0b23a1cd805664376d2",
+    "assets/audio/private/track-9.mp3": "8f07deaedbb53f1f36287d1e1eedcd6b0a9b4b5871a153e5ae58c0ea33c27aae",
+    "assets/audio/private/track-13.mp3": "17991077957837270b1343bb4e57d9de04d31ff950f02e59c5143fb9bc21b878",
+    "assets/audio/private/track-5.mp3": "48c6eeb44ed300f3384db66575680e01b61108d6b261f8e653fd07c49995ac68",
+    "assets/audio/private/track-8.mp3": "4755bca1eea9c335f64bc25a813caecef9ad271dfe099f94ccf23235acab2f56",
+    "assets/audio/private/track-7.mp3": "9d77b1e03bd2170125a94bfe521f5b270b2b8d480d5d41800e1b3c63001870e6",
+    "assets/audio/private/track-10.mp3": "b1542ede99d935cfc92d22112c347d9ebfe47cfbb25fc6092b1a3d322196f875",
+    "assets/audio/private/track-14.mp3": "8473cf392c52a50264e9280c9b571bce76c3517241f80f67cf8e4d57b65f09c4",
+    "assets/audio/private/track-17.mp3": "f13b1a2ca2c793f12b9cfa3ed284661b9af3360c2ff405ae41f602fd2bdc01b7",
+    "assets/audio/private/track-2.mp3": "511d6bbc5a8cd2efea1d4a093c0506b5bb96a17120b05e9cc9c5035fb2f8a63a",
+    "assets/audio/dados/obsidian.wav": "87a70fe07c3c5b5b44201b5728c3035ad3aee4036153765fd5661297bb148b64",
+    "assets/audio/dados/glass.wav": "31243a68f52cfafd4071a7a4b599f9be2ca60bf9cc1717f2308bcf741a97ffb5",
+    "assets/audio/dados/bone.wav": "7ba1713cbb9415c32b45b19a0e9d9d7a8feea6b2bde37eb9b99dfc656ea4a828",
+    "assets/audio/dados/metal.wav": "63b5922685fc01656d4672140b5f17c711f48248ca2689e09152f3a87633ca1b",
+    "assets/audio/dados/ivory.wav": "03239032733eca46a47154d3b82df579fb5aed8c4aadf495950290cac6cbfc89",
+    "assets/audio/dados/stone.wav": "851b883601aa193f01f874d203e7360a051623b4e8d2947f39148c5c216b2042",
+    "assets/audio/dados/crystal.wav": "885f677dbe23e0cdbac277048cb6de02527fc3e87dc356a3bc1718fc26d32e83",
+    "assets/audio/dados/wood.wav": "151db0314b2e43e6bd78b3d689008df8a6419f24e718fb50a97f4cdedccf5f1d",
+    "assets/audio/dados/plastic.wav": "32a078f534c42bcae2113f12dfd42f0147b8c1f1b24e8c1ef9eb2e4813e91fdf",
+    "assets/audio/dados/leather.wav": "0f0108f6f81ce1e01a66d56fae16a52904e529cb62dc7358a5e3e2723e184cba"
+  },
+  "changedAssets": {
+    "assets/ui.js": {
+      "old": "9f053e1af9c5311b671a8f76f4f84ed57ecbf323a8951ab0957f4f1f2c0b2684",
+      "new": "932182328182cf22edc8e678d0abdbfbac5bd56202cc5f34332bd65d758d5072"
+    },
+    "assets/supplemental-bestiary.js": {
+      "old": null,
+      "new": "2065b230cf6033fefcfb5ace2da7f08d94728f30d2c9fd861b801ff1abf5dd1b"
+    },
+    "assets/rules-catalog.js": {
+      "old": "69d9b49139aadb36210c195195e50003fa8b3645a1899c238f16271e51394073",
+      "new": "279f2b4c3713dce8c4b0fe8fcdcbdaaad2488c10e43bc6ca16bcdea7342cde88"
+    },
+    "assets/index.html": {
+      "old": "b5b7041f32a0f5628765dff36eb61665bbc025a03f94802649480b9445decb3f",
+      "new": "61d778156017feda27ea52c23d637a8e329f523c34f9dafdff776dcab848183f"
+    },
+    "assets/parity-ui.js": {
+      "old": "d810520e5b6bb646e0b87566745942ceaa30eaeed8fcfc219ef55560aaac455b",
+      "new": "ce35c7528db067c573d86e6da1092729baccecdf0333dfe05c1023fdc1a086de"
+    },
+    "assets/engine.js": {
+      "old": "4ed12d2ac888bf73f0d7c3df741799fefea203571e673cd10f3d066f9711271d",
+      "new": "566b520a7ca0726266047d2a2ce347af95adf110f3db64f4b28f08a73493eb9b"
+    },
+    "assets/stream-text.js": {
+      "old": "d3b6655c3bdde5031b240b1a9ffad2de3cae4ad13aad7cebe432000356e80f32",
+      "new": "7398117f196692135ba16bc42471282f848d601b459b7752c8054c389a830379"
+    },
+    "assets/parity-core.js": {
+      "old": "c457134910c8b8b8c127503ac30fa9e6fe2348f9d26fe8334ae2c2e8824c8ed2",
+      "new": "572560e192c7468df30e1150efb5a841053445a44758b87bc47e5397f2cc6383"
+    },
+    "assets/offline-content.js": {
+      "old": "a877a06fb7f4b867d7518a58e23478f33fa574c8e2d1ee5c050f62a6acf02bdb",
+      "new": "1acf9951bb6fb35bb306001b84ec5da4ad9be8b5f86805c33744ec17dc54853b"
+    },
+    "assets/physical-dice.js": {
+      "old": "cbd307bb0f14ff3784556cbfcb91579a95b83486860ffe01fc18cc0fa2ce86e0",
+      "new": "0bafbd2e1d88be9066ce6be7cbfc92973593b7032f0e30d845333de5c1859fcb"
+    }
+  },
+  "native": {
+    "classes2.dex": "8457589c66f27012dbd2f3bd87cafd98b1ee672f3b1b913f6520a60dbe960831",
+    "classes.dex": "fd4ee196e2237d7e8501be6cc915cff3386a2cc80a42583972de1157cb005394"
+  },
+  "testCount": 249,
+  "qa": [
+    "browser-final.log",
+    "narration-final.log",
+    "cypher-final.log"
+  ],
+  "status": "source integration; no APK generated"
+}
