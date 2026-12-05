@@ -1759,10 +1759,27 @@ function ecoReviewFlags(text){
  const words=String(text||"").toLocaleLowerCase("pt-BR").match(/[\p{L}]+/gu)||[];
  return words.some((w,i)=>i>=2&&w===words[i-2]&&w.length>=4)||words.some((w,i)=>i>=1&&w===words[i-1]&&w.length>=4);
 }
+function ecoReviewNegationChanges(raw,revised){
+ const tokenize=t=>String(t||"").toLocaleLowerCase("pt-BR").normalize("NFC").match(/[\p{L}\p{N}]+/gu)||[];
+ const terms=["não","nunca","jamais","nenhum","nenhuma","nem","sem","nada","ninguém"];
+ const a=tokenize(raw),b=tokenize(revised);
+ const counts=words=>{const m=new Map();for(const w of words)if(terms.includes(w))m.set(w,(m.get(w)||0)+1);return m;};
+ const ca=counts(a),cb=counts(b);
+ return terms.map(term=>({term,original:ca.get(term)||0,revised:cb.get(term)||0})).filter(x=>x.original!==x.revised);
+}
+function ecoReviewCriticalPanel(s){
+ const original=String(s?.mlTranscricao||"").trim(),revised=String(s?.mlRevisada||"").trim();
+ if(!original)return "";
+ if(!revised)return '<p class="alert">Transcrição automática sem versão revisada. Não trate a fala reconhecida como citação confirmada; confira especialmente negações, nomes, números e termos relevantes.</p>';
+ const changes=ecoReviewNegationChanges(original,revised);
+ return '<div class="eco-evidence"><strong>Conferência de alterações entre original e revisão</strong><p class="eco-caption">Comparação de contagens de palavras de negação, não de sentido. A revisão pode corrigir erros legítimos. Não detecta negações omitidas em ambas as versões ou mudanças de posição com a mesma contagem.</p>'+
+ (changes.length?'<p class="alert">Negação alterada: confira a fonte original antes de usar em hipóteses.</p>'+changes.map(x=>'<p>'+esc(x.term)+': '+x.original+' → '+x.revised+'</p>').join(""):'<p>Nenhuma diferença nas contagens de negação. Isso não certifica a fidelidade.</p>')+
+ '<p class="eco-caption">O original é preservado. Nenhum texto foi corrigido automaticamente.</p></div>';
+}
 function ecoReviewQuality(s){
  const rows=(s.mlSegments||[]).filter(x=>ecoReviewFlags(x.text));
  return '<section class="eco-outline"><h3>Qualidade da transcrição</h3><p class="eco-caption">Possíveis repetições anormais (também podem ser falas reais). O texto bruto nunca é corrigido por suposição. Revise a transcrição enquanto a fonte original estiver disponível.</p>'+
- (rows.length?rows.slice(0,40).map(x=>'<p class="eco-evidence">'+esc(ecoTimecode(x.startMs))+' · '+esc(x.text)+'</p>').join(""):'<p>Nenhuma repetição detectada por este filtro. Isso não comprova precisão.</p>')+'</section>';
+ (rows.length?rows.slice(0,40).map(x=>'<p class="eco-evidence">'+esc(ecoTimecode(x.startMs))+' · '+esc(x.text)+'</p>').join(""):'<p>Nenhuma repetição detectada por este filtro. Isso não comprova precisão.</p>')+ecoReviewCriticalPanel(s)+'</section>';
 }
 const ecoFoldState=new Map();
 function ecoFoldPanels(){
@@ -1981,7 +1998,7 @@ function ecoWorkspace(){
   out+='<label class="choice"><input type="checkbox" data-eco-consent="1" '+(ecoConsent?'checked':'')+'> Declaro que estou autorizado a processar este áudio para a finalidade informada.</label><p class="eco-caption">Registro de declaração do operador: não substitui o termo, a base legal aplicável nem a avaliação da LGPD. Não use pacientes reais neste protótipo.</p>';
   out+='<label class="field">Qualidade de reconhecimento após gravar <select data-eco-mic-engine><option value="vosk" '+(ecoChosenMic==="vosk"?"selected":"")+'>Vosk PT-BR · rápido experimental</option><option value="tagarela" '+(ecoChosenMic==="tagarela"?"selected":"")+' >TAGARELA PT-BR INT8 · experimental</option><option value="whisper-small" '+(ecoChosenMic==="whisper-small"?"selected":"")+'>Whisper Small Q5 · melhor precisão esperada</option><option value="whisper-base" '+(ecoChosenMic==="whisper-base"?"selected":"")+'>Whisper Base · mais rápido</option></select></label>';
   out+='<label class="field">Qualidade de transcrição de arquivos <select data-eco-asr-model><option value="vosk" '+(ecoChosenAsr==="vosk"?"selected":"")+'>Vosk PT-BR · rápido experimental</option><option value="tagarela" '+(ecoChosenAsr==="tagarela"?"selected":"")+' >TAGARELA PT-BR INT8 · experimental</option><option value="parakeet" '+(ecoChosenAsr==="parakeet"?"selected":"")+'>Parakeet V3 INT8 · pacote opcional</option><option value="nemotron" '+(ecoChosenAsr==="nemotron"?"selected":"")+'>Nemotron 3.5 INT8 · experimental, não aprovado</option><option value="nemotron-ptbr" '+(ecoChosenAsr==="nemotron-ptbr"?"selected":"")+'>Nemotron PT-BR INT8 · experimental</option><option value="turbo" '+(ecoChosenAsr==="turbo"?"selected":"")+'>Whisper Large V3 Turbo INT8 · pacote opcional</option><option value="small" '+(ecoChosenAsr==="small"?"selected":"")+'>Whisper Small Q5 · maior qualidade esperada (mais lento)</option><option value="base" '+(ecoChosenAsr==="base"?"selected":"")+'>Whisper Base · mais rápido (menos preciso)</option></select></label>';
-  out+='<label class="choice"><input type="checkbox" data-eco-diarization="1" '+(ecoDiarization?"checked":"")+' > Separar falantes automaticamente (beta; aumenta o tempo de processamento)</label><p class="eco-caption">O motor começa a transcrever blocos durante a gravação. O processamento pode atrasar conforme o aparelho. Ao sair da tela, a captura termina e o áudio cifrado é preservado para retomada.</p>';
+  out+='<label class="choice"><input type="checkbox" data-eco-diarization="1" '+(ecoDiarization?"checked":"")+' > Separar falantes automaticamente (beta; aumenta o tempo de processamento)</label><p class="eco-caption">A transcrição começa depois de encerrar a gravação. O processamento pode demorar conforme o aparelho. Ao sair da tela, a captura termina e o áudio cifrado é preservado para retomada.</p>';
   out+='<div class="stack">'+btn('🎙 INICIAR GRAVAÇÃO LOCAL','ecoStart','','aria-label="Gravar agora e transcrever somente depois de parar"')+
  btn('⇧ IMPORTAR E TRANSCREVER ÁUDIO','ecoImportFile','secondary','aria-label="Selecionar arquivo e transcrever"')+btn('Importar texto / TXT (sem áudio)','ecoTextFromCapture','secondary')+
  (ecoIsRecording()?btn('■ ENCERRAR GRAVAÇÃO','ecoStop','danger'):
@@ -1994,7 +2011,7 @@ function ecoWorkspace(){
   out+='<p class="eco-caption">Trecho parcial: <span id="ecoPartial">'+esc(ecoPartial)+'</span></p><p class="eco-mutednote">O texto de cada trecho é salvo em rascunho criptografado, junto aos minutos e à origem do reconhecimento.</p></section>';
  out+=ecoTimeline(sessionDraft);
  }else if(ecoWorkspaceTab==="analise"){
-  out+='<section class="eco-outline" id="ecoAnalysisTranscript"><h2>Transcrição reconhecida</h2><div class="eco-live">'+esc(sessionDraft.mlTranscricao||sessionDraft.mlRevisada||"Ainda não há transcrição.")+'</div>'+btn("Corrigir transcrição","ecoWorkspaceTab","secondary",'data-id="revisar"')+'</section>';
+  out+='<section class="eco-outline" id="ecoAnalysisTranscript"><h2>Transcrição reconhecida</h2><p class="eco-caption">'+(sessionDraft.mlRevisada?.trim()?'Versão editada pelo usuário. A atribuição dos falantes continua vinculada aos trechos originais.':'Texto automático ainda não revisado.')+'</p><div class="eco-live">'+esc(sessionDraft.mlRevisada?.trim()||sessionDraft.mlTranscricao||"Ainda não há transcrição.")+'</div>'+(sessionDraft.mlRevisada?.trim()&&sessionDraft.mlTranscricao?'<details><summary>Consultar original automático</summary><div class="eco-live">'+esc(sessionDraft.mlTranscricao)+'</div></details>':'')+btn("Corrigir transcrição","ecoWorkspaceTab","secondary",'data-id="revisar"')+'</section>';
   out+='<section class="eco-outline" id="ecoSpeakerPanel"><h2>Identificação dos falantes</h2>'+ecoSpeakerGroups(sessionDraft.mlSegments||[])+
     '<p class="eco-caption">Agrupamentos automáticos somente quando disponíveis; falas ambíguas continuam sem atribuição.</p>'+btn("Revisar falantes por trecho","ecoWorkspaceTab","secondary",'data-id="revisar"')+'</section>';
   out+=ecoAnalyticsPanel(sessionDraft);
@@ -2013,7 +2030,7 @@ function ecoWorkspace(){
   out+='<div class="eco-outline"><h2>Revisar e concluir</h2><p class="eco-caption">Transcrição automática não é um prontuário validado. Corrija os trechos relevantes e registre o que foi observado.</p>';
   out+=field('data','Data da sessão','date',{source:sessionDraft,required:true});
   out+='<div class="actions">'+btn('Copiar transcrição para revisão','ecoCopy','secondary')+'</div>';
-  out+=field('mlRevisada','Transcrição corrigida','textarea',{source:sessionDraft,placeholder:'Revise o texto reconhecido pelo Vosk'});
+  out+=field('mlRevisada','Transcrição corrigida','textarea',{source:sessionDraft,placeholder:'Revise o texto reconhecido pelo motor selecionado'});out+=btn("Conferir alterações de negação","ecoRefreshCriticalReview","secondary");
   out+=field('texto','Registro clínico / síntese','textarea',{source:sessionDraft,placeholder:'Relato factual e síntese profissional'});
   out+=field('intervencoes','Intervenções / observações','textarea',{source:sessionDraft});
   out+=field('plano','Pontos para acompanhar','textarea',{source:sessionDraft});
@@ -3673,6 +3690,7 @@ act=function(name,id,button){
   if(name==="ecoNeuralCancel"){ecoNeuralCancel();return;}
   if(name==="ecoWorkspaceTab"){ecoWorkspaceTab=id;render();return}
   if(name==="ecoTagsCategory"){ecoCategory=id;render();return}
+  if(name==="ecoRefreshCriticalReview"){if(sessionDraft&&screen==="session"){const input=document.querySelector('[data-field="mlRevisada"]');if(input)sessionDraft.mlRevisada=input.value;render();}return;}
   if(name==="ecoBenchmark"){
     try{
       if(!sessionDraft?.mlTranscricao?.trim())throw Error("Ainda não existe transcrição automática.");
