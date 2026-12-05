@@ -1,8 +1,8 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "0e7cd69bdcf541ca38ce98c8c485c8ab85501e7e",
+  "previousCommit": "9c3e0c68f69b5b70d87aa1cb0506bca92aed8428",
   "testCount": 288,
-  "status": "288/288 Node RC13; Chromium cancelamento TTS aprovado com áudio e ponte simulados; API e Android reais pendentes; sem APK",
+  "status": "Reconstrução limpa RC13: 288/288 Node e 10 percursos Chromium selecionados; pontes simuladas; Android/API reais pendentes; sem APK",
   "files": {
     "assets/engine.js": "8335b05475e1e58f0f5467e7e8fd1b95345aa0f6ee903aa24bdc521e39bfa9c7",
     "assets/ui.js": "560c88778f68c944d92ca1c14230c80d8603c9023423b475cb5d185eac4a5773",
@@ -24,5 +24,12 @@
     "assets/ui.js": "9ccffca4697047d9e7eeabd2e5546d426375788592e7ac3fe41da293b747a58a",
     "assets/parity-ui.js": "c180cc9b433215bceb202dc851b812fcce7a9a94edf15061c60a56acbe71cceb",
     "assets/xp-roll.js": "cff6b93b96af2e942f28658709c0a22b1db830eeefdfe66cf53687df465b874d"
+  },
+  "verification": {
+    "script": "verify_rc13.py",
+    "sha256": "0712c53798de37615d17bffc164611c4e9b27695494fd114d195490841d81c66",
+    "handoffSha256": "ee81cba9fc5bc5744e733f8286f2a49c5b5f922514617027331d8ca66824eed8",
+    "nodePassed": 288,
+    "browserPassed": 10
   }
 }

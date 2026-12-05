@@ -1,0 +1,14 @@
+Reconstrução limpa de assets do APK original e testes do handoff.
+Node: 288 testes, 288 aprovados, 0 falhas, 0 ignorados.
+PASS antigravity_abilities_browser.py
+PASS area_barrier_browser.py
+PASS press_browser.py
+PASS media_resume_browser.py
+PASS tts_cancel_browser.py
+PASS tts_bridge_browser.py
+PASS regional_continuity_browser.py
+PASS presence_parity_browser.py
+PASS native_table_parity_browser.py
+PASS master_transport_browser.py
+Seis percursos executados pelo verificador; quatro restantes individualmente na mesma pasta limpa após interrupção do comando externo.
+Nenhum APK gerado; pontes simuladas; Android e API reais não verificados.
