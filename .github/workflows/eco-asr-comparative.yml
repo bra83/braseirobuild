@@ -1,0 +1,142 @@
+name: ECO - benchmark comparativo ASR PT-BR sem APK
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-asr-comparative.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [tagarela, parakeet, nemotron, nemotron-ptbr, turbo]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android/qa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y espeak-ng
+          python -m pip install --only-binary=:all: sherpa-onnx==1.13.3 numpy
+      - name: Retrieve verified converted model
+        if: matrix.model == 'nemotron-ptbr'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api repos/${{ github.repository }}/actions/artifacts/15917327172/zip > /tmp/eco-ptbr.zip
+      - name: Compare identical synthetic speech with critical word metrics
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          python - <<'PY'
+          import hashlib,json,os,pathlib,re,resource,shutil,subprocess,time,unicodedata,urllib.request,wave,zipfile
+          import numpy as np
+          import sherpa_onnx as so
+          qa=pathlib.Path("tutor-clinico/android/qa")
+          key=os.environ["MODEL"]
+          folder=pathlib.Path("/tmp/asr-model");folder.mkdir()
+          names=["encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx","tokens.txt"]
+          specs=json.loads((qa/"asr_optional_models.json").read_text())
+          specs["tagarela"]={"repo":"joaorura/parakeet-tdt-0.6b-v3-ptBR-sherpa-onnx-int8","revision":"bf31b612b9ea9602c21b9faf0dec038ff2c9a3fc","streaming":False}
+          specs["nemotron-ptbr"]={"streaming":True,"revision":"28f18acf7a1d26d088955d4de5fdb6c7ebff2e52"}
+          spec=specs[key]; names=spec.get("files",names)
+          def sha(p):
+              with p.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+          if key=="nemotron-ptbr":
+              assert sha(pathlib.Path("/tmp/eco-ptbr.zip"))=="1ad6a7f30e4f5a9777405665bdfb1290258635f0ac422e4a9f098282978ec287"
+              expected=json.loads((qa/"nemotron_ptbr_pinned_manifest.json").read_text())
+              with zipfile.ZipFile("/tmp/eco-ptbr.zip") as outer:
+                  candidate=[n for n in outer.namelist() if n.endswith("ECO-ASR-nemotron-ptbr-CANDIDATE.zip")]
+                  assert len(candidate)==1
+                  with outer.open(candidate[0]) as src,open("/tmp/candidate.zip","wb") as dst:shutil.copyfileobj(src,dst)
+              with zipfile.ZipFile("/tmp/candidate.zip") as z:
+                  for n in names:
+                      with z.open(n) as src,(folder/n).open("wb") as dst:shutil.copyfileobj(src,dst)
+                      assert sha(folder/n)==expected[n]["sha256"] and (folder/n).stat().st_size==expected[n]["size"]
+          else:
+              repo,rev=spec["repo"],spec["revision"]
+              base="https://huggingface.co/"+repo
+              with urllib.request.urlopen("https://huggingface.co/api/models/"+repo+"/revision/"+rev+"?blobs=true",timeout=120) as f:meta=json.load(f)
+              assert meta["sha"]==rev
+              entries={x["rfilename"]:x for x in meta["siblings"]}
+              for n in names:
+                  urllib.request.urlretrieve(base+"/resolve/"+rev+"/"+n,folder/n)
+                  entry=entries[n]
+                  if n.endswith(".txt"):
+                      raw=(folder/n).read_bytes()
+                      assert hashlib.sha1(("blob "+str(len(raw))+"\0").encode()+raw).hexdigest()==entry["blobId"]
+                  else:assert sha(folder/n)==entry["lfs"]["sha256"] and (folder/n).stat().st_size==entry["lfs"]["size"]
+          init=time.monotonic()
+          if key=="turbo":
+              rec=so.OfflineRecognizer.from_whisper(encoder=str(folder/names[0]),decoder=str(folder/names[1]),tokens=str(folder/names[2]),num_threads=4,language="pt",task="transcribe")
+          else:
+              args=dict(encoder=str(folder/names[0]),decoder=str(folder/names[1]),joiner=str(folder/names[2]),tokens=str(folder/names[3]),num_threads=4,feature_dim=128,sample_rate=16000)
+              rec=so.OnlineRecognizer.from_transducer(**args,enable_endpoint_detection=False) if spec["streaming"] else so.OfflineRecognizer.from_transducer(**args,model_type="nemo_transducer")
+          load_seconds=time.monotonic()-init
+          cases=[
+              ("Eu não senti medo quando falei com minha mãe.",["não","medo","mãe"]),
+              ("Eu senti medo quando falei com minha mãe.",["medo","mãe"]),
+              ("Nunca pensei em abandonar meu trabalho.",["nunca","abandonar","trabalho"]),
+              ("Não quero tomar nenhuma decisão hoje.",["não","nenhuma","decisão"]),
+              ("Às vezes eu sinto culpa, vergonha e ansiedade.",["culpa","vergonha","ansiedade"]),
+              ("Meu pai morreu há três anos e sinto saudade.",["pai","morreu","três"]),
+              ("A transferência e a resistência apareceram na sessão.",["transferência","resistência"]),
+              ("Eu não disse que queria me separar.",["não","separar"]),
+              ("Ela disse que estava feliz, mas chorou depois.",["feliz","chorou"]),
+              ("Não sei se isso aconteceu de verdade ou foi um sonho.",["não","sonho"]),
+              ("O que você sentiu naquele momento?",["sentiu","momento"]),
+              ("Eu penso nisso todos os dias, mas não quero agir agora.",["não","agir"])
+          ]
+          def words(s):return re.findall(r"\w+",unicodedata.normalize("NFC",s.lower()))
+          def distance(a,b):
+              d=list(range(len(b)+1))
+              for i,x in enumerate(a,1):
+                  row=[i]
+                  for j,y in enumerate(b,1):row.append(min(row[-1]+1,d[j]+1,d[j-1]+(x!=y)))
+                  d=row
+              return d[-1]
+          assert distance(["não","sei"],["sei"])==1 and distance(["sim"],["não"])==1
+          neg={"não","nunca","jamais","nenhum","nenhuma","nem","sem"}
+          rows=[]
+          for i,(phrase,critical) in enumerate(cases):
+              for speed in (135,175):
+                  wav="/tmp/fixture.wav"
+                  subprocess.run(["espeak-ng","-v","pt-br","-s",str(speed),"-w",wav,phrase],check=True)
+                  with wave.open(wav,"rb") as f:
+                      rate=f.getframerate();x=np.frombuffer(f.readframes(f.getnframes()),dtype="<i2").astype(np.float32)/32768
+                  x=np.interp(np.arange(round(len(x)*16000/rate))*rate/16000,np.arange(len(x)),x).astype(np.float32)
+                  start=time.monotonic();s=rec.create_stream()
+                  if spec["streaming"]:
+                      s.set_option("language","pt-BR")
+                      for off in range(0,len(x),16000):
+                          s.accept_waveform(16000,x[off:off+16000])
+                          while rec.is_ready(s):rec.decode_stream(s)
+                      s.accept_waveform(16000,np.zeros(16000,dtype=np.float32));s.input_finished()
+                      while rec.is_ready(s):rec.decode_stream(s)
+                      t=rec.get_result(s);t=t if isinstance(t,str) else t.text
+                  else:
+                      s.accept_waveform(16000,x);rec.decode_stream(s);t=s.result.text
+                  elapsed=time.monotonic()-start
+                  a,b=words(phrase),words(t)
+                  from collections import Counter
+                  na,nb=Counter(w for w in a if w in neg),Counter(w for w in b if w in neg)
+                  rows.append(dict(id=i,speed=speed,reference=phrase,transcript=t,word_errors=distance(a,b),reference_words=len(a),missing_critical=[w for w in critical if w not in b],negation_missing=dict(na-nb),negation_added=dict(nb-na),audio_seconds=len(x)/16000,seconds=elapsed))
+                  print(json.dumps(rows[-1],ensure_ascii=False),flush=True)
+          summary=dict(model=key,revision=spec["revision"],scope="synthetic CPU only; not clinical or Android validation",samples=len(rows),wer=sum(r["word_errors"] for r in rows)/sum(r["reference_words"] for r in rows),rtf=sum(r["seconds"] for r in rows)/sum(r["audio_seconds"] for r in rows),negation_error_samples=sum(bool(r["negation_missing"] or r["negation_added"]) for r in rows),critical_miss_samples=sum(bool(r["missing_critical"]) for r in rows),peak_rss_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,load_seconds=load_seconds,rows=rows)
+          pathlib.Path("benchmark.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2))
+          print("ECO_ASR_RESULT="+json.dumps({k:v for k,v in summary.items() if k!="rows"},ensure_ascii=False),flush=True)
+          assert any(r["transcript"].strip() for r in rows),"No transcription output"
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ECO-ASR-benchmark-${{ matrix.model }}
+          path: benchmark.json
+          if-no-files-found: error
