@@ -11,3 +11,6 @@ Obstáculo remoto não força desvio pela grade quando o segmento direto está l
 
 ## Efeito especial: empurrar
 Deslocamento forçado não pode atravessar barreira ativa, obstáculo ou outro combatente vivo. Bloqueio mantém efeito pendente para escolha alternativa. Seis verificações isoladas do validador geométrico aprovadas; teste de integração Node adicionado, ainda não executado. Nenhum APK gerado.
+
+## Capacidade marcial Pressionar
+Validação compartilhada com efeito especial de empurrão. Ataque mantém dano/custo mesmo quando o deslocamento é bloqueado; evento registra resultado e motivo. Caso de posições coincidentes recebe direção determinística; limite do mapa não invalida o ataque. Oito verificações isoladas aprovadas; teste integrado requer catálogo do APK RC13 e permanece sem execução. Nenhum APK gerado.

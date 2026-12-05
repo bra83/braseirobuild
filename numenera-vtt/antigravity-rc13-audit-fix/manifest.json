@@ -1,10 +1,10 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "0403debccc9d95516b942ef883d580b16383a1c1",
+  "previousCommit": "b56131107da8b02a66b597045c1a3291c6bbe9a5",
   "testCount": 277,
-  "status": "rota e empurrão verificados isoladamente; suíte integral anterior 277/277, pendente reexecução; nenhum APK gerado",
+  "status": "rota e empurrão verificados isoladamente; Pressionar com 8 verificações geométricas; suíte integral anterior 277/277 pendente; nenhum APK gerado",
   "files": {
-    "assets/engine.js": "0b8fcc9a97bfc7008814cf8bebf7b0a81c79e8564112c560c3234455062fc31a",
+    "assets/engine.js": "cb6f55d6922352fd5f629d488de599018f680af9ecf63c4e7fc5a6a03b2b518b",
     "assets/ui.js": "bcd2dfa1c864cf6776bf0c378cbf3333acf38caf4cbad448d86aa1b225942652",
     "assets/parity-ui.js": "bbbc207a89a8e081f9c7dc770c1b4e81ea1c2c05cf036202942df13eb63dbed6",
     "assets/xp-roll.js": "26572b345182a80d2ff42607048692a065c3514deb92eeee2ca4982c224386c2",
@@ -12,7 +12,7 @@
     "tests/type-review.test.cjs": "9ffd95f47ec9a7aeb58d1d71cf4943883f09036165bde1ab085ffb14205a24da",
     "tests/antigravity-regression.test.cjs": "d6a27b524c57644d67b90b487b1c23139b335ca0f9acf8a7deb253068d2cda30",
     "tests/antigravity_abilities_browser.py": "78f0493d6d873ea536814d68962caeafd3d9b9618aa2335b6da63a31c1527938",
-    "tests/area-barrier.test.cjs": "a7a33af7bcda70b8cf1b94a143bac4b4a056f6647ad6cd8f30f1f0d6ae2121a5",
+    "tests/area-barrier.test.cjs": "3d82a078e8c3d5542a79cc1fa62e3db1de924e73e40f6596607f7c1734de3ded",
     "tests/area_barrier_browser.py": "bf6c4efd7718aa6f16fb32d6bf2f62c16261a8714387b08ac999e7ff610a82f1"
   },
   "baseAssets": {
