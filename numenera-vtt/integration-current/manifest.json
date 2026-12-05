@@ -5,21 +5,21 @@
   "assets": {
     "assets/living-world.js": "2895486092b7e0610bda8b94858fc45fff2e31d7120ded8bee482d006d3082af",
     "assets/atlas.js": "e63e1d64792b8d124925f826172d1bd3edb774f0b929aa03f729b343f023d755",
-    "assets/ui.js": "932182328182cf22edc8e678d0abdbfbac5bd56202cc5f34332bd65d758d5072",
+    "assets/ui.js": "de382f9e41a9e1e05937f9ca1d4fe7e81d3e3e9ed4cdc10a83282a8c18199dad",
     "assets/supplemental-bestiary.js": "2065b230cf6033fefcfb5ace2da7f08d94728f30d2c9fd861b801ff1abf5dd1b",
     "assets/xp-roll.js": "cff6b93b96af2e942f28658709c0a22b1db830eeefdfe66cf53687df465b874d",
     "assets/sound-library.js": "48fe4225b26efe9dbf20d8aac54ff67fe14a380fab3ea900d3bc1d255d56a5ad",
     "assets/table-media.js": "94533c353d65fdcbc986386ec7a340d9affbed6c28aa04ec13abaacff03f3afe",
     "assets/adventures.js": "33c8987abe5ee9c01709f3ec161e269321487707d57480324dffeff48a63a79a",
     "assets/atlas-core.js": "cc3fbaca1a4328dfeb9c2af48114764cf85f672b616845ac6c888f189c41de0d",
-    "assets/rules-catalog.js": "279f2b4c3713dce8c4b0fe8fcdcbdaaad2488c10e43bc6ca16bcdea7342cde88",
+    "assets/rules-catalog.js": "486906b2b5f94301946ec0e984563957eaf5dd2ce986303cb535b7a2a01eb459",
     "assets/index.html": "61d778156017feda27ea52c23d637a8e329f523c34f9dafdff776dcab848183f",
     "assets/numenera.js": "af04d7589df362863274c9feed82446e07d6c3baea8a4f0d629b9fc7bf72fb71",
     "assets/parity-ui.js": "ce35c7528db067c573d86e6da1092729baccecdf0333dfe05c1023fdc1a086de",
     "assets/boot-guard.js": "00fcb8907d806f7c98ae6c10ad5f00af0ca14b0cddadd12a9b5ccc05d5ec8a15",
     "assets/master-kernel.js": "36fcd10458ef205f3512911451ed9ac8bb770662273ade1df9682c4c4a012307",
     "assets/cast-speech.js": "8da1e66c3f80ae6e9cbf8b5b33b5c4a12f92ef6776d10b4cb49a42e8f6243f26",
-    "assets/engine.js": "566b520a7ca0726266047d2a2ce347af95adf110f3db64f4b28f08a73493eb9b",
+    "assets/engine.js": "75c584b73449132be2658d8c64b059ad862658fda0477da13c80dae1f9d9f277",
     "assets/mesa.css": "8fd69da0294a50baecb5f425134fc42f52aca88560be7cd16d3a18efb2332bbb",
     "assets/campaign-slots.js": "11d329a3052457af1f30d3a9e4d28a4ce62110598bb278a11999ea8b60d8b269",
     "assets/atlas-preloaded.js": "ca31afd6f4ddce14d6ffe1a3cbfb112f41b448c57a7e6d2a180d539014e32ea5",
@@ -32,7 +32,7 @@
     "assets/themes.js": "934227d1aefcac7b9ca671d881fd8b508a56f7a4442ee2969067234244c5451b",
     "assets/physical-dice.js": "0bafbd2e1d88be9066ce6be7cbfc92973593b7032f0e30d845333de5c1859fcb",
     "assets/media-store.js": "319cdd60999dd5b00f6210eb63343f49285111919e2724c6dbce5f3e9adce0f3",
-    "assets/tabletop.js": "def0dbea89fc667c4f7d2f29c9219d252581225bc528c79f6a0c433c30fb919d",
+    "assets/tabletop.js": "dba093e1b9b89cfc65d9882bcdaec17232050f4a9a8bdd89e36c809ad5e4c6ee",
     "assets/themes/gameboy_hcl_sequential_palettes.json": "be1114237df3a42e3f1c853474667f64ab751a7d1ed069f13c6642b2318f375c",
     "assets/dice3d/dice3d_core.js": "0b79d3377cf541afc65a8b0098a650bfe6929a68f19aa347e5abc9cc7bfaeb56",
     "assets/dice3d/dice3d_app.js": "089731b79e65b4e7f6126269a088e785b438d9398505d4e8a17c9ec872f83741",
@@ -68,57 +68,35 @@
     "assets/audio/dados/plastic.wav": "32a078f534c42bcae2113f12dfd42f0147b8c1f1b24e8c1ef9eb2e4813e91fdf",
     "assets/audio/dados/leather.wav": "0f0108f6f81ce1e01a66d56fae16a52904e529cb62dc7358a5e3e2723e184cba"
   },
-  "changedAssets": {
-    "assets/ui.js": {
-      "old": "9f053e1af9c5311b671a8f76f4f84ed57ecbf323a8951ab0957f4f1f2c0b2684",
-      "new": "932182328182cf22edc8e678d0abdbfbac5bd56202cc5f34332bd65d758d5072"
-    },
-    "assets/supplemental-bestiary.js": {
-      "old": null,
-      "new": "2065b230cf6033fefcfb5ace2da7f08d94728f30d2c9fd861b801ff1abf5dd1b"
-    },
-    "assets/rules-catalog.js": {
-      "old": "69d9b49139aadb36210c195195e50003fa8b3645a1899c238f16271e51394073",
-      "new": "279f2b4c3713dce8c4b0fe8fcdcbdaaad2488c10e43bc6ca16bcdea7342cde88"
-    },
-    "assets/index.html": {
-      "old": "b5b7041f32a0f5628765dff36eb61665bbc025a03f94802649480b9445decb3f",
-      "new": "61d778156017feda27ea52c23d637a8e329f523c34f9dafdff776dcab848183f"
-    },
-    "assets/parity-ui.js": {
-      "old": "d810520e5b6bb646e0b87566745942ceaa30eaeed8fcfc219ef55560aaac455b",
-      "new": "ce35c7528db067c573d86e6da1092729baccecdf0333dfe05c1023fdc1a086de"
-    },
-    "assets/engine.js": {
-      "old": "4ed12d2ac888bf73f0d7c3df741799fefea203571e673cd10f3d066f9711271d",
-      "new": "566b520a7ca0726266047d2a2ce347af95adf110f3db64f4b28f08a73493eb9b"
-    },
-    "assets/stream-text.js": {
-      "old": "d3b6655c3bdde5031b240b1a9ffad2de3cae4ad13aad7cebe432000356e80f32",
-      "new": "7398117f196692135ba16bc42471282f848d601b459b7752c8054c389a830379"
-    },
-    "assets/parity-core.js": {
-      "old": "c457134910c8b8b8c127503ac30fa9e6fe2348f9d26fe8334ae2c2e8824c8ed2",
-      "new": "572560e192c7468df30e1150efb5a841053445a44758b87bc47e5397f2cc6383"
-    },
-    "assets/offline-content.js": {
-      "old": "a877a06fb7f4b867d7518a58e23478f33fa574c8e2d1ee5c050f62a6acf02bdb",
-      "new": "1acf9951bb6fb35bb306001b84ec5da4ad9be8b5f86805c33744ec17dc54853b"
-    },
-    "assets/physical-dice.js": {
-      "old": "cbd307bb0f14ff3784556cbfcb91579a95b83486860ffe01fc18cc0fa2ce86e0",
-      "new": "0bafbd2e1d88be9066ce6be7cbfc92973593b7032f0e30d845333de5c1859fcb"
-    }
-  },
+  "changedAssets": [
+    "assets/engine.js",
+    "assets/index.html",
+    "assets/offline-content.js",
+    "assets/parity-core.js",
+    "assets/parity-ui.js",
+    "assets/physical-dice.js",
+    "assets/rules-catalog.js",
+    "assets/stream-text.js",
+    "assets/supplemental-bestiary.js",
+    "assets/tabletop.js",
+    "assets/ui.js"
+  ],
   "native": {
     "classes2.dex": "8457589c66f27012dbd2f3bd87cafd98b1ee672f3b1b913f6520a60dbe960831",
     "classes.dex": "fd4ee196e2237d7e8501be6cc915cff3386a2cc80a42583972de1157cb005394"
   },
-  "testCount": 249,
+  "testCount": 262,
   "qa": [
     "browser-final.log",
     "narration-final.log",
-    "cypher-final.log"
+    "cypher-final.log",
+    "rc12-regression.log",
+    "native_table_parity_browser.log",
+    "presence_parity_browser.log",
+    "master_transport_browser.log",
+    "tts_bridge_browser.log",
+    "physical_dice_browser.log"
   ],
-  "status": "source integration; no APK generated"
+  "status": "integrated source; no APK generated; incomplete supplemental automation and Android/live service validation",
+  "libraryEntries": 1379
 }
