@@ -1,0 +1,75 @@
+name: Numenera RC14 - gate de integracao
+on:
+  push:
+    branches: [numenera/rc7-integracao-rc6]
+    paths:
+      - '.github/workflows/numenera-rc14-gate.yml'
+      - 'numenera-vtt/antigravity-rc13-audit-fix/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: numenera-rc14-gate
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: numenera-vtt/antigravity-rc13-audit-fix
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Verificar overlay e ferramentas Android
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd numenera-vtt/antigravity-rc13-audit-fix
+          python -m py_compile verify_rc13.py prepare_release.py
+          python - <<'PY'
+          import hashlib,json,pathlib
+          m=json.loads(pathlib.Path('manifest.json').read_text())
+          for n,h in m['files'].items():
+              assert hashlib.sha256(pathlib.Path(n).read_bytes()).hexdigest()==h,n
+          assert hashlib.sha256(pathlib.Path('verify_rc13.py').read_bytes()).hexdigest()==m['verification']['sha256']
+          print('Hashes do overlay e verificador confirmados')
+          PY
+          for f in assets/*.js tests/*.cjs; do node --check "$f"; done
+          test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" version
+          test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
+      - name: Gate integral com entrada privada, se provisionada
+        shell: bash
+        env:
+          APK_URL: ${{ secrets.NUMENERA_RC13_APK_URL }}
+          HANDOFF_URL: ${{ secrets.NUMENERA_RC13_HANDOFF_URL }}
+        run: |
+          set -euo pipefail
+          if [ -z "$APK_URL" ] || [ -z "$HANDOFF_URL" ]; then
+            echo "::warning::Entradas privadas nao provisionadas. Somente gate de codigo e ferramentas; nao e homologacao integral."
+            echo "Gate de codigo e SDK; QA integral nao executada nesta rodada." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          umask 077
+          temp="$(mktemp -d)"
+          trap 'rm -rf "$temp"' EXIT
+          curl --fail --silent --location --proto '=https' --output "$temp/original.apk" "$APK_URL"
+          curl --fail --silent --location --proto '=https' --output "$temp/handoff.zip" "$HANDOFF_URL"
+          unset APK_URL HANDOFF_URL
+          python -m pip install --quiet playwright
+          python -m playwright install --with-deps chromium
+          export CHROMIUM="$(python -c 'from playwright.sync_api import sync_playwright; p=sync_playwright().start(); print(p.chromium.executable_path); p.stop()')"
+          overlay="$GITHUB_WORKSPACE/numenera-vtt/antigravity-rc13-audit-fix"
+          python "$overlay/prepare_release.py" "$temp/original.apk" "$overlay"
+          python "$overlay/verify_rc13.py" "$temp/original.apk" "$temp/handoff.zip" "$overlay" "$temp/qa" --browser
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$temp/original.apk" > "$temp/cert.txt"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3' "$temp/cert.txt" >/dev/null
+          grep -Fx 'Verified using v2 scheme (APK Signature Scheme v2): true' "$temp/cert.txt" >/dev/null
+          echo "Gate integral e certificado original verificados. Nenhum APK gerado." >> "$GITHUB_STEP_SUMMARY"
