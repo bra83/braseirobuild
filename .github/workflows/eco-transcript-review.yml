@@ -34,8 +34,8 @@ jobs:
             const errors=[];page.on('pageerror',e=>errors.push(e.message));
             await page.setContent(html);
             await page.evaluate(()=>{
-              let raw=JSON.stringify({version:1,cases:[{id:'review-fake',nome:'Caso fictício',sessoes:[]}],appointments:[]});
-              window.NativeVault={loadState:()=>raw,saveState:x=>{raw=x;return 'OK'},getEngineInfo:()=>JSON.stringify({}),saveDraft:()=>'OK'};
+              let raw=JSON.stringify({version:1,cases:[{id:'review-fake',nome:'Caso fictício',data:'2020-01-01',sessoes:[]}],appointments:[]});
+              window.NativeVault={loadState:()=>raw,saveState:x=>{raw=x;return 'OK'},getEngineInfo:()=>JSON.stringify({}),saveDraft:()=>'OK',clearDraft:()=>{}};
               window.appUnlock();
               openedId='review-fake';screen='session';sessionDraft=newSessionDraft();ecoEnsure();
               sessionDraft.mlTranscricao='Eu não senti medo. Ninguém falou nada.';
@@ -53,12 +53,12 @@ jobs:
             assert.match(await page.locator('#app').textContent(),/não: 1 → 0/);
             assert.equal(await page.evaluate(()=>sessionDraft.mlTranscricao),original);
             assert.equal(await page.evaluate(()=>sessionDraft.mlRevisada),revised);
-            await page.locator('[data-act="ecoWorkspaceTab"][data-id="analise"]').click();
+            await page.locator('.eco-workbar [data-act="ecoWorkspaceTab"][data-id="analise"]').click();
             const panel=page.locator('#ecoAnalysisTranscript');
             assert.equal(await panel.locator('.eco-live').first().textContent(),revised);
             assert.equal(await panel.locator('.eco-live').last().textContent(),original);
             assert.match(await panel.textContent(),/atribuição dos falantes continua vinculada/);
-            await page.locator('[data-act="ecoWorkspaceTab"][data-id="revisar"]').click();
+            await page.locator('.eco-workbar [data-act="ecoWorkspaceTab"][data-id="revisar"]').click();
             await reveal();
             await page.locator('[data-field="mlRevisada"]').fill(original);
             await page.locator('[data-act="ecoRefreshCriticalReview"]').click();
@@ -119,6 +119,26 @@ jobs:
               return {saved,unchanged:before===JSON.stringify(sessionDraft)};
             });
             assert.deepEqual(fail,{saved:false,unchanged:true});
+            await page.evaluate(()=>{
+              window.NativeVault.saveDraft=()=> 'OK';
+              sessionDraft.texto='Registro sintético.';
+              sessionDraft.data='2026-12-01';
+              window.reviewSavedId=sessionDraft.id;
+              act('ecoSave');
+            });
+            const saved=await page.evaluate(()=>{
+              const persisted=JSON.parse(window.NativeVault.loadState());
+              const s=persisted.cases.find(c=>c.id==='review-fake').sessoes.find(s=>s.id===window.reviewSavedId);
+              return {raw:s?.mlTranscricao,corrected:s?.mlSegments[0]?.reviewedText};
+            });
+            assert.deepEqual(saved,{raw:original,corrected:'Eu senti medo.'});
+            const reopened=await page.evaluate(()=>{
+              window.appUnlock();
+              openedId='review-fake';
+              act('editSession',window.reviewSavedId);
+              return {raw:sessionDraft.mlTranscricao,patient:ecoAnalysisRows(sessionDraft,'paciente')[0]?.text};
+            });
+            assert.deepEqual(reopened,{raw:original,patient:'Eu senti medo.'});
             assert.deepEqual(errors,[]);
             console.log('PASS: real Chromium review navigation, source preservation, negation counts and warnings; mock native bridge only.');
           }finally{await browser.close();}
