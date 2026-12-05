@@ -2,8 +2,16 @@ name: ECO - persistência Android sem APK
 on:
   push:
     branches: [codex/eco-023-takeover-20261125]
-    paths: ['.github/workflows/eco-native-persistence.yml']
+    paths:
+      - '.github/workflows/eco-native-persistence.yml'
+      - 'tutor-clinico/android/app/src/main/java/**'
+      - 'tutor-clinico/android/app/src/test/**'
+      - 'tutor-clinico/android/**/build.gradle'
+      - 'tutor-clinico/android/qa/prepare_sherpa_aar.py'
   workflow_dispatch:
+concurrency:
+  group: eco-native-persistence-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
