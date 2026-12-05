@@ -14,3 +14,6 @@ Deslocamento forçado não pode atravessar barreira ativa, obstáculo ou outro c
 
 ## Capacidade marcial Pressionar
 Validação compartilhada com efeito especial de empurrão. Ataque mantém dano/custo mesmo quando o deslocamento é bloqueado; evento registra resultado e motivo. Caso de posições coincidentes recebe direção determinística; limite do mapa não invalida o ataque. Oito verificações isoladas aprovadas; teste integrado requer catálogo do APK RC13 e permanece sem execução. Nenhum APK gerado.
+
+## Integridade de turnos e modificadores
+Ataques e defesas rejeitam recursos manuais fora de 0–2 antes do limite de bônus; defesa exige participação no combate; personagem morto não pode agir pelo turno. Três testes executados com motor integral e catálogo da árvore versionada anterior (não o catálogo extraído do APK RC13). Suíte RC13 completa ainda pendente. Nenhum APK gerado.

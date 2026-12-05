@@ -1,0 +1,8 @@
+const {test}=require('node:test'),A=require('node:assert/strict'),C=require('../assets/engine');
+
+const act=(s,id='do',actor='h')=>({id,actor,campaign:s.id,mission:s.mission,scene:s.scene,rev:s.rev});
+const hero=id=>C.makeHero({id,nome:id,tipo:'Nano',grau:1,esforco:1,reservas:Object.fromEntries(C.stats.map(k=>[k,{max:12,atual:12,margem:0}]))});
+function turnFixture(enemy=false){const s=C.campaign({id:'camp',heroes:[hero('h'),hero('a')]});s.present=['h'];return C.combatStart(s,act(s,'start'),{foes:[{id:'f',name:'Guardião',level:2,maxHp:20,armor:0,damage:2,defense:'velocidade',range:'imediata'}],initiative:{h:enemy?1:20}}).state;}
+test('Ataque rejeita recursos fora do intervalo antes de limitar bônus',()=>{const s=turnFixture();for(const assets of [3,99,-1,1.5,'2'])A.throws(()=>C.combatAttack(s,act(s,'atk'),{foeId:'f',die:15,weapon:'leve',assets}),/Recursos/);A.equal(s.rev,1);A.equal(C.combatAttack(s,act(s,'atk'),{foeId:'f',die:15,weapon:'leve',assets:2}).event.success,true);});
+test('Defesa rejeita não participante e recursos adulterados sem consumir turno',()=>{const s=turnFixture(true);s.present.push('a');A.throws(()=>C.combatDefense(s,act(s,'def','a'),{foeId:'f',die:15}),/não participa/);for(const assets of [3,99,-1,1.5,'2'])A.throws(()=>C.combatDefense(s,act(s,'def'),{foeId:'f',die:15,assets}),/Recursos/);A.equal(s.combat.actedFoes.length,0);A.equal(C.combatDefense(s,act(s,'def'),{foeId:'f',die:15,assets:2}).event.success,true);});
+test('Personagem morto não pode encerrar turno adulterado',()=>{const s=turnFixture();s.heroes[0].damageStage=3;A.throws(()=>C.combatPass(s,act(s,'pass')),/morto/);});
