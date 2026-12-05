@@ -1,0 +1,58 @@
+{
+  "base_apk_sha256": "2849b1ee9f2f2f6e9c975239e3c9e590a99f8e05a0a696d02924ef000956eeb9",
+  "base": "0.10.0-rc9",
+  "status": "INTEGRAÇÃO LOCAL — NÃO É APK FINAL",
+  "changes": [
+    {
+      "path": "assets/engine.js",
+      "before": "4ed12d2ac888bf73f0d7c3df741799fefea203571e673cd10f3d066f9711271d",
+      "after": "e5cf7a4e2aeabbc9b23869e1589e346fe4658ef1dfc4bf91a52bf3a4c75cd67e"
+    },
+    {
+      "path": "assets/index.html",
+      "before": "b5b7041f32a0f5628765dff36eb61665bbc025a03f94802649480b9445decb3f",
+      "after": "61d778156017feda27ea52c23d637a8e329f523c34f9dafdff776dcab848183f"
+    },
+    {
+      "path": "assets/offline-content.js",
+      "before": "a877a06fb7f4b867d7518a58e23478f33fa574c8e2d1ee5c050f62a6acf02bdb",
+      "after": "dd4e21fd9a63ff234ed4cd908bd4a7aef0dfa2fbe61cd6f63d009bd77eb43cb0"
+    },
+    {
+      "path": "assets/rules-catalog.js",
+      "before": "69d9b49139aadb36210c195195e50003fa8b3645a1899c238f16271e51394073",
+      "after": "9c9e0b7326d012db22385445f7c127620e5a4cc0b845e2513531c2006f51cab5"
+    },
+    {
+      "path": "assets/supplemental-bestiary.js",
+      "before": null,
+      "after": "2065b230cf6033fefcfb5ace2da7f08d94728f30d2c9fd861b801ff1abf5dd1b"
+    },
+    {
+      "path": "assets/ui.js",
+      "before": "9f053e1af9c5311b671a8f76f4f84ed57ecbf323a8951ab0957f4f1f2c0b2684",
+      "after": "419440b5924ced6104adc9505af2544ff485546e4147c964f3cfbb83ab484518"
+    }
+  ],
+  "tests": {
+    "unit_pass": 232,
+    "unit_fail": 0,
+    "chromium": [
+      "risco e perdas",
+      "doença e explosão"
+    ]
+  },
+  "biblioteca": {
+    "total": 633,
+    "capacidades_de_tipo": 91,
+    "bestiario_suplementar": 112
+  },
+  "limitations": [
+    "Capacidades suplementares e demais efeitos especiais ainda exigem adjudicação; fichas suplementares são referência, não ataques automatizados.",
+    "Suplementos Character Options 1/2 recuperados, ainda não integrados.",
+    "MainActivity Java no GitHub não tem as pontes nativas da RC8/9; fonte nativa completa ainda não consolidada.",
+    "Condições de cifras complexas de saves antigos, registradas sem snapshot, não são reaplicadas retroativamente.",
+    "Distância da explosão fora de combate e características do dispositivo consciente exigem decisão do mestre.",
+    "Não foi criado APK."
+  ]
+}
