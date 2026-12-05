@@ -1,0 +1,21 @@
+{
+  "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
+  "baseVersion": "0.10.0-rc13",
+  "testCount": 271,
+  "changedAssets": {
+    "assets/engine.js": {
+      "oldSha256": "24ced8658332780efd2120439c83ae79e0313a9143a419a360f27f802eecfb32",
+      "newSha256": "1e6a982fec2bcb5fdfbd211fb939572e413872dbe7cce7be8917b435b777c9da"
+    },
+    "assets/ui.js": {
+      "oldSha256": "9ccffca4697047d9e7eeabd2e5546d426375788592e7ac3fe41da293b747a58a",
+      "newSha256": "df1e29180724008c26f768df137f75bb812d3eb3a85c703e4fc25b61a8830d25"
+    }
+  },
+  "limitations": [
+    "Barreira, Lampejo e outras capacidades automatizadas sem validação foram marcadas para adjudicação manual; ainda não implementadas integralmente.",
+    "Fúria/Mira Mortal: duração de 10 rodadas (aproximação do livro) e escopo do encontro; não continuadas em outro encontro.",
+    "Potencializar Cifra Avançado permanece em adjudicação.",
+    "Não houve teste Android ou Gemini real."
+  ]
+}
