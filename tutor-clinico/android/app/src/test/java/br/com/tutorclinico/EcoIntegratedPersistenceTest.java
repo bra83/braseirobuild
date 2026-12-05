@@ -160,6 +160,53 @@ public class EcoIntegratedPersistenceTest {
         store.getDbHelper().close();
     }
 
+    @Test public void reviewedTurnsSurviveNativeReopenWithoutChangingRawSpeech() throws Exception {
+        Context context=RuntimeEnvironment.getApplication();
+        SecretKeySpec key=new SecretKeySpec(new byte[32],"AES");
+        SecureStore store=new SecureStore(context,key);
+        JSONObject a=caseWith("turn-a","nota A"),b=caseWith("turn-b","nota B");
+        store.save(new JSONObject().put("version",1).put("cases",new JSONArray().put(a).put(b))
+            .put("appointments",new JSONArray()).toString());
+        EcoDatabaseHelper db=store.getDbHelper();
+        db.createJob("turn-job-a","turn-a","turn-a-s","fixture-a",new byte[32]);
+        db.createJob("turn-job-b","turn-b","turn-b-s","fixture-b",new byte[32]);
+        db.updateJobState("turn-job-a","PROCESSING","");
+        db.updateJobState("turn-job-b","PROCESSING","");
+        assertTrue(db.commitSegment("turn-job-a","turn-a","turn-a-s",0,1000,"paciente","Eu senti medo.",null));
+        assertTrue(db.commitSegment("turn-job-a","turn-a","turn-a-s",1000,2000,"terapeuta","Pode explicar?",null));
+        assertTrue(db.commitSegment("turn-job-b","turn-b","turn-b-s",0,1000,"paciente","Fala independente.",null));
+        JSONObject root=new JSONObject(store.read());
+        JSONObject sess=byId(root,"turn-a").getJSONArray("sessoes").getJSONObject(0);
+        JSONArray turns=sess.getJSONArray("mlSegments");
+        String id=turns.getJSONObject(0).getString("id");
+        turns.getJSONObject(0).put("reviewedText","Eu não senti medo.");
+        sess.put("mlRevisada","Eu não senti medo.\nPode explicar?");
+        store.save(root.toString());
+        assertFalse(new String(sessionCiphertext(store,"turn-a-s"),StandardCharsets.UTF_8).contains("Eu não senti medo."));
+        store.getDbHelper().close();store=new SecureStore(context,key);
+        root=new JSONObject(store.read());
+        sess=byId(root,"turn-a").getJSONArray("sessoes").getJSONObject(0);
+        turns=sess.getJSONArray("mlSegments");
+        assertEquals("Eu senti medo. Pode explicar?",sess.getString("mlTranscricao"));
+        assertEquals("Eu não senti medo.\nPode explicar?",sess.getString("mlRevisada"));
+        assertEquals(id,turns.getJSONObject(0).getString("id"));
+        assertEquals("Eu senti medo.",turns.getJSONObject(0).getString("text"));
+        assertEquals("Eu não senti medo.",turns.getJSONObject(0).getString("reviewedText"));
+        assertEquals("paciente",turns.getJSONObject(0).getString("speaker"));
+        assertEquals(0,turns.getJSONObject(0).getLong("startMs"));
+        assertEquals(1000,turns.getJSONObject(0).getLong("endMs"));
+        assertFalse(turns.getJSONObject(1).has("reviewedText"));
+        assertFalse(byId(root,"turn-b").toString().contains("Eu não senti medo."));
+        // Mismatched source must not be reattached to the immutable original.
+        turns.getJSONObject(0).put("text","Original incompatível").put("reviewedText","REVISÃO INVÁLIDA");
+        store.save(root.toString());
+        store.getDbHelper().close();store=new SecureStore(context,key);
+        JSONObject invalid=byId(new JSONObject(store.read()),"turn-a").getJSONArray("sessoes").getJSONObject(0).getJSONArray("mlSegments").getJSONObject(0);
+        assertEquals("Eu senti medo.",invalid.getString("text"));
+        assertFalse(invalid.has("reviewedText"));
+        store.getDbHelper().close();
+    }
+
     private static byte[] sessionCiphertext(SecureStore store,String id) {
         try(Cursor c=store.getDbHelper().getReadableDatabase().query("sessoes",
                 new String[]{"payload_enc"},"id = ?",new String[]{id},null,null,null)){
