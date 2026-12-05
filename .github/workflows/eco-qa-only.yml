@@ -6,13 +6,17 @@ on:
       - codex/eco-023-takeover-20261125
     paths:
       - '.github/workflows/eco-qa-only.yml'
+      - 'tutor-clinico/android/app/src/main/assets/**'
+      - 'tutor-clinico/android/app/src/main/java/**'
+      - 'tutor-clinico/android/qa/**'
+      - 'tutor-clinico/docs/auditoria/ECO_CIENTIFICA_CRITERIOS_20261129.json'
       - 'tutor-clinico/docs/auditoria/ECO_REVISAO_ACERVO_CURTO_175_20261203.json'
-      - 'tutor-clinico/android/qa/test-scientific-ledger.mjs'
-      - 'tutor-clinico/android/qa/test-diva-study-import.mjs'
-      - 'tutor-clinico/android/qa/test-diva-ui.mjs'
-      - 'tutor-clinico/android/qa/test-asr-optional-ui.mjs'
-      - 'tutor-clinico/android/qa/test.mjs'
+      - 'tutor-clinico/docs/auditoria/ECO_CRONOLOGIA_CONTRASTES_22_20261203.json'
   workflow_dispatch:
+
+concurrency:
+  group: eco-fast-regression-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
