@@ -1,0 +1,78 @@
+{
+  "run_id": 47491920933,
+  "scope": "24 identical synthetic utterances per model, 4 CPU threads; no human speech, no device or clinical validation",
+  "ranking": [
+    {
+      "model": "tagarela",
+      "revision": "bf31b612b9ea9602c21b9faf0dec038ff2c9a3fc",
+      "scope": "synthetic CPU only; not clinical or Android validation",
+      "samples": 24,
+      "wer": 0.0979381443298969,
+      "rtf": 0.06416904258414602,
+      "negation_error_samples": 0,
+      "critical_miss_samples": 6,
+      "peak_rss_kib": 1095632,
+      "load_seconds": 1.8687484689999962,
+      "job_id": 145586367470
+    },
+    {
+      "model": "turbo",
+      "revision": "2ca6ff69fc878651b770880507669577ac41c2ff",
+      "scope": "synthetic CPU only; not clinical or Android validation",
+      "samples": 24,
+      "wer": 0.12886597938144329,
+      "rtf": 0.5927796370825903,
+      "negation_error_samples": 2,
+      "critical_miss_samples": 6,
+      "peak_rss_kib": 1729444,
+      "load_seconds": 2.0001286960000044,
+      "job_id": 145586367517
+    },
+    {
+      "model": "parakeet",
+      "revision": "ed5d745623472f97cfc2e6c2916ee248798fc5a8",
+      "scope": "synthetic CPU only; not clinical or Android validation",
+      "samples": 24,
+      "wer": 0.27319587628865977,
+      "rtf": 0.1730566088901795,
+      "negation_error_samples": 4,
+      "critical_miss_samples": 11,
+      "peak_rss_kib": 1084776,
+      "load_seconds": 1.9743560360000032,
+      "job_id": 145586367493
+    },
+    {
+      "model": "nemotron-ptbr",
+      "revision": "28f18acf7a1d26d088955d4de5fdb6c7ebff2e52",
+      "scope": "synthetic CPU only; not clinical or Android validation",
+      "samples": 24,
+      "wer": 0.31958762886597936,
+      "rtf": 0.378345644256862,
+      "negation_error_samples": 9,
+      "critical_miss_samples": 15,
+      "peak_rss_kib": 1042448,
+      "load_seconds": 2.14252927199999,
+      "job_id": 145586367242
+    },
+    {
+      "model": "nemotron",
+      "revision": "ab43d895f5985b1bbab8b6eac8607fcdc05343f3",
+      "scope": "synthetic CPU only; not clinical or Android validation",
+      "samples": 24,
+      "wer": 0.7164948453608248,
+      "rtf": 0.4300247048350751,
+      "negation_error_samples": 8,
+      "critical_miss_samples": 20,
+      "peak_rss_kib": 1038040,
+      "load_seconds": 1.6262788960000023,
+      "job_id": 145586367486
+    }
+  ],
+  "decision": "Retain TAGARELA default until human speech and device evidence; Nemotron variants remain experimental. No automatic correction of clinically meaningful words.",
+  "limitations": [
+    "WER ignores punctuation and case",
+    "Negation metric counts token differences, not semantic polarity",
+    "Independent CPU runners may vary; extrapolation to phone invalid",
+    "Successful workflow means inference completed, not quality approval"
+  ]
+}
