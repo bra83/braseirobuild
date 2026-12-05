@@ -1,0 +1,69 @@
+name: ECO - revisão neural dirigida sem APK
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-review-regression.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {mode: replay, shard: 0}
+          - {mode: authors, shard: 0}
+          - {mode: authors, shard: 1}
+          - {mode: authors, shard: 2}
+          - {mode: personal, shard: 0}
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android
+          fetch-depth: 1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recuperar casos já auditados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/review-input
+          cd build/review-input
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15785602258/zip" > contrast.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15934357617/zip" > authors.zip
+          sha256sum -c <<'HASH'
+          0c4dd61f71ca576b1993d6db4d247ae1bafc95a4a61fd5624163df616eb2462e  contrast.zip
+          779d39751ff31acc93a986dcecacfddc2ba98cd631488228c5f6a5ba38848e56  authors.zip
+          HASH
+          unzip -p contrast.zip b01-results.json > contrast.json
+          unzip -p authors.zip personal-benchmark.json > personal.json
+      - name: Preparar Qwen avançado no host (somente inferência nova)
+        if: matrix.mode != 'replay'
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch b5046 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/llama"
+          cmake -S qa/native -B "$RUNNER_TEMP/host" -DLLAMA_SOURCE="$RUNNER_TEMP/llama" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/host" -j 2 --target eco_generate
+          curl --fail --location --retry 3 --max-time 900 https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct-GGUF/resolve/dd26da4/qwen2.5-1.5b-instruct-q4_k_m.gguf -o "$RUNNER_TEMP/model.gguf"
+          echo "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e  $RUNNER_TEMP/model.gguf" | sha256sum -c -
+      - name: Testar respostas e abstenções
+        env:
+          MODE: ${{ matrix.mode }}
+          SHARD: ${{ matrix.shard }}
+        run: node qa/review_regression.mjs "$MODE" build/review-input/contrast.json build/review-input/personal.json "$RUNNER_TEMP/host/eco_generate" "$RUNNER_TEMP/model.gguf" "$SHARD"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ECO-review-${{ matrix.mode }}-${{ matrix.shard }}
+          path: tutor-clinico/android/build/eco-review-fix/
+          if-no-files-found: error
+          retention-days: 30
