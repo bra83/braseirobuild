@@ -45,6 +45,20 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/35.0.0/apksigner" || sdkmanager 'build-tools;35.0.0'
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" version
           test -x "$ANDROID_HOME/build-tools/35.0.0/zipalign"
+      - name: Preparar ferramentas oficiais para verificação local
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/numenera-sdk-tools"
+          mkdir -p "$out"
+          cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" "$out/"
+          cp "$ANDROID_HOME/build-tools/35.0.0/zipalign" "$out/"
+          (cd "$out"; sha256sum apksigner.jar zipalign > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NUMENERA-RC14-SDK-TOOLS
+          path: ${{ runner.temp }}/numenera-sdk-tools/
+          retention-days: 1
       - name: Gate integral com entrada privada, se provisionada
         shell: bash
         env:

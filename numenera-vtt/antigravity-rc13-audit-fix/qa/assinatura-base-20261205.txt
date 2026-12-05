@@ -1,0 +1,10 @@
+GitHub Actions 47525197326, job 145690106144: success. Hashes do overlay e verificador confirmados. Warning: entradas privadas não provisionadas.
+Ferramenta: artefato NUMENERA-RC7-ANDROID-SIGNER-TOOL 15892199739.
+APK RC13 original — apksigner verify --verbose --print-certs:
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Number of signers: 1
+Signer #1 certificate SHA-256 digest: 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3
+Sem APK gerado.
