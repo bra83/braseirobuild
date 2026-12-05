@@ -1,21 +1,24 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "baseVersion": "0.10.0-rc13",
-  "testCount": 271,
-  "changedAssets": {
-    "assets/engine.js": {
-      "oldSha256": "24ced8658332780efd2120439c83ae79e0313a9143a419a360f27f802eecfb32",
-      "newSha256": "1e6a982fec2bcb5fdfbd211fb939572e413872dbe7cce7be8917b435b777c9da"
-    },
-    "assets/ui.js": {
-      "oldSha256": "9ccffca4697047d9e7eeabd2e5546d426375788592e7ac3fe41da293b747a58a",
-      "newSha256": "df1e29180724008c26f768df137f75bb812d3eb3a85c703e4fc25b61a8830d25"
-    }
+  "previousCommit": "6b681f317850ac21c6ad23eb313a9a6bfd9df6c8",
+  "testCount": 277,
+  "status": "overlay tested, no APK generated",
+  "files": {
+    "assets/engine.js": "76639b8fa847605ba2e3f97b8633e0bf233a43b80860dcfc9d7e66edf8ec69ed",
+    "assets/ui.js": "bcd2dfa1c864cf6776bf0c378cbf3333acf38caf4cbad448d86aa1b225942652",
+    "assets/parity-ui.js": "bbbc207a89a8e081f9c7dc770c1b4e81ea1c2c05cf036202942df13eb63dbed6",
+    "assets/xp-roll.js": "26572b345182a80d2ff42607048692a065c3514deb92eeee2ca4982c224386c2",
+    "tests/engine.test.cjs": "813eb8e476891ef9ff31d17555929d8d19615d53880425f89647b65e73518b25",
+    "tests/type-review.test.cjs": "9ffd95f47ec9a7aeb58d1d71cf4943883f09036165bde1ab085ffb14205a24da",
+    "tests/antigravity-regression.test.cjs": "d6a27b524c57644d67b90b487b1c23139b335ca0f9acf8a7deb253068d2cda30",
+    "tests/antigravity_abilities_browser.py": "78f0493d6d873ea536814d68962caeafd3d9b9618aa2335b6da63a31c1527938",
+    "tests/area-barrier.test.cjs": "e61c38489413c02faf05154284319c43c027b5ed8e31af1c2b0c9cd06b3ea394",
+    "tests/area_barrier_browser.py": "bf6c4efd7718aa6f16fb32d6bf2f62c16261a8714387b08ac999e7ff610a82f1"
   },
-  "limitations": [
-    "Barreira, Lampejo e outras capacidades automatizadas sem validação foram marcadas para adjudicação manual; ainda não implementadas integralmente.",
-    "Fúria/Mira Mortal: duração de 10 rodadas (aproximação do livro) e escopo do encontro; não continuadas em outro encontro.",
-    "Potencializar Cifra Avançado permanece em adjudicação.",
-    "Não houve teste Android ou Gemini real."
-  ]
+  "baseAssets": {
+    "assets/engine.js": "24ced8658332780efd2120439c83ae79e0313a9143a419a360f27f802eecfb32",
+    "assets/ui.js": "9ccffca4697047d9e7eeabd2e5546d426375788592e7ac3fe41da293b747a58a",
+    "assets/parity-ui.js": "c180cc9b433215bceb202dc851b812fcce7a9a94edf15061c60a56acbe71cceb",
+    "assets/xp-roll.js": "cff6b93b96af2e942f28658709c0a22b1db830eeefdfe66cf53687df465b874d"
+  }
 }

@@ -203,8 +203,8 @@ test('artefato testa esgotamento, sobrecarga de cifras, transferência entre her
  A.equal(artDep.event.depleted,true);
  const tr=C.transferItem(artDep.state,a(artDep.state,'tr'),{toHeroId:'comp',itemId:'cifra-teleporte',quantity:1});
  A.equal(tr.state.heroes[1].inventario.some(i=>i.id==='cifra-teleporte'),true);
- const rr=C.rerollWithXp(tr.state,a(tr.state,'rr'),18);
- A.equal(rr.event.xpRemaining,1);
+ A.throws(()=>C.rerollWithXp(tr.state,a(tr.state,'rr'),18),/antes de confirmar/);
+ A.equal(tr.state.heroes[0].xp,2);
 });
 test('combate tático 2D calcula distância euclidiana, aplica efeitos especiais e negociação',()=>{
  let s=start();
