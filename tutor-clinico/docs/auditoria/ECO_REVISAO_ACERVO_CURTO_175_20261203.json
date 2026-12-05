@@ -494,9 +494,11 @@
       "locators": [
         "https://www.academia.edu/42287539/C_G_Jung_Collected_Works_Volume_8_The_Structure_and_Dynamics_of_the_Psyche",
         "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/",
-        "https://www.jungpage.org/learn/articles/analytical-psychology/86-on-the-nature-of-dreams"
+        "https://www.jungpage.org/learn/articles/analytical-psychology/86-on-the-nature-of-dreams",
+        "https://s3.us-west-1.wasabisys.com/luminist/EB/I-J-K/Jung%20-%20The%20Practice%20of%20Psychotherapy.pdf#page=159",
+        "https://s3.us-west-1.wasabisys.com/luminist/EB/I-J-K/Jung%20-%20The%20Practice%20of%20Psychotherapy.pdf#page=167"
       ],
-      "review_section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP | On the Nature of Dreams (1945), CW 8; excerto publicado em Dreams (1974), pp. 71–78",
+      "review_section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP | On the Nature of Dreams (1945), CW 8; excerto publicado em Dreams (1974), pp. 71–78 | CW 16 §§319–320, 339–342, 351, confronto textual",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -519,6 +521,17 @@
           "url": "https://www.jungpage.org/learn/articles/analytical-psychology/86-on-the-nature-of-dreams",
           "assessment": "Associações pessoais para estabelecer contexto e distinção entre imagens individuais e coletivas; corroboração parcial, não certificação integral da técnica.",
           "access": "Trecho público consultado; não certifica obra integral."
+        },
+        {
+          "type": "confronto textual de trecho primário público",
+          "kind": "obra citada",
+          "section": "The Practical Use of Dream-Analysis, CW 16, §§319–320, 339–342, 351; pp. impressas 148–149, 156–157, 160",
+          "file": null,
+          "page": 148,
+          "sha": null,
+          "url": "https://s3.us-west-1.wasabisys.com/luminist/EB/I-J-K/Jung%20-%20The%20Practice%20of%20Psychotherapy.pdf#page=159",
+          "assessment": "O texto sustenta o estabelecimento de contexto mediante associações centradas na imagem, o uso de paralelos mitológicos e a prioridade do sentido para o sonhador sobre uma interpretação teórica fixa. O verbete é síntese editorial limitada; não valida prognósticos, diagnóstico por sonhos ou interpretação universal.",
+          "access": "Camada textual pública conferida em 05/12/2026; captura visual falhou. Não afirmar conferência da imagem ou da tradução PT-BR."
         }
       ]
     },
@@ -1724,7 +1737,8 @@
       "classification": "corroboração parcial",
       "locators": [
         "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
-        "https://stage.pep-web.org/content/ZBK.002.0041A"
+        "https://stage.pep-web.org/content/ZBK.002.0041A",
+        "https://pep-web.org/search/document/CWB.006.0255A"
       ],
       "review_section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire | Attention and Interpretation (1970), capítulo 4, Opacity of Memory and Desire, pp. 41–54, abertura pública",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
@@ -1749,6 +1763,16 @@
           "url": "https://stage.pep-web.org/content/ZBK.002.0041A",
           "assessment": "Contenção da preocupação com memória e desejo para manter abertura à experiência; não equivale a desprezar registro factual.",
           "access": "Trecho público consultado; não certifica obra integral."
+        },
+        {
+          "type": "localizador editorial adicional",
+          "kind": "obra citada",
+          "section": "Collected Works of W. R. Bion, vol. 6, Chapter 4, Opacity of Memory and Desire (reedição 2014)",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://pep-web.org/search/document/CWB.006.0255A",
+          "assessment": "Identidade e capítulo confirmados; texto integral não acessado nesta rodada. Não conta como confronto primário adicional."
         }
       ]
     }
