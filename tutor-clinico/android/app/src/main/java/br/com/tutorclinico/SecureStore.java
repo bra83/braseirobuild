@@ -169,6 +169,29 @@ final class SecureStore {
                             fullText.append(segs.getJSONObject(j).getString("text"));
                         }
                         if (segs.length() > 0) {
+                            // Restore edits only from this session's encrypted payload and
+                            // only if the immutable segment identity and original text match.
+                            JSONArray savedSegments = sObj.optJSONArray("mlSegments");
+                            java.util.Map<String,JSONObject> savedById = new java.util.HashMap<>();
+                            java.util.Set<String> duplicateIds = new java.util.HashSet<>();
+                            if (savedSegments != null) for (int k=0;k<savedSegments.length();k++) {
+                                JSONObject saved = savedSegments.optJSONObject(k);
+                                if (saved == null) continue;
+                                String id = saved.optString("id","");
+                                if (!id.isEmpty() && savedById.put(id,saved)!=null) duplicateIds.add(id);
+                            }
+                            for (int k=0;k<segs.length();k++) {
+                                JSONObject live = segs.getJSONObject(k);
+                                String id = live.optString("id","");
+                                JSONObject saved = savedById.get(id);
+                                if (saved == null || duplicateIds.contains(id)) continue;
+                                if (!live.optString("text").equals(saved.optString("text")) ||
+                                    live.optLong("startMs",-1)!=saved.optLong("startMs",-2) ||
+                                    live.optLong("endMs",-1)!=saved.optLong("endMs",-2)) continue;
+                                Object reviewed = saved.opt("reviewedText");
+                                if (reviewed instanceof String && !((String)reviewed).trim().isEmpty() &&
+                                    ((String)reviewed).length()<=12000) live.put("reviewedText",reviewed);
+                            }
                             sObj.put("segmentos", segs);
                             sObj.put("mlSegments", segs);
                             if (!sObj.has("mlTranscricao") || sObj.optString("mlTranscricao").isEmpty()) {
