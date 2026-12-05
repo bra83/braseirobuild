@@ -1,0 +1,17 @@
+RC13 — QA adicional (cinco processos com código de saída 0)
+PASS: d20 físico = 10
+PASS: d6 físico = 5
+PASS: d100 físico = 48
+PASS: original D&D physics d20/d6/d100 and cancel
+PASS: botão Esmagar → dado físico simulado → dano e desorientação persistidos → turno inimigo; cifra restaura Reserva, sai da mochila e consome ação; recuperação em combate confirmada.
+PASS doença: d6, persistência e dificuldade aplicada
+PASS explosão: inventário e dano ambiental reais
+PASS: Chromium DOM real, seleção de capacidade, turno e dano, efeitos especiais, arbitragem e narração SSE mockada.
+PASS ficha Glint pela interface
+PASS chave Charon, tom e persistência
+PASS retrato: prompt, recriação, retorno, confirmação e save
+PASS cena: retorno, save, escopo por hex
+PASS NPC: token, prompt, retorno, destino e persistência
+PASS campo tático: editar, selecionar, desviar, rolar, confirmar e recarregar
+Verificador ampliado: PASS node.log (reconstrução nova, 288/288, sem falhas, ignorados ou cancelados).
+Sem APK. Ponte e storage simulados nos testes correspondentes.

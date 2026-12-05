@@ -7,7 +7,7 @@ import argparse, hashlib, json, os, re, subprocess, sys, zipfile
 from pathlib import Path, PurePosixPath
 
 HANDOFF_SHA = 'ee81cba9fc5bc5744e733f8286f2a49c5b5f922514617027331d8ca66824eed8'
-BROWSER_TESTS = ('antigravity_abilities_browser.py','area_barrier_browser.py','press_browser.py','media_resume_browser.py','tts_cancel_browser.py','tts_bridge_browser.py','regional_continuity_browser.py','presence_parity_browser.py','native_table_parity_browser.py','master_transport_browser.py')
+BROWSER_TESTS = ('antigravity_abilities_browser.py','area_barrier_browser.py','press_browser.py','media_resume_browser.py','tts_cancel_browser.py','tts_bridge_browser.py','regional_continuity_browser.py','presence_parity_browser.py','native_table_parity_browser.py','master_transport_browser.py','physical_dice_browser.py','martial_moves_browser.py','cypher_consequences_browser.py','browser_audit_smoke.py','rc11_acceptance.py')
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
@@ -85,13 +85,15 @@ def main():
     root = a.output.resolve()
     manifest = stage(a.apk.resolve(), a.handoff.resolve(), a.overlay.resolve(), root)
     logs = root/'qa'; logs.mkdir()
-    env = dict(os.environ, ASSET_ROOT=str(root/'assets'))
+    env = dict(os.environ, ASSET_ROOT=str(root/'assets'), NUMENERA_ASSETS=str(root/'assets'))
     run(['node','--test', *[str(t) for t in sorted((root/'tests').glob('*.test.cjs'))]], root, logs/'node.log', env)
     text = (logs/'node.log').read_text()
     match = re.search(r'^# pass (\d+)$', text, re.M)
     failures = re.search(r'^# fail (\d+)$', text, re.M)
     skipped = re.search(r'^# skipped (\d+)$', text, re.M)
-    if not match or int(match[1]) < manifest['testCount'] or not failures or int(failures[1]) != 0 or not skipped or int(skipped[1]) != 0:
+    cancelled = re.search(r'^# cancelled (\d+)$', text, re.M)
+    total = re.search(r'^# tests (\d+)$', text, re.M)
+    if not match or int(match[1]) != manifest['testCount'] or not total or int(total[1]) != int(match[1]) or not failures or int(failures[1]) != 0 or not skipped or int(skipped[1]) != 0 or not cancelled or int(cancelled[1]) != 0:
         raise RuntimeError('Contagem de testes incompatível com o manifesto')
     if a.browser:
         for name in BROWSER_TESTS:

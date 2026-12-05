@@ -1,8 +1,8 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "9c3e0c68f69b5b70d87aa1cb0506bca92aed8428",
+  "previousCommit": "9687bd638bbaf1494d48e8a74d22a882dad19061",
   "testCount": 288,
-  "status": "Reconstrução limpa RC13: 288/288 Node e 10 percursos Chromium selecionados; pontes simuladas; Android/API reais pendentes; sem APK",
+  "status": "288/288 Node e 15/15 percursos Chromium selecionados, inclusive física d20/d6/d100 sem stub; Android/API reais pendentes; sem APK",
   "files": {
     "assets/engine.js": "8335b05475e1e58f0f5467e7e8fd1b95345aa0f6ee903aa24bdc521e39bfa9c7",
     "assets/ui.js": "560c88778f68c944d92ca1c14230c80d8603c9023423b475cb5d185eac4a5773",
@@ -27,9 +27,9 @@
   },
   "verification": {
     "script": "verify_rc13.py",
-    "sha256": "0712c53798de37615d17bffc164611c4e9b27695494fd114d195490841d81c66",
+    "sha256": "023bc1519b684bebd6cbc585f21ecb2c1a4b51e507db73c989ccede99b02d1c3",
     "handoffSha256": "ee81cba9fc5bc5744e733f8286f2a49c5b5f922514617027331d8ca66824eed8",
     "nodePassed": 288,
-    "browserPassed": 10
+    "browserPassed": 15
   }
 }
