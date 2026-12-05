@@ -1419,7 +1419,7 @@ function ecoSaveSegmentText(index,value){
  if(!s||!Number.isInteger(index)||!text||text.length>12000||ecoIsCapturing()||ecoIsPaused()){notify("Trecho inválido, vazio ou áudio em andamento.","red");return false;}
  if(ecoHasUnalignedRevision(d)){notify("A revisão integral possui alterações sem alinhamento. Preserve essa versão antes de editar por trecho.","red");return false;}
  if(d.mlTranscricao?.trim()&&ecoRevisionCompact(d.mlTranscricao)!==ecoRevisionCompact(ecoSegmentJoined(d,false))){notify("Os trechos não cobrem todo o texto original. Não foi feita nenhuma substituição.","red");return false;}
- const old=JSON.parse(JSON.stringify(s)),oldRevised=d.mlRevisada,before=state.mlDraft;
+ const oldRevised=d.mlRevisada,before=state.mlDraft;
  // A free-form revision equal to the original explicitly supersedes old segment edits.
  const priorEdits=d.mlSegments.map(x=>x.reviewedText);
  if(!ecoSegmentRevisionAligned(d))for(const x of d.mlSegments)delete x.reviewedText;
@@ -1447,10 +1447,11 @@ function ecoAnalysisRows(session,scope=ecoAnalysisScope){
   if(!["todos","desconhecido"].includes(scope))return [];
   return String(session.mlRevisada).split(/\n+|(?<=[.!?…])\s+/u).filter(t=>t.trim()).map(text=>({text,atMs:null,speaker:"desconhecido",source:"revisada sem falante",index:null}));
  }
+ const aligned=ecoSegmentRevisionAligned(session);
  if(ss.length)return ss.flatMap((s,index)=>{
   const speaker=["paciente","terapeuta"].includes(s.speaker)?s.speaker:"desconhecido";
   if(scope!=="todos"&&scope!==speaker)return [];
-  const corrected=ecoSegmentRevisionAligned(session)&&typeof s.reviewedText==="string"&&s.reviewedText.trim();
+  const corrected=aligned&&typeof s.reviewedText==="string"&&s.reviewedText.trim();
   const text=corrected?ecoSegmentEffective(s):String(s.text||"").trim();if(!text)return [];
   // Keep the original ASR turn intact, rather than breaking every sentence into tiny fragments.
   return [{text,atMs:s.startMs??null,speaker,source:corrected?"trecho revisado com falante":session?.origem==='texto'?'texto importado':"transcrição automática",index}];
