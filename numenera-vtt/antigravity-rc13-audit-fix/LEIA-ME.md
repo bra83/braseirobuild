@@ -20,3 +20,6 @@ Ataques e defesas rejeitam recursos manuais fora de 0–2 antes do limite de bô
 
 ## Alcance, coordenadas e visibilidade
 Validação do alcance também no combate abstrato; saves não podem misturar coordenadas 1D/2D; capacidades manuais e de debuff respeitam linha de visão no campo tático. Seis testes de entrada/turno executados com o motor e o catálogo versionado anterior (não extraído do APK RC13). Nenhum APK gerado.
+
+## Reexecução da suíte sobre RC13 original — 05/12/2026
+APK do Drive SHA-256 confirmado conforme manifesto. Overlay de quatro assets; engine reconstruído dos commits e SHA-256 idêntico ao GitHub (0db5c7e5cbe13ac496f8c7a7a6680a4c7065efcbfab360c513801b4a318e94b8). Scripts de atlas e áudio e testes recuperados do handoff. Node 22.16.0: 286 aprovados, 0 falhas, 0 ignorados, após corrigir a fixture de Pressionar para grau 5. Chromium: Lampejo/Barreira, Potencializar/Rejuvenescedor e ponte TTS simulada aprovados. Teste legado de mídia/áudio usa file:// bloqueado neste ambiente; não validado. Pressionar ainda não implementa movimento conjunto completo de atacante/alvo conforme descrição do catálogo; teste valida apenas colisão do empurrão atualmente automatizado. Não confundir suíte aprovada com homologação integral. DEX, API Gemini real e aparelho não verificados; nenhuma compilação.

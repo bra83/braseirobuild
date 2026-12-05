@@ -1,8 +1,8 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "ac4eef7a187b11849b8511d208ff6047a678a49e",
-  "testCount": 277,
-  "status": "seis testes de entrada/turno executados com catálogo versionado anterior; suíte integral RC13 pendente; nenhum APK gerado",
+  "previousCommit": "1758881af171b59c2d49be2245e6f37e8a0aea3f",
+  "testCount": 286,
+  "status": "286/286 testes Node aprovados com assets do APK RC13 original verificado e overlay GitHub; dois percursos Chromium de capacidades e teste de voz com ponte simulada; Android/API real pendentes; nenhum APK gerado",
   "files": {
     "assets/engine.js": "0db5c7e5cbe13ac496f8c7a7a6680a4c7065efcbfab360c513801b4a318e94b8",
     "assets/ui.js": "bcd2dfa1c864cf6776bf0c378cbf3333acf38caf4cbad448d86aa1b225942652",
@@ -12,7 +12,7 @@
     "tests/type-review.test.cjs": "9ffd95f47ec9a7aeb58d1d71cf4943883f09036165bde1ab085ffb14205a24da",
     "tests/antigravity-regression.test.cjs": "d6a27b524c57644d67b90b487b1c23139b335ca0f9acf8a7deb253068d2cda30",
     "tests/antigravity_abilities_browser.py": "78f0493d6d873ea536814d68962caeafd3d9b9618aa2335b6da63a31c1527938",
-    "tests/area-barrier.test.cjs": "3d82a078e8c3d5542a79cc1fa62e3db1de924e73e40f6596607f7c1734de3ded",
+    "tests/area-barrier.test.cjs": "e9d7cbc63edc4393b1956afdf1896a9760d9a5a73678da43240a484e675cdba4",
     "tests/area_barrier_browser.py": "bf6c4efd7718aa6f16fb32d6bf2f62c16261a8714387b08ac999e7ff610a82f1",
     "tests/combat-input.test.cjs": "b549a809862881537b24c8f1409d6cdb112153e7f59f889a60e783ef57dc2680"
   },

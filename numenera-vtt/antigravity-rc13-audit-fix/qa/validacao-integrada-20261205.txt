@@ -1,0 +1,17 @@
+RC13 original: de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb
+Engine: 0db5c7e5cbe13ac496f8c7a7a6680a4c7065efcbfab360c513801b4a318e94b8
+Node v22.16.0
+1..286
+# tests 286
+# suites 0
+# pass 286
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+PASS Lampejo: botão, área, defesa de aliado, custo único, dano, registro e save
+PASS Barreira: botão, nível, mapa, bloqueio de visão, save e remoção adjudicada
+PASS: interface → Potencializar → Rejuvenescedor → +5 Potência → consumo e persistência sem NaN
+PASS: asynchronous TTS readiness, selected voice and failure indication (mock bridge)
+BLOCKED: media_parity_browser.py — file:// ERR_BLOCKED_BY_ADMINISTRATOR
+Nenhum APK gerado. Evidência textual resumida de execução, não log integral.
