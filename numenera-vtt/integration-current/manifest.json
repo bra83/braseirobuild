@@ -5,7 +5,7 @@
   "assets": {
     "assets/living-world.js": "2895486092b7e0610bda8b94858fc45fff2e31d7120ded8bee482d006d3082af",
     "assets/atlas.js": "e63e1d64792b8d124925f826172d1bd3edb774f0b929aa03f729b343f023d755",
-    "assets/ui.js": "de382f9e41a9e1e05937f9ca1d4fe7e81d3e3e9ed4cdc10a83282a8c18199dad",
+    "assets/ui.js": "996372f8ff910c3b143ee0834419758607946f2be6509750e4af19af45d0a8fc",
     "assets/supplemental-bestiary.js": "2065b230cf6033fefcfb5ace2da7f08d94728f30d2c9fd861b801ff1abf5dd1b",
     "assets/xp-roll.js": "cff6b93b96af2e942f28658709c0a22b1db830eeefdfe66cf53687df465b874d",
     "assets/sound-library.js": "48fe4225b26efe9dbf20d8aac54ff67fe14a380fab3ea900d3bc1d255d56a5ad",
@@ -19,7 +19,7 @@
     "assets/boot-guard.js": "00fcb8907d806f7c98ae6c10ad5f00af0ca14b0cddadd12a9b5ccc05d5ec8a15",
     "assets/master-kernel.js": "36fcd10458ef205f3512911451ed9ac8bb770662273ade1df9682c4c4a012307",
     "assets/cast-speech.js": "8da1e66c3f80ae6e9cbf8b5b33b5c4a12f92ef6776d10b4cb49a42e8f6243f26",
-    "assets/engine.js": "75c584b73449132be2658d8c64b059ad862658fda0477da13c80dae1f9d9f277",
+    "assets/engine.js": "fcfa14ebc53b5018bbf8b64b7b9f7e34c5318c85d873e506f62c2c4cc14eff8c",
     "assets/mesa.css": "8fd69da0294a50baecb5f425134fc42f52aca88560be7cd16d3a18efb2332bbb",
     "assets/campaign-slots.js": "11d329a3052457af1f30d3a9e4d28a4ce62110598bb278a11999ea8b60d8b269",
     "assets/atlas-preloaded.js": "ca31afd6f4ddce14d6ffe1a3cbfb112f41b448c57a7e6d2a180d539014e32ea5",
@@ -85,7 +85,7 @@
     "classes2.dex": "8457589c66f27012dbd2f3bd87cafd98b1ee672f3b1b913f6520a60dbe960831",
     "classes.dex": "fd4ee196e2237d7e8501be6cc915cff3386a2cc80a42583972de1157cb005394"
   },
-  "testCount": 262,
+  "testCount": 265,
   "qa": [
     "browser-final.log",
     "narration-final.log",
@@ -95,8 +95,10 @@
     "presence_parity_browser.log",
     "master_transport_browser.log",
     "tts_bridge_browser.log",
-    "physical_dice_browser.log"
+    "physical_dice_browser.log",
+    "rc13-regression.log",
+    "region.log"
   ],
-  "status": "integrated source; no APK generated; incomplete supplemental automation and Android/live service validation",
+  "status": "integrated source; no APK generated; supplemental automation and Android/live service validation incomplete",
   "libraryEntries": 1379
 }

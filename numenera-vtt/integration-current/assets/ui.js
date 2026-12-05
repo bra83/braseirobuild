@@ -145,7 +145,7 @@ async function readAtlasPackage(raw){
  return {regions};
 }
 function expeditionPreferences(old){
- return {...initial(),hours:old.hours,auto:old.auto,rate:old.rate,volume:old.volume,voice:old.voice,profile:old.profile,model:old.model,stream:old.stream,theme:old.theme,castVoices:clone(old.castVoices||{}),dicePalette:old.dicePalette,diceMaterial:old.diceMaterial,diceSound:old.diceSound,quests:clone(old.quests||[]),economy:clone(old.economy||{})};
+ return {...initial(),hours:old.hours,auto:old.auto,rate:old.rate,volume:old.volume,voice:old.voice,profile:old.profile,model:old.model,stream:old.stream,theme:old.theme,castVoices:clone(old.castVoices||{}),geminiCastVoices:clone(old.geminiCastVoices||{}),dicePalette:old.dicePalette,diceMaterial:old.diceMaterial,diceSound:old.diceSound,quests:clone(old.quests||[]),economy:clone(old.economy||{})};
 }
 function saveRegionalState(n){
  const old=s?.world;if(!old?.atlasData||s.id!==n.id)return;
@@ -153,20 +153,22 @@ function saveRegionalState(n){
  const ref=atlasReference(old.atlasData),img=mapImage(old);
  n.atlasArchive??={};
  if(!n.atlasArchive[ref.edition]&&Object.keys(n.atlasArchive).length>=18)throw Error('Limite de 18 regiões arquivadas. Exporte sua campanha antes de iniciar outra região.');
- n.atlasArchive[ref.edition]={atlas:old.atlasData,...(img&&!img.bundled?{image:img}:{}),region:{pos:old.pos,visited:clone(old.visited),discoveredPois:clone(old.discoveredPois||[]),miles:old.miles,hours:old.hours,living:clone(old.living),terrainOverrides:clone(old.terrainOverrides||{}),fogOfWar:!!old.fogOfWar,scene:s.scene,npcPortraits:clone(old.npcPortraits||{})}};
+ n.atlasArchive[ref.edition]={atlas:old.atlasData,...(img&&!img.bundled?{image:img}:{}),region:{pos:old.pos,visited:clone(old.visited),discoveredPois:clone(old.discoveredPois||[]),miles:old.miles,hours:old.hours,living:clone(old.living),terrainOverrides:clone(old.terrainOverrides||{}),fogOfWar:!!old.fogOfWar,scene:s.scene,mission:s.mission,side:old.side||'oeste',sceneImageScopeVersion:1,sceneImagesScoped:clone(old.sceneImagesScoped||{}),sceneNpcs:clone(old.sceneNpcs||[]),npcPortraits:clone(old.npcPortraits||{}),story:clone(old.story||{}),resources:clone(s.resources),flags:clone(s.flags),line:old.line||''}};
 }
 async function startAtlas(raw,img=null){
  if(!s||s.pending||s.combat?.active||world().recoveryDraft||world().intrusionDraft||busy||world().living?.pending.length)throw Error('Resolva as decisões e encontros pendentes.');
  if(raw.id==='baluarte-oficial-privado'){raw.name='Amostra do Baluarte · 10 hex não calibrados';raw.provenance='Coordenadas de demonstração, não cartografia oficial.'}
  const map=AtlasCore.load(raw),start=raw.start||[...map].find(([,h])=>h.passable)?.[0],entry=AtlasCore.enter(raw,start);entry.hours=world().hours;entry.living=LivingWorld.start(entry.hours);
  if(!confirm('Iniciar expedição em '+raw.name+' com as mesmas fichas?'))return;
- let n=C.newMission(s,'atlas-'+uid(),'atlas-inicio',expeditionMembers()),old=world();
- n.world={...expeditionPreferences(old),...entry};
- if(old.atlasData&&sameAtlas(old.atlasData,atlasReference(raw))){Object.assign(n.world,{pos:old.pos,visited:clone(old.visited),discoveredPois:clone(old.discoveredPois||[]),miles:old.miles,living:clone(old.living),terrainOverrides:clone(old.terrainOverrides||{}),fogOfWar:old.fogOfWar});n.scene=s.scene;}
- else {saveRegionalState(n);const saved=n.atlasArchive?.[atlasReference(raw).edition];if(saved?.region){const reg=clone(saved.region);if(reg.hours>old.hours)throw Error('Esta região pertence a uma linha temporal posterior.');const adjusted=AtlasCore.applyTerrain(map,reg.terrainOverrides,reg.pos);reg.living=LivingWorld.advance(reg.living,adjusted,old.hours,null).state;const {scene,...regional}=reg;Object.assign(n.world,regional,{hours:old.hours});n.scene=scene;if(!img&&saved.image)storage.setItem(imageKey(n.world,n.id),JSON.stringify(saved.image));}}
+ let old=world();
+ const same=old.atlasData&&sameAtlas(old.atlasData,atlasReference(raw));
+ let n=same?clone(s):C.newMission(s,'atlas-'+uid(),'atlas-inicio',expeditionMembers());
+ if(!same)n.world={...expeditionPreferences(old),...entry};
+ if(same){n.world.atlasData=entry.atlasData;}
+ else {saveRegionalState(n);const saved=n.atlasArchive?.[atlasReference(raw).edition];if(saved?.region){const reg=clone(saved.region);if(reg.hours>old.hours)throw Error('Esta região pertence a uma linha temporal posterior.');const adjusted=AtlasCore.applyTerrain(map,reg.terrainOverrides,reg.pos);reg.living=LivingWorld.advance(reg.living,adjusted,old.hours,null).state;const {scene,mission,resources,flags,...regional}=reg;Object.assign(n.world,regional,{hours:old.hours});n.scene=scene;if(mission)n.mission=mission;if(resources)n.resources=resources;if(flags)n.flags=flags;if(!img&&saved.image)storage.setItem(imageKey(n.world,n.id),JSON.stringify(saved.image));}}
  const destination=n.world.pos;
  archiveDepartingAtlas(n);if(img)storage.setItem(imageKey(n.world,n.id),JSON.stringify({data:img.dataUrl,cal:img.cal}));
- pick=destination;tab='Cena';atlasPackage=null;let r=C.note(n,N.action(n,uid()),'Nova expedição cartográfica');await publishScene(r.state,intro(n.world,n),{intent:'Abertura da expedição',opening:true});
+ pick=destination;tab='Cena';atlasPackage=null;const resumed=!!n.world.line;let r=C.note(n,N.action(n,uid()),resumed?'Retomada da expedição':'Nova expedição cartográfica');if(resumed){publish(r.state,n.world.line,{silent:true});status('Expedição retomada; cena e imagens preservadas.');}else await publishScene(r.state,intro(n.world,n),{intent:'Abertura da expedição',opening:true});
 }
 function mapPage(w){if(w.atlasData)return importedAtlasPage(w);const h=atlas.get(pick)||atlas.get(w.pos),d=distance(atlas.get(w.pos),h);
  return '<section><div class="eyebrow">Atlas regional</div><h1>Vale dos Ecos</h1><div class="atlas-key"><span>◆ Grupo</span><span>1 hex · 25 milhas</span></div>'+hexMap(w,pick)+'<div class="row">'+btn('zoomout','Reduzir',w.zoom<=1)+btn('zoomin','Ampliar',w.zoom>=2)+'</div><h2>'+esc(h.name)+'</h2><p>'+esc(h.terrain)+' · '+d*25+' milhas em linha hexagonal · '+(w.visited.includes(pick)?'explorado':'inexplorado')+'</p>'+btn('travel',d===0?'Grupo neste hex':d===1?'Viajar 25 milhas · 8h':'Selecione um hex vizinho',d!==1||!!s.pending,'primary')+'<p><small>'+esc(place(w))+' · '+w.miles+' milhas percorridas</small></p></section>'+atlasImportPanel()}
@@ -368,7 +370,7 @@ function pruneAtlasArchive(n){
 function validateAtlasArchive(n){
  if(n.atlasArchive===undefined)return;
  const a=n.atlasArchive;if(!a||typeof a!=='object'||Array.isArray(a)||Object.keys(a).length>18)throw Error('Arquivo regional inválido.');
- for(const [key,entry] of Object.entries(a)){if(!entry?.atlas||atlasReference(entry.atlas).edition!==key)throw Error('Edição arquivada incompatível.');AtlasCore.load(entry.atlas);if(entry.image)validateBackupImage(entry.image);if(entry.region){const r=entry.region,w={...r,atlasData:entry.atlas};AtlasCore.validateWorld(w);validateLiving(w);if(r.living.pending.length||typeof r.scene!=='string'||!r.scene)throw Error('Região arquivada inválida.');}}
+ for(const [key,entry] of Object.entries(a)){if(!entry?.atlas||atlasReference(entry.atlas).edition!==key)throw Error('Edição arquivada incompatível.');AtlasCore.load(entry.atlas);if(entry.image)validateBackupImage(entry.image);if(entry.region){const r=entry.region,w={...r,atlasData:entry.atlas};AtlasCore.validateWorld(w);validateLiving(w);if(r.living.pending.length||typeof r.scene!=='string'||!r.scene||(r.mission!==undefined&&!/^[a-zA-Z0-9_-]{1,100}$/.test(r.mission)))throw Error('Região arquivada inválida.');}}
 }
 function validateBackupImage(img){
  if(!/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(img.data||'')||img.data.length>8*1024*1024||!img.cal||!Number.isInteger(img.cal.width)||!Number.isInteger(img.cal.height)||img.cal.width<=0||img.cal.height<=0||img.cal.width>12000||img.cal.height>12000||![img.cal.x,img.cal.y,img.cal.c,img.cal.d,img.cal.pixelsPer25Miles].every(Number.isFinite)||Math.hypot(img.cal.c,img.cal.d)<1||typeof img.cal.source!=='string')throw Error('Imagem cartográfica do backup inválida.');
@@ -389,7 +391,7 @@ async function publishScene(n,line,confirmed){
  if(hasConfiguredKey())return narrateConfirmed(n,line,{...confirmed,arbitratedOutcome:confirmed.arbitratedOutcome||line});
  publish(n,line);status('Narração local: configure a chave Gemini para narração remota.');
 }
-function prepare(description,stat,difficulty,training=0,kind='custom',outcomes=null){const w=world(),aid=w.aid;const assisted=MasterKernel.validAid(s,w,aid,hero().id);const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,pericia:training,recursos:assisted?1:0,esforco:0}};commit(C.prepare(s,a))}
+function prepare(description,stat,difficulty,training=null,kind='custom',outcomes=null){const w=world(),aid=w.aid;const assisted=MasterKernel.validAid(s,w,aid,hero().id);const a={...action(),description,move:kind,outcomes,task:{stat,dificuldade:difficulty,...(training===null?{taskCategory:description}:{pericia:training}),recursos:assisted?1:0,esforco:0}};commit(C.prepare(s,a))}
 async function resolve(){let p=s.pending;if(!p)return;
  let {state:n,event}=await physicalAction(die=>C.confirm(s,p,die)),w=world(n),ok=event.success,kind=p.move||(p.description==='Examinar o emissor'?'inspect':'cross'),line;
  if(kind==='inspect'){if(ok)w.story.discovered=true;line=ok?'você alinha as placas. Uma cifra brilha no encaixe. No metal aparece o desenho da estação, um hex a leste.':'um clarão apaga a imagem. Por um instante, a luz corre para leste, na direção da estação.'}
@@ -619,7 +621,7 @@ async function free(input){
  const statNorm=normalizeStatName(result.stat);
  const diffNorm=Number(result.difficulty);
  if(result.kind==='teste'&&statNorm&&Number.isInteger(diffNorm)&&diffNorm>=0&&diffNorm<=10&&[result.success,result.failure,result.description].every(x=>typeof x==='string'&&x.trim()&&x.length<=6000&&sanitize(x)&&MasterKernel.NarrativeGuardService.validate(sanitize(x)).valid)){
-  return prepare(result.description,statNorm,diffNorm,0,'custom',{...result,stat:statNorm,difficulty:diffNorm,remoteNarration:true,success:sanitize(result.success),failure:sanitize(result.failure)});
+  return prepare(result.description,statNorm,diffNorm,null,'custom',{...result,stat:statNorm,difficulty:diffNorm,remoteNarration:true,success:sanitize(result.success),failure:sanitize(result.failure)});
  }
  if(result.kind==='fala'&&typeof result.text==='string'&&result.text.trim()&&result.text.length<=12000&&sanitize(result.text)&&MasterKernel.NarrativeGuardService.validate(sanitize(result.text)).valid){
   const clean=sanitize(result.text),n=C.note(s,action(),'Ação sem teste: '+t).state;
@@ -665,7 +667,7 @@ async function handle(a){if(xpDecisionPending)throw Error('Conclua a decisão de
   if(a==='world-forage'){if(!eco.node.remaining)throw Error('Recurso esgotado neste local.');description='Procurar e coletar Sucata Numenera'}
   else if(a==='workshop-salvage'){itemId=get('salvage-id')?.value;LivingWorld.salvageItem(h,itemId,false);description='Desmontar '+h.inventario.find(i=>i.id===itemId).nome}
   else{if(!h.inventario.some(i=>i.id==='comp-sucata'&&i.quantidade>0))throw Error('Componentes insuficientes.');description='Fabricar Tochas (pacote)';difficulty=1}
-  const duration=a==='workshop-craft'?2:1;const imminent=LivingWorld.firstEncounter(w.living,w.pos,w.hours+duration);if(imminent)throw Error('Há um encontro iminente neste local. Aguarde no Mundo Vivo antes de iniciar a atividade.');tab='Cena';prepare(description,'intelecto',difficulty,0,a,{itemId,local:LivingWorld.economyKey(s,w)});return;
+  const duration=a==='workshop-craft'?2:1;const imminent=LivingWorld.firstEncounter(w.living,w.pos,w.hours+duration);if(imminent)throw Error('Há um encontro iminente neste local. Aguarde no Mundo Vivo antes de iniciar a atividade.');tab='Cena';prepare(description,'intelecto',difficulty,null,a,{itemId,local:LivingWorld.economyKey(s,w)});return;
  }
  if(['trade-buy','trade-sell'].includes(a)){
   if(s.pending||draft||s.combat?.active||busy)throw Error('Resolva as decisões pendentes.');
