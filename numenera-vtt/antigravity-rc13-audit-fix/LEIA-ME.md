@@ -26,3 +26,6 @@ APK do Drive SHA-256 confirmado conforme manifesto. Overlay de quatro assets; en
 
 ## Pressionar: deslocamento conjunto
 Atacante e alvo avançam pelo mesmo vetor curto de até 15 m escolhido na interface, mantendo distância relativa. Obstáculo/barreira/terceiro combatente em qualquer percurso impede o deslocamento de ambos, preservando dano e custo de ataque confirmado. Campo 2D usa segmento direto; 1D usa posição linear; chamadas antigas sem vetor mantêm padrão de 3 m. Referência: resumo do catálogo RC13, Character Options (2014), p. 9; não conferido contra texto integral nesta rodada. 288/288 Node aprovados e percurso Chromium com ponte de armazenamento e rolagem simuladas aprovado. Nenhum APK gerado.
+
+## Retorno de imagens na interface RC13
+Recuperação da fila no foco e ao voltar à visibilidade; confirmação protegida por ID e destino atual; troca de imagem bloqueada durante confirmação; fila vazia gravada explicitamente; adversários vivos disponíveis para reatribuição manual. Teste Chromium com imagem PNG real, ponte de compartilhamento, storage e MediaStore simulados: retorno, deduplicação, cena, descarte e adversário aprovados. 288/288 Node reexecutados. Não valida compartilhamento nativo nem API real. Nenhum APK gerado.

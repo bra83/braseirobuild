@@ -1,12 +1,12 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "702a5b881de9098ca4cbb3e717fcc704a73cc65d",
+  "previousCommit": "faaf2d03757c4d84516e903ad27ce8ba2671c001",
   "testCount": 288,
-  "status": "288/288 testes Node com assets originais RC13; Pressionar aprovado em Chromium com rolagem/storage simulados; sem APK; Android e API reais pendentes",
+  "status": "288/288 Node com RC13 original; Chromium retorno de imagem aprovado com pontes/armazenamento simulados; Android e Gemini reais pendentes; sem APK",
   "files": {
     "assets/engine.js": "8335b05475e1e58f0f5467e7e8fd1b95345aa0f6ee903aa24bdc521e39bfa9c7",
     "assets/ui.js": "560c88778f68c944d92ca1c14230c80d8603c9023423b475cb5d185eac4a5773",
-    "assets/parity-ui.js": "bbbc207a89a8e081f9c7dc770c1b4e81ea1c2c05cf036202942df13eb63dbed6",
+    "assets/parity-ui.js": "6661af638cfa7ff320931e5a9dadd1020e943fccf4ecba6e089749b9e61af303",
     "assets/xp-roll.js": "26572b345182a80d2ff42607048692a065c3514deb92eeee2ca4982c224386c2",
     "tests/engine.test.cjs": "813eb8e476891ef9ff31d17555929d8d19615d53880425f89647b65e73518b25",
     "tests/type-review.test.cjs": "9ffd95f47ec9a7aeb58d1d71cf4943883f09036165bde1ab085ffb14205a24da",
@@ -15,7 +15,8 @@
     "tests/area-barrier.test.cjs": "3c932e7921d108acb1df38c02890083e88ee3427f3d3b55bb5953e09f9aac48c",
     "tests/area_barrier_browser.py": "bf6c4efd7718aa6f16fb32d6bf2f62c16261a8714387b08ac999e7ff610a82f1",
     "tests/combat-input.test.cjs": "b549a809862881537b24c8f1409d6cdb112153e7f59f889a60e783ef57dc2680",
-    "tests/press_browser.py": "65eee4da3210636e790461f5f9d64b40dae2aa5d6f985fccd3f43adb5d3afc86"
+    "tests/press_browser.py": "65eee4da3210636e790461f5f9d64b40dae2aa5d6f985fccd3f43adb5d3afc86",
+    "tests/media_resume_browser.py": "293222a0484d4f43f209651f7329878b5eb7461ef58d0c75dfbd24cdfb1608ad"
   },
   "baseAssets": {
     "assets/engine.js": "24ced8658332780efd2120439c83ae79e0313a9143a419a360f27f802eecfb32",

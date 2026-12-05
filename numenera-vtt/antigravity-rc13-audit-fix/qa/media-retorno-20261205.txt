@@ -1,0 +1,2 @@
+Node: 288 testes, 288 aprovados, 0 falhas, 0 ignorados.
+PASS: retorno do Gemini, recuperação no foco, deduplicação, confirmação de cena, descarte e retrato de adversário; ponte/storage/MediaStore simulados
