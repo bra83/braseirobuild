@@ -14,16 +14,16 @@ with urllib.request.urlopen(UPSTREAM,timeout=60) as r:source=r.read().decode()
 old='asr_model = nemo_asr.models.ASRModel.from_pretrained(model_name=model_name)'
 assert source.count(old)==1
 source=source.replace('model_name = "nvidia/nemotron-3.5-asr-streaming-0.6b"',f'model_name = "{REPO}"')
-source=source.replace(old,'asr_model = nemo_asr.models.ASRModel.restore_from(restore_path='+repr(str(ckpts[0]))+',map_location="cpu")')
+source=source.replace(old,'asr_model = nemo_asr.models.EncDecRNNTBPEModelWithPrompt.restore_from(restore_path='+repr(str(ckpts[0]))+',map_location="cpu")')
 old='chunk_size_ms_list = [80, 160, 560, 1120]'
 assert source.count(old)==1
-source=source.replace(old,'chunk_size_ms_list = [560]')
+source=source.replace(old,'chunk_size_ms_list = [1120]')
 script=work/"export.py";script.write_text(source)
 subprocess.run([sys.executable,str(script)],cwd=work,check=True)
 import sherpa_onnx as so
 import numpy as np
 import wave
-files={n:work/"560"/n for n in ["encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx"]}
+files={n:work/"1120"/n for n in ["encoder.int8.onnx","decoder.int8.onnx","joiner.int8.onnx"]}
 files["tokens.txt"]=work/"tokens.txt"
 assert all(p.is_file() for p in files.values()),files
 # Validate metadata and ensure the export has no missing external weight references.
@@ -35,7 +35,8 @@ for name,p in files.items():
         if name.startswith("encoder"):
             meta={x.key:x.value for x in model.metadata_props}
             assert int(meta["feat_dim"])==128
-            assert json.loads(meta["prompt_dictionary"])["pt-BR"]==12
+            prompts=json.loads(meta["prompt_dictionary"])
+            assert isinstance(prompts.get("pt-BR"),int) and prompts["pt-BR"]>=0
 r=so.OnlineRecognizer.from_transducer(encoder=str(files["encoder.int8.onnx"]),decoder=str(files["decoder.int8.onnx"]),joiner=str(files["joiner.int8.onnx"]),tokens=str(files["tokens.txt"]),num_threads=4,feature_dim=128,sample_rate=16000,enable_endpoint_detection=False)
 tests=["Bom dia. Hoje vamos conversar sobre a família e o trabalho. Não senti medo.","Eu não quero deixar de falar sobre a minha ansiedade.","Às vezes eu sinto culpa quando penso na minha mãe."]
 results=[]

@@ -1,0 +1,19 @@
+{
+  "baseline": "f053076b15562e749dceac66faf236695ebc9e20",
+  "experimental_original": {
+    "run": 47481641141,
+    "artifact": 15916451843,
+    "digest": "sha256:d2c36cc0e1a4cb4efee0d85b43902a8ea61882f7c531be7e760500e27f132b6a",
+    "transcript": "Hoje o Stor media sobre a familia eutra o senti medo",
+    "quality_pass": false,
+    "android": false,
+    "scope": "synthetic CPU smoke only"
+  },
+  "brazilian": {
+    "failed_run": 47481641178,
+    "blocker": "nemo_toolkit==2.8.0rc0 not available on PyPI",
+    "retry": "3.0.0, preflight prompted RNNT class, restore explicit class, 1120ms context, validate language dictionary without hardcoded ID",
+    "status": "conversion not verified"
+  },
+  "preserve_existing": true
+}
