@@ -1,8 +1,8 @@
 {
   "baseApkSha256": "de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb",
-  "previousCommit": "9687bd638bbaf1494d48e8a74d22a882dad19061",
+  "previousCommit": "4744e68cf07254b17ab4a8a01383c97536d06a00",
   "testCount": 288,
-  "status": "288/288 Node e 15/15 percursos Chromium selecionados, inclusive física d20/d6/d100 sem stub; Android/API reais pendentes; sem APK",
+  "status": "RC14 assinado e verificado; 288/288 Node e 15/15 percursos Chromium em execução integral anterior à assinatura; Android físico e Gemini real pendentes",
   "files": {
     "assets/engine.js": "8335b05475e1e58f0f5467e7e8fd1b95345aa0f6ee903aa24bdc521e39bfa9c7",
     "assets/ui.js": "560c88778f68c944d92ca1c14230c80d8603c9023423b475cb5d185eac4a5773",
@@ -31,5 +31,20 @@
     "handoffSha256": "ee81cba9fc5bc5744e733f8286f2a49c5b5f922514617027331d8ca66824eed8",
     "nodePassed": 288,
     "browserPassed": 15
+  },
+  "release": {
+    "versionName": "0.10.0-rc14",
+    "versionCode": 17,
+    "package": "br.com.braseiro.cypher",
+    "sizeBytes": 20325749,
+    "sha256": "0d3a0fe4199497d95a8fcc2ae1dde746e8dbacd074cd2e7a084584421bd210bc",
+    "certificateSha256": "6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3",
+    "signatures": {
+      "v2": true,
+      "v3": true
+    },
+    "zipalign": true,
+    "unchangedEntries": 66,
+    "delivery": "privada; APK não publicado no GitHub"
   }
 }

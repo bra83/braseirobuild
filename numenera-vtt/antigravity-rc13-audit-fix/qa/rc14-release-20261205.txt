@@ -1,0 +1,26 @@
+Montagem RC14 — execução única do gate anterior à assinatura
+PASS node.log (288/288)
+PASS antigravity_abilities_browser.py.log
+PASS area_barrier_browser.py.log
+PASS press_browser.py.log
+PASS media_resume_browser.py.log
+PASS tts_cancel_browser.py.log
+PASS tts_bridge_browser.py.log
+PASS regional_continuity_browser.py.log
+PASS presence_parity_browser.py.log
+PASS native_table_parity_browser.py.log
+PASS master_transport_browser.py.log
+PASS physical_dice_browser.py.log
+PASS martial_moves_browser.py.log
+PASS cypher_consequences_browser.py.log
+PASS browser_audit_smoke.py.log
+PASS rc11_acceptance.py.log
+APK assinado: Braseiro_Numenera_0.10.0-rc14.apk
+20325749 bytes
+SHA256 0d3a0fe4199497d95a8fcc2ae1dde746e8dbacd074cd2e7a084584421bd210bc
+Verifies; v2=true; v3=true; signers=1
+Cert SHA256 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3
+Zipalign: OK; CRC: OK
+Alterados: AndroidManifest.xml, assets/engine.js, assets/parity-ui.js, assets/ui.js, assets/xp-roll.js.
+66 entradas preservadas. DEX, atlas e áudio intactos.
+Android físico, API real e instalação sobre versão anterior ainda não testados.
