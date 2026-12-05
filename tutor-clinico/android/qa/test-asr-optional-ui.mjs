@@ -30,6 +30,16 @@ try{
  assert.match(await panel.textContent(),/Whisper Large V3 Turbo INT8: pacote separado necessário/);
  assert.ok(await page.evaluate(()=>{ecoStatus='PARAKEET V3 · LENDO ÁUDIO';return ecoIsCapturing()&&ecoIsTranscribing()}));
  assert.ok(await page.evaluate(()=>{ecoStatus='NEMOTRON 3.5 · LENDO ÁUDIO';return ecoIsCapturing()&&ecoIsTranscribing()}));
+ assert.ok(await page.evaluate(()=>{ecoStatus='NEMOTRON PT-BR · LENDO ÁUDIO';return ecoIsCapturing()&&ecoIsTranscribing()}));
+ await page.locator('#setAsrModel').selectOption('nemotron-ptbr');
+ await page.locator('#setMicEngine').selectOption('whisper-small');
+ assert.equal(await page.evaluate(()=>JSON.parse(window.fixtureRaw).settings.asrModel),'nemotron-ptbr');
+ assert.equal(await page.evaluate(()=>JSON.parse(window.fixtureRaw).settings.micEngine),'whisper-small');
+ await page.evaluate(()=>{ecoChosenAsr='tagarela';ecoChosenMic='tagarela';ecoStatus='';window.appUnlock()});
+ assert.equal(await page.evaluate(()=>ecoChosenAsr),'nemotron-ptbr');
+ assert.equal(await page.evaluate(()=>ecoChosenMic),'whisper-small');
+ await page.evaluate(()=>{const f=JSON.parse(window.fixtureRaw);f.settings={asrModel:'invalid',micEngine:'nemotron-ptbr'};window.fixtureRaw=JSON.stringify(f);window.appUnlock()});
+ assert.deepEqual(await page.evaluate(()=>[ecoChosenAsr,ecoChosenMic]),['tagarela','tagarela']);
  assert.deepEqual(errors,[]);
  console.log('PASS ASR optional settings, install action, model choices and active statuses in Chromium (native bridge simulated).');
 }finally{await browser.close();}
