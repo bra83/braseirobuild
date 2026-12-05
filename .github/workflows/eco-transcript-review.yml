@@ -45,6 +45,8 @@ jobs:
             assert.match(await page.locator('#app').textContent(),/Transcrição automática sem versão revisada/);
             const original=await page.evaluate(()=>sessionDraft.mlTranscricao);
             const revised='Eu senti medo. Ninguém falou nada.';
+            const reveal=async()=>{await page.locator('[data-field="mlRevisada"]').evaluate(el=>{for(let p=el.parentElement;p;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;});};
+            await reveal();
             await page.locator('[data-field="mlRevisada"]').fill(revised);
             await page.locator('[data-act="ecoRefreshCriticalReview"]').click();
             assert.match(await page.locator('#app').textContent(),/Negação alterada/);
@@ -57,6 +59,7 @@ jobs:
             assert.equal(await panel.locator('details .eco-live').textContent(),original);
             assert.match(await panel.textContent(),/atribuição dos falantes continua vinculada/);
             await page.locator('[data-act="ecoWorkspaceTab"][data-id="revisar"]').click();
+            await reveal();
             await page.locator('[data-field="mlRevisada"]').fill(original);
             await page.locator('[data-act="ecoRefreshCriticalReview"]').click();
             assert.match(await page.locator('#app').textContent(),/Nenhuma diferença nas contagens de negação/);
@@ -74,6 +77,22 @@ jobs:
             assert.deepEqual(checks[2],[]);
             assert.deepEqual(checks[3],[{term:'nunca',original:1,revised:0},{term:'jamais',original:0,revised:1}]);
             assert.deepEqual(checks[4],[]);
+            const sources=await page.evaluate(()=>{
+              const s={id:'s1',data:'2026-12-01',origem:'audio',mlTranscricao:'Eu não senti medo. O que aconteceu?',mlRevisada:'Eu senti medo. O que aconteceu?',mlSegments:[{text:'Eu não senti medo.',speaker:'paciente',startMs:0},{text:'O que aconteceu?',speaker:'terapeuta',startMs:4000}]};
+              const c={sessoes:[s]};
+              const mismatch={patient:ecoAnalysisRows(s,'paciente'),therapist:ecoAnalysisRows(s,'terapeuta'),all:ecoAnalysisRows(s,'todos'),review:ecoReviewRows(c,'paciente','',''),perspective:ecoPerspectiveRows(c,'s1'),ficha:ecoFichaSource(s,'paciente')};
+              s.mlRevisada='Eu não senti medo. O que aconteceu?';
+              return {mismatch,aligned:ecoAnalysisRows(s,'paciente'),alignedReview:ecoReviewRows(c,'paciente','','')};
+            });
+            assert.deepEqual(sources.mismatch.patient,[]);
+            assert.deepEqual(sources.mismatch.therapist,[]);
+            assert.deepEqual(sources.mismatch.review,[]);
+            assert.deepEqual(sources.mismatch.perspective,[]);
+            assert.equal(sources.mismatch.ficha,'');
+            assert.equal(sources.mismatch.all[0].text,'Eu senti medo.');
+            assert.ok(sources.mismatch.all.every(r=>r.speaker==='desconhecido'&&r.atMs===null));
+            assert.equal(sources.aligned[0].text,'Eu não senti medo.');
+            assert.equal(sources.alignedReview[0].speaker,'paciente');
             assert.deepEqual(errors,[]);
             console.log('PASS: real Chromium review navigation, source preservation, negation counts and warnings; mock native bridge only.');
           }finally{await browser.close();}
