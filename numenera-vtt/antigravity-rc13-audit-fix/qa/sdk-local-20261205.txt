@@ -1,0 +1,6 @@
+Run GitHub 47559573931: success; gate privado não executado.
+Artefato SDK 15949601415: SHA256SUMS conferido para apksigner.jar e zipalign.
+APK original SHA256 de15debb9481a2fc48f66dbbfb4986976d5eafdc4273d485377500937a5541fb.
+Apksigner: v2 true, v3 true, certificado 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3.
+Zipalign: falha de carregamento libc++.so; inspeção independente ZIP: 32 entradas armazenadas, zero desalinhadas, CRC OK.
+Sem APK gerado.

@@ -57,8 +57,31 @@ jobs:
           out="$RUNNER_TEMP/numenera-sdk-tools"
           mkdir -p "$out"
           cp "$ANDROID_HOME/build-tools/35.0.0/lib/apksigner.jar" "$out/"
-          cp "$ANDROID_HOME/build-tools/35.0.0/zipalign" "$out/"
-          (cd "$out"; sha256sum apksigner.jar zipalign > SHA256SUMS)
+          sdk="$ANDROID_HOME/build-tools/35.0.0"
+          cp "$sdk/zipalign" "$out/"
+          mkdir -p "$out/lib64"
+          lib="$(find "$sdk" -name libc++.so -print -quit)"
+          test -n "$lib"
+          cp -L "$lib" "$out/lib64/libc++.so"
+          cat > "$out/zipalign-local" <<'SH'
+          #!/usr/bin/env bash
+          set -euo pipefail
+          here="$(cd "$(dirname "$0")" && pwd)"
+          export LD_LIBRARY_PATH="$here/lib64${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+          exec "$here/zipalign" "$@"
+          SH
+          chmod +x "$out/zipalign-local"
+          # Teste independente do APK privado: alinha e confere um ZIP sintético.
+          python - "$RUNNER_TEMP/numenera-test.zip" <<'PY'
+          import sys,zipfile
+          with zipfile.ZipFile(sys.argv[1],'w') as z:
+              z.writestr('unaligned.bin',b'123456789')
+          PY
+          "$out/zipalign-local" -f 4 "$RUNNER_TEMP/numenera-test.zip" "$RUNNER_TEMP/numenera-aligned.zip"
+          "$out/zipalign-local" -c 4 "$RUNNER_TEMP/numenera-aligned.zip"
+          # Somente arquivos de código já versionados no GitHub; sem APK, handoff ou chaves.
+          git archive --format=tar.gz --prefix=source/ HEAD numenera-vtt/antigravity-rc13-audit-fix > "$out/overlay-source.tar.gz"
+          (cd "$out"; sha256sum apksigner.jar zipalign lib64/libc++.so zipalign-local overlay-source.tar.gz > SHA256SUMS)
       - uses: actions/upload-artifact@v4
         with:
           name: NUMENERA-RC14-SDK-TOOLS
