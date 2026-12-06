@@ -51,20 +51,27 @@ if(mode==='authors'){
   }
   report({id:x.id,author:x.author,quote:x.speech,concept:x.concept,accepted:!!result.draft,displayed:result.draft||null,attempts});
  }
-}else if(mode==='personal'){
+}else if(mode==='personal'||mode==='dream-pair'){
  for(const x of personal){
+  if(mode==='dream-pair'&&x.id!=='two-dreams')continue;
   const marker='if("'+x.profile+'".equals(req.optString("profile"))){';
   const section=native.slice(native.indexOf(marker));
   const match=section.match(/return "([^"\n]*(?:\\.[^"\n]*)*)"\+user\+/);assert.ok(match,x.profile);
   const prefix=JSON.parse('"'+match[1]+'"');
-  const attempts=[];let questions=[];
-  for(let a=0;a<3;a++){
-   const q=a?retry(x.query,x.sources):x.query;
-   const user=task+safe(q)+'\n'+x.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
-   const r=generate(prefix+user+'<|im_end|>\n<|im_start|>assistant\n',a===2?'personal':'');
-   questions=r.runtime_ok?gate(r.raw,x.sources):[];
-   attempts.push({...r,questions});if(questions.length===2||!r.runtime_ok)break;
+  const plan=x.profile==='selfDream'?vm.runInContext('ecoDreamReportPlan',c)(x.sources):[{index:0,sources:x.sources,query:x.query}];
+  assert.equal(plan.length,x.sources.length);
+  const groups=[];
+  for(const scope of plan){
+   const attempts=[];let questions=[];
+   for(let a=0;a<3;a++){
+    const q=a?retry(scope.query,scope.sources):scope.query;
+    const user=task+safe(q)+'\n'+scope.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
+    const r=generate(prefix+user+'<|im_end|>\n<|im_start|>assistant\n',a===2?'personal':'');
+    questions=r.runtime_ok?gate(r.raw,scope.sources):[];
+    attempts.push({...r,questions});if(questions.length===2||!r.runtime_ok)break;
+   }
+   groups.push({index:scope.index,source:scope.sources[0],accepted:questions.length===2,questions,attempts});
   }
-  report({id:x.id,sources:x.sources,accepted:questions.length===2,questions,attempts});
+  report({id:x.id,sources:x.sources,accepted:groups.every(g=>g.accepted),groups,comparison_mode:'editorial'});
  }
 }else throw Error('unknown mode');
