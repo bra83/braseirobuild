@@ -58,7 +58,21 @@ with zipfile.ZipFile(sys.argv[1]) as z:
         assert 0<=summary["accepted"]<=count and abs(summary["acceptance_rate"]-summary["accepted"]/count)<1e-8
     assert advanced["model_sha256"]=="6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e"
     assert advanced["contract_enforced"] is True and advanced["clinical_validation"] is False
-    assert len(advanced["fixtures"])==3 and advanced["accepted"]>=2 and advanced["accepted"]+advanced["editorial_fallbacks"]==3
+    assert len(advanced["fixtures"])==3 and advanced["accepted"]+advanced["editorial_fallbacks"]==3
+    release=lg["author_generation_release"]
+    assert release["required_advanced_acceptance"]==2 and release["actual_advanced_acceptance"]==advanced["accepted"]
+    assert release["quality_passed"] is (advanced["accepted"]>=2)
+    assert release["fixture_count"]==3 and release["editorial_fallback_counts_as_neural"] is False
+    # Check the native implementation in the same checked-out source that built
+    # the signed APK. Missing guard or a mismatch fails publication.
+    from pathlib import Path
+    native=Path("app/src/main/java/br/com/tutorclinico/LocalLlmEngine.java").read_text()
+    flag=re.search(r"static final boolean PERSPECTIVE_RELEASE_ENABLED=(true|false);",native)
+    assert flag and release["enabled"] is (flag.group(1)=="true")
+    assert "if(perspective&&!PERSPECTIVE_RELEASE_ENABLED)throw new IOException(" in native
+    assert "llmPerspectiveReleaseEnabled===true" in html
+    assert not release["enabled"] or release["quality_passed"], "Enabled author generation did not meet the unchanged quality floor"
+    print("Author generation release capability:",release,flush=True)
     assert z.getinfo("assets/rerank/vocab.txt").file_size>0
     for name in ["assets/rerank/attribution.txt","assets/llm/attribution.txt","assets/llm/llama-license.txt"]:
         assert z.getinfo(name).file_size>0
