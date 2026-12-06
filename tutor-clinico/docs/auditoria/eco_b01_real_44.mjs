@@ -45,7 +45,7 @@ if(process.argv.includes('--self-test'))process.exit(0);
 assert.ok(exe&&model);
 const safe=s=>s.replace(/<\|/g,'‹|').replace(/\|>/g,'|›').replace(/\0/g,'');
 const out='build/eco-b01';fs.mkdirSync(out,{recursive:true});
-const report={schema:2,variant:'production_hybrid_v1',baseline_run:47130273054,baseline_accepted:36,candidate_run:47198910991,candidate_accepted:40,synthetic_only:true,clinical_validation:false,independent_review:false,commit:process.env.GITHUB_SHA||null,fixture_sha256:createHash('sha256').update(fixtureBytes).digest('hex'),model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',rows:[]};
+const report={schema:2,variant:'production_hybrid_v2_grounded_example',baseline_run:47130273054,baseline_accepted:36,candidate_run:47198910991,candidate_accepted:40,synthetic_only:true,clinical_validation:false,independent_review:false,commit:process.env.GITHUB_SHA||null,fixture_sha256:createHash('sha256').update(fixtureBytes).digest('hex'),model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e',rows:[]};
 function save(){
  const rows=report.rows;
  report.summary={expected:44,tested:rows.length,runtime_errors:rows.filter(r=>!r.runtime_ok).length,accepted_contract:rows.filter(r=>r.accepted).length,authors_with_two_results:new Set(rows.filter(r=>rows.filter(x=>x.author===r.author&&x.runtime_ok).length===2).map(r=>r.author)).size,independent_reviews:0,recovered_by_candidate:rows.filter(r=>r.accepted&&r.attempts.at(-1).prompt_variant==='candidate').length,original_accepted:rows.filter(r=>r.accepted&&r.attempts.at(-1).prompt_variant==='original').length};
