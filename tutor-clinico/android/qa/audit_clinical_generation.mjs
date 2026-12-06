@@ -314,20 +314,26 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
   assert.ok(native.includes('personal?PERSONAL_TASK:perspective?'),'Android personal profile must select the same task');
   const task=JSON.parse(taskMatch[1]);
   assert.ok(task.includes('duas perguntas abertas')&&!task.includes('síntese'));
-  const start=Date.now(),attempts=[];
-  let raw='',runtime_ok=false,questions=[],accepted=false;
-  for(let attempt=0;attempt<3;attempt++){
-   const query=attempt?retryPersonal(f.query,f.sources):f.query;
-   const user=task+safe(query)+'\n'+f.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
-   const prompt=prefix+user+'<|im_end|>\n<|im_start|>assistant\n';
-   const result=spawnSync(exe,attempt===2?[advanced,'personal']:[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
-   raw=(result.stdout||'').trim();runtime_ok=result.status===0&&!result.error&&raw.length>0;
-   questions=runtime_ok?gatePersonal(raw,f.sources):[];
-   accepted=runtime_ok&&questions.length===2;
-   attempts.push({attempt:attempt+1,syntax_constrained:attempt===2,query,raw,runtime_ok,accepted,questions});
-   if(accepted||!runtime_ok)break;
+  const start=Date.now(),attempts=[],groups=[];
+  const plan=f.profile==='selfDream'?vm.runInContext('ecoDreamReportPlan',c)(f.sources):[{index:0,sources:f.sources,query:f.query}];
+  assert.equal(plan.length,f.sources.length,f.id);
+  for(const scope of plan){
+   let raw='',runtime_ok=false,questions=[],accepted=false;
+   for(let attempt=0;attempt<3;attempt++){
+    const query=attempt?retryPersonal(scope.query,scope.sources):scope.query;
+    const user=task+safe(query)+'\n'+scope.sources.map((s,i)=>'[S'+(i+1)+'] '+safe(s)+'\n').join('');
+    const prompt=prefix+user+'<|im_end|>\n<|im_start|>assistant\n';
+    const result=spawnSync(exe,attempt===2?[advanced,'personal']:[advanced],{input:prompt,encoding:'utf8',timeout:240000,maxBuffer:2*1024*1024});
+    raw=(result.stdout||'').trim();runtime_ok=result.status===0&&!result.error&&raw.length>0;
+    questions=runtime_ok?gatePersonal(raw,scope.sources):[];
+    accepted=runtime_ok&&questions.length===2;
+    attempts.push({report_index:scope.index,attempt:attempt+1,syntax_constrained:attempt===2,query,raw,runtime_ok,accepted,questions});
+    if(accepted||!runtime_ok)break;
+   }
+   groups.push({index:scope.index,runtime_ok,accepted,questions,raw});
   }
-  personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted,questions,raw,attempts,elapsed_ms:Date.now()-start});
+  const runtime_ok=groups.every(g=>g.runtime_ok),accepted=groups.every(g=>g.accepted),questions=groups.flatMap(g=>g.questions),raw=groups.map(g=>g.raw).join('\n');
+  personalRows.push({...f,model:'Qwen2.5-1.5B-Instruct-Q4_K_M',runtime_ok,accepted,questions,raw,groups,comparison_mode:f.profile==='selfDream'?'isolated-source-questions; editorial comparison':'single-source',attempts,elapsed_ms:Date.now()-start});
   savePersonal();
   console.log('ECO personal inference',f.id,JSON.stringify({runtime_ok,accepted,question_count:questions.length,attempts:attempts.length,elapsed_ms:Date.now()-start}));
  }
@@ -335,7 +341,7 @@ for(const [name,modelPath] of [['light',assetRoot+'/model.gguf'],['advanced',adv
  assert.equal(personalRows.length,10,'All nine personal axes and the paired dream must execute');
  assert.ok(personalRows.every(x=>x.runtime_ok),'Personal model must actually execute; question rejection remains a valid fallback');
  assert.ok(personalRows.filter(x=>x.accepted).length>=personalMinAccepted,'Personal model must produce two valid questions on at least 8/10 ordinary fixtures; inspect personal-benchmark.json');
- assert.ok(personalRows.some(x=>x.id==='two-dreams'&&x.accepted),'Paired dream generation must produce two valid questions');
+ assert.ok(personalRows.some(x=>x.id==='two-dreams'&&x.accepted),'Paired dream generation must produce two valid questions per isolated report');
 
 // Compare the installed encoder and the existing local Qwen on identical, labeled
 // synthetic text pairs. Challenger only: no patient data or production model switch.
