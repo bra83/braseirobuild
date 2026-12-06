@@ -2238,3 +2238,11 @@ test('ECO dream pair isolates each source and presents both without claiming neu
  assert.match(js('ecoEditorialDreamQuestions(reviewDreams)'),/porta azul fechada/);
  assert.match(js('ecoEditorialDreamQuestions(reviewDreams)'),/semelhanças e diferenças/);
 });
+
+test('ECO editorial evidence criteria cover both concepts for every author without claiming patient findings',()=>{
+ assert.equal(js('ecoPerspectiveCatalogRows().length'),44);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>{const c=ecoPerspectiveCriteriaFor(x);return c&&c.support.length>20&&c.against.length>20}).length'),44);
+ assert.equal(js('ecoPerspectiveCatalogRows().filter(x=>{const r=ecoPerspectiveFallback(x.author,[x],"Relato fictício.");return r.criteria&&r.fallback&&r.sources[0].title===x.title&&ecoPerspectiveAudit(r.draft,2).ok}).length'),44);
+ assert.equal(js('ecoPerspectiveCriteriaFor({...ecoPerspectiveCatalogRows()[0],ref:"Outra edição"})'),null);
+ assert.ok(js('ecoPerspectiveFallback("Benjamin",[],"Fui ameaçada.").abstained'));
+});
