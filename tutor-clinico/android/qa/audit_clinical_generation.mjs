@@ -394,10 +394,15 @@ const gate=JSON.parse(fs.readFileSync(assetRoot+'/gate.txt','utf8'));
 gate.clinical_audit=reports.light;
 gate.author_benchmark={schema:expanded.schema,clinical_validation:false,authors:authorCases.map(x=>x.author),expected_authors:expanded.expected_authors,expected_adversarial:expanded.expected_adversarial,light:expanded.models.light.summary,advanced:expanded.models.advanced.summary};
 gate.advanced_audit={...reports.advanced,model_sha256:'6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e'};
+const nativeReleaseFlag=native.match(/static final boolean PERSPECTIVE_RELEASE_ENABLED=(true|false);/);
+assert.ok(nativeReleaseFlag,'Native author generation must have an explicit release capability');
+const authorQualityPassed=reports.advanced.accepted>=2;
+gate.author_generation_release={enabled:nativeReleaseFlag[1]==='true',quality_passed:authorQualityPassed,required_advanced_acceptance:2,actual_advanced_acceptance:reports.advanced.accepted,fixture_count:3,editorial_fallback_counts_as_neural:false};
 fs.writeFileSync(assetRoot+'/gate.txt',JSON.stringify(gate,null,2));
 console.log('REAL structured acceptance:',JSON.stringify({light:reports.light.accepted,advanced:reports.advanced.accepted}));
-assert.ok(reports.advanced.accepted>=2,'Advanced model must pass at least two of three actual neural generation cases; editorial fallback does not count');
-console.log('PASS advanced generation acceptance gate');
+if(gate.author_generation_release.enabled)assert.ok(authorQualityPassed,'Enabled advanced author generation must pass at least two of three actual neural generation cases; editorial fallback does not count');
+else console.log('AUTHOR GENERATION DISABLED IN RELEASE: quality threshold '+(authorQualityPassed?'met in benchmark only':'NOT MET')+'; no clinical author generation capability published');
+console.log('AUTHOR GENERATION RELEASE POLICY:',JSON.stringify(gate.author_generation_release));
 for(const model of Object.values(expanded.models)){
  assert.equal(model.summary.tested,25,'Full benchmark coverage required');
  assert.equal(model.summary.runtime_errors,0,'All benchmark runs must use real successful inference');
