@@ -1,0 +1,114 @@
+{
+  "schema": "eco.internal-review-consolidated.v1",
+  "date": "2026-12-06",
+  "scope": "Revisão editorial interna das saídas sintéticas, correções de exposição e fundamentação e delimitação de evidências. Não é revisão por especialista independente nem validação clínica.",
+  "reviewer": "ChatGPT (revisão interna)",
+  "reviewed": {
+    "contrast_cases": 44,
+    "personal_cases": 10,
+    "editorial_criteria": 44,
+    "authors": 22,
+    "documentary_inventory": {
+      "glossary": 61,
+      "perspectives": 44,
+      "chapters": 14,
+      "chapter_blocks": 70
+    }
+  },
+  "evidence": [
+    {
+      "run": 47578959520,
+      "result": "reexecução real: 8/44 respostas autorais aceitas por filtros, 3 abstenções de segurança; 9/10 exercícios pessoais. A qualidade das minutas não permite uso como conclusão clínica."
+    },
+    {
+      "run": 47600005002,
+      "result": "duas fontes oníricas isoladas: 2 perguntas por relato, ambas aceitas na primeira tentativa. Comparação editorial, não neural."
+    },
+    {
+      "run": 47599999332,
+      "result": "regressão anterior aprovada"
+    },
+    {
+      "run": 47602890134,
+      "result": "regressão de lógica e Chromium aprovada: 44 critérios condicionais, comparação imediata de 22 autores sem inferência."
+    },
+    {
+      "run": 47599219245,
+      "result": "revisão de transcrição aprovada"
+    }
+  ],
+  "decisions": [
+    "Roteiro editorial de consulta é o caminho imediato; Qwen opcional e experimental, não equivale a leitura individual validada.",
+    "Critérios favoráveis e contrários são condições a investigar, não achados sobre o paciente.",
+    "A revisão de saídas sintéticas identificou falhas de pertinência que aprovação automática não detectava. Não converter porcentagem de aceitação em precisão clínica.",
+    "Não bloquear a entrega técnica pessoal pelo parecer externo, mas não fechar critérios originalmente definidos como dependentes desse parecer.",
+    "Não reabrir funcionalidades aprovadas nem adicionar novos livros fora do escopo."
+  ],
+  "bibliographic_limit": {
+    "glossary_with_primary_record": 55,
+    "glossary_partial": 6,
+    "partial_entries": [
+      "Amplificação — Jung",
+      "Outro — Lacan",
+      "Real — Lacan",
+      "Gozo — Lacan",
+      "Preocupação materna primária — Winnicott",
+      "Atenção à incerteza — Bion"
+    ],
+    "remaining_cited_works_to_confront": [
+      "Bion, Attention and Interpretation (1970), cap. 4: abertura disponível; confronto integral da passagem pertinente ainda não demonstrado.",
+      "Anna Freud, Normality and Pathology in Childhood (1965): prefácio posterior não substitui capítulos pertinentes.",
+      "Clarkin, Yeomans e Kernberg, Psychotherapy for Borderline Personality: Focusing on Object Relations (2006): artigo coautoral é complementar.",
+      "Bromberg, Standing in the Spaces (1998) e The Shadow of the Tsunami (2011): artigos anteriores e excerto indireto não certificam edições citadas.",
+      "Bateman e Fonagy, Mentalization-Based Treatment for Personality Disorders: A Practical Guide (2016): capítulo complementar e resumos não substituem trechos do guia.",
+      "Solms, The Hidden Spring (2021): artigo de 2019 é complementar.",
+      "Lingiardi e McWilliams, PDM-3 (2026): artigo de apresentação não substitui manual."
+    ],
+    "note": "Registros privados de confronto pontual com identidade/hash já existentes não foram reabertos nem promovidos a conferência integral. Os demais itens parciais mantêm limites documentais explícitos."
+  },
+  "remaining_official": {
+    "closed": 30,
+    "total": 42,
+    "ids": [
+      "A03",
+      "B01",
+      "C06",
+      "C08",
+      "D02",
+      "D05",
+      "E03",
+      "F04",
+      "F05",
+      "G04",
+      "H02",
+      "H03"
+    ],
+    "physical": [
+      "C08",
+      "D05",
+      "F04",
+      "F05"
+    ],
+    "bibliography": [
+      "A03"
+    ],
+    "external_or_clinical_judgment": [
+      "B01",
+      "C06",
+      "C08",
+      "D02",
+      "E03",
+      "G04",
+      "H02",
+      "H03"
+    ],
+    "internal_review_disposition": "Rodada de 54 casos avaliada e correções testadas; escopo documental parcial e qualidade neural não homologada. Nenhuma alegação de fechamento integral de todos os critérios."
+  },
+  "release_candidate": {
+    "version": "1.0.1",
+    "previous_verified_run": 47522862943,
+    "previous_verified_artifact": 15935265424,
+    "code_base": "416c078143fe6d99c9bd717eb6810fa13738b398",
+    "status": "candidato técnico; sujeito ao CI integral e assinatura original"
+  }
+}
