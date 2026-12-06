@@ -271,7 +271,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$ECO_KEYSTORE_B64" ]; then
-            if grep -q "versionName '1.0.0'" app/build.gradle; then echo "::error::ECO 1.0 exige assinatura permanente."; exit 1; fi
+            if grep -q "versionName '1.0.1'" app/build.gradle; then echo "::error::ECO 1.0 exige assinatura permanente."; exit 1; fi
             echo "stable=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Sem chave permanente: APK de teste pode exigir reinstalação."
             exit 0
@@ -292,8 +292,8 @@ jobs:
           test "${actual,,}" = "${ECO_CERT_SHA256,,}" || { echo "::error::Certificado divergente; não publicar APK."; exit 1; }
           printf "Certificado permanente verificado (SHA-256): %s\n" "$actual"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/eco-security-evidence/release-badging.txt
-          if grep -q "versionName '1.0.0'" app/build.gradle; then
-            grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='32' versionName='1.0.0'" build/eco-security-evidence/release-badging.txt
+          if grep -q "versionName '1.0.1'" app/build.gradle; then
+            grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='33' versionName='1.0.1'" build/eco-security-evidence/release-badging.txt
             test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado diferente da versão RC1 aprovada."; exit 1; }
           fi
           if grep -q '^application-debuggable' build/eco-security-evidence/release-badging.txt; then echo "::error::APK depurável."; exit 1; fi
@@ -312,7 +312,7 @@ jobs:
         if: steps.signing.outputs.stable == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: ECO-v1.0.0-arm64-stable
+          name: ECO-v1.0.1-arm64-stable
           path: |
             tutor-clinico/android/app/build/outputs/apk/release/eco-stable.apk
             tutor-clinico/android/app/build/outputs/apk/release/eco-release-provenance.txt
@@ -322,7 +322,7 @@ jobs:
         if: steps.signing.outputs.stable == 'false'
         uses: actions/upload-artifact@v4
         with:
-          name: ECO-v1.0.0-arm64-debug
+          name: ECO-v1.0.1-arm64-debug
           path: tutor-clinico/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
