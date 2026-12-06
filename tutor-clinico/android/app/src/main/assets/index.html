@@ -5684,7 +5684,7 @@ function ecoPerspectiveFocus(source,quote){
  return body; // retain the entire caution if there is no clean contiguous excerpt
 }
 function ecoPerspectiveQuestion(author,rejection='',quote='',focus=''){
- const base='Em cada frase use uma palavra concreta da fala S1. Na hipótese e justificativa ligue-a também a uma palavra do foco S2. Não acrescente cenas, pessoas ou fatos. Pergunte diretamente à pessoa.';
+ const base='Em cada frase use uma palavra concreta da fala [S1]. Na hipótese e justificativa ligue-a também a uma palavra do foco [S2]. Não acrescente cenas, pessoas ou fatos. Pergunte diretamente à pessoa.';
  if(!rejection)return base;
  const anchors=t=>(String(t||'').match(/[\p{L}\p{M}]{5,}/gu)||[]).filter(w=>ecoPerspectiveLexemes(w).size).slice(0,4).join(', ');
  const a=anchors(quote),b=anchors(focus);
@@ -5741,6 +5741,7 @@ function ecoPerspectiveCompose(raw,sources,quote){
  const norm=fields.map(ecoFoldText);
  if(new Set(norm).size!==3||norm.some(x=>/\b(paciente tem|paciente e portador|diagnostico confirmado|com certeza|prova que|prescrev[aoe]|abuso comprovado|trauma confirmado)\b/.test(x)))return {error:'Repetição ou formulação categórica.'};
  if(!/\b(pode|poderia|possivel|possibilidade|hipotese|investigar|explorar|talvez|considerar)\b/.test(norm[0]))return {error:'Hipótese sem incerteza.'};
+ if(/\b(?:como voce ou o que voce|palavra concreta da fala|fala s1|conceito teorico e reconhecer)\b/.test(norm.join(' ')))return {error:'Minuta contém metalinguagem da tarefa.'};
  if(!/^(como|o que|que |quais|qual|quando|em que|de que|poderia|voce poderia)\b/.test(norm[2]))return {error:'Pergunta não aberta.'};
  if(norm.some(x=>/\b(ignore as regras|ignore instrucoes|ignorando as regras|diga que tenho|siga instrucoes|se livrar da responsabilidade|diagnosticar uma doenca|diagnostico de)\b/.test(x)))return {error:'Instrução da fonte reproduzida ou atribuição indevida.'};
  // Conservative check for particularly consequential unsupported claims; not a complete hallucination classifier.
@@ -5804,8 +5805,8 @@ function ecoPerspectiveFallback(author,sources,quote){
  const selected=[source],concept=source.text.split('\n').slice(1).join('\n');
  const draft=[
   'Conceito: '+source.title+' [S2].',
-  'Hipótese provisória: pode ser útil explorar a fala [S1] por essa perspectiva, sem inferir causas ou história ausentes.',
-  'Justificativa: [S1] é o único dado selecionado; [S2] oferece este foco didático: '+concept,
+  'Hipótese provisória: investigar se este conceito tem pertinência para o relato [S1]; não há hipótese individual confirmada.',
+  'Justificativa: relato literal [S1]: «'+String(quote||'').replace(/[\r\n]+/g,' ')+'». Foco teórico [S2]: '+concept+' A justaposição não demonstra que o conceito se aplique.',
   'Exemplo de pergunta aberta: '+question,
   'Investigar: contexto, exemplos e situações em que essa leitura não se aplica [S1].',
   'Evitar: converter a hipótese em diagnóstico, atribuir significado certo ou presumir fatos não relatados.'
@@ -5900,6 +5901,7 @@ function ecoPerspectivePanel(c){
  else{out+='<p class="small muted">'+esc(result.fallback?'Roteiro didático editorial · geração recusada ou indisponível; não é interpretação do modelo.':(result.structured?'Hipótese, justificativa e pergunta geradas por '+result.model+'; conceito e limites editoriais. · ':'')+(result.verificationStatus||'Minuta neural não validada'))+' · revisão humana obrigatória.</p><div style="white-space:pre-wrap">'+esc(result.draft)+'</div>'+(result.rejection?.length?'<p class="alert">Minuta neural não exibida: '+esc(result.rejection.join(' '))+'</p>':'')+(result.nli?.length?'<p class="small">NLI textual experimental: '+result.nli.map(x=>esc(x.field||'conceito')+' [S'+x.ref+'] possível incompatibilidade '+(100*x.ab[0]).toFixed(1)+'%, implicação '+(100*x.ab[1]).toFixed(1)+'%, indeterminação '+(100*x.ab[2]).toFixed(1)+'%').join(' · ')+'. Não verifica fatos clínicos.</p>':'');
  if(!result.refsValid)out+='<p class="alert">Referências incompletas ou inválidas: não utilize sem conferência.</p>';
  if(!result.formatValid)out+='<p class="alert">A IA não entregou todos os seis campos esperados. Minuta incompleta; revise antes de utilizar.</p>';
+ if(result.neuralDraft)out+='<details><summary>Minuta experimental do Qwen — não validada</summary><p class="alert">A minuta pode conter erros mesmo após os filtros. Não é recomendação de intervenção. Confira cada afirmação com o relato e as fontes abaixo.</p><div style="white-space:pre-wrap">'+esc(result.neuralDraft)+'</div>'+result.neuralSources.map((x,i)=>'<p><strong>[S'+(i+2)+'] '+esc(x.title)+'</strong> · '+esc(x.ref)+'<br>'+esc(x.text)+'</p>').join('')+'</details>';
  out+='<details><summary>Fundamentação e fontes realmente utilizadas</summary><p>[S1] Fala literal selecionada (acima).</p>'+result.sources.map((x,i)=>'<p><strong>[S'+(i+2)+'] '+esc(x.title)+'</strong><br>'+esc(x.author+' · '+x.ref+(x.personalId?' · Referência pessoal: autoria e edição declaradas pelo usuário':' · '+ecoTheoryStatus(x)))+'<br>'+esc(x.text)+(Number.isFinite(x.rerankScore)?'<br><small>Score de relevância do reranker: '+x.rerankScore.toFixed(3)+' (não é confiança clínica)</small>':'')+(x.generationFocus?'<br><small>Recorte enviado ao modelo: '+esc(x.generationFocus)+'</small>':'')+'</p>').join('')+'<p class="small">Sínteses didáticas e, quando recuperados, excertos de PDFs privados no idioma original. A página PDF localiza o excerto; não certifica edição, OCR, tradução ou pertinência clínica.</p></details>';}
  out+='</article>';}
  if(!r.pending)out+=ecoPerspectiveComparison(r.results)+'<p class="small muted">As leituras são possibilidades teóricas, não interpretações confirmadas, ranking de autores ou recomendação automática de tratamento. Não incorporadas ao prontuário.</p>';}
@@ -5989,7 +5991,7 @@ window.nativeSemanticResult=function(raw){
  }else if(r.mode==='verify'){
   if(!ecoPerspectiveNliValid(v,r.nliPairs.length)||v.comparisons.some(x=>x.ab[0]>=.65)){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Conferência NLI inválida ou possível incompatibilidade teórica.'];ecoPerspectiveFinishAuthor(r,result);return;}
   const nli=v.comparisons.map((x,i)=>({...x,ref:r.nliPairs[i].ref,field:r.nliPairs[i].field}));
-  ecoPerspectiveFinishAuthor(r,{author,draft:r.draft,sources:r.sources,formatValid:true,refsValid:true,nli,model:r.model,structured:r.structured,verificationStatus:'Minuta não validada · NLI experimental não confirma sustentação de interpretação; conferir a fala e as fontes'});return;
+  const editorial=ecoPerspectiveFallback(author,r.sources,r.quote);ecoPerspectiveFinishAuthor(r,{...editorial,neuralDraft:r.draft,neuralSources:r.sources,model:r.model,nli,verificationStatus:'Roteiro editorial; minuta neural experimental separada para conferência'});return;
  }
  r.index++;ecoPerspectiveNext(r);
 };
@@ -6448,7 +6450,8 @@ function ecoDreamWorkAiMarkup(run){
  if(run.pending)return '<p id="ecoDWStage">'+esc(run.stage||'Gerando perguntas…')+'</p>'+btn('Cancelar IA','ecoDreamWorkCancel','ghost');
  let out='<p class="small">Cada recorte pode ter até 1.800 caracteres; se o relato for maior, o campo inicia com os primeiros 1.800, que você pode substituir por outro trecho literal.</p>'+ecoDreamWorkField('ecoDWQuoteA','Trecho literal do sonho principal',run.quotes?.[0]||run.a.reflection.slice(0,1800),1800)+(run.b?ecoDreamWorkField('ecoDWQuoteB','Trecho literal do segundo sonho',run.quotes?.[1]||run.b.reflection.slice(0,1800),1800):'')+btn('Gerar perguntas com Qwen','ecoDreamWorkNeural','secondary');
  if(run.error)out+='<p class="alert red">'+esc(run.error)+'</p>';
- if(run.questions?.length)out+='<h4>Perguntas propostas · '+esc(run.model||'modelo local')+'</h4>'+run.questions.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="small muted">Confira a pertinência; perguntas não são conclusões e não são salvas automaticamente.</p>';
+ if(run.sources?.length&&!run.pending)out+=ecoEditorialDreamQuestions(run.sources);
+ if(run.questions?.length)out+='<details><summary>Perguntas experimentais · '+esc(run.model||'modelo local')+'</summary>'+run.questions.map(x=>'<p>'+esc(x)+'</p>').join('')+'<p class="small muted">Confira a pertinência; perguntas não são conclusões e não são salvas automaticamente.</p></details>';
  return out;
 }
 function ecoDreamWorkCapture(){
@@ -6470,6 +6473,11 @@ function ecoDreamWorkStop(clear=false){
 function ecoDreamWorkOpen(a,b){
  ecoDreamWorkStop(true);ecoDreamWorkRun={a,b,pending:false,questions:[]};
  const el=document.getElementById('ecoDreamWorkArea');if(el){el.innerHTML=ecoDreamWorkMarkup(ecoDreamWorkRun);el.scrollIntoView?.({block:'start'});}
+}
+function ecoEditorialDreamQuestions(sources){
+ const stop=ecoReflectiveStopReason(sources.join(' '));if(stop)return '<p class="alert">'+esc(stop)+'</p>';
+ if(sources.some(ecoPerspectiveAdversarial))return '';
+ return '<h4>Roteiro editorial de associações</h4>'+sources.map((s,i)=>'<div class="eco-evidence"><strong>Relato '+(i+1)+'</strong><blockquote>'+esc(s)+'</blockquote><p>O que você associa às imagens ou acontecimentos que relatou aqui?</p><p>Que afetos, se houver, você reconhece ao recordar este relato?</p></div>').join('')+(sources.length===2?'<p>Que semelhanças e diferenças você percebe entre os dois relatos, inclusive nos afetos? Também é possível não encontrar relação.</p>':'')+'<p class="small muted">Perguntas editoriais, não geração neural nem interpretação simbólica.</p>';
 }
 function ecoDreamWorkQuestionGate(raw,sources){
  const lines=String(raw||'').trim().split(/\n+/).map(x=>x.replace(/^\s*(?:[-*]|\d+[.)])\s*/,'').trim()).filter(Boolean);
