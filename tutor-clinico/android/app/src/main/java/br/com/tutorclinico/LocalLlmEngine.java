@@ -7,6 +7,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.CancellationException;
 import java.util.function.BooleanSupplier;
 final class LocalLlmEngine {
+ // 1.0.1: author-specific neural interpretations failed the original quality floor.
+ // Keep this capability disabled until a separately approved release passes it.
+ static final boolean PERSPECTIVE_RELEASE_ENABLED=false;
  static final String MODEL="Qwen2.5-0.5B-Instruct-Q4_K_M@6dd44a1";
  static final String SHA="74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db";
  static final String ADVANCED_MODEL="Qwen2.5-1.5B-Instruct-Q4_K_M@dd26da4";
@@ -75,6 +78,7 @@ final class LocalLlmEngine {
   if(!available(c))throw new IOException("Modelo generativo não instalado");
   JSONArray sources=req.getJSONArray("sources");
   boolean perspective="perspective".equals(req.optString("profile"));
+  if(perspective&&!PERSPECTIVE_RELEASE_ENABLED)throw new IOException("Perspectivas neurais suspensas: qualidade mínima não atingida. Use o roteiro editorial.");
   String prompt=buildPrompt(req);
   progress.report(0,1,"Verificando modelo generativo");
   boolean advanced=advancedAvailable(c);
