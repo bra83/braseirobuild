@@ -290,6 +290,13 @@ try{
  await page.locator('[data-act="ecoPerspectivePreset"][data-id="contemporanea"]').click();
  assert.equal(await page.locator('[data-eco-perspective-author]:checked').count(),6);
  await page.locator('[data-act="ecoPerspectivePreset"][data-id="todos"]').click();
+ const previousRequests=await page.evaluate(()=>window.ecoTestRequests.length);
+ await page.locator('[data-act="ecoPerspectiveEditorial"]').click();
+ assert.equal(await page.evaluate(()=>window.ecoTestRequests.length),previousRequests);
+ assert.equal(await page.evaluate(()=>ecoPerspectiveRun.results.length),22);
+ assert.equal(await page.evaluate(()=>ecoPerspectiveRun.results.filter(r=>r.criteria&&r.editorialAlternatives?.length===1&&r.editorialAlternatives[0].criteria).length),22);
+ assert.match(await page.locator('#app').textContent(),/O que poderia sustentá-la/);
+ assert.match(await page.locator('#app').textContent(),/O que poderia enfraquecê-la/);
  await page.locator('[data-act="ecoPerspectiveStart"]').click();
  for(const author of perspectives.authors){
   const request=await page.evaluate(()=>window.ecoTestRequests.at(-1));
