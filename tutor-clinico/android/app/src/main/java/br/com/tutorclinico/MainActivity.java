@@ -712,6 +712,7 @@ public final class MainActivity extends Activity {
                 info.put("rerankerModel", RerankEngine.MODEL);
                 info.put("llmAvailable", LocalLlmEngine.available(getApplicationContext()));
                 info.put("llmAdvancedAvailable",LocalLlmEngine.advancedAvailable(getApplicationContext()));
+                info.put("llmPerspectiveReleaseEnabled",LocalLlmEngine.PERSPECTIVE_RELEASE_ENABLED);
                 info.put("llmModel", LocalLlmEngine.advancedAvailable(getApplicationContext())?LocalLlmEngine.ADVANCED_MODEL:LocalLlmEngine.MODEL);
                 info.put("databaseType", "SQLite-Transactional-AES-GCM-v5");
                 return info.toString();
