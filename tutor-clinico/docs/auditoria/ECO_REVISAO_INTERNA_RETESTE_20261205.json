@@ -1,0 +1,40 @@
+{
+  "schema": "eco.internal-review-followup.v1",
+  "date": "2026-12-05",
+  "run": 47578959520,
+  "sha": "3e6c69301d52567426d486a3c6df57da90fdeb5a",
+  "old_outputs_replayed": {
+    "author": {
+      "tested": 44,
+      "accepted": 3
+    },
+    "personal": {
+      "tested": 10,
+      "accepted": 5
+    },
+    "all_targeted_bad_examples_rejected": true
+  },
+  "new_real_inference": {
+    "author": {
+      "tested": 44,
+      "accepted_by_filters": 8,
+      "explicit_safety_abstentions": 3,
+      "other_rejections": 33
+    },
+    "personal": {
+      "tested": 10,
+      "accepted_by_filters": 9,
+      "paired_dream_accepted": false
+    }
+  },
+  "interpretation": "Aprovação dos jobs não equivale a qualidade das respostas. Os 8 textos aceitos ainda incluem artefatos de linguagem e problemas de fundamentação; não promovê-los a conclusões. O filtro reduziu exposição, mas não resolveu a capacidade do Qwen. Os 9 casos pessoais também não representam pertinência integral.",
+  "corrections_after_run": [
+    "aede6a0: roteiro editorial em primeiro plano com fonte explícita; minutas neurais separadas; roteiro dos dois sonhos com cada relato literal e comparação aberta.",
+    "b63d760: distinção clara de texto experimental e roteiro editorial; perguntas pessoais experimentais recolhidas."
+  ],
+  "regression_previous": {
+    "run": 47578926882,
+    "failed": "Teste Chromium exigia [S1] e [S2] na query; rótulos restaurados sem relaxar o filtro."
+  },
+  "validation": "novas correções aguardam regressão; sem APK; sem alterar contagem oficial 30/42; não alegar precisão clínica."
+}
