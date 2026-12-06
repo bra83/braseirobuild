@@ -42,7 +42,8 @@
     "Critérios favoráveis e contrários são condições a investigar, não achados sobre o paciente.",
     "A revisão de saídas sintéticas identificou falhas de pertinência que aprovação automática não detectava. Não converter porcentagem de aceitação em precisão clínica.",
     "Não bloquear a entrega técnica pessoal pelo parecer externo, mas não fechar critérios originalmente definidos como dependentes desse parecer.",
-    "Não reabrir funcionalidades aprovadas nem adicionar novos livros fora do escopo."
+    "Não reabrir funcionalidades aprovadas nem adicionar novos livros fora do escopo.",
+    "Após a reprovação da execução 47607815638, suspender somente geração neural de perspectivas autorais na 1.0.1 (inclusive chamadas diretas ao motor nativo). O roteiro editorial dos 22 autores permanece; outros perfis Qwen não são desativados. O limiar 2/3 continua obrigatório para habilitar o recurso em versão futura. Não confundir liberação técnica com aprovação da capacidade suspensa."
   ],
   "bibliographic_limit": {
     "glossary_with_primary_record": 55,
@@ -109,6 +110,18 @@
     "previous_verified_run": 47522862943,
     "previous_verified_artifact": 15935265424,
     "code_base": "416c078143fe6d99c9bd717eb6810fa13738b398",
-    "status": "candidato técnico; sujeito ao CI integral e assinatura original"
+    "status": "1.0.1 candidate with author-specific Qwen interpretation capability disabled; new complete CI and signing pending",
+    "failed_run": 47607815638,
+    "failed_neural_gate": {
+      "actual_advanced_acceptance": 0,
+      "fixture_count": 3,
+      "required": 2,
+      "advanced_author_cases_accepted": 3,
+      "advanced_author_cases_total": 22,
+      "personal_accepted": 10,
+      "personal_total": 10,
+      "adversarial_rejections": 3,
+      "quality_passed": false
+    }
   }
 }
