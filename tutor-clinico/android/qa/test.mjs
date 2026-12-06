@@ -2246,3 +2246,17 @@ test('ECO editorial evidence criteria cover both concepts for every author witho
  assert.equal(js('ecoPerspectiveCriteriaFor({...ecoPerspectiveCatalogRows()[0],ref:"Outra edição"})'),null);
  assert.ok(js('ecoPerspectiveFallback("Benjamin",[],"Fui ameaçada.").abstained'));
 });
+
+test('ECO corrective release fails closed for failed author-generation capability only',()=>{
+ const java=fs.readFileSync(new URL('../app/src/main/java/br/com/tutorclinico/LocalLlmEngine.java',import.meta.url),'utf8');
+ const main=fs.readFileSync(new URL('../app/src/main/java/br/com/tutorclinico/MainActivity.java',import.meta.url),'utf8');
+ assert.match(java,/static final boolean PERSPECTIVE_RELEASE_ENABLED=false;/);
+ assert.ok(java.includes('if(perspective&&!PERSPECTIVE_RELEASE_ENABLED)throw new IOException('));
+ assert.ok(main.includes('info.put("llmPerspectiveReleaseEnabled",LocalLlmEngine.PERSPECTIVE_RELEASE_ENABLED)'));
+ assert.ok(script.includes('llmPerspectiveReleaseEnabled===true'));
+ assert.ok(script.includes('if(!editorialOnly&&!ecoPerspectiveNeuralEnabled())'));
+ const gate=fs.readFileSync(new URL('./audit_clinical_generation.mjs',import.meta.url),'utf8');
+ assert.ok(gate.includes('const authorQualityPassed=reports.advanced.accepted>=2;'));
+ assert.ok(gate.includes('if(gate.author_generation_release.enabled)assert.ok(authorQualityPassed'));
+ assert.ok(gate.includes('editorial_fallback_counts_as_neural:false'));
+});
