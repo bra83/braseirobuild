@@ -1,22 +1,23 @@
 {
   "schema": "eco.release-gate.v1",
-  "date": "2026-12-05",
-  "release": "1.0.0",
-  "versionCode": 32,
+  "date": "2026-12-06",
+  "release": "1.0.1",
+  "versionCode": 33,
   "applicationId": "br.com.tutorclinico.offline",
   "architecture": "arm64-v8a",
-  "kind": "entrega técnica de uso pessoal; homologação científica independente não concluída",
+  "kind": "atualização corretiva técnica de uso pessoal; revisão interna sintética consolidada, conferência bibliográfica parcial e avaliação externa não realizadas integralmente",
   "approved_certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
   "previous_release": {
-    "run": 47516579346,
-    "artifact": 15932038210,
-    "version": "0.26.0-arm64-rc1",
-    "versionCode": 31
+    "run": 47522862943,
+    "artifact": 15935265424,
+    "version": "1.0.0",
+    "versionCode": 32
   },
   "prior_evidence": {
-    "logic_and_ui": 47517825989,
-    "native_persistence": 47517829219,
-    "transcript_review": 47517832217
+    "logic_ui": 47602890134,
+    "dream_pair": 47600005002,
+    "transcript_review": 47599219245,
+    "internal_review": "ECO_REVISAO_INTERNA_CONSOLIDADA_20261206.json"
   },
   "scientific_criteria": {
     "closed": 30,
@@ -26,9 +27,9 @@
   "requirements": [
     "CI integral do novo SHA",
     "APK release não depurável",
-    "certificado permanente idêntico à RC1",
+    "certificado permanente idêntico à 1.0.0",
     "mesmo applicationId",
-    "versionCode 32",
+    "versionCode 33",
     "SHA256 do APK e proveniência",
     "nenhuma alteração destrutiva ao banco"
   ],
