@@ -5,7 +5,7 @@
   "versionCode": 33,
   "applicationId": "br.com.tutorclinico.offline",
   "architecture": "arm64-v8a",
-  "kind": "atualização corretiva técnica de uso pessoal; revisão interna sintética consolidada, conferência bibliográfica parcial e avaliação externa não realizadas integralmente",
+  "kind": "atualização técnica corretiva para uso pessoal: roteiro editorial de 22 autores; geração neural de interpretações autorais suspensa; demais perfis Qwen mantidos",
   "approved_certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
   "previous_release": {
     "run": 47522862943,
@@ -31,8 +31,18 @@
     "mesmo applicationId",
     "versionCode 33",
     "SHA256 do APK e proveniência",
-    "nenhuma alteração destrutiva ao banco"
+    "nenhuma alteração destrutiva ao banco",
+    "Bloqueio explícito e testado da geração neural de interpretações autorais que reprovou; sem baixar limiar de habilitação."
   ],
   "physical_validation": "pendente; não desinstalar aplicativo existente",
-  "release_state": "requested; no APK claimed until CI confirms"
+  "release_state": "requested; corrective scoped build; no APK claimed until CI confirms",
+  "author_generation": {
+    "enabled": false,
+    "quality_passed": false,
+    "required_advanced_acceptance": 2,
+    "observed_advanced_acceptance": 0,
+    "fixtures": 3,
+    "failed_run": 47607815638,
+    "policy": "O limiar original permanece obrigatório para habilitação; o aplicativo deve recusar a chamada nativa ao perfil perspective e informar a suspensão na interface. A aprovação de roteiros editoriais não conta como sucesso neural."
+  }
 }
