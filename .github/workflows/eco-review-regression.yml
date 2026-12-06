@@ -13,13 +13,7 @@ jobs:
     timeout-minutes: 35
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - {mode: replay, shard: 0}
-          - {mode: authors, shard: 0}
-          - {mode: authors, shard: 1}
-          - {mode: authors, shard: 2}
-          - {mode: personal, shard: 0}
+      matrix: ${{ fromJSON(github.event_name == 'workflow_dispatch' && '{"include":[{"mode":"replay","shard":0},{"mode":"authors","shard":0},{"mode":"authors","shard":1},{"mode":"authors","shard":2},{"mode":"personal","shard":0}]}' || '{"include":[{"mode":"dream-pair","shard":0}]}') }}
     defaults:
       run:
         working-directory: tutor-clinico/android
