@@ -36,5 +36,27 @@
     "run": 47578926882,
     "failed": "Teste Chromium exigia [S1] e [S2] na query; rótulos restaurados sem relaxar o filtro."
   },
-  "validation": "novas correções aguardam regressão; sem APK; sem alterar contagem oficial 30/42; não alegar precisão clínica."
+  "validation": "novas correções aguardam regressão; sem APK; sem alterar contagem oficial 30/42; não alegar precisão clínica.",
+  "followup_20261206": {
+    "regression_logic_ui": 47599999332,
+    "regression_status": "success",
+    "dream_pair_run": 47600005002,
+    "dream_pair_result": {
+      "accepted": true,
+      "isolated_reports": 2,
+      "questions_each": 2,
+      "first_attempt_each": true,
+      "comparison": "editorial, não inferência conjunta",
+      "review": "Perguntas de sentimento e associação correspondem à porta aberta e fechada de cada relato; não atribuem significado fixo. Limite: não exploram diretamente os afetos distintos nomeados, e não constituem validação clínica."
+    },
+    "new_editorial_criteria": {
+      "commit": "5d29b0c15507579babf304a9d01c93e7d6820cab",
+      "concepts": 44,
+      "authors": 22,
+      "scope": "Condições hipotéticas favoráveis e contrárias, não evidências observadas; opção imediata local sem inferência; Qwen experimental separado.",
+      "test_commit": "416c078143fe6d99c9bd717eb6810fa13738b398",
+      "status": "aguarda CI do novo SHA"
+    },
+    "original_scientific_count_unchanged": 30
+  }
 }
