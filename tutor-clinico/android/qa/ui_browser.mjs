@@ -297,6 +297,9 @@ try{
  assert.equal(await page.evaluate(()=>ecoPerspectiveRun.results.filter(r=>r.criteria&&r.editorialAlternatives?.length===1&&r.editorialAlternatives[0].criteria).length),22);
  assert.match(await page.locator('#app').textContent(),/O que poderia sustentá-la/);
  assert.match(await page.locator('#app').textContent(),/O que poderia enfraquecê-la/);
+ assert.equal(await page.locator('[data-act="ecoPerspectiveStart"]').count(),0);
+ assert.match(await page.locator('#app').textContent(),/Geração de interpretações autorais pelo Qwen suspensa/);
+ await page.evaluate(()=>{const original=window.NativeVault.getEngineInfo;window.NativeVault.getEngineInfo=()=>JSON.stringify({...JSON.parse(original()),llmPerspectiveReleaseEnabled:true});render();});
  await page.locator('[data-act="ecoPerspectiveStart"]').click();
  for(const author of perspectives.authors){
   const request=await page.evaluate(()=>window.ecoTestRequests.at(-1));
