@@ -1,3 +1,4 @@
+import * as importedAdventure from './importedAdventure.mjs';
 import { appendMerchantReceipt, consumeMerchantReceipt } from '../rules/merchantNegotiationReceipts.mjs';
 export function compactStoredEvent(event) {
   if (!event || typeof event !== 'object') return event;
@@ -132,5 +133,6 @@ export function applyEvent(state, event) {
     }else active.character=structuredClone(next.player.character);
     next.player.roster.schema=1;
   }
+  importedAdventure.recordCanonicalEvent(next,event);
   return next;
 }

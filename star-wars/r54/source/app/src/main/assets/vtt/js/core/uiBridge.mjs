@@ -1,3 +1,5 @@
+import * as importedAdventure from './importedAdventure.mjs';
+import * as importWorld from '../world/world.mjs';
 import * as storage_mjs_1 from "./storage.mjs";
 import * as snapshots_mjs_1 from "./snapshots.mjs";
 import * as character_mjs_1 from "../rules/character.mjs";
@@ -1075,6 +1077,30 @@ export class BraseiroUiBridge {
         catch (error) {
             return fail('CHARACTER_IMPORT_FAILED', messageOf(error));
         }
+    }
+    importedAdventureStatus() {
+        const r=this._controllerForExistingCampaign(); if(!r.ok)return r;
+        return ok(importedAdventure.publicStatus(r.data.state));
+    }
+    previewImportedAdventure(raw) {
+        const r=this._controllerForExistingCampaign(); if(!r.ok)return r;
+        try { const p=importedAdventure.importPackage(r.data.state,raw).importedAdventure.active.pkg;return ok({id:p.id,title:p.title,worldId:p.worldId,locations:p.locations.length,npcs:(p.npcs??[]).length}); }
+        catch(e){return fail('ADVENTURE_PREVIEW_FAILED',messageOf(e));}
+    }
+    importAdventureJson(raw) {
+        const r=this._controllerForExistingCampaign(); if(!r.ok)return r;
+        try { r.data.atomicAction(()=>{r.data.state=importedAdventure.importPackage(r.data.state,raw);});return ok(importedAdventure.publicStatus(r.data.state)); }
+        catch(e){return fail('ADVENTURE_IMPORT_FAILED',messageOf(e));}
+    }
+    startImportedAdventure() {
+        const r=this._controllerForExistingCampaign(); if(!r.ok)return r;
+        try { r.data.atomicAction(()=>{r.data.state=importedAdventure.beginPackage(r.data.state,importWorld);});return ok(importedAdventure.publicStatus(r.data.state)); }
+        catch(e){return fail('ADVENTURE_START_FAILED',messageOf(e));}
+    }
+    archiveImportedAdventure() {
+        const r=this._controllerForExistingCampaign(); if(!r.ok)return r;
+        try { r.data.atomicAction(()=>{r.data.state=importedAdventure.archivePackage(r.data.state);});return ok(importedAdventure.publicStatus(r.data.state)); }
+        catch(e){return fail('ADVENTURE_ARCHIVE_FAILED',messageOf(e));}
     }
     exportCampaignBackup() {
         let state;

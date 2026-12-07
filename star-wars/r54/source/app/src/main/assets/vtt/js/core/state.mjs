@@ -1,3 +1,4 @@
+import * as importedAdventure from './importedAdventure.mjs';
 import {validateJewelHoloVertigoConsumption} from '../adventure/jewelHoloParkEffects.mjs';
 import {validateJewelStarportRoutes} from '../adventure/jewelStarportRoutes.mjs';
 import {validateJewelStarportSecurity} from '../adventure/jewelStarportSecurity.mjs';
@@ -209,6 +210,7 @@ export function migrateState(value) {
     return next;
 }
 export function validateState(value) {
+    importedAdventure.validateImported(value ?? {});
     if (!value || typeof value !== 'object')
         throw new Error('Estado inválido.');
     if (value.schemaVersion !== STATE_VERSION)

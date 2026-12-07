@@ -55,7 +55,7 @@ export function isCanonicalAdventureId(id) { return ALLOWED.has(String(id ?? '')
 
 export function canonicalAdventureForSource(row = {}) {
   const text = normalize([row.fileName, row.title, row.source, row.id].filter(Boolean).join(' '));
-  for (const id of FIVE_PUBLISHED_ADVENTURE_IDS) {
+  for (const id of ALL_CANONICAL_ADVENTURE_IDS) {
     if (ALIASES[id].some(alias => containsPhrase(text, normalize(alias)))) return id;
   }
   return null;

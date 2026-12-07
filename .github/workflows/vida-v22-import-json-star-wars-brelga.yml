@@ -1,10 +1,5 @@
 name: Vida V2.2 importador JSON E2E - STAR_WARS - BRELGA
 on:
-  push:
-    branches: [integration/star-wars-voice-life-20261021, fix/star-import-schema-v22-20261023]
-    paths:
-      - '.github/workflows/vida-v22-import-json-star-wars-brelga.yml'
-      - 'star-wars/r54/source/**'
   workflow_dispatch:
 permissions:
   contents: write
@@ -43,7 +38,7 @@ jobs:
             throw 'INTEGRACAO_VIDA_V22_INCOMPLETA_NAO_GERAR_APK_SEM_IMPORTADOR_E_MEMORIA'
           }
           # Falso positivo por palavras-chave NAO equivale a teste E2E: exigir certificacao de fonte exata antes do APK.
-          if ('false' -eq 'true') {
+          if ($report -contains 'CANONICAL_20261021_APK_EQUIVALENCE=NOT_YET_VERIFIED' -or $report -contains 'FULL_JSON_TO_MASTER_TO_NPC_E2E=NOT_YET_CERTIFIED') {
             throw 'FONTE_INTEGRAL_REFERENCIA_GDRIVE_RELEASE_NAO_RECONCILIADA_NESTE_BRANCH'
           }
       - name: Android SDK e suite de build sem publicar como final
