@@ -84,7 +84,7 @@
     "production_author_generation": false,
     "clinical_validation": false,
     "physical_validation": false,
-    "release_state": "Segundo CI de release 47771302624 reprovou na igualdade de evidência bibliográfica Bion, antes da compilação. Divã e laboratório passaram. Registro de interface sincronizado com a matriz no commit 548b41e; classificação e RAG preservados. Novo CI integral necessário.",
+    "release_state": "Candidato laboratorial publicado com CI integral aprovado e assinatura permanente verificada. Não equivale a versão clinicamente homologada; teste físico pendente.",
     "model": {
       "name": "Qwen2.5-3B-Instruct-Q4_K_M",
       "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/cc1e68e/qwen2.5-3b-instruct-q4_k_m.gguf",
@@ -94,6 +94,20 @@
     "failed_run": 47768861268,
     "regression_fix": "2086738cee0f62e27702278c12c9b63cd2dd064b",
     "second_failed_run": 47771302624,
-    "evidence_sync_fix": "548b41ede5d9c250fe3289305e338e2a26c59f6a"
+    "evidence_sync_fix": "548b41ede5d9c250fe3289305e338e2a26c59f6a",
+    "verified_release": {
+      "run": 47869025605,
+      "job": 146803077588,
+      "commit": "f402c6cda3d2241de1b466c548a06cd60eeb8799",
+      "artifact": 16084803762,
+      "zip_sha256": "19a12a44e2c756bfa362136843278396c5207c2ca98fa9016675e3b3f2a73637",
+      "zip_bytes": 1709817079,
+      "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+      "versionCode": 34,
+      "versionName": "1.0.2-lab",
+      "applicationId": "br.com.tutorclinico.offline",
+      "physical_validation": false,
+      "clinical_validation": false
+    }
   }
 }
