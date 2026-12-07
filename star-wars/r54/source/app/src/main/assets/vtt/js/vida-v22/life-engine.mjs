@@ -142,9 +142,9 @@ export function transact(store,command,{verifiedByHost=false,expectedRevision=st
     case 'rest':case 'travel':case 'visit':case 'scene_tick':case 'advance':{
       const startDay=s.day;
       const toDay=c.toDay??(c.type==='advance'?NaN:s.day);
-      if(c.locationId!==undefined)ok(id(c.locationId),'local inválido');
+      if(c.locationId!==undefined&&c.locationId!==null)ok(id(c.locationId),'local inválido');
       if(c.actorIds!==undefined)ok(Array.isArray(c.actorIds)&&c.actorIds.every(id),'personagens da cena inválidos');
-      s.sceneContext={...(s.sceneContext??{}),...(c.locationId?{locationId:c.locationId}:{}),...(c.actorIds?{actorIds:cp(c.actorIds)}:{}),downtime:c.type==='rest'};
+      s.sceneContext={...(s.sceneContext??{}),...(c.locationId!==undefined?{locationId:c.locationId}:{}),...(c.actorIds?{actorIds:cp(c.actorIds)}:{}),downtime:c.type==='rest'};
       ok(Number.isSafeInteger(toDay)&&toDay>=s.day&&toDay-s.day<=36600,'avanço inválido ou maior que 100 anos');
       while(s.day<toDay){s.day++;s.budget={...s.budget,day:s.day,used:0};
         for(const e of Object.values(s.entities)){
