@@ -1,0 +1,111 @@
+package br.com.tutorclinico;
+
+import android.app.ActivityManager;
+import android.content.Context;
+import android.os.SystemClock;
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.CancellationException;
+import java.util.concurrent.TimeUnit;
+import java.util.function.BooleanSupplier;
+import java.util.function.LongConsumer;
+
+/** Internal experimental runtime only. No WebView bridge or release capability is enabled. */
+final class EcoExperimentalCascade {
+ static final String LARGE_SHA="626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d";
+ static final long LARGE_MIN=1_700_000_000L,LARGE_MAX=2_300_000_000L;
+ // Provisional thresholds based on host peak RSS (~3.41 GiB), not device measurements.
+ static final long GIB=1024L*1024*1024,LARGE_AVAILABLE=4*GIB,SMALL_AVAILABLE=2*GIB;
+ static final int ATTEMPTS=7;
+ static final long BUDGET_MS=180000;
+ static File largeFile(Context c){return new File(c.getNoBackupFilesDir(),"eco-qwen-3b-626b4a66.gguf");}
+ static boolean memoryAllowed(long available,long threshold,boolean low,boolean large){
+  return !low&&available>=Math.max(threshold,large?LARGE_AVAILABLE:SMALL_AVAILABLE);
+ }
+ static void requireMemory(Context c,boolean large)throws IOException{
+  ActivityManager m=(ActivityManager)c.getSystemService(Context.ACTIVITY_SERVICE);
+  if(m==null)throw new IOException("Memória não verificável");
+  ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();m.getMemoryInfo(info);
+  if(!memoryAllowed(info.availMem,info.threshold,info.lowMemory,large))throw new IOException("Memória disponível insuficiente para experimento neural");
+ }
+ static void check(BooleanSupplier active){if(!active.getAsBoolean())throw new CancellationException();}
+ // Raw GGUF only; use the existing streaming SHA verification without changing the stable importer.
+ static synchronized void installLarge(Context c,InputStream raw,BooleanSupplier active,LongConsumer progress)throws Exception{
+  check(active);
+  BufferedInputStream in=new BufferedInputStream(raw,65536);
+  in.mark(4);byte[] h=new byte[4];int n=0;
+  while(n<4){int k=in.read(h,n,4-n);if(k<0)break;n+=k;}
+  in.reset();
+  if(n!=4||h[0]!='G'||h[1]!='G'||h[2]!='U'||h[3]!='F')throw new IOException("Selecione o GGUF bruto oficial de 3B");
+  File dir=c.getNoBackupFilesDir(),target=largeFile(c);
+  File temp=File.createTempFile("eco-qwen-install-",".tmp",dir);
+  try{
+   try(FileOutputStream out=new FileOutputStream(temp)){
+    EcoGgufImport.copy(in,out,LARGE_SHA,LARGE_MIN,LARGE_MAX,EcoGgufImport.RESERVE,dir::getUsableSpace,active,progress);out.getFD().sync();
+   }
+   check(active);android.system.Os.rename(temp.getAbsolutePath(),target.getAbsolutePath());
+  }finally{temp.delete();}
+ }
+ interface Clock{long now();}
+ interface Attempt{String generate(boolean large,int index,long remaining,String rejection)throws Exception;}
+ // Validator returns null only for a complete accepted response. It must be the existing strict gate.
+ interface Validator{String rejection(String raw)throws Exception;}
+ static final class Result{
+  final String raw,status,model;final int calls;
+  Result(String raw,String status,String model,int calls){this.raw=raw;this.status=status;this.model=model;this.calls=calls;}
+ }
+ static Result route(String safetyStop,BooleanSupplier active,Clock clock,Attempt attempt,Validator gate)throws Exception{
+  check(active);
+  if(safetyStop==null)throw new IOException("Pré-validação de segurança ausente");
+  if(!safetyStop.isEmpty())return new Result(null,"safety_abstention",null,0);
+  long start=clock.now();int calls=0;
+  for(boolean large:new boolean[]{true,false}){
+   String rejected="";
+   for(int i=0;i<(large?4:3);i++){
+    check(active);long remaining=BUDGET_MS-(clock.now()-start);
+    if(remaining<=0)return new Result(null,"budget_exhausted",null,calls);
+    String raw=attempt.generate(large,i,remaining,rejected);calls++;
+    check(active);
+    if(clock.now()-start>=BUDGET_MS)return new Result(null,"budget_exhausted",null,calls);
+    if(raw==null||raw.trim().isEmpty())throw new IOException("Resposta neural vazia");
+    rejected=gate.rejection(raw);
+    if(rejected==null)return new Result(raw,"accepted",large?"3b":"1.5b",calls);
+   }
+  }
+  return new Result(null,"rejected",null,calls);
+ }
+ // One subprocess at a time, no output published before the caller's strict validator.
+ // The caller must supply the historical model-specific prompt and the safety preflight.
+ static synchronized String generate(Context c,boolean large,String prompt,long remaining,BooleanSupplier active)throws Exception{
+  check(active);
+  if(remaining<=0||remaining>BUDGET_MS)throw new IOException("Orçamento inválido");
+  long start=SystemClock.elapsedRealtime();
+  requireMemory(c,large);
+  File model=large?largeFile(c):LocalLlmEngine.advancedFile(c);
+  if(!large&&!LocalLlmEngine.advancedAvailable(c))throw new IOException("Qwen 1.5B não instalado");
+  model=EcoModelAssets.verifyInstalled(model,large?LARGE_SHA:LocalLlmEngine.ADVANCED_SHA,active);
+  check(active);requireMemory(c,large);
+  if(SystemClock.elapsedRealtime()-start>=remaining)throw new IOException("Tempo limite de verificação");
+  byte[] input=prompt.getBytes(StandardCharsets.UTF_8);
+  if(input.length==0||input.length>24000)throw new IOException("Contexto inválido");
+  File exe=new File(c.getApplicationInfo().nativeLibraryDir,"libeco_generate.so");
+  Process p=new ProcessBuilder(exe.getAbsolutePath(),model.getAbsolutePath(),"structured").redirectError(ProcessBuilder.Redirect.to(new File("/dev/null"))).start();
+  try{
+   try(OutputStream out=p.getOutputStream()){out.write(input);}
+   ByteArrayOutputStream out=new ByteArrayOutputStream();InputStream in=p.getInputStream();byte[] buffer=new byte[4096];
+   while(true){
+    check(active);
+    if(SystemClock.elapsedRealtime()-start>=remaining)throw new IOException("Tempo limite da geração");
+    int n;while((n=in.available())>0){check(active);n=in.read(buffer,0,Math.min(n,buffer.length));if(n<0)break;out.write(buffer,0,n);if(out.size()>16000)throw new IOException("Saída extensa");}
+    if(p.waitFor(100,TimeUnit.MILLISECONDS))break;
+   }
+   int n;while((n=in.read(buffer))!=-1){check(active);out.write(buffer,0,n);if(out.size()>16000)throw new IOException("Saída extensa");}
+   check(active);
+   if(p.exitValue()!=0)throw new IOException("Falha do runtime experimental");
+   return out.toString("UTF-8").trim();
+  }finally{
+   if(p.isAlive()){p.destroyForcibly();p.waitFor(5,TimeUnit.SECONDS);}
+   try{p.getInputStream().close();}catch(IOException ignored){}
+  }
+ }
+}
