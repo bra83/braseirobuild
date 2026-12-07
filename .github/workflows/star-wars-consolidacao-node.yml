@@ -53,5 +53,18 @@ jobs:
         working-directory: star-wars/r54/source
         run: |
           if [ -d evidence/CONSOLIDACAO_20261207 ]; then
-            find evidence/CONSOLIDACAO_20261207 -maxdepth 1 -type f -iname '*summary*' -exec cat {} \;
+            python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path('evidence/CONSOLIDACAO_20261207')
+          summary=json.loads((root/'summary.json').read_text())
+          print(json.dumps({k:v for k,v in summary.items() if k!='results'},indent=2))
+          for fail in summary['failed_files']:
+              tap=root/(Path(fail['file']).stem+'.tap')
+              print(f"::group::{fail['file']}")
+              for line in tap.read_text(errors='replace').splitlines():
+                  if len(line)>600: line=line[:600]+' ... [truncated]'
+                  print(line)
+              print("::endgroup::")
+          PY
           fi

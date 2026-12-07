@@ -108,7 +108,9 @@ test('FINAL: approved CENA shell is bound to real player-visible engine data and
   assert.match(runtime, /scene-participant-slot/);
   assert.match(runtime, /scene-action-slot/);
   assert.match(runtime, /scene-status-cell/);
-  assert.match(runtime, /view\.suggestedActions\.slice\(0,6\)/);
+  assert.match(runtime, /Array\.isArray\(view\.suggestedActions\)[\s\S]*?\[\.\.\.view\.suggestedActions\]/);
+  assert.match(runtime, /actionSlots\.forEach\(\(slot,i\)=>\{\s*const action=actions\[i\]/);
+  assert.match(runtime, /submitSuggestedAction\(root,slot,action\)/);
   assert.match(runtime, /bridgeResult\('resolveSuggestedMasterCheck'\)/);
   assert.match(runtime, />ROLAR<\/button>/);
 });
