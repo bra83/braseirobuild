@@ -3,7 +3,10 @@ import vm from "node:vm";
 import assert from "node:assert/strict";
 const html=fs.readFileSync(new URL("../app/src/main/assets/index.html",import.meta.url),"utf8");
 const start=html.indexOf("/* Do Zero ao Divã: isolated educational import;");
-const stop=html.indexOf("</script>",start);
+// The educational module ends before the independent cascade laboratory.
+const labStart=html.indexOf("// Laboratory of the real local cascade",start);
+const scriptEnd=html.indexOf("</script>",start);
+const stop=labStart>=0&&labStart<scriptEnd?labStart:scriptEnd;
 assert.ok(start>=0&&stop>start);
 const original={cases:[{id:"fake-case",nome:"Caso fictício",sessoes:[]}],appointments:[{id:"fake-agenda"}],ecoPersonalLibrary:[{id:"other",title:"Outra referência",body:"Preservar"}]};
 let cancellations=0;
