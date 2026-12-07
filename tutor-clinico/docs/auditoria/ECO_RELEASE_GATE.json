@@ -35,7 +35,7 @@
     "Bloqueio explícito e testado da geração neural de interpretações autorais que reprovou; sem baixar limiar de habilitação."
   ],
   "physical_validation": "pendente; não desinstalar aplicativo existente",
-  "release_state": "requested; corrective scoped build; no APK claimed until CI confirms",
+  "release_state": "CI técnico integral aprovado em 06/12/2026 para SHA 59e0aa0a45f0779d0ed0ba071c8764e4f6dd13d4; APK assinado publicado; validação física e científica pendentes. Não representa o head posterior.",
   "author_generation": {
     "enabled": false,
     "quality_passed": false,
@@ -44,5 +44,27 @@
     "fixtures": 3,
     "failed_run": 47607815638,
     "policy": "O limiar original permanece obrigatório para habilitação; o aplicativo deve recusar a chamada nativa ao perfil perspective e informar a suspensão na interface. A aprovação de roteiros editoriais não conta como sucesso neural."
+  },
+  "verified_release": {
+    "date": "2026-12-06",
+    "commit": "59e0aa0a45f0779d0ed0ba071c8764e4f6dd13d4",
+    "run": 47611795733,
+    "job": 145962915900,
+    "artifact": 15972359006,
+    "artifact_name": "ECO-v1.0.1-arm64-stable",
+    "artifact_zip_sha256": "4c73dda2af0074d5f032003b14868c9bdcc860fc0ae12369d831b471b40a716b",
+    "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+    "version": "1.0.1",
+    "versionCode": 33,
+    "applicationId": "br.com.tutorclinico.offline",
+    "non_debuggable_check": "passed by CI",
+    "author_generation_enabled": false,
+    "physical_validation": false,
+    "scientific_validation": false
+  },
+  "reconciliation": {
+    "date": "2026-12-07",
+    "head_at_review": "c2f18b3e4998cdf81dabce554f611de754ca08bd",
+    "scope": "Consolidação de evidências existentes; não é novo APK. Comparação com SHA publicado identificou alterações posteriores em index.html, LocalLlmEngine.java e audit_clinical_generation.mjs; perfil perspective continua desativado no head. Candidato de cascata host isolado, run 47754656683 em execução na consulta. Não publicar automaticamente nem promover geração neural; não alterar assinatura ou banco."
   }
 }
