@@ -1312,6 +1312,47 @@
       "assessment": "Localiza discussão da compreensão do sonho por reflexão conjunta. Não é confirmação direta da técnica de amplificação no vol. 16.",
       "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
+    },
+    "consolidated_evidence": {
+      "date": "2026-12-07",
+      "source_document": "ECO_REVISAO_ACERVO_CURTO_175_20261203.json",
+      "source_blob": "6a83c4f37e01017548ffd0084589a6315e8cd1a4",
+      "classification": "corroboração parcial",
+      "entries": [
+        {
+          "type": "corroboração parcial registrada apenas na matriz",
+          "kind": null,
+          "section": "CW 16, The Practical Use of Dream-Analysis, resumo IAAP",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://iaap.org/resources/academic-resources/collected-works-abstracts/volume-16-practice-psychotherapy/",
+          "assessment": "Localiza discussão da compreensão do sonho por reflexão conjunta. Não é confirmação direta da técnica de amplificação no vol. 16."
+        },
+        {
+          "type": "excerto primário público parcial",
+          "kind": "trecho acessível",
+          "section": "On the Nature of Dreams (1945), CW 8; excerto publicado em Dreams (1974), pp. 71–78",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.jungpage.org/learn/articles/analytical-psychology/86-on-the-nature-of-dreams",
+          "assessment": "Associações pessoais para estabelecer contexto e distinção entre imagens individuais e coletivas; corroboração parcial, não certificação integral da técnica.",
+          "access": "Trecho público consultado; não certifica obra integral."
+        },
+        {
+          "type": "confronto textual de trecho primário público",
+          "kind": "obra citada",
+          "section": "The Practical Use of Dream-Analysis, CW 16, §§319–320, 339–342, 351; pp. impressas 148–149, 156–157, 160",
+          "file": null,
+          "page": 148,
+          "sha": null,
+          "url": "https://s3.us-west-1.wasabisys.com/luminist/EB/I-J-K/Jung%20-%20The%20Practice%20of%20Psychotherapy.pdf#page=159",
+          "assessment": "O texto sustenta o estabelecimento de contexto mediante associações centradas na imagem, o uso de paralelos mitológicos e a prioridade do sentido para o sonhador sobre uma interpretação teórica fixa. O verbete é síntese editorial limitada; não valida prognósticos, diagnóstico por sonhos ou interpretação universal.",
+          "access": "Camada textual pública conferida em 05/12/2026; captura visual falhou. Não afirmar conferência da imagem ou da tradução PT-BR."
+        }
+      ],
+      "scope": "Sincronização de registros anteriores, não nova leitura da fonte privada. Não altera a classificação original, elegibilidade RAG ou fechamento A03."
     }
   },
   {
@@ -1819,6 +1860,36 @@
       "assessment": "O excerto distingue o plano especular e o da linguagem; a definição integral do grande Outro permanece a conferir.",
       "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
+    },
+    "consolidated_evidence": {
+      "date": "2026-12-07",
+      "source_document": "ECO_REVISAO_ACERVO_CURTO_175_20261203.json",
+      "source_blob": "6a83c4f37e01017548ffd0084589a6315e8cd1a4",
+      "classification": "corroboração parcial",
+      "entries": [
+        {
+          "type": "corroboração parcial registrada apenas na matriz",
+          "kind": null,
+          "section": "Seminário II, 25/05/1955, pp. 243–244, tradução Tomaselli, excerto e comentário",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://lacanianworks.org/session-of-seminar-ii-introduction-of-the-big-other-25th-may-1955-jacques-lacan",
+          "assessment": "O excerto distingue o plano especular e o da linguagem; a definição integral do grande Outro permanece a conferir."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Seminário II, sessão XIX, 25/05/1955, Introduction du grand Autre; distinção A/a e função da fala",
+          "file": "Lacan-Seminarios-1953-1957-ALI.pdf",
+          "page": null,
+          "sha": null,
+          "url": null,
+          "assessment": "Distingue o Outro da imagem do semelhante e o associa à função da fala; não autoriza inferência clínica individual.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
+        }
+      ],
+      "scope": "Sincronização de registros anteriores, não nova leitura da fonte privada. Não altera a classificação original, elegibilidade RAG ou fechamento A03."
     }
   },
   {
@@ -1883,6 +1954,36 @@
       "assessment": "A passagem citada distingue encontro com o real e repetição; o comentário não substitui o capítulo integral.",
       "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
+    },
+    "consolidated_evidence": {
+      "date": "2026-12-07",
+      "source_document": "ECO_REVISAO_ACERVO_CURTO_175_20261203.json",
+      "source_blob": "6a83c4f37e01017548ffd0084589a6315e8cd1a4",
+      "classification": "corroboração parcial",
+      "entries": [
+        {
+          "type": "corroboração parcial registrada apenas na matriz",
+          "kind": null,
+          "section": "Seminário XI, Seuil 1973, pp. 53–54, citação em comentário NLS",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.amp-nls.org/nls-messager/tuche-nos-lectures-our-readings-2/",
+          "assessment": "A passagem citada distingue encontro com o real e repetição; o comentário não substitui o capítulo integral."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Seminário XI, lição IV, 05/02/1964, final da página impressa 61",
+          "file": "Lacan-Seminarios-1964-1967-ALI.pdf",
+          "page": 61,
+          "sha": null,
+          "url": null,
+          "assessment": "Distingue automaton, rede de significantes, de tuché, encontro com o real; não certifica toda a formulação do registro do real.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
+        }
+      ],
+      "scope": "Sincronização de registros anteriores, não nova leitura da fonte privada. Não altera a classificação original, elegibilidade RAG ou fechamento A03."
     }
   },
   {
@@ -1924,6 +2025,36 @@
       "assessment": "Localização bibliográfica do conceito; sem leitura da passagem primária nesta rodada.",
       "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
+    },
+    "consolidated_evidence": {
+      "date": "2026-12-07",
+      "source_document": "ECO_REVISAO_ACERVO_CURTO_175_20261203.json",
+      "source_blob": "6a83c4f37e01017548ffd0084589a6315e8cd1a4",
+      "classification": "corroboração parcial",
+      "entries": [
+        {
+          "type": "corroboração parcial registrada apenas na matriz",
+          "kind": null,
+          "section": "Seminário VII, 1959–1960, índice de sessões, incluindo Jouissance and debt",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.lacan.com/seminars1b.htm",
+          "assessment": "Localização bibliográfica do conceito; sem leitura da passagem primária nesta rodada."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Seminário VII, 1959–1960, discussão de Kant, lei moral, prazer e gozo, páginas impressas 302–303",
+          "file": "Lacan-Seminarios-1958-1963-ALI.pdf",
+          "page": 302,
+          "sha": null,
+          "url": null,
+          "assessment": "Diferencia prazer e gozo no argumento sobre a lei moral; não permite atribuir motivos ao paciente.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
+        }
+      ],
+      "scope": "Sincronização de registros anteriores, não nova leitura da fonte privada. Não altera a classificação original, elegibilidade RAG ou fechamento A03."
     }
   },
   {
@@ -2163,6 +2294,42 @@
       "assessment": "O início descreve a orientação para as necessidades do bebê; restante restrito. Não sustenta universalidade biológica.",
       "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
+    },
+    "consolidated_evidence": {
+      "date": "2026-12-07",
+      "source_document": "ECO_REVISAO_ACERVO_CURTO_175_20261203.json",
+      "source_blob": "6a83c4f37e01017548ffd0084589a6315e8cd1a4",
+      "classification": "corroboração parcial",
+      "entries": [
+        {
+          "type": "corroboração parcial registrada apenas na matriz",
+          "kind": null,
+          "section": "Primary Maternal Preoccupation, p. 300, abertura acessível",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://stage.pep-web.org/content/IPL.100.0300A",
+          "assessment": "O início descreve a orientação para as necessidades do bebê; restante restrito. Não sustenta universalidade biológica."
+        },
+        {
+          "type": "confronto primário privado pontual",
+          "kind": "obra citada",
+          "section": "Through Paediatrics to Psycho-Analysis, edição 1975, primeira 1958, capítulo XXIV (1956), páginas impressas 302–303",
+          "file": "Winnicott-1958-Da-pediatria-a-psicanalise.pdf",
+          "page": 302,
+          "sha": null,
+          "url": null,
+          "assessment": "Formula sensibilidade intensificada no fim da gestação e primeiras semanas, seguida de recuperação; conceito histórico, não obrigação biológica universal nem justificativa para culpabilizar cuidadores.",
+          "access": "Camada textual consultada na biblioteca privada; paginação impressa quando indicada; hash não recalculado nesta rodada; sem certificação de tradução ou obra integral."
+        }
+      ],
+      "scope": "Sincronização de registros anteriores, não nova leitura da fonte privada. Não altera a classificação original, elegibilidade RAG ou fechamento A03.",
+      "public_recheck": {
+        "url": "https://stage.pep-web.org/content/IPL.100.0300A",
+        "section": "Abertura pública, p. 300, capítulo XXIV, edição 1975",
+        "assessment": "O autor endossa a crítica de Anna Freud à culpabilização simplista da mãe e situa a relevância do ambiente inicial. A abertura não equivale ao capítulo integral.",
+        "access": "Abertura conferida; texto completo restrito. PDF institucional alternativo exibe citação na introdução; captura visual indisponível, não usada como nova conferência primária."
+      }
     }
   },
   {
@@ -2351,6 +2518,51 @@
       "assessment": "Índice editorial localizado; passagem primária indisponível.",
       "scope": "Corroboração ou localização parcial, sem conferência primária integral.",
       "result": "corroboração parcial"
+    },
+    "consolidated_evidence": {
+      "date": "2026-12-07",
+      "source_document": "ECO_REVISAO_ACERVO_CURTO_175_20261203.json",
+      "source_blob": "6a83c4f37e01017548ffd0084589a6315e8cd1a4",
+      "classification": "corroboração parcial",
+      "entries": [
+        {
+          "type": "corroboração parcial registrada apenas na matriz",
+          "kind": null,
+          "section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
+          "assessment": "Índice editorial localizado; passagem primária indisponível."
+        },
+        {
+          "type": "excerto primário público parcial",
+          "kind": "trecho acessível",
+          "section": "Attention and Interpretation (1970), capítulo 4, Opacity of Memory and Desire, pp. 41–54, abertura pública",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://stage.pep-web.org/content/ZBK.002.0041A",
+          "assessment": "Contenção da preocupação com memória e desejo para manter abertura à experiência; não equivale a desprezar registro factual.",
+          "access": "Trecho público consultado; não certifica obra integral."
+        },
+        {
+          "type": "localizador editorial adicional",
+          "kind": "obra citada",
+          "section": "Collected Works of W. R. Bion, vol. 6, Chapter 4, Opacity of Memory and Desire (reedição 2014)",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://pep-web.org/search/document/CWB.006.0255A",
+          "assessment": "Identidade e capítulo confirmados; texto integral não acessado nesta rodada. Não conta como confronto primário adicional."
+        }
+      ],
+      "scope": "Sincronização de registros anteriores, não nova leitura da fonte privada. Não altera a classificação original, elegibilidade RAG ou fechamento A03.",
+      "public_recheck": {
+        "url": "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
+        "section": "Índice editorial, capítulo 4",
+        "assessment": "Identidade confirmada; abertura PEP não acessível nesta consulta. Nenhuma nova conferência primária."
+      }
     }
   },
   {
