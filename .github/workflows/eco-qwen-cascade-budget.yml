@@ -12,6 +12,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tutor-clinico/android
+            tutor-clinico/docs/auditoria/ECO_B01_CASOS_CONTRASTANTES_44.json
+            tutor-clinico/docs/auditoria/eco_qwen_cascade_real.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verificar implementação do limite de sete tentativas
+        working-directory: tutor-clinico/android
+        run: node ../docs/auditoria/eco_qwen_cascade_real.mjs --self-test
       - uses: actions/download-artifact@v4
         with:
           name: ECO-Qwen-cascade-real
