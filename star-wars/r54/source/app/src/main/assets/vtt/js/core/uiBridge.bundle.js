@@ -22381,6 +22381,30 @@ function rollSWE02VehicleInitiative(roster, { rng = Math.random, unawareCharacte
         round: 1, index: 0, completedRounds: 0, actionReceipts: []
     };
 }
+function validateInitiativeDice(slot, roll) {
+    const check=slot.check, pool=check?.pool, faces=check?.faces;
+    const fail=()=>{throw Error('SWE02 p.12: prova de dados da iniciativa adulterada.');};
+    if(!pool||!Array.isArray(faces)||!Number.isSafeInteger(pool.ability)||!Number.isSafeInteger(pool.proficiency)||
+       pool.ability<0||pool.proficiency<0||pool.ability+pool.proficiency<1||pool.ability+pool.proficiency>6||
+       Object.keys(pool).some(k=>!['ability','proficiency','difficulty','challenge','boost','setback'].includes(k))||
+       ['difficulty','challenge','boost','setback'].some(k=>(pool[k]??0)!==0)||
+       faces.length!==pool.ability+pool.proficiency)fail();
+    if(slot.side==='npc'&&(pool.ability!==2||pool.proficiency!==0))fail();
+    let cursor=0;
+    const replay=roll(pool,()=>{
+        const saved=faces[cursor], type=cursor<pool.ability?'ability':'proficiency', sides=type==='ability'?8:12;
+        cursor++;
+        if(saved?.type!==type||!Number.isSafeInteger(saved.index)||saved.index<0||saved.index>=sides)fail();
+        return (saved.index+0.5)/sides;
+    });
+    const equalSymbols=(a,b)=>a&&b&&Object.keys(a).length===Object.keys(b).length&&Object.keys(b).every(k=>a[k]===b[k]);
+    if(faces.some((f,i)=>!equalSymbols(f.face,replay.faces[i].face))||
+       !equalSymbols(check.raw,replay.raw)||
+       ['netSuccess','netAdvantage','triumph','despair','success'].some(k=>check[k]!==replay[k])||
+       slot.successes!==Math.max(0,replay.netSuccess)||slot.advantages!==Math.max(0,replay.netAdvantage)||
+       slot.triumphs!==replay.triumph)fail();
+}
+
 function validateSWE02VehicleInitiative(combat, roster = null) {
     const initiative = combat?.swe02Initiative;
     if (combat?.publishedVehicleContext?.id !== 'swe02-thwheek-p239')
@@ -22395,8 +22419,7 @@ function validateSWE02VehicleInitiative(combat, roster = null) {
     if (!initiative || initiative.source?.printedPage !== 12 || initiative.source?.productCode !== 'SWE02' ||
         !Array.isArray(initiative.slots) || initiative.slots.length < 2 || initiative.slots.length > 9 ||
         !Number.isSafeInteger(initiative.index) || initiative.index < 0 || initiative.index >= initiative.slots.length ||
-        initiative.completedRounds !== initiative.round - 1 || initiative.round !== combat.round ||
-        initiative.round !== combat.round || initiative.slots.filter(x => x.actorId === 'swe02-thwheek').length !== 1)
+        initiative.completedRounds !== initiative.round - 1 || initiative.round !== combat.round || initiative.slots.filter(x => x.actorId === 'swe02-thwheek').length !== 1)
         throw Error('SWE02 p.12: iniciativa veicular ausente ou inválida.');
     const ids = new Set();
     for (let i = 0; i < initiative.slots.length; i++) {
@@ -22405,6 +22428,7 @@ function validateSWE02VehicleInitiative(combat, roster = null) {
             !Number.isSafeInteger(slot.successes) || slot.successes < 0 || !Number.isSafeInteger(slot.advantages) || slot.advantages < 0 ||
             !Number.isSafeInteger(slot.triumphs) || slot.triumphs < 0 || !slot.check)
             throw Error('SWE02 p.12: slot de iniciativa adulterado.');
+        validateInitiativeDice(slot,narrativeDice_mjs_1.rollPool);
         ids.add(slot.actorId);
     }
     const ordered = [...initiative.slots].sort((a, b) => b.successes - a.successes || b.advantages - a.advantages ||
