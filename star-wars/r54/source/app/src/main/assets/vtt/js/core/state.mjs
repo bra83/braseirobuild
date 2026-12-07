@@ -1,3 +1,4 @@
+import * as vidaHost from '../vida-v22/starwarsHost.mjs';
 import * as importedAdventure from './importedAdventure.mjs';
 import {validateJewelHoloVertigoConsumption} from '../adventure/jewelHoloParkEffects.mjs';
 import {validateJewelStarportRoutes} from '../adventure/jewelStarportRoutes.mjs';
@@ -211,6 +212,7 @@ export function migrateState(value) {
 }
 export function validateState(value) {
     importedAdventure.validateImported(value ?? {});
+    vidaHost.validateVida(value ?? {});
     if (!value || typeof value !== 'object')
         throw new Error('Estado inválido.');
     if (value.schemaVersion !== STATE_VERSION)

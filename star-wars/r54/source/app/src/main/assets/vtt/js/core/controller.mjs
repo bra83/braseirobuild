@@ -1,3 +1,4 @@
+import * as vidaHost from '../vida-v22/starwarsHost.mjs';
 import * as importedAdventure from './importedAdventure.mjs';
 import {confirmJewelStarportRoute,registerJewelStarportDestruction} from '../adventure/jewelStarportRoutes.mjs';
 import {attemptJewelStarportShipAccess,jewelUnpreparedSpaceUpgrade} from '../adventure/jewelStarportSecurity.mjs';
@@ -947,9 +948,12 @@ export class GameController {
         const prepared = localMaster_mjs_1.prepareLocalMasterTurn(before, intentText.trim());
         const privateImportContext = importedAdventure.masterContext(before);
         if (privateImportContext) prepared.context.braseiroImportedAdventureGmOnly = privateImportContext;
+        const vidaGm = vidaHost.vidaContext(before,'gm');
+        if (vidaGm) prepared.context.braseiroVidaGmOnly = vidaGm;
         try {
             const remote = await provider_mjs_1.requestHttpMasterProposal({ endpoint, context: prepared.context, fetchImpl, timeoutMs, signal });
             delete prepared.context.braseiroImportedAdventureGmOnly;
+            delete prepared.context.braseiroVidaGmOnly;
             const knownRuleIds = prepared.context.rules.map(r => r.id);
             const proposal = proposal_mjs_1.validateMasterProposal(remote.proposal, { knownRuleIds, pendingAcquisition: before.master?.pendingAcquisition });
             let next = events_mjs_1.applyEvent(before, { id: ids_mjs_1.newId('act'), type: 'PLAYER_INTENT', at: new Date().toISOString(), payload: { text: intentText.trim() } });

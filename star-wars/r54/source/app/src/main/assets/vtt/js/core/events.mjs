@@ -1,3 +1,4 @@
+import * as vidaHost from '../vida-v22/starwarsHost.mjs';
 import * as importedAdventure from './importedAdventure.mjs';
 import { appendMerchantReceipt, consumeMerchantReceipt } from '../rules/merchantNegotiationReceipts.mjs';
 export function compactStoredEvent(event) {
@@ -134,5 +135,6 @@ export function applyEvent(state, event) {
     next.player.roster.schema=1;
   }
   importedAdventure.recordCanonicalEvent(next,event);
+  vidaHost.applyVidaEvent(state,next,event);
   return next;
 }

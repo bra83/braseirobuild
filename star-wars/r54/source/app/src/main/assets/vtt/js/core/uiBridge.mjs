@@ -1,3 +1,4 @@
+import * as vidaHost from '../vida-v22/starwarsHost.mjs';
 import * as importedAdventure from './importedAdventure.mjs';
 import * as importWorld from '../world/world.mjs';
 import * as storage_mjs_1 from "./storage.mjs";
@@ -1078,6 +1079,20 @@ export class BraseiroUiBridge {
             return fail('CHARACTER_IMPORT_FAILED', messageOf(error));
         }
     }
+    vidaV22Status() {
+        const r=this._controllerForExistingCampaign();if(!r.ok)return r;
+        try{return ok(vidaHost.vidaStatus(r.data.state));}catch(e){return fail('VIDA_STATUS_FAILED',messageOf(e));}
+    }
+    configureVidaV22(options={}) {
+        const r=this._controllerForExistingCampaign();if(!r.ok)return r;
+        try{r.data.atomicAction(()=>{r.data.state=vidaHost.configureVida(r.data.state,options);});return ok(vidaHost.vidaStatus(r.data.state));}
+        catch(e){return fail('VIDA_CONFIG_FAILED',messageOf(e));}
+    }
+    chooseVidaV22(offerId,choice) {
+        const r=this._controllerForExistingCampaign();if(!r.ok)return r;
+        try{r.data.atomicAction(()=>{r.data.state=vidaHost.chooseVida(r.data.state,offerId,choice);});return ok(vidaHost.vidaStatus(r.data.state));}
+        catch(e){return fail('VIDA_CHOICE_FAILED',messageOf(e));}
+    }
     importedAdventureStatus() {
         const r=this._controllerForExistingCampaign(); if(!r.ok)return r;
         return ok(importedAdventure.publicStatus(r.data.state));
@@ -1094,7 +1109,7 @@ export class BraseiroUiBridge {
     }
     startImportedAdventure() {
         const r=this._controllerForExistingCampaign(); if(!r.ok)return r;
-        try { r.data.atomicAction(()=>{r.data.state=importedAdventure.beginPackage(r.data.state,importWorld);});return ok(importedAdventure.publicStatus(r.data.state)); }
+        try { r.data.atomicAction(()=>{r.data.state=importedAdventure.beginPackage(r.data.state,importWorld);vidaHost.syncScene(r.data.state,'import-start-'+r.data.state.importedAdventure.active.pkg.id);});return ok(importedAdventure.publicStatus(r.data.state)); }
         catch(e){return fail('ADVENTURE_START_FAILED',messageOf(e));}
     }
     archiveImportedAdventure() {
