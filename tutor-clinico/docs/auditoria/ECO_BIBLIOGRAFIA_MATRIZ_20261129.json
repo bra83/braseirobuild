@@ -772,9 +772,17 @@
     "title": "Formulação psicodinâmica multidimensional",
     "ref": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
     "locators": [
-      "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+      "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711",
+      "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1"
     ],
-    "status": "síntese didática; conferência primária pendente"
+    "status": "síntese didática; confronto primário pontual da introdução; revisão integral pendente",
+    "public_primary_review": {
+      "date": "2026-12-07",
+      "url": "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1",
+      "section": "PDM-3, Introdução, pp. 1–2 e 10, edição Guilford 2026",
+      "assessment": "A introdução distingue personalidade, funcionamento mental e experiência subjetiva dos sintomas; considera recursos preservados e vulnerabilidades. Sustenta a orientação multidimensional do ECO, não a atribuição de perfil ou diagnóstico a partir de uma fala. Conferidos texto e imagens das páginas; não é acesso ao manual integral.",
+      "reviewer": "ChatGPT, revisão documental interna"
+    }
   },
   {
     "module": "perspectivas",
@@ -782,9 +790,10 @@
     "title": "Contexto e singularidade",
     "ref": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
     "locators": [
-      "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+      "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711",
+      "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1"
     ],
-    "status": "síntese didática; conferência primária pendente",
+    "status": "síntese didática; confronto primário pontual da introdução; revisão integral pendente",
     "private_document_review": {
       "date": "2026-12-03",
       "file": "Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf",
@@ -793,6 +802,13 @@
       "kind": "artigo de apresentação citado",
       "scope": "Leitura pontual da camada textual do PDF privado; hash não verificado nesta rodada; não revisão integral nem avaliação independente.",
       "reviewer": "ChatGPT, revisão documental"
+    },
+    "public_primary_review": {
+      "date": "2026-12-07",
+      "url": "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1",
+      "section": "PDM-3, Introdução, pp. 1–2 e 10, edição Guilford 2026",
+      "assessment": "A introdução articula diferenças individuais, contexto cultural e social, desenvolvimento e capacidades de adaptação e resiliência. Sustenta investigação contextual e longitudinal como aplicação editorial, não decisão terapêutica automática. Conferidos texto e imagens das páginas; não é acesso ao manual integral.",
+      "reviewer": "ChatGPT, revisão documental interna"
     }
   },
   {

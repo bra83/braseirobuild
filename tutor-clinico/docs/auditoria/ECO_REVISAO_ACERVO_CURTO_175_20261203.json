@@ -3158,11 +3158,12 @@
       "title": "Formulação psicodinâmica multidimensional",
       "reference": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
       "summary": "Considerar funcionamento mental, recursos e sofrimento subjetivo, além da descrição sintomática; não gerar perfil ou diagnóstico PDM a partir de fala isolada.",
-      "classification": "registro privado por identidade a consultar no app",
+      "classification": "trecho primário oficial e artigo de apresentação",
       "locators": [
-        "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+        "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711",
+        "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1"
       ],
-      "review_section": "Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf · página 1",
+      "review_section": "Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf · página 1 | PDM-3, Introdução, pp. 1–2 e 10, edição Guilford 2026",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -3174,6 +3175,16 @@
           "sha": "f281e15ee1841d6ed0c859199953743376a8e80cfd0cb8e2843092ada4922e19",
           "url": null,
           "assessment": "Apresenta três eixos dimensionais — personalidade, funcionamento mental e sintomas. Não é o manual PDM-3 integral nem valida diagnóstico automatizado."
+        },
+        {
+          "type": "revisão documental pública — 07/12/2026",
+          "kind": "obra citada — trecho primário oficial",
+          "section": "PDM-3, Introdução, pp. 1–2 e 10, edição Guilford 2026",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1",
+          "assessment": "A introdução distingue personalidade, funcionamento mental e experiência subjetiva dos sintomas; considera recursos preservados e vulnerabilidades. Sustenta a orientação multidimensional do ECO, não a atribuição de perfil ou diagnóstico a partir de uma fala. Conferidos texto e imagens das páginas; não é acesso ao manual integral."
         }
       ]
     },
@@ -3184,11 +3195,12 @@
       "title": "Contexto e singularidade",
       "reference": "Psychodynamic Diagnostic Manual, 3rd edition (Guilford, 2026, eds. Lingiardi e McWilliams; ISBN 9781462558711); artigo de apresentação, World Psychiatry (2025), PMID 40948049",
       "summary": "Investigar o contexto relacional e as capacidades preservadas para orientar uma formulação longitudinal, não decidir tratamento automaticamente.",
-      "classification": "artigo de apresentação citado",
+      "classification": "trecho primário oficial e artigo de apresentação",
       "locators": [
-        "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711"
+        "https://www.guilford.com/books/Psychodynamic-Diagnostic-Manual/Lingiardi-McWilliams/9781462558711",
+        "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1"
       ],
-      "review_section": "World Psychiatry 24(3), 2025, pp. 442–443, artigo de apresentação do PDM-3; eixos M e S · Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf",
+      "review_section": "World Psychiatry 24(3), 2025, pp. 442–443, artigo de apresentação do PDM-3; eixos M e S · Lingiardi_Psychodynamic_diagnostic_manual_2025.pdf | PDM-3, Introdução, pp. 1–2 e 10, edição Guilford 2026",
       "result": "orientação de investigação hipotética, não diagnóstico; não atribuir pergunta editorial ao autor",
       "evidence": [
         {
@@ -3200,6 +3212,16 @@
           "sha": null,
           "url": null,
           "assessment": "O artigo apresenta capacidades de funcionamento mental, adaptação e resiliência, e diferenças na experiência subjetiva dos sintomas ao longo do desenvolvimento. Não é o manual integral nem autoriza avaliação diagnóstica automática."
+        },
+        {
+          "type": "revisão documental pública — 07/12/2026",
+          "kind": "obra citada — trecho primário oficial",
+          "section": "PDM-3, Introdução, pp. 1–2 e 10, edição Guilford 2026",
+          "file": null,
+          "page": null,
+          "sha": null,
+          "url": "https://www.guilford.com/excerpts/lingiardi_introduction.pdf?t=1",
+          "assessment": "A introdução articula diferenças individuais, contexto cultural e social, desenvolvimento e capacidades de adaptação e resiliência. Sustenta investigação contextual e longitudinal como aplicação editorial, não decisão terapêutica automática. Conferidos texto e imagens das páginas; não é acesso ao manual integral."
         }
       ]
     },
