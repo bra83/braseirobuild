@@ -1,0 +1,108 @@
+name: ECO - replay B01 diagnostico sem inferencia
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-b01-replay-diagnostic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tutor-clinico/android/app/src/main/assets/index.html
+          sparse-checkout-cone-mode: false
+      - name: Obter validador historico imutavel
+        run: |
+          git fetch --depth=1 origin 5fbe6c41ac7db9b750043e61f9b74a29da1b60d1
+          git show FETCH_HEAD:tutor-clinico/android/app/src/main/assets/index.html > "$RUNNER_TEMP/old.html"
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECO-B01-44-real
+          run-id: 47225312700
+          github-token: ${{ github.token }}
+          path: replay/historical
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECO-B01-44-real
+          run-id: 47703536219
+          github-token: ${{ github.token }}
+          path: replay/regression
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECO-Qwen-15B-restored
+          run-id: 47739088909
+          github-token: ${{ github.token }}
+          path: replay/restored
+      - name: Comparar as mesmas saidas brutas nos dois validadores
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import vm from 'node:vm';
+          import assert from 'node:assert/strict';
+          import path from 'node:path';
+          function load(file) {
+            const html=fs.readFileSync(file,'utf8');
+            const el={innerHTML:'',value:'',querySelector(){return null},querySelectorAll(){return []}};
+            const c=vm.createContext({document:{querySelector(){return el},getElementById(){return el},querySelectorAll(){return []},addEventListener(){},body:{appendChild(){}}},window:{scrollTo(){},NativeVault:{}},setTimeout(){},console,Date,Math,JSON,Number,String,Object,Array,Set,Error});
+            vm.runInContext(html.match(/<script>([\s\S]*?)<\/script>/)[1],c);
+            return vm.runInContext('({catalog:ecoPerspectiveCatalogRows,compose:ecoPerspectiveCompose,focus:ecoPerspectiveFocus})',c);
+          }
+          const old=load(path.join(process.env.RUNNER_TEMP,'old.html'));
+          const now=load('tutor-clinico/android/app/src/main/assets/index.html');
+          function reportFile(dir) {
+            const files=fs.readdirSync(dir,{recursive:true}).filter(f=>path.basename(f)==='b01-results.json');
+            assert.equal(files.length,1,dir);
+            return JSON.parse(fs.readFileSync(path.join(dir,files[0]),'utf8'));
+          }
+          function source(api,r) {
+            const matches=api.catalog().filter(x=>x.author===r.author&&x.title===r.concept&&x.ref===r.reference);
+            assert.equal(matches.length,1,r.id);
+            const s=matches[0];
+            return {...s,generationFocus:api.focus(s,r.speech)};
+          }
+          function evaluate(api,src,r) {
+            const attempts=r.attempts.filter(a=>a.runtime_ok&&typeof a.raw==='string'&&a.raw.trim());
+            const results=attempts.map(a=>{
+              const v=api.compose(a.raw,[src],r.speech);
+              return {ok:!v.error,error:v.error||null};
+            });
+            return {accepted:results.some(x=>x.ok),reasons:[...new Set(results.filter(x=>!x.ok).map(x=>x.error))]};
+          }
+          const specs=[['historical',42],['regression',11],['restored',8]];
+          const result={schema:1,synthetic_only:true,clinical_validation:false,promotion_authorized:false,method:'Only existing raw attempts; no counterfactual retries; compare historical and current gates with historical and current sources.',reports:[]};
+          for(const [name,expected] of specs) {
+            const original=reportFile('replay/'+name);
+            assert.equal(original.rows.length,44,name);
+            assert.equal(original.rows.filter(r=>r.accepted).length,expected,name);
+            assert.equal(new Set(original.rows.map(r=>r.id)).size,44);
+            const rows=original.rows.map(r=>{
+              const oldSrc=source(old,r),newSrc=source(now,r);
+              const recordedSrc={...oldSrc,text:r.source_text,generationFocus:r.focus};
+              assert.equal(typeof r.source_text,'string',r.id);
+              assert.equal(typeof r.focus,'string',r.id);
+              const historic=evaluate(old,recordedSrc,r),strictSame=evaluate(now,recordedSrc,r),strictCurrent=evaluate(now,newSrc,r);
+              return {id:r.id,author:r.author,recorded:r.accepted,source_changed:r.source_text!==newSrc.text||r.focus!==newSrc.generationFocus,historic,strictSame,strictCurrent};
+            });
+            const totals={recorded:expected,historical_gate:rows.filter(r=>r.historic.accepted).length,current_gate_same_source:rows.filter(r=>r.strictSame.accepted).length,current_gate_current_source:rows.filter(r=>r.strictCurrent.accepted).length,source_changed:rows.filter(r=>r.source_changed).length};
+            if(name==='historical') assert.equal(totals.historical_gate,expected,'historical reproduction');
+            const reasons={};
+            for(const r of rows.filter(r=>!r.strictCurrent.accepted))for(const reason of r.strictCurrent.reasons)reasons[reason]=(reasons[reason]||0)+1;
+            result.reports.push({name,totals,reasons,rows});
+            console.log(name,JSON.stringify({totals,reasons}));
+          }
+          fs.writeFileSync('replay/b01-replay.json',JSON.stringify(result,null,2));
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ECO-B01-replay-diagnostic
+          path: replay/b01-replay.json
+          if-no-files-found: ignore
+          retention-days: 30
