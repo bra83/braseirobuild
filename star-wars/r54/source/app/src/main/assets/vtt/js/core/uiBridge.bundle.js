@@ -19144,7 +19144,7 @@ function act3VerifiedEvidence(p) {
 function inPalace(p) { return p.currentNodeId.startsWith('palace-') || ['teemo-showdown', 'tatooine-infiltration'].includes(p.currentNodeId); }
 function provenTeemoDeath(p) {
     return p.flags?.teemoDefeated === true && (p.encounterHistory || []).some(r => r.encounterId === 'teemo-palace-guards' && r.outcome === 'adversaries_defeated' && r.combatProof?.teemoIncapacitated === true && r.combatProof?.eliminated === true &&
-        Array.isArray(r.combatProof.enemyIds) && new Set(r.combatProof.enemyIds).size === r.combatProof.groupCount && r.combatProof.enemyIds.length === r.combatProof.groupCount);
+        Array.isArray(r.combatProof.enemyIds) && r.combatProof.enemyIds.length > 0 && r.combatProof.enemyIds.every(id => typeof id === 'string' && id.trim().length > 0) && new Set(r.combatProof.enemyIds).size === r.combatProof.groupCount && r.combatProof.enemyIds.length === r.combatProof.groupCount);
 }
 function addReceipt(p, type, fields) { p.act3ResolutionReceipts = [...(p.act3ResolutionReceipts || []), { type, source: clone(SRC), ...fields }]; return clone(p.act3ResolutionReceipts.at(-1)); }
 function prepareSWE02AnattaDossier(world) {
@@ -19168,7 +19168,7 @@ function resolveSWE02TeemoWithoutCombat(world, { method } = {}) {
         throw Error('SWE02: método de desfecho inválido.');
     if (p.activeEncounterId)
         throw Error('SWE02: combate ativo impede acordo pacífico.');
-    if (!p.act3Dossier || p.act3Dossier.evidence.length < 2 || p.act3Resolution || p.flags?.teemoDefeated)
+    if (!p.act3Dossier || !Array.isArray(p.act3Dossier.evidence) || p.act3Dossier.evidence.length < 2 || new Set(p.act3Dossier.evidence).size !== p.act3Dossier.evidence.length || p.act3Resolution || p.flags?.teemoDefeated)
         throw Error('SWE02: faltam provas independentes ou Teemo já foi resolvido.');
     if (method === 'BLACKMAIL' && p.currentNodeId !== 'teemo-showdown')
         throw Error('SWE02: chantagem exige confronto diante de Teemo.');
@@ -19191,7 +19191,7 @@ function claimSWE02TeemoStrongbox(world, character) {
         throw Error('SWE02: cofre exige derrota de Teemo comprovada por combate encerrado.');
     if (p.act3Strongbox || p.act3Resolution)
         throw Error('SWE02: cofre já recolhido ou desfecho incompatível.');
-    if (!Number.isSafeInteger(c.credits) || c.credits < 0 || c.credits > Number.MAX_SAFE_INTEGER - 10000)
+    if (!String(c.id || c.name || '').trim() || !Number.isSafeInteger(c.credits) || c.credits < 0 || c.credits > Number.MAX_SAFE_INTEGER - 10000)
         throw Error('SWE02: carteira inválida.');
     c.credits += 10000;
     p.act3Strongbox = { credits: 10000, recipientKey: String(c.id || c.name || ''), creditsAfter: c.credits };
@@ -19287,8 +19287,8 @@ function validateSWE02Act3(world) {
     const receipts = p.act3ResolutionReceipts || [];
     if (!Array.isArray(receipts) || receipts.length > 3)
         throw Error('SWE02 Ato 3: recibos adulterados.');
-    const types = receipts.map(x => x.type);
-    if (new Set(types).size !== types.length || receipts.some(x => x.source?.productCode !== 'SWE02' || JSON.stringify(x.source.printedPages) !== '[34,44,45,46]' || x.source.authority !== 'OFFICIAL_PDF_TEXT_VERIFIED'))
+    const types = receipts.map(x => x?.type);
+    if (types.some(type => !['ANATTA_DOSSIER_PREPARED', 'TEEMO_PEACEFUL_RESOLUTION', 'TEEMO_STRONGBOX_CLAIMED'].includes(type)) || new Set(types).size !== types.length || receipts.some(x => x.source?.productCode !== 'SWE02' || JSON.stringify(x.source.printedPages) !== '[34,44,45,46]' || x.source.authority !== 'OFFICIAL_PDF_TEXT_VERIFIED'))
         throw Error('SWE02 Ato 3: fonte ou recibos adulterados.');
     const evidence = act3VerifiedEvidence(p), d = p.act3Dossier, r = p.act3Resolution, b = p.act3Strongbox;
     if (Boolean(d) !== types.includes('ANATTA_DOSSIER_PREPARED') || Boolean(r) !== types.includes('TEEMO_PEACEFUL_RESOLUTION') || Boolean(b) !== types.includes('TEEMO_STRONGBOX_CLAIMED'))
@@ -19307,7 +19307,7 @@ function validateSWE02Act3(world) {
         throw Error('SWE02 Ato 3: neutralização sem provas.');
     if (b) {
         const receipt = receipts.find(x => x.type === 'TEEMO_STRONGBOX_CLAIMED');
-        if (r || !provenTeemoDeath(p) || b.credits !== 10000 || !b.recipientKey || !Number.isSafeInteger(b.creditsAfter) || receipt.credits !== 10000 || receipt.recipientKey !== b.recipientKey || receipt.creditsAfter !== b.creditsAfter)
+        if (r || !provenTeemoDeath(p) || b.credits !== 10000 || !b.recipientKey || !Number.isSafeInteger(b.creditsAfter) || b.creditsAfter < 10000 || receipt.credits !== 10000 || receipt.recipientKey !== b.recipientKey || receipt.creditsAfter !== b.creditsAfter)
             throw Error('SWE02 Ato 3: cofre sem vitória ou valor adulterado.');
     }
     return true;

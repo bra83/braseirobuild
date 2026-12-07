@@ -140,3 +140,28 @@ test('Ato2 Anatta: 11 assuntos e preços oficiais, sem barganha nem compras dupl
  const forged=structuredClone(next.world);forged.publishedAdventure.anattaTradeReceipts[0].creditsSpent=0;
  assert.throws(()=>a.status(forged),/Anatta adulterado/);
 });
+
+
+test('Ato3 executores não aceitam dossiê duplicado nem destinatário anônimo',()=>{
+ const w=prepareSWE02AnattaDossier(evidenceWorld()).world;
+ w.publishedAdventure.act3Dossier.evidence=['B1_DROIDS','B1_DROIDS'];
+ assert.throws(()=>resolveSWE02TeemoWithoutCombat(w,{method:'JABBA'}),/provas independentes/);
+ assert.throws(()=>claimSWE02TeemoStrongbox(deathWorld(),{credits:10}),/carteira inválida/);
+});
+test('Ato3 cofre rejeita vitória sem inimigos e saldo impossível mesmo com recibo concordante',()=>{
+ const w=deathWorld();const proof=w.publishedAdventure.encounterHistory.find(x=>x.encounterId==='teemo-palace-guards').combatProof;
+ proof.enemyIds=[];proof.groupCount=0;
+ assert.throws(()=>claimSWE02TeemoStrongbox(w,{id:'cael',credits:10}),/derrota de Teemo/);
+ const paid=claimSWE02TeemoStrongbox(deathWorld(),{id:'cael',credits:10}).world;
+ paid.publishedAdventure.act3Strongbox.creditsAfter=9999;
+ paid.publishedAdventure.act3ResolutionReceipts.find(x=>x.type==='TEEMO_STRONGBOX_CLAIMED').creditsAfter=9999;
+ assert.throws(()=>validateSWE02Act3(paid),/valor adulterado/);
+});
+test('Ato3 rejeita tipos de recibo desconhecidos ou nulos em saves',()=>{
+ const w=prepareSWE02AnattaDossier(evidenceWorld()).world;
+ const receipt=w.publishedAdventure.act3ResolutionReceipts[0];
+ for(const bad of [{...receipt,type:'UNRECOGNIZED'},null]){
+ const copy=structuredClone(w);copy.publishedAdventure.act3ResolutionReceipts.push(bad);
+ assert.throws(()=>validateSWE02Act3(copy),/recibos adulterados/);
+ }
+});
