@@ -58,8 +58,10 @@ export function resolveThwheekInterception(world,vehicles,{pursue=false}={}){
   throw Error('SWE02: confronto não está aberto.');
  const enemy=v.vehicles?.[THWHEEK_ID],ship=v.vehicles?.[c.publishedVehicleContext.playerVehicleId];
  if(!enemy||!ship||v.activeVehicleId!==ship.id)throw Error('SWE02: identidade da nave alterada durante o combate.');
- const hits=(c.log||[]).filter(x=>['ATAQUE_VEICULO','ATAQUE_VEICULAR_INIMIGO'].includes(x.type)&&x.hit===true&&Number(x.damage)>0);
- const outgoing=hits.filter(x=>x.targetId===THWHEEK_ID),incoming=hits.filter(x=>x.targetId===ship.id);
+ const log=c.log||[],startIndex=log.reduce((last,x,i)=>x.type==='SWE02_THWHEEK_START'&&x.playerVehicleId===ship.id&&x.targetId===THWHEEK_ID?i:last,-1);
+ // Older test/save records may lack a start marker; never include earlier encounters when it exists.
+ const hits=log.slice(startIndex+1).filter(x=>['ATAQUE_VEICULO','ATAQUE_VEICULAR_INIMIGO'].includes(x.type)&&x.hit===true&&Number.isSafeInteger(x.damage)&&x.damage>0);
+ const outgoing=hits.filter(x=>x.type==='ATAQUE_VEICULO'&&x.targetId===THWHEEK_ID),incoming=hits.filter(x=>x.type==='ATAQUE_VEICULAR_INIMIGO'&&x.targetId===ship.id);
  const playerDisabled=vehicleStatus(ship).hullDisabled,enemyDamage=enemy.hullDamage-c.publishedVehicleContext.enemyInitialHull;
  let outcome;
  if(playerDisabled){if(!incoming.length)throw Error('SWE02: queda sem ataque inimigo comprovado.');outcome='KRAYT_FANG_SHOT_DOWN';}
@@ -86,6 +88,8 @@ export function validateThwheek(p){
   throw Error('SWE02: início do combate espacial sem recibo oficial.');
  if(f.shipThwheekResolved===true){
   if(!start||!receipt||receipt.source?.printedPage!==12||receipt.enemyVehicleId!==THWHEEK_ID||
+    ![receipt.playerInitialHull,receipt.playerFinalHull,receipt.enemyInitialHull,receipt.enemyFinalHull,receipt.outgoingHits,receipt.incomingHits].every(n=>Number.isSafeInteger(n)&&n>=0)||
+    !Number.isSafeInteger(receipt.round)||receipt.round<1||receipt.enemyInitialHull!==start.enemyInitialHull||
     receipt.playerVehicleId!==start.playerVehicleId||receipt.playerInitialHull!==start.playerInitialHull||
     !['THWHEEK_WITHDREW','THWHEEK_SHOT_DOWN','KRAYT_FANG_SHOT_DOWN'].includes(receipt.outcome)||
     receipt.outcome!==f.shipThwheekOutcome||
