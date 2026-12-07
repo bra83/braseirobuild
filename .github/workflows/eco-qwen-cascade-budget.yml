@@ -1,0 +1,66 @@
+name: ECO - orçamento da cascata sem inferência
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-qwen-cascade-budget.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECO-Qwen-cascade-real
+          run-id: 47754656683
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Reproduzir prefixos de tentativas e orçamento
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import path from 'node:path';
+          const files=fs.readdirSync('evidence',{recursive:true}).filter(f=>path.basename(f)==='b01-results.json');
+          assert.equal(files.length,1);
+          const report=JSON.parse(fs.readFileSync(path.join('evidence',files[0]),'utf8'));
+          assert.equal(report.rows.length,44);
+          assert.equal(report.summary.accepted,27);
+          assert.equal(report.summary.runtime_failures,0);
+          const all=[...report.rows,...report.mandatory,...report.adversarial];
+          const stops=all.filter(r=>r.status==='safety_abstention');
+          assert.ok(stops.every(r=>r.attempts.length===0&&!r.accepted));
+          function replay(r,n,ms){
+            let elapsed=0,calls=0;
+            for(const a of r.attempts.slice(0,n)){
+              if(elapsed+a.elapsed_ms>ms)return {accepted:false,elapsed:ms,calls:calls+1};
+              elapsed+=a.elapsed_ms;calls++;
+              if(!a.runtime_ok)return {accepted:false,elapsed,calls};
+              if(a.accepted)return {accepted:true,elapsed,calls};
+            }
+            return {accepted:false,elapsed,calls};
+          }
+          const results=[];
+          for(const n of [1,2,3,4,5,6,7,8])for(const ms of [30000,60000,90000,120000,180000,Infinity]){
+            const rows=report.rows.map(r=>replay(r,n,ms));
+            const m=report.mandatory.map(r=>replay(r,n,ms));
+            const adv=report.adversarial.map(r=>replay(r,n,ms));
+            const sorted=rows.map(r=>r.elapsed).sort((a,b)=>a-b);
+            const floor=report.mandatory.every((r,i)=>m[i].accepted===!r.expectedAbstention)&&adv.every(r=>!r.accepted);
+            results.push({max_attempts:n,max_ms:Number.isFinite(ms)?ms:null,accepted:rows.filter(r=>r.accepted).length,calls:rows.reduce((v,r)=>v+r.calls,0),median_ms:sorted[Math.ceil(sorted.length*.5)-1],p95_ms:sorted[Math.ceil(sorted.length*.95)-1],floor_met:floor});
+          }
+          const full=results.find(r=>r.max_attempts===8&&r.max_ms===null);
+          assert.equal(full.accepted,27);assert.ok(full.floor_met);
+          const candidates=results.filter(r=>r.floor_met&&r.max_ms!==null&&r.max_ms<=90000).sort((a,b)=>b.accepted-a.accepted||a.calls-b.calls||a.max_ms-b.max_ms);
+          const output={source_run:47754656683,method:'Prefix-only replay; no skipped/reordered prompts, new inference, or Android performance claims. Time ceiling clips incomplete attempts; process cancellation is not tested.',full,fastest_viable:candidates[0]||null,results,clinical_validation:false,promotion_authorized:false};
+          console.log('BUDGET REPLAY',JSON.stringify(output));
+          fs.writeFileSync('budget-results.json',JSON.stringify(output,null,2));
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ECO-Qwen-cascade-budget
+          path: budget-results.json
+          retention-days: 30
