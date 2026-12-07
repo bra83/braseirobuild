@@ -23,6 +23,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           sparse-checkout: tutor-clinico/android
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Testar laboratório e validador na interface
+        run: node qa/test_cascade_trial.mjs
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
