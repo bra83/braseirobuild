@@ -84,12 +84,14 @@
     "production_author_generation": false,
     "clinical_validation": false,
     "physical_validation": false,
-    "release_state": "Solicitada compilação única do candidato; não afirmar APK disponível antes do CI integral e assinatura verificados.",
+    "release_state": "Primeiro CI de release 47768861268 reprovou antes da compilação por fronteira de fixture isolada Divã; corrigida em 2086738. Novo CI integral requerido; nenhum APK publicado.",
     "model": {
       "name": "Qwen2.5-3B-Instruct-Q4_K_M",
       "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/cc1e68e/qwen2.5-3b-instruct-q4_k_m.gguf",
       "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
       "reuse_1_5b": true
-    }
+    },
+    "failed_run": 47768861268,
+    "regression_fix": "2086738cee0f62e27702278c12c9b63cd2dd064b"
   }
 }
