@@ -2,6 +2,8 @@
 
 Baseline operacional: Android 1.0.244 (10244), branch `fix/star-wars-consolidacao-20261207`. Não recriar a aplicação nem usar checkpoints antigos como fonte de substituição.
 
+- Regressão do commit `cc6b7830a89653bf6858c5abcfa57eb58b65d108`: **3629/3629**; regressão e Vida aprovadas. Evidência: https://github.com/bra83/braseirobuild/actions/runs/47869120731. Novo bloco: integridade dos recibos do lustre e identidade do destinatário do cofre, fonte oficial e IDs de retirada; testes novos ainda não executados.
+
 - Regressão confirmada do commit `62c031e8e3378aff552e307e7755afad3ef9b859`: **3626/3626**, 411 arquivos, zero falhas e skips, seis suítes de stress; job Vida também aprovado. Evidência: https://github.com/bra83/braseirobuild/actions/runs/47864753036. A rota Android dedicada foi adicionada, ainda não executada. Não confundir os três workflows históricos sem jobs com a regressão atual.
 
 - Commit `89501d7b54ac32e305f7d9cb984056ecbe66a6c0`: regressão real 3610/3610, 407 arquivos (401 regulares e 6 stress), zero falhas/skip; Vida V2.2/importador/bundle também aprovados. Evidência: https://github.com/bra83/braseirobuild/actions/runs/47760094708.

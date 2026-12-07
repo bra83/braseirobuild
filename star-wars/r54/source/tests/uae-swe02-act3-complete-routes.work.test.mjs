@@ -165,3 +165,29 @@ test('Ato3 rejeita tipos de recibo desconhecidos ou nulos em saves',()=>{
  assert.throws(()=>validateSWE02Act3(copy),/recibos adulterados/);
  }
 });
+
+test('Ato3 lustre rejeita recibos nulos, fonte falsa, ator vazio e retiradas duplicadas',()=>{
+ const {g}=chandelierFixture();
+ const char=g.state.player.character;
+ const positive=Math.max(char.characteristics.agilidad,char.skills.armas_distancia_pesadas||0);
+ let i=0;g.shootSWE02TeemoChandelier({weaponIndex:0,rng:()=>i++<positive?.35:0});
+ for(const mutate of [
+  x=>{x[0]=null},
+  x=>{x[0].source.authority='FORGED'},
+  x=>{x[0].characterKey=' '},
+  x=>{x[0].retreatedEnemyIds=['duplicate','duplicate']},
+  x=>{x[0].retreatedEnemyIds=[null]},
+  x=>{x[0].success=1}
+ ]){
+  const w=structuredClone(g.state.world);mutate(w.publishedAdventure.act3ChandelierReceipts);
+  assert.throws(()=>validateSWE02Act3(w),/lustre/);
+ }
+});
+test('Ato3 cofre rejeita identidade vazia ou não textual mesmo com recibo concordante',()=>{
+ const paid=claimSWE02TeemoStrongbox(deathWorld(),{id:'cael',credits:10}).world;
+ for(const key of [' ',42]){
+  const w=structuredClone(paid);w.publishedAdventure.act3Strongbox.recipientKey=key;
+  w.publishedAdventure.act3ResolutionReceipts.find(x=>x.type==='TEEMO_STRONGBOX_CLAIMED').recipientKey=key;
+  assert.throws(()=>validateSWE02Act3(w),/valor adulterado/);
+ }
+});

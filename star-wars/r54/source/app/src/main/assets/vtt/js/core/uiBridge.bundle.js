@@ -19272,13 +19272,13 @@ function validateSWE02Act3(world) {
     if (p?.id !== ID)
         return true;
     const shots = p.act3ChandelierReceipts || [];
-    if (!Array.isArray(shots) || shots.filter(x => x.success).length > 1)
+    if (!Array.isArray(shots) || shots.some(x => !x || typeof x !== 'object') || shots.filter(x => x.success === true).length > 1)
         throw Error('SWE02 Ato 3: tiros do lustre duplicados.');
     for (const shot of shots) {
-        if (shot.type !== 'TEEMO_CHANDELIER_SHOT' || shot.source?.productCode !== 'SWE02' || shot.source?.printedPage !== 46 || shot.encounterId !== 'teemo-palace-guards' || shot.nodeId !== 'teemo-showdown' ||
-            !Number.isInteger(shot.round) || shot.round < 1 || !shot.characterKey || !['armas_distancia_ligeras', 'armas_distancia_pesadas'].includes(shot.weaponSkill) || !(/blaster|bláster/i.test(shot.weaponName || '')) ||
-            !Number.isInteger(shot.baseDifficulty) || shot.baseDifficulty < 2 || shot.pool?.challenge !== 2 || shot.pool?.difficulty !== shot.baseDifficulty - 2 || shot.success !== shot.check?.success ||
-            !Array.isArray(shot.retreatedEnemyIds) || (!shot.success && shot.retreatedEnemyIds.length))
+        if (shot.type !== 'TEEMO_CHANDELIER_SHOT' || shot.source?.productCode !== 'SWE02' || shot.source?.printedPage !== 46 || shot.source?.authority !== 'OFFICIAL_PDF_TEXT_VERIFIED' || shot.encounterId !== 'teemo-palace-guards' || shot.nodeId !== 'teemo-showdown' ||
+            !Number.isInteger(shot.round) || shot.round < 1 || typeof shot.characterKey !== 'string' || !shot.characterKey.trim() || !['armas_distancia_ligeras', 'armas_distancia_pesadas'].includes(shot.weaponSkill) || !(/blaster|bláster/i.test(shot.weaponName || '')) ||
+            !Number.isInteger(shot.baseDifficulty) || shot.baseDifficulty < 2 || shot.pool?.challenge !== 2 || shot.pool?.difficulty !== shot.baseDifficulty - 2 || typeof shot.success !== 'boolean' || shot.success !== shot.check?.success ||
+            !Array.isArray(shot.retreatedEnemyIds) || shot.retreatedEnemyIds.some(id => typeof id !== 'string' || !id.trim()) || new Set(shot.retreatedEnemyIds).size !== shot.retreatedEnemyIds.length || (!shot.success && shot.retreatedEnemyIds.length))
             throw Error('SWE02 Ato 3: tiro do lustre adulterado.');
         (0, swe02SocialP241_mjs_1.validateCheck)(shot.check, { difficulty: shot.baseDifficulty - 2, challenge: 2, boost: 0, setback: 0 });
         if (!hasCheck(p, 'teemo-showdown', 0))
@@ -19307,7 +19307,7 @@ function validateSWE02Act3(world) {
         throw Error('SWE02 Ato 3: neutralização sem provas.');
     if (b) {
         const receipt = receipts.find(x => x.type === 'TEEMO_STRONGBOX_CLAIMED');
-        if (r || !provenTeemoDeath(p) || b.credits !== 10000 || !b.recipientKey || !Number.isSafeInteger(b.creditsAfter) || b.creditsAfter < 10000 || receipt.credits !== 10000 || receipt.recipientKey !== b.recipientKey || receipt.creditsAfter !== b.creditsAfter)
+        if (r || !provenTeemoDeath(p) || b.credits !== 10000 || typeof b.recipientKey !== 'string' || !b.recipientKey.trim() || !Number.isSafeInteger(b.creditsAfter) || b.creditsAfter < 10000 || receipt.credits !== 10000 || receipt.recipientKey !== b.recipientKey || receipt.creditsAfter !== b.creditsAfter)
             throw Error('SWE02 Ato 3: cofre sem vitória ou valor adulterado.');
     }
     return true;
