@@ -2509,7 +2509,8 @@
     "ref": "Atenção e interpretação (1970)",
     "status": "conferência primária pendente",
     "locators": [
-      "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158"
+      "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
+      "https://aletheaservices.ca/wp-content/uploads/2020/11/Bion-Memory-and-desire.pdf"
     ],
     "supporting_review": {
       "date": "2026-12-03",
@@ -2555,9 +2556,20 @@
           "sha": null,
           "url": "https://pep-web.org/search/document/CWB.006.0255A",
           "assessment": "Identidade e capítulo confirmados; texto integral não acessado nesta rodada. Não conta como confronto primário adicional."
+        },
+        {
+          "type": "confronto textual e visual de fonte primária complementar",
+          "kind": "artigo do mesmo autor, não a obra de 1970 citada",
+          "section": "Bion, Notes on memory and desire (1967), reimpresso em E. B. Spillius (org.), Melanie Klein Today, vol. 2, Routledge (1988), pp. 15–17; PDF pp. 6–8",
+          "file": null,
+          "page": 15,
+          "sha": null,
+          "url": "https://aletheaservices.ca/wp-content/uploads/2020/11/Bion-Memory-and-desire.pdf",
+          "assessment": "Bion distingue a observação da experiência presente da recordação deliberada e das expectativas do analista; na resposta aos debatedores distingue evolução de memória e adverte contra ampliar a técnica apressadamente sem discussão profissional. Sustenta pontualmente a abertura à experiência, não a exclusão de prontuários, avaliação de riscos ou deveres profissionais. A pergunta do ECO é aplicação editorial, não fala do autor.",
+          "access": "Texto e imagens das páginas 15–17 conferidos em 07/12/2026; capítulo 4 de Attention and Interpretation (1970) permanece inacessível nesta consulta. Sem reprodução do artigo nem alteração de elegibilidade RAG."
         }
       ],
-      "scope": "Sincronização de registros anteriores, não nova leitura da fonte privada. Não altera a classificação original, elegibilidade RAG ou fechamento A03.",
+      "scope": "Consolidação de registros anteriores e nova conferência de artigo primário complementar de Bion; não é leitura integral da obra de 1970. Sem mudança de classificação, RAG ou A03.",
       "public_recheck": {
         "url": "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
         "section": "Índice editorial, capítulo 4",
