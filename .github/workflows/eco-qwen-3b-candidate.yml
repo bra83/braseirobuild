@@ -1,0 +1,48 @@
+name: ECO - Qwen 3B candidato sem APK
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths:
+      - '.github/workflows/eco-qwen-3b-candidate.yml'
+      - 'tutor-clinico/docs/auditoria/eco_qwen_3b_candidate.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            tutor-clinico/android
+            tutor-clinico/docs/auditoria/ECO_B01_CASOS_CONTRASTANTES_44.json
+            tutor-clinico/docs/auditoria/eco_qwen_3b_candidate.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validar fixtures congeladas e fontes
+        run: node ../docs/auditoria/eco_qwen_3b_candidate.mjs --self-test
+      - name: Preparar runtime original e candidato verificável
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch b5046 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/eco-llama"
+          cmake -S qa/native -B "$RUNNER_TEMP/eco-host" -DLLAMA_SOURCE="$RUNNER_TEMP/eco-llama" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/eco-host" -j 2 --target eco_generate
+          curl --fail --location --retry 3 --max-time 1200 https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/cc1e68e/qwen2.5-3b-instruct-q4_k_m.gguf -o "$RUNNER_TEMP/eco-qwen-3b.gguf"
+          echo "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d  $RUNNER_TEMP/eco-qwen-3b.gguf" | sha256sum -c -
+      - name: Inferência real 44 casos e gate original
+        run: node ../docs/auditoria/eco_qwen_3b_candidate.mjs "$RUNNER_TEMP/eco-host/eco_generate" "$RUNNER_TEMP/eco-qwen-3b.gguf"
+      - name: Publicar evidências mesmo em reprovação
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ECO-Qwen-3B-candidate
+          path: tutor-clinico/android/build/eco-b01-3b/b01-results.json
+          if-no-files-found: ignore
+          retention-days: 30
