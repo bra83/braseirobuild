@@ -22474,6 +22474,7 @@ function auditUaeJournalCausality(module, state) {
     const precedingTypes = new Set();
     const precedingEvents = new Map();
     const triggerCausePairs = new Set();
+    const authoredConsequencePairs = new Set();
     const clockAdvances = new Map();
     const internalTypes = new Set(['TRIGGER_FIRED', 'TRIGGER_CASCADE_LIMIT',
         'CONSEQUENCE_RECORDED', 'CONSEQUENCE_RESOLVED', 'OBJECTIVE_COMPLETED', 'OBJECTIVE_FAILED',
@@ -22582,6 +22583,7 @@ function auditUaeJournalCausality(module, state) {
                         if (!trigger || !cause || cause.type !== trigger.event ||
                             !validId(payload.causeEventId))
                             throw new Error('Journal UAE: consequência sem gatilho causal comprovado.');
+                            authoredConsequencePairs.add(`${trigger.id}\u0000${payload.causeEventId}`);
                     }
                     else if (Object.hasOwn(payload, 'triggerId') || Object.hasOwn(payload, 'causeEventId'))
                         throw new Error('Journal UAE: consequência avulsa falsificou gatilho.');
@@ -22594,6 +22596,8 @@ function auditUaeJournalCausality(module, state) {
                 if (!validId(payload.consequenceId) || !consequences.get(payload.consequenceId)?.resolved ||
                     resolved.has(payload.consequenceId))
                     throw new Error('Journal UAE: resolução de consequência inválida.');
+                if (state.causalAuditFromSequence === 1 && !recorded.has(payload.consequenceId))
+                  throw new Error('Journal UAE: resolução anterior ao registro da consequência.');
                 resolved.add(payload.consequenceId);
                 auditEvents++;
                 break;
@@ -22602,6 +22606,8 @@ function auditUaeJournalCausality(module, state) {
                 if (!validId(payload.objectiveId) || !own(objectives, payload.objectiveId) ||
                     completed.has(payload.objectiveId))
                     throw new Error('Journal UAE: conclusão de objetivo inválida.');
+                if (objectives[payload.objectiveId]?.status !== 'COMPLETED')
+                  throw new Error('Journal UAE: conclusão contradiz estado do objetivo.');
                 completed.add(payload.objectiveId);
                 auditEvents++;
                 break;
@@ -22610,6 +22616,8 @@ function auditUaeJournalCausality(module, state) {
                 if (!validId(payload.objectiveId) || !own(objectives, payload.objectiveId) ||
                     failed.has(payload.objectiveId))
                     throw new Error('Journal UAE: falha de objetivo inválida.');
+                if (objectives[payload.objectiveId]?.status !== 'FAILED')
+                  throw new Error('Journal UAE: falha contradiz estado do objetivo.');
                 failed.add(payload.objectiveId);
                 auditEvents++;
                 break;
@@ -22663,6 +22671,8 @@ function auditUaeJournalCausality(module, state) {
                 throw new Error(`Journal UAE: gatilho registrado sem contador: ${id}`);
         }
     }
+    for (const pair of authoredConsequencePairs) if (!triggerCausePairs.has(pair))
+      throw new Error('Journal UAE: consequência sem disparo efetivo do gatilho.');
     for (const id of resolved)
         if (!recorded.has(id)) {
             // Pre-P141 snapshots can legitimately have a consequence that predates the
