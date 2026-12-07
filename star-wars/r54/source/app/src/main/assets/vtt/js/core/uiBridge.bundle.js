@@ -22014,8 +22014,8 @@ function nynRewardOptions(world, roster) {
     const entries = roster?.entries || [], receipts = (p.socialReceipts || []).filter(r => r.type === 'NYN_GEAR_DISTRIBUTION');
     const distributed = new Set(receipts.map(r => r.itemId));
     const items = [];
-    const add = (itemId, name, limit) => {
-        if (distributed.has(itemId))
+    const add = (itemId, name) => {
+        if (itemId !== 'frag_grenade' && itemId !== 'stun_grenade' && distributed.has(itemId))
             return;
         const recipients = entries.filter(entry => entry?.id && entry.character &&
             (itemId !== 'frag_grenade' && itemId !== 'stun_grenade' || !receipts.some(r => r.characterId === entry.id && ['frag_grenade', 'stun_grenade'].includes(r.itemId))));
