@@ -84,7 +84,7 @@
     "production_author_generation": false,
     "clinical_validation": false,
     "physical_validation": false,
-    "release_state": "Primeiro CI de release 47768861268 reprovou antes da compilação por fronteira de fixture isolada Divã; corrigida em 2086738. Novo CI integral requerido; nenhum APK publicado.",
+    "release_state": "Segundo CI de release 47771302624 reprovou na igualdade de evidência bibliográfica Bion, antes da compilação. Divã e laboratório passaram. Registro de interface sincronizado com a matriz no commit 548b41e; classificação e RAG preservados. Novo CI integral necessário.",
     "model": {
       "name": "Qwen2.5-3B-Instruct-Q4_K_M",
       "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/cc1e68e/qwen2.5-3b-instruct-q4_k_m.gguf",
@@ -92,6 +92,8 @@
       "reuse_1_5b": true
     },
     "failed_run": 47768861268,
-    "regression_fix": "2086738cee0f62e27702278c12c9b63cd2dd064b"
+    "regression_fix": "2086738cee0f62e27702278c12c9b63cd2dd064b",
+    "second_failed_run": 47771302624,
+    "evidence_sync_fix": "548b41ede5d9c250fe3289305e338e2a26c59f6a"
   }
 }
