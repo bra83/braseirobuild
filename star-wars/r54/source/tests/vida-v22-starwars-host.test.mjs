@@ -7,3 +7,17 @@ test('wrong mode pauses rather than using wrong matrix; no event from free text;
 
 test('offline matrix missing preserves injury and schedule, repeated configuration is idempotent',()=>{let s=configureVida({...base(),campaignMode:'EOTE'});const rev=s.vidaV22.life.revision;s=configureVida(s);assert.equal(s.vidaV22.life.revision,rev);let n=structuredClone(s);n.player.character.derived.wounds.current=2;applyVidaEvent(s,n,{type:'COMBAT_ACTION',id:'missing-pack'},{});assert.equal(n.vidaV22.life.events.length,1);assert.equal(n.vidaV22.life.matrixHistory?.length??0,0);assert.equal(Object.keys(n.vidaV22.life.matrixSchedule??{}).length,0);validateVida(n);});
 test('scene sync clears absent location/actor and catches changes during incompatible mode',()=>{let s=configureVida({...base(),campaignMode:'EOTE'});let n=structuredClone(s);n.campaignMode='AOR';n.scene.locationId='loc-two';applyVidaEvent(s,n,{type:'CAMPAIGN_MODE_UPDATED',id:'off-mode'},packs);assert.equal(n.vidaV22.life.sceneContext.locationId,'loc-one');s=n;n=structuredClone(s);n.campaignMode='EOTE';applyVidaEvent(s,n,{type:'CAMPAIGN_MODE_UPDATED',id:'back-mode'},packs);assert.equal(n.vidaV22.life.sceneContext.locationId,'loc-two');s=n;n=structuredClone(s);n.scene.locationId=null;n.player.character=null;n.player.roster.activeCharacterId=null;applyVidaEvent(s,n,{type:'SCENE_UPDATED',id:'clear-scene'},packs);assert.equal(n.vidaV22.life.sceneContext.locationId,null);assert.deepEqual(n.vidaV22.life.sceneContext.actorIds,[]);s=n;n=structuredClone(s);applyVidaEvent(s,n,{type:'PLAYER_INTENT',id:'empty-scene'},packs);assert.equal(n.vidaV22.life.revision,s.vidaV22.life.revision);});
+
+
+test('corrupt matrix cannot roll back a canonical wound or consume the optional schedule',()=>{
+  const s=configureVida({...base(),campaignMode:'EOTE'});
+  const n=structuredClone(s);
+  n.player.character.derived.wounds.current=2;
+  applyVidaEvent(s,n,{type:'COMBAT_ACTION',id:'corrupt-matrix'},{'star-wars-eote':{}});
+  assert.equal(n.vidaV22.life.events.length,1);
+  assert.equal(n.vidaV22.life.events[0].lifeCauseId,'cause-health-1');
+  assert.equal(n.vidaV22.life.matrixHistory?.length??0,0);
+  assert.equal(Object.keys(n.vidaV22.life.matrixSchedule??{}).length,0);
+  assert.equal(vidaStatus(n).automationError,'MATRIX_AUTOMATION_FAILED');
+  validateVida(JSON.parse(JSON.stringify(n)));
+});
