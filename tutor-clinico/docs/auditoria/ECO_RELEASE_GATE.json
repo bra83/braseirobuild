@@ -66,5 +66,30 @@
     "date": "2026-12-07",
     "head_at_review": "c2f18b3e4998cdf81dabce554f611de754ca08bd",
     "scope": "Consolidação de evidências existentes; não é novo APK. Comparação com SHA publicado identificou alterações posteriores em index.html, LocalLlmEngine.java e audit_clinical_generation.mjs; perfil perspective continua desativado no head. Candidato de cascata host isolado, run 47754656683 em execução na consulta. Não publicar automaticamente nem promover geração neural; não alterar assinatura ou banco."
+  },
+  "laboratory_candidate": {
+    "date": "2026-12-07",
+    "version": "1.0.2-lab",
+    "versionCode": 34,
+    "applicationId": "br.com.tutorclinico.offline",
+    "scope": "Candidato técnico assinado com laboratório offline de casos fictícios Qwen 3B + 1.5B; importação separada, alternância 4+3 e limite de 180 segundos. Não habilita interpretações autorais neurais em sessões reais.",
+    "verified_prerequisites": {
+      "host_cascade": 47754656683,
+      "budget_replay": 47763504675,
+      "android_unit": 47763934591,
+      "interface_and_bridge": 47766278398
+    },
+    "artifact_name": "ECO-v1.0.2-lab-arm64-signed",
+    "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+    "production_author_generation": false,
+    "clinical_validation": false,
+    "physical_validation": false,
+    "release_state": "Solicitada compilação única do candidato; não afirmar APK disponível antes do CI integral e assinatura verificados.",
+    "model": {
+      "name": "Qwen2.5-3B-Instruct-Q4_K_M",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct-GGUF/resolve/cc1e68e/qwen2.5-3b-instruct-q4_k_m.gguf",
+      "sha256": "626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d",
+      "reuse_1_5b": true
+    }
   }
 }
