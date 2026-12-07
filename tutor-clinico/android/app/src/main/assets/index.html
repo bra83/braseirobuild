@@ -5684,7 +5684,7 @@ function ecoPerspectiveFocus(source,quote){
  return body; // retain the entire caution if there is no clean contiguous excerpt
 }
 function ecoPerspectiveQuestion(author,rejection='',quote='',focus=''){
- const base='Em cada frase use uma palavra concreta da fala [S1]. Na hipótese e justificativa ligue-a também a uma palavra do foco [S2]. Não acrescente cenas, pessoas ou fatos. Pergunte diretamente à pessoa.';
+ const base='Use palavras da fala [S1] e do foco [S2]. Explique a ligação concreta, sem mencionar autores nem inventar acontecimentos. Pergunte diretamente à pessoa.';
  if(!rejection)return base;
  const anchors=t=>(String(t||'').match(/[\p{L}\p{M}]{5,}/gu)||[]).filter(w=>ecoPerspectiveLexemes(w).size).slice(0,4).join(', ');
  const a=anchors(quote),b=anchors(focus);
