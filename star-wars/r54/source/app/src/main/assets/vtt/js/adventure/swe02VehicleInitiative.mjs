@@ -18,8 +18,8 @@ export function rollSWE02VehicleInitiative(roster,{rng=Math.random,unawareCharac
   const unaware=new Set(unawareCharacterIds);
   const seen=new Set(),rolled=[];
   for(const entry of entries){
-    const character=entry?.character,id=String(entry?.id??'');
-    if(!id||id==='swe02-thwheek'||seen.has(id)||!character?.name||!character.characteristics||!character.skills)
+    const character=entry?.character,id=entry?.id;
+    if(typeof id!=='string'||!id.trim()||id!==id.trim()||id==='swe02-thwheek'||seen.has(id)||!character?.name||!character.characteristics||!character.skills)
       throw Error('SWE02 p.12: cada participante precisa de uma ficha de PC válida e única.');
     seen.add(id);
     const skill=unaware.has(id)?'vigilancia':'frialdad';
@@ -79,12 +79,12 @@ export function validateSWE02VehicleInitiative(combat,roster=null){
   if(!initiative||initiative.source?.printedPage!==12||initiative.source?.productCode!=='SWE02'||
     !Array.isArray(initiative.slots)||initiative.slots.length<2||initiative.slots.length>9||
     !Number.isSafeInteger(initiative.index)||initiative.index<0||initiative.index>=initiative.slots.length||
-    !Number.isSafeInteger(initiative.round)||initiative.round<1||initiative.completedRounds!==initiative.round-1||initiative.round!==combat.round||initiative.slots.filter(x=>x.actorId==='swe02-thwheek').length!==1)
+    !Number.isSafeInteger(initiative.round)||initiative.round<1||initiative.completedRounds!==initiative.round-1||initiative.round!==combat.round||initiative.slots.filter(x=>x?.actorId==='swe02-thwheek').length!==1)
     throw Error('SWE02 p.12: iniciativa veicular ausente ou inválida.');
   const ids=new Set();
   for(let i=0;i<initiative.slots.length;i++){
     const slot=initiative.slots[i];
-    if(slot.index!==i||!['player','npc'].includes(slot.side)||typeof slot.actorId!=='string'||ids.has(slot.actorId)||
+    if(!slot||slot.index!==i||!['player','npc'].includes(slot.side)||typeof slot.actorId!=='string'||!slot.actorId.trim()||slot.actorId!==slot.actorId.trim()||ids.has(slot.actorId)||
       !Number.isSafeInteger(slot.successes)||slot.successes<0||!Number.isSafeInteger(slot.advantages)||slot.advantages<0||
       !Number.isSafeInteger(slot.triumphs)||slot.triumphs<0||!slot.check)
       throw Error('SWE02 p.12: slot de iniciativa adulterado.');
@@ -95,7 +95,7 @@ export function validateSWE02VehicleInitiative(combat,roster=null){
     b.triumphs-a.triumphs||(a.side==='player'&&b.side==='npc'?-1:a.side==='npc'&&b.side==='player'?1:0));
   if(ordered.some((slot,i)=>slot.actorId!==initiative.slots[i].actorId))
     throw Error('SWE02 p.12: a ordem salva diverge dos resultados de iniciativa.');
-  if(initiative.slots.some(x=>x.actorId==='swe02-thwheek'&&x.side!=='npc')||
+  if(initiative.slots.some(x=>x.actorId==='swe02-thwheek'&&(x.side!=='npc'||(x.skill??'cool')!=='cool'))||
     initiative.slots.some(x=>x.actorId!=='swe02-thwheek'&&x.side!=='player'))
     throw Error('SWE02 p.12: identidade de participante incompatível com iniciativa.');
   const unaware=initiative.unawareCharacterIds??[];
@@ -104,12 +104,15 @@ export function validateSWE02VehicleInitiative(combat,roster=null){
     initiative.slots.some(slot=>slot.side==='player'&&(slot.skill??'cool')!==(unaware.includes(slot.actorId)?'vigilance':'cool')))
     throw Error('SWE02 p.12: perícia de iniciativa diverge da consciência registrada.');
   if(roster&&(!Array.isArray(roster.entries)||roster.entries.length!==initiative.slots.length-1||
-    roster.entries.some(x=>!initiative.slots.some(slot=>slot.actorId===x.id))))
+    new Set(roster.entries.map(x=>x?.id)).size!==roster.entries.length||
+    roster.entries.some(x=>!initiative.slots.some(slot=>slot.side==='player'&&slot.actorId===x?.id))))
     throw Error('SWE02 p.12: roster de PCs diverge dos participantes da iniciativa.');
   if(!Array.isArray(initiative.actionReceipts)||initiative.actionReceipts.length>4096||
     initiative.actionReceipts.some(x=>!x||!Number.isSafeInteger(x.round)||x.round<1||x.round>initiative.round||(x.round===initiative.round&&x.slotIndex>initiative.index)||
       !Number.isSafeInteger(x.slotIndex)||x.slotIndex<0||x.slotIndex>=initiative.slots.length||
       x.actorId!==initiative.slots[x.slotIndex]?.actorId||!['action','maneuver','attack','crew-action'].includes(x.kind)))
     throw Error('SWE02 p.12: recibo de ação fora da iniciativa.');
+  if(initiative.actionReceipts.some((x,i,a)=>i>0&&(x.round<a[i-1].round||(x.round===a[i-1].round&&x.slotIndex<a[i-1].slotIndex))))
+    throw Error('SWE02 p.12: recibo de ação fora da ordem cronológica.');
   return true;
 }
