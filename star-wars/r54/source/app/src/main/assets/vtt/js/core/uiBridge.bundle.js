@@ -22220,8 +22220,9 @@ function thwheekTactics(vehicles) {
     const v = clone(vehicles), c = context(v), enemy = v.vehicles[exports.THWHEEK_ID];
     if (!c.active || !enemy)
         throw Error('SWE02: combate veicular encerrado.');
-    const hit = Boolean(c.publishedVehicleContext.firstHitRecorded) ||
-        (c.log || []).some(x => x.type === 'ATAQUE_VEICULO' && x.targetId === exports.THWHEEK_ID && x.hit === true);
+    const log = c.log || [], startIndex = log.reduce((last, x, i) => x.type === 'SWE02_THWHEEK_START' && x.playerVehicleId === c.publishedVehicleContext.playerVehicleId && x.targetId === exports.THWHEEK_ID ? i : last, -1);
+    const hit = (startIndex < 0 && Boolean(c.publishedVehicleContext.firstHitRecorded)) ||
+        log.slice(startIndex + 1).some(x => x.type === 'ATAQUE_VEICULO' && x.targetId === exports.THWHEEK_ID && x.hit === true);
     enemy.roundEffects = { ...enemy.roundEffects, stayOnTarget: !hit, evasive: hit };
     c.publishedVehicleContext.firstHitRecorded = hit;
     return v;
