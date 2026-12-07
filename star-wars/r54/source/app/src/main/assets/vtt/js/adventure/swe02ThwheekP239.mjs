@@ -36,7 +36,7 @@ export function beginThwheekInterception(world,vehicles,{initiative}={}){
    swe02Initiative:clone(initiative),
    npcAttackResolvedRound:null,lastAttack:null,lastIncomingAttack:null,pendingTargetCritical:null,pendingIncomingCritical:null,
    pendingVehicleSpend:null,publishedVehicleContext:{id:THWHEEK_CONTEXT,adventureId:p.id,source:THWHEEK_SOURCE,
-    playerVehicleId:ship.id,playerInitialHull:ship.hullDamage,enemyInitialHull:enemy.hullDamage,firstHitRecorded:false},
+    playerVehicleId:ship.id,playerInitialHull:ship.hullDamage,enemyInitialHull:enemy.hullDamage,firstHitRecorded:false,initiativeRequired:true},
    log:[...(v.combat?.log||[]),{type:'SWE02_THWHEEK_START',round:1,playerVehicleId:ship.id,targetId:enemy.id,printedPage:12}]};
  p.flags={...p.flags,shipThwheekCombatStarted:true,shipThwheekProfileProvisional:true};
  p.shipThwheekStart={source:THWHEEK_SOURCE,playerVehicleId:ship.id,enemyVehicleId:enemy.id,

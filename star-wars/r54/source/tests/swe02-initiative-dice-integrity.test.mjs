@@ -42,3 +42,14 @@ test('SWE02 roster validation rejects NPC identity and duplicate player IDs',()=
   const c=fixture();const wrong=structuredClone(roster);wrong.entries[0].id='swe02-thwheek';assert.throws(()=>validateSWE02VehicleInitiative(c,wrong),/roster de PCs/);
   const two=structuredClone(roster);two.entries.push({...structuredClone(two.entries[0]),id:'pc-two'});c.swe02Initiative=rollSWE02VehicleInitiative(two,{rng:()=>.7});two.entries[1].id='pc-one';assert.throws(()=>validateSWE02VehicleInitiative(c,two),/roster de PCs/);
 });
+
+test('SWE02 new encounters cannot silently lose mandatory initiative',()=>{
+ const c=fixture();c.publishedVehicleContext.initiativeRequired=true;
+ assert.equal(validateSWE02VehicleInitiative(c,roster),true);
+ delete c.swe02Initiative;
+ assert.throws(()=>validateSWE02VehicleInitiative(JSON.parse(JSON.stringify(c)),roster),/obrigatória ausente/);
+});
+test('SWE02 rejects forged initiative source authority',()=>{
+ const c=fixture();c.swe02Initiative.source= {...c.swe02Initiative.source,authority:'FORGED'};
+ assert.throws(()=>validateSWE02VehicleInitiative(c,roster),/iniciativa veicular/);
+});

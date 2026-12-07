@@ -22209,7 +22209,7 @@ function beginThwheekInterception(world, vehicles, { initiative } = {}) {
         swe02Initiative: clone(initiative),
         npcAttackResolvedRound: null, lastAttack: null, lastIncomingAttack: null, pendingTargetCritical: null, pendingIncomingCritical: null,
         pendingVehicleSpend: null, publishedVehicleContext: { id: exports.THWHEEK_CONTEXT, adventureId: p.id, source: exports.THWHEEK_SOURCE,
-            playerVehicleId: ship.id, playerInitialHull: ship.hullDamage, enemyInitialHull: enemy.hullDamage, firstHitRecorded: false },
+            playerVehicleId: ship.id, playerInitialHull: ship.hullDamage, enemyInitialHull: enemy.hullDamage, firstHitRecorded: false, initiativeRequired: true },
         log: [...(v.combat?.log || []), { type: 'SWE02_THWHEEK_START', round: 1, playerVehicleId: ship.id, targetId: enemy.id, printedPage: 12 }] };
     p.flags = { ...p.flags, shipThwheekCombatStarted: true, shipThwheekProfileProvisional: true };
     p.shipThwheekStart = { source: exports.THWHEEK_SOURCE, playerVehicleId: ship.id, enemyVehicleId: enemy.id,
@@ -22419,9 +22419,12 @@ function validateSWE02VehicleInitiative(combat, roster = null) {
     // A pre-feature active encounter has no honest initiative roll to recover.
     // Keep its historical round flow loadable; all newly started encounters
     // require a complete source-backed initiative record.
-    if (!initiative)
+    if (!initiative) {
+        if (combat.publishedVehicleContext.initiativeRequired === true)
+            throw Error('SWE02 p.12: iniciativa veicular obrigatória ausente.');
         return true;
-    if (!initiative || initiative.source?.printedPage !== 12 || initiative.source?.productCode !== 'SWE02' ||
+    }
+    if (!initiative || initiative.source?.printedPage !== 12 || initiative.source?.productCode !== 'SWE02' || initiative.source?.authority !== 'OFFICIAL_PDF_TEXT_VERIFIED' ||
         !Array.isArray(initiative.slots) || initiative.slots.length < 2 || initiative.slots.length > 9 ||
         !Number.isSafeInteger(initiative.index) || initiative.index < 0 || initiative.index >= initiative.slots.length ||
         !Number.isSafeInteger(initiative.round) || initiative.round < 1 || initiative.completedRounds !== initiative.round - 1 || initiative.round !== combat.round || initiative.slots.filter(x => x?.actorId === 'swe02-thwheek').length !== 1)
