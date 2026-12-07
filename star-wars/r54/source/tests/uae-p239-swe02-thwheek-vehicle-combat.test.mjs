@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {GameController} from '../app/src/main/assets/vtt/js/core/controller.mjs';
 import {createCampaign,migrateState} from '../app/src/main/assets/vtt/js/core/state.mjs';
+import {LocalStorageRepository,importStateJson} from '../app/src/main/assets/vtt/js/core/storage.mjs';
 import {getPublishedAdventureAdapter} from '../app/src/main/assets/vtt/js/adventure/publishedAdventureRegistry.mjs';
 import {createVehicleFromProfile,vehicleStatus} from '../app/src/main/assets/vtt/js/rules/vehicles.mjs';
 import {THWHEEK_ID} from '../app/src/main/assets/vtt/js/adventure/swe02ThwheekP239.mjs';
@@ -132,9 +133,15 @@ test('P239 modern active Thwheek saves cannot silently drop required initiative'
  assert.equal(altered.vehicles.combat.publishedVehicleContext.initiativeRequired,true);
  delete altered.vehicles.combat.swe02Initiative;
  assert.throws(()=>migrateState(altered),/iniciativa veicular obrigatória ausente/);
- const invalidRepo=new Repo();invalidRepo.state=altered;
+ // Exercise the actual persistence boundary; the lightweight Repo above intentionally bypasses migration.
+ const raw=JSON.stringify(altered), key='braseiro.starwars.edge.state.v1';
+ const data=new Map([[key,raw]]);let writes=0;
+ const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>{writes++;data.set(k,v)},removeItem:k=>data.delete(k)};
+ const invalidRepo=new LocalStorageRepository(storage,key,null);
+ assert.throws(()=>invalidRepo.load(),/iniciativa veicular obrigatória ausente/);
  assert.throws(()=>new GameController(invalidRepo),/iniciativa veicular obrigatória ausente/);
- assert.equal(invalidRepo.saves,0);
+ assert.throws(()=>importStateJson(raw),/iniciativa veicular obrigatória ausente/);
+ assert.equal(writes,0);assert.equal(data.get(key),raw);
 });
 test('P239 real hit + five hull trauma: pursuit remains open, withdrawal permits Nabat',()=>{
  const {g,repo}=make();begin(g);shoot(g);
