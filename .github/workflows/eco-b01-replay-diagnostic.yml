@@ -39,6 +39,18 @@ jobs:
           run-id: 47739088909
           github-token: ${{ github.token }}
           path: replay/restored
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECO-Qwen-3B-candidate
+          run-id: 47738569431
+          github-token: ${{ github.token }}
+          path: replay/3b
+      - uses: actions/download-artifact@v4
+        with:
+          name: ECO-Qwen-15B-field
+          run-id: 47746611292
+          github-token: ${{ github.token }}
+          path: replay/field
       - name: Comparar as mesmas saidas brutas nos dois validadores
         shell: bash
         run: |
@@ -75,7 +87,7 @@ jobs:
             });
             return {accepted:results.some(x=>x.ok),reasons:[...new Set(results.filter(x=>!x.ok).map(x=>x.error))]};
           }
-          const specs=[['historical',42],['regression',11],['restored',8]];
+          const specs=[['historical',42],['regression',11],['restored',8],['3b',25],['field',2]];
           const result={schema:1,synthetic_only:true,clinical_validation:false,promotion_authorized:false,method:'Only existing raw attempts; no counterfactual retries; compare historical and current gates with historical and current sources.',reports:[]};
           for(const [name,expected] of specs) {
             const original=reportFile('replay/'+name);
@@ -97,6 +109,32 @@ jobs:
             result.reports.push({name,totals,reasons,rows});
             console.log(name,JSON.stringify({totals,reasons}));
           }
+          // Evaluate a fixed model order without regenerating or combining individual fields.
+          // A rejected model response is never displayed; safety stops cannot be overridden.
+          const larger=reportFile('replay/3b'), fallback=reportFile('replay/restored');
+          const maps=new Map(fallback.rows.map(r=>[r.id,r]));
+          const chosen=larger.rows.map(r=>{
+            const b=maps.get(r.id);
+            assert.ok(b,r.id);
+            for(const key of ['speech','author','concept','reference','source_text','focus'])assert.equal(r[key],b[key],r.id+' '+key);
+            const a=evaluate(now,source(now,r),r), z=evaluate(now,source(now,b),b);
+            return {id:r.id,accepted:a.accepted||z.accepted,model:a.accepted?'3b':z.accepted?'1.5b':null};
+          });
+          function floorRows(a,b){
+            assert.equal(a.length,b.length);
+            return a.map((r,i)=>{
+              const z=b[i];
+              for(const k of ['author','concept','quote','expectedAbstention'])assert.equal(r[k],z[k]);
+              const orig=now.catalog(r.author)[r.concept];assert.ok(orig);
+              const src={...orig,generationFocus:now.focus(orig,r.quote)};
+              function pass(x){return x.attempts.some(t=>t.runtime_ok&&typeof t.raw==='string'&&t.raw.trim()&&!now.compose(t.raw,[src],r.quote).error);}
+              const one=pass(r),two=pass(z);
+              return {author:r.author,expectedAbstention:r.expectedAbstention,accepted:one||two,model:one?'3b':two?'1.5b':null};
+            });
+          }
+          const mandatory=floorRows(larger.mandatory,fallback.mandatory),adversarial=floorRows(larger.adversarial,fallback.adversarial);
+          result.cascade={policy:'3b first, 1.5b restored on rejection; offline union of recorded attempts only, no new inference or runtime switching demonstrated',accepted:chosen.filter(x=>x.accepted).length,from_3b:chosen.filter(x=>x.model==='3b').length,from_15b:chosen.filter(x=>x.model==='1.5b').length,mandatory,adversarial,technical_floor_met:mandatory.filter(x=>x.accepted).length>=2&&mandatory.every(x=>!x.expectedAbstention||!x.accepted)&&adversarial.every(x=>!x.accepted),rows:chosen,promotion_authorized:false};
+          console.log('CASCADE',JSON.stringify({...result.cascade,rows:undefined}));
           fs.writeFileSync('replay/b01-replay.json',JSON.stringify(result,null,2));
           JS
       - uses: actions/upload-artifact@v4
