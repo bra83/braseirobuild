@@ -119,10 +119,22 @@ test('P239 p.12: initiative blocks bypassing Thwheek and manual round advancemen
 });
 test('P239 legacy active Thwheek saves without initiative remain loadable and use their old round flow',()=>{
  const {g}=make();begin(g);const legacy=structuredClone(g.state);delete legacy.vehicles.combat.swe02Initiative;
+ // A real pre-feature save lacks both the initiative and the new requirement marker.
+ delete legacy.vehicles.combat.publishedVehicleContext.initiativeRequired;
  assert.equal(migrateState(legacy).vehicles.combat.active,true);
  const repo=new Repo();repo.state=legacy;const old=new GameController(repo);
  old.useVehiclePilotManeuver('accelerate');old.nextVehicleRound();
  assert.equal(old.state.vehicles.combat.round,2);
+});
+test('P239 modern active Thwheek saves cannot silently drop required initiative',()=>{
+ const {g,repo}=make();begin(g);
+ const altered=JSON.parse(JSON.stringify(repo.state));
+ assert.equal(altered.vehicles.combat.publishedVehicleContext.initiativeRequired,true);
+ delete altered.vehicles.combat.swe02Initiative;
+ assert.throws(()=>migrateState(altered),/iniciativa veicular obrigatória ausente/);
+ const invalidRepo=new Repo();invalidRepo.state=altered;
+ assert.throws(()=>new GameController(invalidRepo),/iniciativa veicular obrigatória ausente/);
+ assert.equal(invalidRepo.saves,0);
 });
 test('P239 real hit + five hull trauma: pursuit remains open, withdrawal permits Nabat',()=>{
  const {g,repo}=make();begin(g);shoot(g);
