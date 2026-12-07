@@ -1,0 +1,57 @@
+name: Star Wars consolidacao - regressao Node (sem APK)
+on:
+  push:
+    branches:
+      - fix/star-wars-consolidacao-20261207
+    paths:
+      - 'star-wars/r54/source/**'
+      - '.github/workflows/star-wars-consolidacao-node.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: star-wars-consolidacao-node
+  cancel-in-progress: true
+jobs:
+  vida:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: star-wars/r54/source
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Testar Vida V2.2, importador e bundle Android real
+        run: node --test tests/vida-v22-*.test.mjs
+  regressao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Dependencia TypeScript para testes
+        run: |
+          npm install --prefix "$RUNNER_TEMP/starwars-test-deps" --no-audit --no-fund --ignore-scripts typescript@5.9.3
+          echo "NODE_PATH=$RUNNER_TEMP/starwars-test-deps/node_modules" >> "$GITHUB_ENV"
+      - name: Regressao completa por arquivo
+        working-directory: star-wars/r54/source
+        run: python tools/run-swe02-mega-perfile.py evidence/CONSOLIDACAO_20261207
+      - name: Resumo
+        if: always()
+        working-directory: star-wars/r54/source
+        run: |
+          if [ -d evidence/CONSOLIDACAO_20261207 ]; then
+            find evidence/CONSOLIDACAO_20261207 -maxdepth 1 -type f -iname '*summary*' -exec cat {} \;
+          fi
