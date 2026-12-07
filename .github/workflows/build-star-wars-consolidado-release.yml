@@ -1,0 +1,114 @@
+name: Star Wars consolidado - entrega Android
+on:
+  push:
+    branches: [release/star-wars-consolidacao-20261207]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: star-wars-consolidado-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: star-wars/r54/source
+    steps:
+      - name: Require dedicated release ref
+        working-directory: .
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/release/star-wars-consolidacao-20261207
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Full source regression before APK
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/starwars-test-deps" --no-audit --no-fund --ignore-scripts typescript@5.9.3
+          export NODE_PATH="$RUNNER_TEMP/starwars-test-deps/node_modules"
+          node --test tests/vida-v22-*.test.mjs
+          python tools/run-swe02-mega-perfile.py "$RUNNER_TEMP/sw-final-regression"
+          python - "$RUNNER_TEMP/sw-final-regression/summary.json" <<'PY'
+          import json, sys
+          s = json.load(open(sys.argv[1]))
+          assert s['files'] >= 411 and s['tests'] >= 3626
+          assert s['pass'] == s['tests'] and s['fail'] == 0 and s['skip'] == 0
+          assert not s['failed_files'] and not s['files_without_complete_summary']
+          PY
+      - name: Android SDK
+        run: |
+          set -euo pipefail
+          sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Build canonical Android sources
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug --stacktrace
+      - name: Verify APK and preserve evidence
+        env:
+          EXPECTED_CERT_SHA256: ${{ vars.STAR_WARS_EXPECTED_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/sw-final-delivery"
+          mkdir -p "$out"
+          mapfile -t apks < <(find app/build/outputs/apk/debug -name '*.apk' -type f)
+          test "${#apks[@]}" = 1
+          cp "${apks[0]}" "$out/BRASEIRO_STAR_WARS_CONSOLIDADO_DEBUG.apk"
+          apk="$out/BRASEIRO_STAR_WARS_CONSOLIDADO_DEBUG.apk"
+          unzip -tq "$apk"
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          "$bt/aapt" dump badging "$apk" > "$out/APK_BADGING.txt"
+          "$bt/apksigner" verify --verbose --print-certs "$apk" > "$out/APK_SIGNATURE.txt"
+          python - "$apk" "$out/APK_BADGING.txt" <<'PY'
+          from pathlib import Path
+          import re, sys, zipfile
+          gradle = Path('app/build.gradle.kts').read_text()
+          badging = Path(sys.argv[2]).read_text()
+          for key in ('applicationId', 'versionName'):
+              v = re.search(r'\b'+key+r'\s*=\s*"([^"]+)"', gradle).group(1)
+              field = 'name' if key == 'applicationId' else key
+              assert f"{field}='{v}'" in badging
+          code = re.search(r'\bversionCode\s*=\s*(\d+)', gradle).group(1)
+          assert f"versionCode='{code}'" in badging
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              for name in ('vtt/r46-shell.html', 'vtt/r46/final-runtime.js', 'vtt/js/core/uiBridge.bundle.js'):
+                  assert z.read('assets/'+name) == (Path('app/src/main/assets')/name).read_bytes(), name
+          PY
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$out/APK_SIGNATURE.txt" | head -n1 | tr '[:upper:]' '[:lower:]')"
+          test -n "$actual"
+          compatibility=UNVERIFIED_EXISTING_INSTALL
+          if [ -n "$EXPECTED_CERT_SHA256" ]; then
+            expected="$(printf '%s' "$EXPECTED_CERT_SHA256" | tr -d ':' | tr '[:upper:]' '[:lower:]')"
+            test "$actual" = "$expected"
+            compatibility=CERTIFICATE_MATCH
+          fi
+          printf 'SOURCE_SHA=%s\nCERT_SHA256=%s\nUPGRADE_SIGNATURE=%s\nPHYSICAL_TEST=NOT_RUN\n' "$GITHUB_SHA" "$actual" "$compatibility" > "$out/BUILD_PROOF.txt"
+          (cd "$out" && sha256sum BRASEIRO_STAR_WARS_CONSOLIDADO_DEBUG.apk > BRASEIRO_STAR_WARS_CONSOLIDADO_DEBUG.apk.sha256)
+          cp "$RUNNER_TEMP/sw-final-regression/summary.json" "$out/REGRESSION.json"
+      - name: Upload verified delivery
+        uses: actions/upload-artifact@v4
+        with:
+          name: BRASEIRO_STAR_WARS_CONSOLIDADO_DEBUG
+          path: ${{ runner.temp }}/sw-final-delivery/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Preserve regression diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: STAR_WARS_FINAL_REGRESSION
+          path: ${{ runner.temp }}/sw-final-regression/
+          if-no-files-found: warn
+          retention-days: 14

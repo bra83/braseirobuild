@@ -78,16 +78,19 @@ def run(test_file):
 
 
 def is_bad(result):
-    return (
-        result["exit"] != 0
-        or result.get("fail") is None
-        or result.get("fail", 1) > 0
-        or result.get("pass") is None
-    )
+    counts = [result.get(key) for key in ("tests", "pass", "fail", "skip")]
+    if result["exit"] != 0 or any(type(value) is not int or value < 0 for value in counts):
+        return True
+    tests, passed, failed, skipped = counts
+    return tests == 0 or failed != 0 or skipped != 0 or passed != tests
 
 
 def main():
     started = time.monotonic()
+    missing_stress = STRESS - {path.name for path in TESTS}
+    if not TESTS or missing_stress:
+        print("FAIL: missing test inventory", sorted(missing_stress), flush=True)
+        return 1
     results = []
     with ThreadPoolExecutor(max_workers=8) as executor:
         futures = [executor.submit(run, test_file) for test_file in TESTS]
@@ -123,7 +126,11 @@ def main():
         json.dumps(summary, ensure_ascii=True, indent=2) + "\n", encoding="utf-8"
     )
     print(json.dumps({key: value for key, value in summary.items() if key != "results"}, indent=2))
-    return 1 if summary["failed_files"] else 0
+    return 1 if (
+        summary["failed_files"] or summary["files_without_complete_summary"]
+        or summary["tests"] == 0 or summary["pass"] != summary["tests"]
+        or summary["fail"] or summary["skip"] or len(results) != len(TESTS)
+    ) else 0
 
 
 if __name__ == "__main__":
