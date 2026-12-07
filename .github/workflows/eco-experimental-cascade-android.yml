@@ -1,0 +1,49 @@
+name: ECO - cascata Android experimental sem APK
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths:
+      - '.github/workflows/eco-experimental-cascade-android.yml'
+      - 'tutor-clinico/android/app/src/main/java/br/com/tutorclinico/EcoExperimentalCascade.java'
+      - 'tutor-clinico/android/app/src/test/java/br/com/tutorclinico/EcoExperimentalCascadeTest.java'
+  workflow_dispatch:
+concurrency:
+  group: eco-experimental-cascade-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  cascade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Preparar SDK e runtime de compilação
+        run: |
+          set -euo pipefail
+          "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0"
+          mkdir -p app/libs
+          curl --fail --location --retry 3 --max-time 600 https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.3/sherpa-onnx-static-link-onnxruntime-1.13.3.aar -o app/libs/sherpa-onnx-static-link-onnxruntime-1.13.3.aar
+          echo '9f065fe6f2cab09fd48eaa580097293e077637ad53a5e89c5c58a36509386ac7  app/libs/sherpa-onnx-static-link-onnxruntime-1.13.3.aar' | sha256sum -c -
+          python3 qa/prepare_sherpa_aar.py app/libs/sherpa-onnx-static-link-onnxruntime-1.13.3.aar
+      - name: Executar testes Android do candidato experimental
+        run: |
+          gradle :app:testDebugUnitTest --tests br.com.tutorclinico.EcoExperimentalCascadeTest --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ECO-experimental-cascade-android-results
+          path: tutor-clinico/android/app/build/test-results/testDebugUnitTest/
+          if-no-files-found: warn
