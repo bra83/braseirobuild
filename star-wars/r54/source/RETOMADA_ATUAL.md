@@ -1,3 +1,14 @@
+# CONSOLIDAÇÃO — 07/12/2026
+
+Baseline operacional: Android 1.0.244 (10244), branch `fix/star-wars-consolidacao-20261207`. Não recriar a aplicação nem usar checkpoints antigos como fonte de substituição.
+
+- Commit `89501d7b54ac32e305f7d9cb984056ecbe66a6c0`: regressão real 3610/3610, 407 arquivos (401 regulares e 6 stress), zero falhas/skip; Vida V2.2/importador/bundle também aprovados. Evidência: https://github.com/bra83/braseirobuild/actions/runs/47760094708.
+- Correções subsequentes: renderização por textContent de razão do Mestre/perícia e legenda/retrato de personagem, sem interpolar esses campos em HTML; novos testes de contrato. Regressão do novo commit ainda a executar.
+- Referência Drive P244 de 16/10/2026: a equivalência integral com ZIP histórico e a certificação editorial página a página continuam não demonstradas. Prioridades: SWE02 atos 2/3, iniciativa e assédios, combustível/carga e Krayt Fang, quatro outras aventuras e posições AoR com prova individual.
+- Não houve Gradle/APK nesta consolidação; assinatura e upgrade sobre versão instalada, execução em aparelho e Kokoro real ainda não certificados.
+
+---
+
 # ATUALIZAÇÃO CANÔNICA — STAR WARS EDGE R54 P215 (14/10/2026)
 
 **Autoridade de retomada: `HANDOFF_STAR_WARS_EDGE_R54_P215_2026-10-14.md` + ZIP P215.** Continuação real P214, 14/16 efeitos Holo-Park, 3.070/3.070 testes por arquivo, 6/6 stress, Java/Kokoro preservados, Android 1.0.215. **Sem APK/CI/homologação física ou certificação integral dos PDFs.** Histórico abaixo apenas para referência.

@@ -404,7 +404,9 @@ function enhanceSceneFromEngine(){
   if(c){
    if(!checkBox){checkBox=document.createElement('div');checkBox.className='final-suggested-check';panel.appendChild(checkBox)}
    const diff=Number(c.difficulty||0),chal=Number(c.challenge||0),boost=Number(c.boost||0),setback=Number(c.setback||0);
-   checkBox.innerHTML=`<div><strong>${skillLabel(c.skillKey)}</strong><small>${c.reason||'Teste sugerido pelo Mestre'} · Dificuldade: ${difficultyLabel(diff)}${chal?` · ${chal} melhoria(s) para Desafio`:''}${boost?` · ${boost} Bônus`:''}${setback?` · ${setback} Contratempo`:''}</small></div><button type="button">ROLAR DADOS</button><output aria-live="polite">Toque em ROLAR DADOS para ver a rolagem.</output>`;
+   checkBox.innerHTML='<div><strong></strong><small></small></div><button type="button">ROLAR DADOS</button><output aria-live="polite">Toque em ROLAR DADOS para ver a rolagem.</output>';
+   checkBox.querySelector('strong').textContent=skillLabel(c.skillKey);
+   checkBox.querySelector('small').textContent=`${c.reason||'Teste sugerido pelo Mestre'} · Dificuldade: ${difficultyLabel(diff)}${chal?` · ${chal} melhoria(s) para Desafio`:''}${boost?` · ${boost} Bônus`:''}${setback?` · ${setback} Contratempo`:''}`;
    const btn=checkBox.querySelector('button'),out=checkBox.querySelector('output');
    btn.onclick=()=>{void resolveSuggestedCheckWithDice(root,c,btn,out)};
   }else if(checkBox){
@@ -1768,7 +1770,10 @@ function r54CharacterPortrait(){
   return;
  }
  const heading=[...document.querySelectorAll('h2,h3,div')].find(el=>r54Norm(el.textContent)==='identidade');const card=heading?.closest('section,article,.card')||heading?.parentElement;if(!card)return;
- const created=document.createElement('figure');created.className='r54-character-portrait';created.innerHTML=`<img src="${src}" alt="Retrato visual de ${String(c.name||'personagem').replace(/["<&]/g,'')}"><figcaption>${String(c.name||'Personagem')}</figcaption>`;heading.insertAdjacentElement('afterend',created);
+ const created=document.createElement('figure');created.className='r54-character-portrait';
+ const portraitImage=document.createElement('img'),caption=document.createElement('figcaption');
+ portraitImage.src=src;portraitImage.alt='Retrato visual de '+String(c.name||'personagem');
+ caption.textContent=String(c.name||'Personagem');created.append(portraitImage,caption);heading.insertAdjacentElement('afterend',created);
 }
 function r54FixSceneIcon(){
  const btn=document.querySelector('.bottom-navigation .bottom-nav-button:first-child');if(!btn)return;const icon=btn.querySelector('.reference-icon-mask');if(!icon||icon.dataset.r54Fixed)return;icon.dataset.r54Fixed='1';icon.classList.add('r54-scene-icon');icon.style.backgroundImage='none';icon.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16v11H4zM5 4l3 4M10 4l3 4M15 4l3 4M4 4h16v4H4z"/></svg>';
