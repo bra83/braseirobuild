@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nynNegotiate,nynRewardOptions,distributeNynReward,validateSWE02Social} from '../app/src/main/assets/vtt/js/adventure/swe02SocialP241.mjs';
+import {nynNegotiate,nynRewardOptions,distributeNynReward,declineNynRewards,validateSWE02Social} from '../app/src/main/assets/vtt/js/adventure/swe02SocialP241.mjs';
 const pc=id=>({id,name:id,characteristics:{presencia:3},skills:{carisma:1},armor:[],weapons:[]});
 function fixture(){
  const pcs=['one','two','three','four'].map(pc);
@@ -35,4 +35,25 @@ test('SWE02 p.14: mixed grenade choices survive save reload while armor and rifl
  }
  for(let i=0;i<3;i++){world=JSON.parse(JSON.stringify(world));assert.equal(validateSWE02Social(world.publishedAdventure),true);}
  assert.equal(nynRewardOptions(world,roster).items.length,0);
+});
+
+test('SWE02: declining rewards closes negotiation before and after reload',()=>{
+ const character=pc('one');
+ const world={publishedAdventure:{id:'long-arm-of-the-hutt',status:'ACTIVE',currentNodeId:'nabat-contact',flags:{}}};
+ const declined=declineNynRewards(world).world;
+ for(const state of [declined,JSON.parse(JSON.stringify(declined))]){
+  assert.equal(validateSWE02Social(state.publishedAdventure),true);
+  assert.throws(()=>nynNegotiate(state,character,{rng:()=>{throw Error('RNG must not be called');}}),/já foi concluída/);
+  assert.throws(()=>declineNynRewards(state),/já foi concluída/);
+  assert.equal(nynRewardOptions(state,{entries:[{id:character.id,character}]}).items.length,0);
+ }
+});
+test('SWE02: reward receipt must retain its canonical owned asset identity',()=>{
+ const {world,pcs}=fixture();
+ const result=distributeNynReward(world,pcs[0],{characterId:pcs[0].id,itemId:'frag_grenade'});
+ const p=result.world.publishedAdventure;
+ assert.equal(validateSWE02Social(p),true);
+ const corrupted=JSON.parse(JSON.stringify(p));
+ corrupted.socialReceipts.find(r=>r.type==='NYN_GEAR_DISTRIBUTION').ownedAssetId='unrelated-asset';
+ assert.throws(()=>validateSWE02Social(corrupted),/distribuição de equipamento inválida/);
 });

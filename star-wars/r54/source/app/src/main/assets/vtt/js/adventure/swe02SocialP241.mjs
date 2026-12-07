@@ -29,7 +29,7 @@ export function nynNegotiate(world,character,{method='charm',rng=Math.random}={}
  const w=clone(world),c=clone(character),p=active(w,'nabat-contact'),who=id(c);
  if(!who)throw Error('SWE02: personagem sem identidade.');
  if(!['charm','coerce'].includes(method))throw Error('SWE02: negociação exige Charme ou Coerção.');
- if((p.socialReceipts||[]).some(r=>r.type==='NYN_NEGOTIATION'))throw Error('SWE02: negociação com Nyn já realizada.');
+ if((p.socialReceipts||[]).some(r=>['NYN_NEGOTIATION','NYN_REWARDS_DECLINED'].includes(r.type)))throw Error('SWE02: conversa de recompensas com Nyn já foi concluída.');
  const skillKey=method==='charm'?'carisma':'coaccion',difficulty=method==='charm'?2:3;
  const check=skillRoll(c,skillKey,difficulty,rng),success=check.success;
  // Official symbols: one Advantage = grenades, two Advantages = padded armor,
@@ -118,7 +118,7 @@ export function validateSWE02Social(p){if(p?.id!=='long-arm-of-the-hutt')return 
     throw Error('SWE02 p.14: encerramento da conversa com Nyn inválido.');
   }else if(r.type==='NYN_GEAR_DISTRIBUTION'){
    const n=rr.find(x=>x.type==='NYN_NEGOTIATION'),allowed={frag_grenade:n?.grants?.grenadeClaim,stun_grenade:n?.grants?.grenadeClaim,padded_armor:n?.grants?.armor,blaster_rifle:n?.grants?.rifleClaim};
-   if(r.nodeId!=='nabat-contact'||r.source.printedPage!==14||!n||!r.characterId||!r.characterKey||!allowed[r.itemId]||!r.ownedAssetId)
+   if(r.nodeId!=='nabat-contact'||r.source.printedPage!==14||!n||!r.characterId||!r.characterKey||!Object.hasOwn(allowed,r.itemId)||!allowed[r.itemId]||r.ownedAssetId!==`swe02-nyn:${r.itemId}:${r.characterId}`)
     throw Error('SWE02: distribuição de equipamento inválida.');
    if(r.itemId==='frag_grenade'||r.itemId==='stun_grenade'){
     if(rr.filter(x=>x.type==='NYN_GEAR_DISTRIBUTION'&&['frag_grenade','stun_grenade'].includes(x.itemId)&&x.characterId===r.characterId).length>1)throw Error('SWE02: PC recebeu mais de uma granada de Nyn.');
