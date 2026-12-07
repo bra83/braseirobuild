@@ -87,6 +87,7 @@ public final class MainActivity extends Activity {
     private Uri pendingBackupUri;
     private boolean modelPickerPending=false;
     private Uri pendingModelUri;
+    private boolean pendingModelLarge=false;
     private int pendingCheckpointSlot=-1;
     private boolean pendingVaultDiary=false;
     private final java.util.concurrent.atomic.AtomicBoolean archiveBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -443,11 +444,13 @@ public final class MainActivity extends Activity {
             if(id!=null&&id.equals(semanticJobId)){semanticEpoch++;embeddingCache.clear();return "OK";}
             return "INATIVO";
         }
-        @JavascriptInterface public void installAdvancedLlm(){
+        @JavascriptInterface public void installAdvancedLlm(){selectLlm(false);}
+        @JavascriptInterface public void installExperimentalLlm(){selectLlm(true);}
+        private void selectLlm(boolean large){
             main.post(()->reauthenticate("Importar modelo de IA offline",()->{
                 if(!unlocked||archiveBusy.get()||semanticBusy.get()||ml.isRecording()||ml.isTranscribing()||ml.isPaused()||ml.hasPendingAudio()){showToast("Finalize o processamento atual.");return;}
                 Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-                try{modelPickerPending=true;startActivityForResult(picker,ADVANCED_LLM_CODE);}catch(Exception e){modelPickerPending=false;showToast("Seletor indisponível.");}
+                try{if(modelPickerPending||pendingModelUri!=null)return;pendingModelLarge=large;modelPickerPending=true;startActivityForResult(picker,ADVANCED_LLM_CODE);}catch(Exception e){modelPickerPending=false;showToast("Seletor indisponível.");}
             }));
         }
         @JavascriptInterface public String analyzeSemantic(String json){
@@ -479,8 +482,11 @@ public final class MainActivity extends Activity {
                 try{
                     TagarelaEngine.Companion.releaseCached();
                     String mode=req.optString("mode");
-                    if("generate".equals(mode)||"rerank".equals(mode)||"nli".equals(mode)){closeWarmSemantic();System.gc();}
-                    if("generate".equals(mode)){
+                    if("generate".equals(mode)||"cascadeTrial".equals(mode)||"rerank".equals(mode)||"nli".equals(mode)){closeWarmSemantic();System.gc();}
+                    if("cascadeTrial".equals(mode)){
+                        progress.report(0,1,"Experimento local com caso fictício");
+                        result=EcoExperimentalCascade.trial(getApplicationContext(),req,active);
+                    }else if("generate".equals(mode)){
                         result=LocalLlmEngine.analyze(getApplicationContext(),req,active,progress);
                     }else if("rerank".equals(req.optString("mode"))){
                         int count=req.getJSONArray("rows").length();
@@ -713,6 +719,8 @@ public final class MainActivity extends Activity {
                 info.put("llmAvailable", LocalLlmEngine.available(getApplicationContext()));
                 info.put("llmAdvancedAvailable",LocalLlmEngine.advancedAvailable(getApplicationContext()));
                 info.put("llmPerspectiveReleaseEnabled",LocalLlmEngine.PERSPECTIVE_RELEASE_ENABLED);
+                info.put("llmCascadeTrialAvailable",EcoExperimentalCascade.largeAvailable(getApplicationContext())&&LocalLlmEngine.advancedAvailable(getApplicationContext()));
+                info.put("llmLargeAvailable",EcoExperimentalCascade.largeAvailable(getApplicationContext()));
                 info.put("llmModel", LocalLlmEngine.advancedAvailable(getApplicationContext())?LocalLlmEngine.ADVANCED_MODEL:LocalLlmEngine.MODEL);
                 info.put("databaseType", "SQLite-Transactional-AES-GCM-v5");
                 return info.toString();
@@ -1244,7 +1252,7 @@ public final class MainActivity extends Activity {
     private void resumeSelectedModelImport(){
         if(pendingModelUri==null||!foreground||!unlocked||isFinishing()||isDestroyed())return;
         if(!privateOperationAuthorized())return;
-        final Uri uri=pendingModelUri;pendingModelUri=null;
+        final Uri uri=pendingModelUri;pendingModelUri=null;final boolean large=pendingModelLarge;pendingModelLarge=false;
         if(archiveBusy.get()||ml.isRecording()||ml.isTranscribing()||ml.isPaused()||ml.hasPendingAudio()||!semanticBusy.compareAndSet(false,true)){
             showToast("Finalize o processamento e selecione o modelo novamente.");return;
         }
@@ -1256,11 +1264,13 @@ public final class MainActivity extends Activity {
             String message;boolean success=false;final long[] last={0};
             try(InputStream input=getContentResolver().openInputStream(uri)){
                 if(input==null)throw new EcoGgufImport.Refused("Arquivo indisponível. Copie o download para o armazenamento local.");
-                LocalLlmEngine.installAdvanced(getApplicationContext(),input,()->unlocked&&accessEpoch==epoch&&!cancel.get(),bytes->{
+                java.util.function.BooleanSupplier active=()->unlocked&&accessEpoch==epoch&&!cancel.get();
+                java.util.function.LongConsumer copied=bytes->{
                     long now=android.os.SystemClock.elapsedRealtime();if(now-last[0]<500)return;last[0]=now;
-                    main.post(()->{if(!isFinishing()&&!isDestroyed()&&!cancel.get())progress.setMessage("Copiando e verificando: "+(bytes/1_000_000L)+" MB de aproximadamente 1.120 MB.");});
-                });
-                success=true;message="Modelo Qwen 1.5B instalado e selecionado automaticamente.";
+                    main.post(()->{if(!isFinishing()&&!isDestroyed()&&!cancel.get())progress.setMessage("Copiando e verificando: "+(bytes/1_000_000L)+" MB.");});
+                };
+                if(large)EcoExperimentalCascade.installLarge(getApplicationContext(),input,active,copied);else LocalLlmEngine.installAdvanced(getApplicationContext(),input,active,copied);
+                success=true;message=large?"Qwen 3B instalado para o laboratório fictício.":"Modelo Qwen 1.5B instalado e selecionado automaticamente.";
             }catch(EcoGgufImport.Refused e){message=e.getMessage();}
             catch(java.util.concurrent.CancellationException e){message=cancel.get()?"Importação cancelada.":"Importação interrompida pelo bloqueio do ECO. Desbloqueie e tente novamente.";}
             catch(SecurityException e){message="Sem acesso ao arquivo selecionado. Baixe o pacote localmente e selecione novamente.";}
