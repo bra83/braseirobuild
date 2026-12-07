@@ -19,3 +19,10 @@ test('SWE02 initiative rejects forged slots, pool, face, symbols and totals',()=
   ]){const c=fixture();mutate(c.swe02Initiative.slots.find(s=>s.side==='player'));assert.throws(()=>validateSWE02VehicleInitiative(c,roster),/prova de dados/)}
 });
 test('SWE02 legacy active encounters without initiative still load',()=>{const c=fixture();delete c.swe02Initiative;assert.equal(validateSWE02VehicleInitiative(c,roster),true)});
+
+test('SWE02 rejects invalid rounds and receipts from future rounds or slots',()=>{
+  for(const round of [0,-1,1.5,Infinity]){const c=fixture();c.round=c.swe02Initiative.round=round;c.swe02Initiative.completedRounds=round-1;assert.throws(()=>validateSWE02VehicleInitiative(c,roster),/iniciativa veicular/)}
+  for(const [round,slotIndex] of [[2,0],[1,1]]){const c=fixture();c.swe02Initiative.actionReceipts.push({round,slotIndex,actorId:c.swe02Initiative.slots[slotIndex].actorId,kind:'action'});assert.throws(()=>validateSWE02VehicleInitiative(c,roster),/recibo de ação/)}
+  const c=fixture();c.swe02Initiative.actionReceipts.push({round:1,slotIndex:0,actorId:c.swe02Initiative.slots[0].actorId,kind:'action'});assert.equal(validateSWE02VehicleInitiative(c,roster),true);
+});
+test('SWE02 reserves NPC identity against roster collisions',()=>{const bad=structuredClone(roster);bad.entries[0].id='swe02-thwheek';assert.throws(()=>rollSWE02VehicleInitiative(bad),/ficha de PC válida e única/)});

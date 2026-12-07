@@ -19,7 +19,7 @@ export function rollSWE02VehicleInitiative(roster,{rng=Math.random,unawareCharac
   const seen=new Set(),rolled=[];
   for(const entry of entries){
     const character=entry?.character,id=String(entry?.id??'');
-    if(!id||seen.has(id)||!character?.name||!character.characteristics||!character.skills)
+    if(!id||id==='swe02-thwheek'||seen.has(id)||!character?.name||!character.characteristics||!character.skills)
       throw Error('SWE02 p.12: cada participante precisa de uma ficha de PC válida e única.');
     seen.add(id);
     const skill=unaware.has(id)?'vigilancia':'frialdad';
@@ -79,7 +79,7 @@ export function validateSWE02VehicleInitiative(combat,roster=null){
   if(!initiative||initiative.source?.printedPage!==12||initiative.source?.productCode!=='SWE02'||
     !Array.isArray(initiative.slots)||initiative.slots.length<2||initiative.slots.length>9||
     !Number.isSafeInteger(initiative.index)||initiative.index<0||initiative.index>=initiative.slots.length||
-    initiative.completedRounds!==initiative.round-1||initiative.round!==combat.round||initiative.slots.filter(x=>x.actorId==='swe02-thwheek').length!==1)
+    !Number.isSafeInteger(initiative.round)||initiative.round<1||initiative.completedRounds!==initiative.round-1||initiative.round!==combat.round||initiative.slots.filter(x=>x.actorId==='swe02-thwheek').length!==1)
     throw Error('SWE02 p.12: iniciativa veicular ausente ou inválida.');
   const ids=new Set();
   for(let i=0;i<initiative.slots.length;i++){
@@ -107,7 +107,7 @@ export function validateSWE02VehicleInitiative(combat,roster=null){
     roster.entries.some(x=>!initiative.slots.some(slot=>slot.actorId===x.id))))
     throw Error('SWE02 p.12: roster de PCs diverge dos participantes da iniciativa.');
   if(!Array.isArray(initiative.actionReceipts)||initiative.actionReceipts.length>4096||
-    initiative.actionReceipts.some(x=>!x||!Number.isSafeInteger(x.round)||x.round<1||
+    initiative.actionReceipts.some(x=>!x||!Number.isSafeInteger(x.round)||x.round<1||x.round>initiative.round||(x.round===initiative.round&&x.slotIndex>initiative.index)||
       !Number.isSafeInteger(x.slotIndex)||x.slotIndex<0||x.slotIndex>=initiative.slots.length||
       x.actorId!==initiative.slots[x.slotIndex]?.actorId||!['action','maneuver','attack','crew-action'].includes(x.kind)))
     throw Error('SWE02 p.12: recibo de ação fora da iniciativa.');
