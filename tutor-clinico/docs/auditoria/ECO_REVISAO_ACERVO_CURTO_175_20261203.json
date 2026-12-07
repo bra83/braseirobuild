@@ -1738,9 +1738,10 @@
       "locators": [
         "https://www.routledge.com/Attention-and-Interpretation-A-scientific-approach-to-insight-in-psycho-analysis/Bion/p/book/9780415846158",
         "https://stage.pep-web.org/content/ZBK.002.0041A",
-        "https://pep-web.org/search/document/CWB.006.0255A"
+        "https://pep-web.org/search/document/CWB.006.0255A",
+        "https://aletheaservices.ca/wp-content/uploads/2020/11/Bion-Memory-and-desire.pdf"
       ],
-      "review_section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire | Attention and Interpretation (1970), capítulo 4, Opacity of Memory and Desire, pp. 41–54, abertura pública",
+      "review_section": "Attention and Interpretation (1970), cap. Opacity of Memory and Desire | Attention and Interpretation (1970), capítulo 4, Opacity of Memory and Desire, pp. 41–54, abertura pública | Notes on memory and desire (1967), pp. 15–17 da reimpressão de 1988, fonte complementar",
       "result": "síntese editorial preservada; limite específico explicitado; pergunta não é citação nem prescrição",
       "evidence": [
         {
@@ -1773,6 +1774,17 @@
           "sha": null,
           "url": "https://pep-web.org/search/document/CWB.006.0255A",
           "assessment": "Identidade e capítulo confirmados; texto integral não acessado nesta rodada. Não conta como confronto primário adicional."
+        },
+        {
+          "type": "confronto textual e visual de fonte primária complementar",
+          "kind": "artigo do mesmo autor, não a obra de 1970 citada",
+          "section": "Bion, Notes on memory and desire (1967), reimpresso em E. B. Spillius (org.), Melanie Klein Today, vol. 2, Routledge (1988), pp. 15–17; PDF pp. 6–8",
+          "file": null,
+          "page": 15,
+          "sha": null,
+          "url": "https://aletheaservices.ca/wp-content/uploads/2020/11/Bion-Memory-and-desire.pdf",
+          "assessment": "Bion distingue a observação da experiência presente da recordação deliberada e das expectativas do analista; na resposta aos debatedores distingue evolução de memória e adverte contra ampliar a técnica apressadamente sem discussão profissional. Sustenta pontualmente a abertura à experiência, não a exclusão de prontuários, avaliação de riscos ou deveres profissionais. A pergunta do ECO é aplicação editorial, não fala do autor.",
+          "access": "Texto e imagens das páginas 15–17 conferidos em 07/12/2026; capítulo 4 de Attention and Interpretation (1970) permanece inacessível nesta consulta. Sem reprodução do artigo nem alteração de elegibilidade RAG."
         }
       ]
     }
