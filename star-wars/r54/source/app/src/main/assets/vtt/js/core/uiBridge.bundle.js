@@ -22069,6 +22069,8 @@ function declineNynRewards(world) {
 }
 function bribeNewMeenThug(world, character, { credits = 500, rng = Math.random } = {}) {
     const w = clone(world), c = clone(character), p = active(w, 'drombb-cantina'), who = id(c);
+    if (!who)
+        throw Error('SWE02: personagem sem identidade para suborno.');
     if (p.activeEncounterId || (p.encounterHistory || []).some(r => r.encounterId === 'laoth-drombb-cantina' && r.outcome))
         throw Error('SWE02: negociação deve ocorrer antes do combate e de seu desfecho.');
     if (!Number.isSafeInteger(credits) || credits < 400 || credits > 500)
@@ -22116,7 +22118,7 @@ function validateSWE02Social(p) {
                 throw Error('SWE02: cura crítica adulterada.');
         }
         else if (r.type === 'NYN_NEGOTIATION') {
-            if (r.nodeId !== 'nabat-contact' || r.source.printedPage !== 14 || !['charm', 'coerce'].includes(r.method) || r.skillKey !== (r.method === 'charm' ? 'carisma' : 'coaccion') || r.difficulty !== (r.method === 'charm' ? 2 : 3))
+            if (r.nodeId !== 'nabat-contact' || r.source.printedPage !== 14 || typeof r.characterKey !== 'string' || !r.characterKey.trim() || !['charm', 'coerce'].includes(r.method) || r.skillKey !== (r.method === 'charm' ? 'carisma' : 'coaccion') || r.difficulty !== (r.method === 'charm' ? 2 : 3))
                 throw Error('SWE02: negociação de Nyn inválida.');
             validateCheck(r.check, { difficulty: r.difficulty, challenge: 0, boost: 0, setback: 0 });
             const g = r.check.success ? { grenadeClaim: r.check.netAdvantage >= 1, armor: r.check.netAdvantage >= 2, rifleClaim: r.check.triumph >= 1, defective: r.check.netAdvantage <= -2 } : { grenadeClaim: false, armor: false, rifleClaim: false, defective: false };
@@ -22128,7 +22130,7 @@ function validateSWE02Social(p) {
                 throw Error('SWE02 p.14: encerramento da conversa com Nyn inválido.');
         }
         else if (r.type === 'NYN_GEAR_DISTRIBUTION') {
-            const n = rr.find(x => x.type === 'NYN_NEGOTIATION'), allowed = { frag_grenade: n?.grants?.grenadeClaim, stun_grenade: n?.grants?.grenadeClaim, padded_armor: n?.grants?.armor, blaster_rifle: n?.grants?.rifleClaim };
+            const n = rr.slice(0, rr.indexOf(r)).find(x => x.type === 'NYN_NEGOTIATION'), allowed = { frag_grenade: n?.grants?.grenadeClaim, stun_grenade: n?.grants?.grenadeClaim, padded_armor: n?.grants?.armor, blaster_rifle: n?.grants?.rifleClaim };
             if (r.nodeId !== 'nabat-contact' || r.source.printedPage !== 14 || !n || !r.characterId || !r.characterKey || !Object.hasOwn(allowed, r.itemId) || !allowed[r.itemId] || r.ownedAssetId !== `swe02-nyn:${r.itemId}:${r.characterId}`)
                 throw Error('SWE02: distribuição de equipamento inválida.');
             if (r.itemId === 'frag_grenade' || r.itemId === 'stun_grenade') {
@@ -22142,7 +22144,7 @@ function validateSWE02Social(p) {
                 throw Error('SWE02: perfil recebido sem fonte primária EotE.');
         }
         else if (r.type === 'NEW_MEEN_THUG_BRIBE') {
-            if (r.nodeId !== 'drombb-cantina' || r.source.printedPage !== 23 || !Number.isInteger(r.creditsOffered) || r.creditsOffered < 400 || r.creditsOffered > 500 || r.skillKey !== 'negociacion' || r.difficulty !== 1 || r.success !== r.check?.success || r.creditsSpent !== (r.success ? r.creditsOffered : 0) || !Number.isSafeInteger(r.creditsRemaining) || r.creditsRemaining < 0)
+            if (r.nodeId !== 'drombb-cantina' || r.source.printedPage !== 23 || typeof r.characterKey !== 'string' || !r.characterKey.trim() || !Number.isInteger(r.creditsOffered) || r.creditsOffered < 400 || r.creditsOffered > 500 || r.skillKey !== 'negociacion' || r.difficulty !== 1 || r.success !== r.check?.success || r.creditsSpent !== (r.success ? r.creditsOffered : 0) || !Number.isSafeInteger(r.creditsRemaining) || r.creditsRemaining < 0)
                 throw Error('SWE02: suborno adulterado.');
             validateCheck(r.check, { difficulty: 1, challenge: 0, boost: 0, setback: 0 });
             if (r.success)

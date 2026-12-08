@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {nynNegotiate,nynRewardOptions,distributeNynReward,declineNynRewards,validateSWE02Social} from '../app/src/main/assets/vtt/js/adventure/swe02SocialP241.mjs';
+import {nynNegotiate,nynRewardOptions,distributeNynReward,declineNynRewards,bribeNewMeenThug,validateSWE02Social} from '../app/src/main/assets/vtt/js/adventure/swe02SocialP241.mjs';
 const pc=id=>({id,name:id,characteristics:{presencia:3},skills:{carisma:1},armor:[],weapons:[]});
 function fixture(){
  const pcs=['one','two','three','four'].map(pc);
@@ -56,4 +56,28 @@ test('SWE02: reward receipt must retain its canonical owned asset identity',()=>
  const corrupted=JSON.parse(JSON.stringify(p));
  corrupted.socialReceipts.find(r=>r.type==='NYN_GEAR_DISTRIBUTION').ownedAssetId='unrelated-asset';
  assert.throws(()=>validateSWE02Social(corrupted),/distribuição de equipamento inválida/);
+});
+
+test('SWE02: social reward receipt cannot precede its negotiation or lose the negotiator identity',()=>{
+ const {world,pcs}=fixture();
+ const p=distributeNynReward(world,pcs[0],{characterId:pcs[0].id,itemId:'frag_grenade'}).world.publishedAdventure;
+ const reordered=structuredClone(p);reordered.socialReceipts.reverse();
+ assert.throws(()=>validateSWE02Social(reordered),/distribuição de equipamento inválida/);
+ for(const key of ['', ' ', null]){
+  const corrupted=structuredClone(p);corrupted.socialReceipts.find(r=>r.type==='NYN_NEGOTIATION').characterKey=key;
+  assert.throws(()=>validateSWE02Social(corrupted),/negociação de Nyn inválida/);
+ }
+ assert.equal(validateSWE02Social(p),true);
+});
+test('SWE02: New Meen bribe requires an identifiable actor before dice or debit',()=>{
+ const world={publishedAdventure:{id:'long-arm-of-the-hutt',status:'ACTIVE',currentNodeId:'drombb-cantina',flags:{confirmedPartySize:4}}};
+ const character={id:'',name:'',credits:500,characteristics:{presencia:3},skills:{negociacion:1}};
+ const before=structuredClone(world);
+ assert.throws(()=>bribeNewMeenThug(world,character,{rng:()=>{throw Error('RNG must not be called');}}),/personagem sem identidade/);
+ assert.equal(character.credits,500);assert.deepEqual(world,before);
+ const result=bribeNewMeenThug(world,{...character,id:'pc1'},{rng:()=>0});
+ assert.equal(validateSWE02Social(result.world.publishedAdventure),true);
+ const corrupted=structuredClone(result.world.publishedAdventure);
+ corrupted.socialReceipts[0].characterKey=' ';
+ assert.throws(()=>validateSWE02Social(corrupted),/suborno adulterado/);
 });
