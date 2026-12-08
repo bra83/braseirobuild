@@ -31,9 +31,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.13'
+      - name: Install verified official Gradle distribution (do not execute repository wrapper)
+        shell: bash
+        run: |
+          set -euo pipefail
+          zip="$RUNNER_TEMP/gradle-8.13-bin.zip"
+          curl -fL --retry 4 --retry-all-errors --connect-timeout 20 --max-time 600 https://downloads.gradle.org/distributions/gradle-8.13-bin.zip -o "$zip"
+          printf '%s  %s\n' '20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78' "$zip" | sha256sum -c -
+          unzip -q "$zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/gradle-8.13/bin/gradle" --version
       - name: Check actual source and Android SDK
         shell: bash
         run: |
