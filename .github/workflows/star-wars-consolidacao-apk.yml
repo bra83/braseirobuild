@@ -51,6 +51,10 @@ jobs:
           test -s app/src/main/assets/vtt/r46/final-runtime.js
           node --check app/src/main/assets/vtt/js/core/uiBridge.bundle.js
           node --check app/src/main/assets/vtt/r46/final-runtime.js
+          node --check app/src/main/assets/vtt/r54-narrative-physics.js
+          node --check app/src/main/assets/vtt/r54-device-p6.js
+          node --check app/src/main/assets/vtt/braseiro-adventure-import-v1.js
+          node tests/narrative-physics-regression.cjs
           sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           if [[ ! -d "$sdk" && -d /usr/local/lib/android/sdk ]]; then
             sdk=/usr/local/lib/android/sdk
@@ -94,7 +98,7 @@ jobs:
           grep -F "versionCode='$code'" "$out/APK_BADGING.txt"
           grep -F "versionName='$version'" "$out/APK_BADGING.txt"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$dest" > "$out/APK_SIGNATURE.txt"
-          for asset in vtt/js/core/uiBridge.bundle.js vtt/r46/final-runtime.js; do
+          for asset in vtt/js/core/uiBridge.bundle.js vtt/r46/final-runtime.js vtt/r46-shell.html vtt/r54-narrative-physics.js vtt/r54-device-p6.js vtt/braseiro-adventure-import-v1.js; do
             unzip -p "$dest" "assets/$asset" > "$RUNNER_TEMP/sw-asset-verify"
             cmp "$RUNNER_TEMP/sw-asset-verify" "app/src/main/assets/$asset"
           done
