@@ -1,0 +1,81 @@
+name: Star Wars - APK consolidado para teste fisico
+
+on:
+  push:
+    branches: [fix/star-wars-consolidacao-20261207]
+    paths:
+      - '.github/workflows/star-wars-consolidacao-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: star-wars-consolidacao-apk
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: star-wars/r54/source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            star-wars/r54/source
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.13'
+      - name: Check actual source and Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f settings.gradle.kts
+          test -f app/build.gradle.kts
+          test -s app/src/main/assets/vtt/js/core/uiBridge.bundle.js
+          test -s app/src/main/assets/vtt/r46/final-runtime.js
+          node --check app/src/main/assets/vtt/js/core/uiBridge.bundle.js
+          node --check app/src/main/assets/vtt/r46/final-runtime.js
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Build checked-out project
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify package, version, signature and embedded sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/star-wars-delivery"
+          mkdir -p "$out"
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          test -s "$apk"
+          version="$(sed -n 's/^[[:space:]]*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)"
+          code="$(sed -n 's/^[[:space:]]*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)"
+          test -n "$version"
+          test -n "$code"
+          dest="$out/STAR_WARS_VTT_${version}_TESTE_FISICO_DEBUG.apk"
+          cp "$apk" "$dest"
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging "$dest" > "$out/APK_BADGING.txt"
+          grep -F "package: name='com.braseiro.starwarsedge'" "$out/APK_BADGING.txt"
+          grep -F "versionCode='$code'" "$out/APK_BADGING.txt"
+          grep -F "versionName='$version'" "$out/APK_BADGING.txt"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$dest" > "$out/APK_SIGNATURE.txt"
+          for asset in vtt/js/core/uiBridge.bundle.js vtt/r46/final-runtime.js; do
+            unzip -p "$dest" "assets/$asset" > "$RUNNER_TEMP/sw-asset-verify"
+            cmp "$RUNNER_TEMP/sw-asset-verify" "app/src/main/assets/$asset"
+          done
+          (cd "$out" && sha256sum *.apk > SHA256SUMS.txt)
+          printf 'SOURCE_COMMIT=%s\nVERSION=%s\nVERSION_CODE=%s\nBUILD=PASS\nPACKAGED_RUNTIME=PASS\nSIGNATURE_VERIFIED=PASS\nSIGNING=HOSTED_DEBUG_CLEAN_INSTALL_MAY_BE_REQUIRED\nPHYSICAL_TEST=PENDING\n' "$GITHUB_SHA" "$version" "$code" > "$out/BUILD_PROOF.txt"
+      - name: Upload verified test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: STAR_WARS_CONSOLIDADO_TESTE_FISICO
+          path: ${{ runner.temp }}/star-wars-delivery/
+          if-no-files-found: error
+          retention-days: 30
