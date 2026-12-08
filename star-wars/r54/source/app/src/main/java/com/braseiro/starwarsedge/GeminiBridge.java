@@ -7,6 +7,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.media.MediaPlayer;
+import android.media.AudioTrack;
+import android.media.AudioFormat;
+import android.media.AudioAttributes;
 import android.net.Uri;
 import android.provider.OpenableColumns;
 import android.security.keystore.KeyGenParameterSpec;
@@ -50,7 +53,7 @@ final class GeminiBridge {
 
     private static final String DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image";
     private static final String DEFAULT_MASTER_MODEL = "gemini-3.8-flash";
-    private static final String DEFAULT_TTS_MODEL = "gemini-3.8-flash-tts";
+    private static final String DEFAULT_TTS_MODEL = "gemini-3.8-flash-lite-tts";
     private static final String MODEL_PREFS = "braseiro.starwars.gemini.models.v1";
     private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
     private static final String KEY_ALIAS = "braseiro.starwars.gemini.api.v1";
@@ -80,6 +83,7 @@ final class GeminiBridge {
     private final Object ttsPlayerLock = new Object();
     private final ArrayDeque<File> ttsPlaybackQueue = new ArrayDeque<>();
     private MediaPlayer ttsPlayer = null;
+    private volatile HttpURLConnection ttsStreamConnection;
     private volatile String pendingImportSceneKey = null;
     private final Object sceneImageCommitLock = new Object();
     private final AtomicLong sceneImageGeneration = new AtomicLong();
@@ -221,12 +225,15 @@ final class GeminiBridge {
             try {
                 String apiKey = readApiKey();
                 if (apiKey == null || apiKey.isBlank()) return fail("Configure a chave Gemini antes de usar Gemini TTS.");
-                List<String> chunks = splitTtsTextStreaming(text);
+                final String model = currentTtsModel();
+                final String style = modelPreferences.getString("ttsVoiceStyle","natural Brazilian Portuguese, measured and restrained");
+                final boolean streaming = model.equals("gemini-3.8-flash-tts") || model.equals("gemini-3.8-flash-lite-tts");
+                List<String> chunks = streaming ? java.util.Collections.singletonList(text) : splitTtsTextStreaming(text);
                 final long session;
                 synchronized (ttsPlayerLock) { ttsSessionId++; session=ttsSessionId; stopTtsPlayerLocked(); clearTtsQueueLocked(); }
                 ttsGenerating = true; ttsPendingChunks=chunks.size();
                 notifyEvent("tts_generating", new JSONObject().put("voice", voice).put("ttsModel", currentTtsModel()).put("chunks",chunks.size()));
-                ttsExecutor.submit(() -> generateTtsSequence(chunks, voice, session));
+                ttsExecutor.submit(() -> { if(streaming) generateTtsStream(text, voice, model, style, apiKey, session); else generateTtsSequence(chunks, voice, session); });
                 return new JSONObject().put("ok", true).put("status", "started").put("ttsModel", currentTtsModel()).put("voice", voice).put("chunks",chunks.size()).toString();
             } catch (Exception e) { ttsGenerating = false; return fail("Não foi possível iniciar Gemini TTS."); }
         }
@@ -633,6 +640,84 @@ final class GeminiBridge {
         return clean.matches("[A-Za-z0-9_-]{2,64}") ? clean : null;
     }
 
+    // Gemini Interactions SSE: one transcript, one PCM AudioTrack, no WAV files per paragraph.
+    private void generateTtsStream(String text,String voice,String model,String style,String apiKey,long session) {
+        HttpURLConnection connection=null; AudioTrack track=null;
+        boolean playing=false, complete=false;
+        long written=0;
+        final int sampleRate=24000, prebuffer=7200; // 150 ms of mono PCM16
+        try {
+            if(session!=ttsSessionId)return;
+            JSONObject annotation=new JSONObject().put("type","speech_metadata").put("style",style);
+            JSONObject turn=new JSONObject().put("type","text").put("text",text).put("annotations",new JSONArray().put(annotation));
+            JSONObject body=new JSONObject().put("model",model)
+                .put("input",new JSONArray().put(new JSONObject().put("type","user_input").put("content",new JSONArray().put(turn))))
+                .put("response_format",new JSONObject().put("type","audio").put("mime_type","audio/l16").put("sample_rate",sampleRate))
+                .put("generation_config",new JSONObject().put("speech_config",new JSONArray().put(new JSONObject().put("voice",voice))))
+                .put("stream",true);
+            connection=(HttpURLConnection)new URL(ENDPOINT).openConnection();
+            synchronized(ttsPlayerLock){if(session!=ttsSessionId)return;ttsStreamConnection=connection;}
+            connection.setConnectTimeout(8000);connection.setReadTimeout(60000);connection.setRequestMethod("POST");connection.setDoOutput(true);
+            connection.setRequestProperty("Content-Type","application/json; charset=utf-8");
+            connection.setRequestProperty("Accept","text/event-stream");
+            connection.setRequestProperty("x-goog-api-key",apiKey);
+            byte[] request=body.toString().getBytes(StandardCharsets.UTF_8);
+            connection.setFixedLengthStreamingMode(request.length);
+            try(java.io.OutputStream out=connection.getOutputStream()){out.write(request);}
+            int status=connection.getResponseCode();
+            if(status<200||status>=300)throw new IllegalStateException(remoteError(readLimited(connection.getErrorStream(),1024L*1024L),status));
+            int min=AudioTrack.getMinBufferSize(sampleRate,AudioFormat.CHANNEL_OUT_MONO,AudioFormat.ENCODING_PCM_16BIT);
+            if(min<=0)throw new IllegalStateException("Formato PCM não suportado.");
+            track=new AudioTrack.Builder()
+                .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                .setAudioFormat(new AudioFormat.Builder().setSampleRate(sampleRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).setEncoding(AudioFormat.ENCODING_PCM_16BIT).build())
+                .setBufferSizeInBytes(Math.max(min,prebuffer*2)).setTransferMode(AudioTrack.MODE_STREAM).build();
+            if(track.getState()!=AudioTrack.STATE_INITIALIZED)throw new IllegalStateException("Não foi possível inicializar áudio PCM.");
+            try(java.io.BufferedReader reader=new java.io.BufferedReader(new java.io.InputStreamReader(connection.getInputStream(),StandardCharsets.UTF_8))){
+                String line; StringBuilder event=new StringBuilder();
+                while(session==ttsSessionId && (line=reader.readLine())!=null){
+                    if(line.startsWith("data:")){if(event.length()>0)event.append('\n');event.append(line.substring(5).trim());if(event.length()>16*1024*1024)throw new IllegalStateException("Evento de áudio excessivo.");continue;}
+                    if(!line.isEmpty()||event.length()==0)continue;
+                    String raw=event.toString();event.setLength(0);
+                    if(raw.equals("[DONE]"))break;
+                    JSONObject packet=new JSONObject(raw);String kind=packet.optString("event_type");
+                    if(kind.equals("error")||kind.equals("interaction.failed")||kind.equals("interaction.incomplete"))throw new IllegalStateException("Gemini interrompeu a síntese de áudio.");
+                    if(kind.equals("interaction.completed")){complete=true;break;}
+                    if(!kind.equals("step.delta"))continue;
+                    JSONObject delta=packet.optJSONObject("delta");if(delta==null||!delta.optString("type").equals("audio"))continue;
+                    String data=delta.optString("data");if(data.isEmpty())continue;
+                    byte[] pcm=Base64.decode(data,Base64.DEFAULT);
+                    if((pcm.length&1)!=0||isWave(pcm))throw new IllegalStateException("Pacote PCM inválido.");
+                    int offset=0;
+                    while(offset<pcm.length&&session==ttsSessionId){
+                        int count=pcm.length-offset;
+                        if(!playing)count=(int)Math.min(count,prebuffer-written);
+                        if(count>0){
+                            int n=track.write(pcm,offset,count,AudioTrack.WRITE_NON_BLOCKING);
+                            if(n<0)throw new IllegalStateException("Falha de reprodução PCM: "+n);
+                            if(n==0){Thread.sleep(8);continue;}
+                            written+=n;offset+=n;
+                        }
+                        if(!playing&&written>=prebuffer){track.play();playing=true;ttsPendingChunks=0;notifyEvent("tts_chunk_ready",new JSONObject().put("index",0).put("total",1).put("voice",voice));}
+                    }
+                }
+            }
+            if(session!=ttsSessionId)return;
+            if(!complete||written==0)throw new IllegalStateException("Streaming terminou sem confirmação de áudio completo.");
+            if(!playing){track.play();playing=true;ttsPendingChunks=0;}
+            ttsGenerating=false;notifyEvent("tts_ready",new JSONObject().put("voice",voice).put("ttsModel",model).put("chunks",1));
+            long deadline=android.os.SystemClock.elapsedRealtime()+Math.max(5000,written*1000/(sampleRate*2)+5000);
+            while(session==ttsSessionId&&Integer.toUnsignedLong(track.getPlaybackHeadPosition())<written/2&&android.os.SystemClock.elapsedRealtime()<deadline)Thread.sleep(30);
+            if(session==ttsSessionId){if(Integer.toUnsignedLong(track.getPlaybackHeadPosition())<written/2)throw new IllegalStateException("Reprodução PCM não concluiu.");notifyEvent("tts_complete",new JSONObject());}
+        }catch(Exception e){
+            if(session==ttsSessionId){ttsGenerating=false;ttsPendingChunks=0;notifyEvent("tts_error",jsonObject("message",safeMessage(e)));}
+        }finally{
+            if(track!=null){try{track.pause();track.flush();}catch(Exception ignored){}try{track.release();}catch(Exception ignored){}}
+            if(connection!=null){try{connection.disconnect();}catch(Exception ignored){}}
+            synchronized(ttsPlayerLock){if(ttsStreamConnection==connection)ttsStreamConnection=null;}
+        }
+    }
+
     private List<String> splitTtsTextStreaming(String text) {
         List<String> firstPass=splitTtsText(text,300); if(firstPass.isEmpty()) return firstPass;
         List<String> out=new ArrayList<>(); out.add(firstPass.get(0));
@@ -742,7 +827,7 @@ final class GeminiBridge {
 
     private void clearTtsQueueLocked(){ while(!ttsPlaybackQueue.isEmpty()){File f=ttsPlaybackQueue.poll();if(f!=null)try{f.delete();}catch(Exception ignored){}} }
     private void stopTtsPlayer(){ synchronized(ttsPlayerLock){ ttsSessionId++; stopTtsPlayerLocked(); clearTtsQueueLocked(); } }
-    private void stopTtsPlayerLocked(){ if(ttsPlayer!=null){try{ttsPlayer.stop();}catch(Exception ignored){}try{ttsPlayer.release();}catch(Exception ignored){}ttsPlayer=null;} }
+    private void stopTtsPlayerLocked(){ HttpURLConnection connection=ttsStreamConnection; if(connection!=null) { try{connection.disconnect();}catch(Exception ignored){} } if(ttsPlayer!=null){try{ttsPlayer.stop();}catch(Exception ignored){}try{ttsPlayer.release();}catch(Exception ignored){}ttsPlayer=null;} }
 
     private JSONObject masterProposalSchema() throws Exception {
         JSONObject string = new JSONObject().put("type", "string");
