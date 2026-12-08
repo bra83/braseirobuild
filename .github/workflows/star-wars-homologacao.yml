@@ -1,0 +1,40 @@
+name: Star Wars - Homologacao sem APK
+on:
+  push:
+    branches:
+      - fix/star-wars-consolidacao-20261207
+    paths:
+      - '.github/workflows/star-wars-homologacao.yml'
+      - 'star-wars/r54/source/app/src/main/assets/vtt/**'
+      - 'star-wars/r54/source/tests/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: star-wars-homologacao
+  cancel-in-progress: true
+jobs:
+  campaign-integrity:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: star-wars/r54/source
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            star-wars/r54/source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Packaged engine campaign integrity
+        run: node tests/campaign-integrity-homologation.cjs
+      - name: Physical dice and inline importer regression
+        run: node tests/narrative-physics-regression.cjs
+      - name: Inventory existing automated tests
+        shell: bash
+        run: |
+          find tests -type f \( -name '*.test.mjs' -o -name '*.test.cjs' -o -name '*.test.js' \) -print | sort
+          find tests -type f \( -name '*.test.mjs' -o -name '*.test.cjs' -o -name '*.test.js' \) | wc -l
