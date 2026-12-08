@@ -115,7 +115,7 @@ async function bindStartLocations(){
 }
 function diceResultText(r){
   r=r||{};var s=Number(r.netSuccess||0),a=Number(r.netAdvantage||0),t=Number(r.triumph||0),d=Number(r.despair||0);
-  return (s>0?"SUCESSO":"FALHA")+" · "+s+" sucesso(s) líquido(s) · "+a+" vantagem(ns) líquida(s) · "+t+" triunfo(s) · "+d+" desespero(s)";
+  return (s>0?"SUCESSO":"FALHA")+" · "+Math.abs(s)+(s>0?" sucesso(s)":" falha(s)")+" · "+Math.abs(a)+(a>=0?" vantagem(ns)":" ameaça(s)")+" · "+t+" triunfo(s) · "+d+" desespero(s)";
 }
 function diceSpec(type){
   var specs={
@@ -154,7 +154,7 @@ function rollDicePhysicsCss(result,options){
   });
 }
 function rollDicePhysics(result,options){
-  result=result||{};options=options||{};var nativeDice=window.BraseiroDice;
+  result=result||{};options=options||{};if(window.BraseiroNarrativePhysics?.roll)return window.BraseiroNarrativePhysics.roll(result,options);var nativeDice=window.BraseiroDice;
   if(nativeDice&&typeof nativeDice.roll==='function'&&Array.isArray(result.faces)&&result.faces.length){var requestId='sw-'+Date.now()+'-'+Math.random().toString(36).slice(2);return new Promise(function(resolve){var done=false;function finish(ev){var d=ev&&ev.detail||{};if(d.requestId!==requestId)return;removeEventListener('braseiroStarWarsDiceEvent',finish);done=true;resolve({host:null,result:result,status:null,close:function(){}})}addEventListener('braseiroStarWarsDiceEvent',finish);var raw;try{raw=nativeDice.roll(requestId,JSON.stringify(result.faces),String(options.title||'ROLAGEM'),diceResultText(result),String(options.status||'Resultado registrado.'))}catch(e){raw='{"ok":false}'}var pr=parse(raw)||{};if(!pr.ok){removeEventListener('braseiroStarWarsDiceEvent',finish);done=true;return resolve(rollDicePhysicsCss(result,options))}setTimeout(function(){if(!done){removeEventListener('braseiroStarWarsDiceEvent',finish);resolve({host:null,result:result,status:null,close:function(){}})}},18000)})}
   return rollDicePhysicsCss(result,options);
 }
