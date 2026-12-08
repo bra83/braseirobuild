@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     defaults:
       run:
@@ -51,7 +51,28 @@ jobs:
           test -s app/src/main/assets/vtt/r46/final-runtime.js
           node --check app/src/main/assets/vtt/js/core/uiBridge.bundle.js
           node --check app/src/main/assets/vtt/r46/final-runtime.js
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          if [[ ! -d "$sdk" && -d /usr/local/lib/android/sdk ]]; then
+            sdk=/usr/local/lib/android/sdk
+          fi
+          test -d "$sdk" || { echo "::error::Android SDK directory not found: $sdk"; exit 1; }
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          printf 'ANDROID_HOME=%s\nANDROID_SDK_ROOT=%s\n' "$sdk" "$sdk" >> "$GITHUB_ENV"
+          if [[ ! -s "$sdk/platforms/android-36/android.jar" || ! -x "$sdk/build-tools/36.0.0/aapt" || ! -x "$sdk/build-tools/36.0.0/apksigner" ]]; then
+            manager="$(command -v sdkmanager || true)"
+            if [[ -z "$manager" && -x "$sdk/cmdline-tools/latest/bin/sdkmanager" ]]; then
+              manager="$sdk/cmdline-tools/latest/bin/sdkmanager"
+            fi
+            if [[ -z "$manager" ]]; then
+              manager="$(find "$sdk" -type f -name sdkmanager -executable -print -quit)"
+            fi
+            test -n "$manager" || { echo "::error::Android command-line tools missing from $sdk"; exit 1; }
+            "$manager" --sdk_root="$sdk" 'platforms;android-36' 'build-tools;36.0.0'
+          fi
+          test -s "$sdk/platforms/android-36/android.jar"
+          test -x "$sdk/build-tools/36.0.0/aapt"
+          test -x "$sdk/build-tools/36.0.0/apksigner"
+          printf 'sdk.dir=%s\n' "$sdk" > local.properties
       - name: Build checked-out project
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Verify package, version, signature and embedded sources
