@@ -117,11 +117,15 @@ test('FINAL: approved CENA shell is bound to real player-visible engine data and
 
 test('FINAL: Gemini master uses current models, Interactions structured output and no deprecated sampling knobs', () => {
   const gemini = read('app/src/main/java/com/braseiro/starwarsedge/GeminiBridge.java');
-  assert.match(gemini, /MASTER_MODEL = "gemini-3\.8-flash"/);
+  assert.match(gemini, /DEFAULT_MASTER_MODEL = "gemini-3\.5-flash-lite"/);
   assert.match(gemini, /IMAGE_MODEL = "gemini-3\.1-flash-image"/);
   assert.match(gemini, /generativelanguage\.googleapis\.com\/v1beta\/interactions/);
   assert.match(gemini, /response_format/);
-  assert.match(gemini, /thinking_level", "medium"/);
+  assert.match(gemini, /thinking_level", masterThinking\(model\)/);
+  assert.match(gemini, /model\.equals\("gemini-3\.5-flash-lite"\) \? "minimal" : "low"/);
+  assert.match(gemini, /\.put\("stream", true\)/);
+  assert.match(gemini, /text\/event-stream/);
+  assert.match(gemini, /readMasterTextSse\(/);
   assert.doesNotMatch(gemini, /"temperature"/);
   assert.match(gemini, /requestMasterProposal/);
 });
