@@ -104,7 +104,7 @@ public final class NarrativeDiceBridge {
         activity.runOnUiThread(()->{try{show(id,kinds,targets,title,summary,replay,physicalSeed);}catch(Exception e){busy.set(false);emit(id,false,null,e.getMessage());}});
         return ok();
     }
-    private void show(String id,List<Integer> kinds,List<Integer> targets,String title,String summary,boolean replay){
+    private void show(String id,List<Integer> kinds,List<Integer> targets,String title,String summary,boolean replay,Long physicalSeed){
         if(closed||activity.isFinishing()){busy.set(false);emit(id,false,null,"Tela indisponível.");return;}
         long seed=physicalSeed==null?RANDOM.nextLong():physicalSeed;
         PhysicalDiceEngine.Session session=sessionFor(kinds,seed);
