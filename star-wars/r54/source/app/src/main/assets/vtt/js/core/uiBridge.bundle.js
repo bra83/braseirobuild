@@ -43521,7 +43521,7 @@ function rollPool(pool, rng = Math.random) {
         if (typeof native.simulate !== 'function') throw new Error('Motor de dados nativo desatualizado.');
         const receipt = JSON.parse(native.simulate(JSON.stringify(normalized)));
         if (!receipt?.ok) throw new Error(receipt?.message || 'Simulação física recusada.');
-        if (!/^-?\\d{1,20}$/.test(String(receipt.seed)) || !Array.isArray(receipt.faces) || receipt.faces.length !== expected.length ||
+        if (!/^-?[0-9]{1,20}$/.test(String(receipt.seed)) || !Array.isArray(receipt.faces) || receipt.faces.length !== expected.length ||
             receipt.faces.some((f,i)=>f.type!==expected[i]||!Number.isInteger(f.index)||f.index<0||f.index>=FACES[f.type].length)) throw new Error('Recibo físico inválido.');
         physical = {engine:'braseiro-native-120hz',seed:String(receipt.seed),steps:Number(receipt.physicsSteps)||0};
         for (const f of receipt.faces) faces.push({type:f.type,index:f.index,face:FACES[f.type][f.index]});
