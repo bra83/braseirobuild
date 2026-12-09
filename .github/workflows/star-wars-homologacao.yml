@@ -7,6 +7,7 @@ on:
       - '.github/workflows/star-wars-homologacao.yml'
       - 'star-wars/r54/source/app/src/main/assets/vtt/**'
       - 'star-wars/r54/source/tests/**'
+      - 'star-wars/r54/source/app/src/main/java/**'
   workflow_dispatch:
 permissions:
   contents: read
@@ -33,6 +34,14 @@ jobs:
         run: node tests/campaign-integrity-homologation.cjs
       - name: Physical dice and inline importer regression
         run: node tests/narrative-physics-regression.cjs
+      - name: Native DnD physics adapter without Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          pkg=app/src/main/java/com/braseiro/starwarsedge
+          mkdir -p "$RUNNER_TEMP/native-physics"
+          javac -d "$RUNNER_TEMP/native-physics" "$pkg/DiceRollSpec.java" "$pkg/PhysicalDiceEngine.java" tests/NativeNarrativeDiceRegression.java
+          java -cp "$RUNNER_TEMP/native-physics" com.braseiro.starwarsedge.NativeNarrativeDiceRegression
       - name: Inventory existing automated tests
         shell: bash
         run: |
