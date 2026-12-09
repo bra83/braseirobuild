@@ -82,4 +82,19 @@ for(const id of ids){
  assert.equal(ok(b.publishedAdventureStatus(id),'after restore').node.id,status.node.id);
  console.log('PASS offline opening and save reload '+id+' / '+status.node.id);
 }
+// Legacy Mask checkpoints must migrate consistently even when the wall clock changes.
+const legacyMask=JSON.parse(ok(b.exportCampaignBackup(),'legacy mask export').json);
+const factionIds=['mpq.fac.veiled_sorority','mpq.fac.zann_consortium'];
+for(const id of factionIds){
+ assert.ok(legacyMask.world.factions[id].updatedAt,'new faction timestamp '+id);
+ delete legacyMask.world.factions[id].updatedAt;
+}
+const legacyRaw=JSON.stringify(legacyMask);
+const legacyExpected=legacyMask.world.publishedAdventure.startedAt;
+ok(b.importCampaignBackup(legacyRaw,{createSnapshot:false}),'legacy mask import');
+const legacyBefore=ok(b.readState(),'legacy mask state');
+for(const id of factionIds)assert.equal(legacyBefore.world.factions[id].updatedAt,legacyExpected);
+ok(b.importCampaignBackup(legacyRaw,{createSnapshot:false}),'legacy mask reimport');
+same(ok(b.readState(),'legacy mask reloaded'),legacyBefore,'legacy mask deterministic migration');
+console.log('PASS legacy Mask faction timestamps and repeated backup migration');
 console.log('LIMIT: openings are not completed campaigns; remote AI, Android audio and physical interaction require separate evidence.');
