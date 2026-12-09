@@ -697,8 +697,8 @@ function seedMaskWorld(world) {
     [LOC.sororinet,'Nó SororiNet','Acesso público que esconde dados de navegação da Irmandade.']
   ];
   for (const [id,name,description] of places) next.locations[id] ??= loc(id,name,description);
-  next.factions[FACTION.veiledSorority] ??= {id:FACTION.veiledSorority,name:'Veiled Sorority',objective:'Preservar a frota e a identidade da Rainha.',status:'active',knownToPlayer:false,tags:['published-adventure',ID]};
-  next.factions[FACTION.zannConsortium] ??= {id:FACTION.zannConsortium,name:'Zann Consortium',objective:'Encerrar os ataques aos seus carregamentos.',status:'active',knownToPlayer:true,tags:['published-adventure',ID]};
+  next.factions[FACTION.veiledSorority] ??= {id:FACTION.veiledSorority,name:'Veiled Sorority',objective:'Preservar a frota e a identidade da Rainha.',status:'active',knownToPlayer:false,tags:['published-adventure',ID], updatedAt: now()};
+  next.factions[FACTION.zannConsortium] ??= {id:FACTION.zannConsortium,name:'Zann Consortium',objective:'Encerrar os ataques aos seus carregamentos.',status:'active',knownToPlayer:true,tags:['published-adventure',ID], updatedAt: now()};
   const people = [
     [NPC.venlana,'Venlana Sipal',LOC.paradise,FACTION.zannConsortium,{species:'Pantorana',occupation:'Subchefe do Consórcio',knownToPlayer:true,goal:'Conduzir a contratação sem expor os próprios interesses.'}],
     [NPC.graf,'Graf Lind',LOC.saleucamiPort,FACTION.veiledSorority,{occupation:'Ex-pirata',goal:'Voltar a ter influência entre os corsários.'}],
