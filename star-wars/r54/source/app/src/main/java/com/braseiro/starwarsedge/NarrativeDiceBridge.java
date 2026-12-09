@@ -22,7 +22,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 /** D&D native rigid-body engine with Star Wars narrative-face adapter.
  * Free rolls are decided by the actual upper faces. Committed checks are replays only.
  */
-final class NarrativeDiceBridge {
+public final class NarrativeDiceBridge {
     private static final String[] TYPES={"ability","proficiency","difficulty","challenge","boost","setback"};
     private static final String[][] MARKS={
         {"","S","S","SS","A","A","SA","AA"},
