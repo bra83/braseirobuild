@@ -18,15 +18,20 @@ jobs:
             star-wars/r54/source
             build-signing/braseiro-stable-debug.keystore.b64
           sparse-checkout-cone-mode: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
-      - name: Prepare Android SDK and existing signing key
+      - name: Install Android command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+      - name: Prepare existing signing key
         shell: bash
         run: |
           set -euo pipefail
-          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
+          test -f "$ANDROID_HOME/platforms/android-36/android.jar"
           mkdir -p "$HOME/.android"
           base64 --decode build-signing/braseiro-stable-debug.keystore.b64 > "$HOME/.android/debug.keystore"
           chmod 600 "$HOME/.android/debug.keystore"
