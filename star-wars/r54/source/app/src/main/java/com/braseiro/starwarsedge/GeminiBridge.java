@@ -52,7 +52,7 @@ final class GeminiBridge {
     static final String SCENE_IMAGE_PATH = "/scene-image/current";
 
     private static final String DEFAULT_IMAGE_MODEL = "gemini-3.1-flash-image";
-    private static final String DEFAULT_MASTER_MODEL = "gemini-3.8-flash";
+    private static final String DEFAULT_MASTER_MODEL = "gemini-3.5-flash-lite";
     private static final String DEFAULT_TTS_MODEL = "gemini-3.8-flash-lite-tts";
     private static final String MODEL_PREFS = "braseiro.starwars.gemini.models.v1";
     private static final String ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/interactions";
@@ -77,6 +77,9 @@ final class GeminiBridge {
     private final SharedPreferences keyPreferences;
     private volatile boolean generating = false;
     private volatile boolean masterGenerating = false;
+    private volatile String masterTransport = "idle";
+    private volatile String lastMasterModel = "";
+    private volatile long masterFirstTextMs = -1;
     private volatile boolean ttsGenerating = false;
     private volatile long ttsSessionId = 0L;
     private volatile int ttsPendingChunks = 0;
@@ -399,6 +402,11 @@ final class GeminiBridge {
                 .put("configured", hasStoredKey())
                 .put("model", currentImageModel())
                 .put("masterModel", currentMasterModel())
+                .put("masterThinkingLevel", masterThinking(currentMasterModel()))
+                .put("masterStreamingConfigured", true)
+                .put("masterTransport", masterTransport)
+                .put("lastMasterModel", lastMasterModel)
+                .put("masterFirstTextMs", masterFirstTextMs)
                 .put("ttsModel", currentTtsModel())
                 .put("generating", generating)
                 .put("masterGenerating", masterGenerating)
@@ -558,6 +566,12 @@ final class GeminiBridge {
     }
 
     private void generateMasterRemote(String requestId, JSONObject motorRequest) {
+        final String model = currentMasterModel();
+        final long start = android.os.SystemClock.elapsedRealtime();
+        HttpURLConnection connection = null;
+        masterFirstTextMs = -1;
+        lastMasterModel = model;
+        masterTransport = "connecting";
         try {
             String apiKey = readApiKey();
             if (apiKey == null || apiKey.isBlank()) throw new IllegalStateException("Chave Gemini indisponível.");
@@ -576,7 +590,7 @@ final class GeminiBridge {
                     "PROIBIÇÕES ABSOLUTAS: Jamais use metalinguagem de IA ou software ('a cena responde', 'como uma IA', 'o sistema calculou', 'opções disponíveis', 'status:'). As suggestedActions são apenas alternativas opcionais no JSON; o jogador é livre para qualquer ação.";
 
             JSONObject body = new JSONObject()
-                    .put("model", currentMasterModel())
+                    .put("model", model)
                     .put("system_instruction", systemInstruction)
                     .put("input", motorRequest.toString())
                     .put("response_format", new JSONObject()
@@ -584,42 +598,98 @@ final class GeminiBridge {
                             .put("mime_type", "application/json")
                             .put("schema", schema))
                     .put("generation_config", new JSONObject()
-                            .put("thinking_level", "medium"));
+                            .put("thinking_level", masterThinking(model)))
+                    .put("stream", true);
 
-            HttpURLConnection connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
+            connection = (HttpURLConnection) new URL(ENDPOINT).openConnection();
             connection.setConnectTimeout(15000);
             connection.setReadTimeout(60000);
             connection.setRequestMethod("POST");
             connection.setDoOutput(true);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             connection.setRequestProperty("x-goog-api-key", apiKey);
+            connection.setRequestProperty("Accept", "text/event-stream");
             byte[] request = body.toString().getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(request.length);
             try (java.io.OutputStream output = connection.getOutputStream()) { output.write(request); }
 
             int status = connection.getResponseCode();
-            InputStream stream = status >= 200 && status < 300 ? connection.getInputStream() : connection.getErrorStream();
-            byte[] response = readLimited(stream, 4L * 1024L * 1024L);
-            connection.disconnect();
-            if (status < 200 || status >= 300) throw new IllegalStateException(remoteError(response, status));
-
-            JSONObject parsed = new JSONObject(new String(response, StandardCharsets.UTF_8));
-            String outputText = extractInteractionText(parsed);
-            if (outputText == null || outputText.isBlank()) throw new IllegalStateException("O Gemini não retornou uma proposta de Mestre.");
+            if (status < 200 || status >= 300)
+                throw new IllegalStateException(remoteError(readLimited(connection.getErrorStream(), 1024L * 1024L), status));
+            String outputText = readMasterTextSse(connection.getInputStream(), start);
+            if (outputText.isBlank()) throw new IllegalStateException("O Gemini não retornou uma proposta de Mestre.");
             JSONObject proposal = new JSONObject(outputText.trim());
+            masterTransport = "stream_completed";
             notifyMasterEvent(new JSONObject()
                     .put("requestId", requestId)
                     .put("ok", true)
                     .put("model", currentMasterModel())
+                    .put("streaming", true)
+                    .put("thinkingLevel", masterThinking(model))
+                    .put("firstTextMs", masterFirstTextMs)
                     .put("proposal", proposal));
         } catch (Exception e) {
+            masterTransport = "error";
             notifyMasterEvent(jsonObject(
                     "requestId", requestId,
                     "ok", false,
                     "message", safeMessage(e)));
         } finally {
+            if (connection != null) connection.disconnect();
             masterGenerating = false;
         }
+    }
+
+    private String masterThinking(String model) {
+        return model.equals("gemini-3.5-flash-lite") ? "minimal" : "low";
+    }
+
+    // Receive only model-output text; never apply or display a partial JSON proposal.
+    private String readMasterTextSse(InputStream stream, long start) throws Exception {
+        StringBuilder text = new StringBuilder(), event = new StringBuilder();
+        boolean complete = false;
+        java.util.Set<Integer> outputSteps = new java.util.HashSet<>();
+        try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(stream, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (line.startsWith("data:")) {
+                    if (event.length() > 0) event.append('\n');
+                    event.append(line.substring(5).trim());
+                    if (event.length() > 4 * 1024 * 1024) throw new IllegalStateException("Evento de texto excessivo.");
+                    continue;
+                }
+                if (!line.isEmpty() || event.length() == 0) continue;
+                String raw = event.toString(); event.setLength(0);
+                if (raw.equals("[DONE]")) break;
+                JSONObject packet = new JSONObject(raw);
+                String kind = packet.optString("event_type");
+                if (kind.equals("error") || kind.equals("interaction.failed") || kind.equals("interaction.incomplete"))
+                    throw new IllegalStateException("Gemini interrompeu a proposta em streaming.");
+                if (kind.equals("interaction.completed")) { complete = true; break; }
+                int index = packet.optInt("index", -1);
+                if (kind.equals("step.start")) {
+                    JSONObject step = packet.optJSONObject("step");
+                    if (step != null && "model_output".equals(step.optString("type"))) outputSteps.add(index);
+                    continue;
+                }
+                if (!kind.equals("step.delta")) continue;
+                JSONObject delta = packet.optJSONObject("delta");
+                if (delta == null || !"text".equals(delta.optString("type"))) continue;
+                // Thought summaries use a different delta type; accept text only for model output.
+                if (!outputSteps.contains(index)) continue;
+                String fragment = delta.optString("text");
+                if (fragment.isEmpty()) continue;
+                if (masterFirstTextMs < 0) {
+                    masterFirstTextMs = android.os.SystemClock.elapsedRealtime() - start;
+                    masterTransport = "receiving";
+                    notifyEvent("master_stream_first_text", new JSONObject().put("model",lastMasterModel).put("firstTextMs",masterFirstTextMs));
+                }
+                text.append(fragment);
+                if (text.length() > 4 * 1024 * 1024) throw new IllegalStateException("Proposta excede o limite.");
+            }
+        }
+        if (!complete || text.length() == 0) throw new IllegalStateException("Resposta em streaming incompleta; campanha preservada.");
+        return text.toString();
     }
 
     private String currentImageModel() { return modelPreferences.getString("imageModel", DEFAULT_IMAGE_MODEL); }
