@@ -26,6 +26,22 @@ for(let i=0;i<100000;i++){
  assert.equal(r.triumph,raw.triumph);assert.equal(r.despair,raw.despair);
 }
 console.log('PASS 100000 deterministic narrative rolls');
+// Mock native transport, not physics. Real geometry is exercised by the JVM suite.
+let nativeCalls=0;
+w.BraseiroDice={simulate(raw){
+ nativeCalls++;const pool=JSON.parse(raw);
+ const faces=types.flatMap(type=>Array.from({length:pool[type]},()=>({type,index:rules.diceFacesForTests[type].length-1})));
+ return JSON.stringify({ok:true,seed:'-194012341231',physicsSteps:410,faces});
+}};
+const nativeRoll=rules.rollPool(Object.fromEntries(types.map(t=>[t,1])));
+assert.equal(nativeCalls,1);assert.equal(nativeRoll.physical.seed,'-194012341231');
+assert.equal(nativeRoll.faces.length,6);assert.equal(nativeRoll.triumph,1);assert.equal(nativeRoll.despair,1);
+rules.rollPool({ability:1},()=>0);assert.equal(nativeCalls,1);
+w.BraseiroDice.simulate=()=>JSON.stringify({ok:true,seed:'5',faces:[{type:'challenge',index:0}]});
+assert.throws(()=>rules.rollPool({ability:1}),/Recibo físico inválido/);
+delete w.BraseiroDice;
+console.log('PASS native bridge routing, signed seed, injected RNG and invalid receipt rejection');
+
 ok(b.initializeCampaign(),'campaign');
 ok(b.generateRandomCharacter({name:'Auditoria',motivation:'Proteger o grupo',rng},{createSnapshot:false}),'character');
 ok(b.initializeLivingSandbox({startingPoint:'Coruscant — Setor 943',regionLabel:'Coruscant'}),'world');
