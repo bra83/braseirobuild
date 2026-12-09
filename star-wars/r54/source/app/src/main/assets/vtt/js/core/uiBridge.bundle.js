@@ -17463,7 +17463,11 @@ function currentMaskOfThePirateQueenChecks(world) {
     if (!p || p.id !== ID || p.status !== 'ACTIVE')
         return [];
     const node = exports.MASK_OF_THE_PIRATE_QUEEN.nodes[p.currentNodeId];
-    return clone(node?.checks || []);
+    return (node?.checks || []).map((c,index)=>({
+      ...clone(c), id:`${p.currentNodeId}:check:${index}`, index,
+      skillKey: ({'Negociação':'negociacion','Manha':'callejeo','Percepção':'percepcion','Computadores':'computadoras','Disciplina':'disciplina','Coerção':'coaccion','Sobrevivência':'supervivencia','Furtividade':'sigilo','Enganação':'engano','Encanto':'carisma','Astrogação':'astronavegacion','Artilharia':'artilleria','Coordenação':'coordinacion','Frieza':'frialdad'})[c.skill] || null,
+      difficultyText:c.difficulty, pool:{difficulty:({'Média':2,'Difícil':3})[c.difficulty],challenge:0,boost:0,setback:0}
+    }));
 }
 function adjudicateMaskOfThePirateQueenCheck(world, { checkIndex = 0, result = {} } = {}) {
     const next = clone(world || {});
