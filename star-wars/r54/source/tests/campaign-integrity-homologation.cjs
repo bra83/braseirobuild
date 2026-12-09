@@ -69,6 +69,23 @@ for(let i=0;i<1000;i++){
 assert.equal(b.importCampaignBackup('{broken',{createSnapshot:false}).ok,false);
 same(ok(b.readState(),'read'),initial,'invalid backup must not mutate save');
 console.log('PASS 1000 snapshot restores and malformed backup rejection');
+// B14: an exact retry is idempotent, but changing a rule-bearing option
+// with the same action ID must be rejected without changing the campaign.
+ok(b.startPublishedAdventureSession('under-black-sun',{}),'receipt test start');
+const receiptCheck=options=>b.resolvePublishedAdventureCheck(0,{
+ adventureId:'under-black-sun',actionId:'b14-check-1',rng:()=>0.99,...options
+});
+ok(receiptCheck({}),'first receipt');
+const receiptState=ok(b.readState(),'receipt state');
+const retry=ok(receiptCheck({repairReductionMinutes:null,aidingLowhhrick:false,knowledgeSkillKey:null}),'default retry');
+assert.equal(retry.duplicate,true);
+for(const options of [{repairReductionMinutes:10},{aidingLowhhrick:true},{knowledgeSkillKey:'conhecimento_submundo'}]){
+ const rejected=receiptCheck(options);
+ assert.equal(rejected.ok,false);
+ assert.match(rejected.message,/reutilizado com comando diferente/);
+ same(ok(b.readState(),'receipt rejection state'),receiptState,'changed receipt option');
+}
+console.log('PASS B14 exact retry and three altered command options rejected');
 const ids=['under-black-sun','beyond-the-rim','long-arm-of-the-hutt','jewel-of-yavin','mask-of-the-pirate-queen'];
 for(const id of ids){
  ok(b.importCampaignBackup(backup.json,{createSnapshot:false}),'reset');
