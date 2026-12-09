@@ -114,4 +114,18 @@ for(const id of factionIds)assert.equal(legacyBefore.world.factions[id].updatedA
 ok(b.importCampaignBackup(legacyRaw,{createSnapshot:false}),'legacy mask reimport');
 same(ok(b.readState(),'legacy mask reloaded'),legacyBefore,'legacy mask deterministic migration');
 console.log('PASS legacy Mask faction timestamps and repeated backup migration');
+// Pirate Queen must expose executable rule checks, not just prose.
+const maskModule=w.__testRequire('js/adventure/maskOfThePirateQueen.mjs');
+const skillKeys=w.__testRequire('js/rules/character.mjs').SKILLS;
+let maskChecks=0;
+for(const nodeId of Object.keys(maskModule.MASK_OF_THE_PIRATE_QUEEN.nodes)){
+ const checks=maskModule.currentMaskOfThePirateQueenChecks({publishedAdventure:{id:'mask-of-the-pirate-queen',status:'ACTIVE',currentNodeId:nodeId}});
+ for(const c of checks){assert.ok(skillKeys[c.skillKey],nodeId+' unmapped '+c.skill);assert.ok([2,3].includes(c.pool.difficulty));maskChecks++;}
+}
+assert.equal(maskChecks,27);
+ok(b.importCampaignBackup(backup.json,{createSnapshot:false}),'mask check reset');
+ok(b.startPublishedAdventureSession('mask-of-the-pirate-queen',{}),'mask check start');
+const maskCheck=ok(b.resolvePublishedAdventureCheck(0,{adventureId:'mask-of-the-pirate-queen',rng:()=>0.3}),'mask executable check');
+assert.ok(maskCheck.check.faces.length>0);
+console.log('PASS 27 Pirate Queen checks mapped and opening check executed');
 console.log('LIMIT: openings are not completed campaigns; remote AI, Android audio and physical interaction require separate evidence.');
