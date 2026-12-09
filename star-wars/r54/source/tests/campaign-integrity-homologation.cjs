@@ -128,4 +128,37 @@ ok(b.startPublishedAdventureSession('mask-of-the-pirate-queen',{}),'mask check s
 const maskCheck=ok(b.resolvePublishedAdventureCheck(0,{adventureId:'mask-of-the-pirate-queen',rng:()=>0.3}),'mask executable check');
 assert.ok(maskCheck.check.faces.length>0);
 console.log('PASS 27 Pirate Queen checks mapped and opening check executed');
+
+// A failed final encounter may be retried without granting a victory or payment.
+for(const failure of ['players_retreat','ended']){
+ for(const ending of ['join-sorority','side-porel','side-venlana','reject-both']){
+  let world=maskModule.startMaskOfThePirateQueen({}).world;
+  let steps=0;
+  while(world.publishedAdventure.currentNodeId!=='flagship-showdown'){
+   assert.ok(steps++<40,'Mask route loop');
+   const node=maskModule.maskOfThePirateQueenStatus(world).node;
+   world=maskModule.advanceMaskOfThePirateQueen(world,node.choices[0].id).world;
+  }
+  const encounterId='pirate-queen-duel';
+  world=maskModule.markMaskOfThePirateQueenEncounterActive(world,encounterId);
+  world=maskModule.recordMaskOfThePirateQueenEncounterOutcome(world,{encounterId,outcome:failure}).world;
+  world=JSON.parse(JSON.stringify(world));
+  assert.equal(maskModule.currentMaskOfThePirateQueenEncounter(world).available,true);
+  assert.deepEqual(maskModule.maskOfThePirateQueenStatus(world).node.choices,[]);
+  assert.throws(()=>maskModule.advanceMaskOfThePirateQueen(world,'capture-noira'),/Escolha inválida/);
+  assert.throws(()=>maskModule.markMaskOfThePirateQueenRewardsApplied(world,{credits:100}),/conclusão/);
+  world=maskModule.markMaskOfThePirateQueenEncounterActive(world,encounterId);
+  world=maskModule.recordMaskOfThePirateQueenEncounterOutcome(world,{encounterId,outcome:ending==='join-sorority'?'negotiated':'adversaries_defeated'}).world;
+  assert.equal(world.publishedAdventure.encounterHistory.length,2);
+  assert.equal(maskModule.currentMaskOfThePirateQueenEncounter(world).available,false);
+  if(ending!=='join-sorority') world=maskModule.advanceMaskOfThePirateQueen(world,'capture-noira').world;
+  world=maskModule.advanceMaskOfThePirateQueen(world,ending).world;
+  assert.equal(world.publishedAdventure.status,'COMPLETED');
+  assert.equal(world.publishedAdventure.rewardsApplied,false);
+  world=maskModule.markMaskOfThePirateQueenRewardsApplied(world,{credits:0});
+  assert.throws(()=>maskModule.markMaskOfThePirateQueenRewardsApplied(world,{credits:100}),/já aplicada/);
+ }
+}
+console.log('PASS eight Mask retreat/retry/ending paths and duplicate reward rejection');
+
 console.log('LIMIT: openings are not completed campaigns; remote AI, Android audio and physical interaction require separate evidence.');

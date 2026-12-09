@@ -17534,7 +17534,8 @@ function currentMaskOfThePirateQueenEncounter(world) {
     if (!pair)
         return null;
     const [id, label] = pair;
-    const resolved = (p.encounterHistory || []).some(x => x.encounterId === id && x.outcome);
+    const resolved = (p.encounterHistory || []).some(x => x.encounterId === id &&
+    (id === 'pirate-queen-duel' ? ['adversaries_defeated','negotiated'].includes(x.outcome) : Boolean(x.outcome)));
     return { id, label, available: !resolved, status: resolved ? 'resolved' : p.activeEncounterId === id ? 'active' : 'ready' };
 }
 function maskOfThePirateQueenEncounterSpec(world, encounterId = null) {
