@@ -495,7 +495,7 @@ async function requestPublishedMasterNarration(reason='cena atual'){
  if(result?.ok)setTimeout(()=>{enhanceSceneFromEngine();enhanceNarration();badge()},0);
  return result;
 }
-function boundedVisualRoll(check,options={},timeoutMs=5200){
+function boundedVisualRoll(check,options={},timeoutMs=31000){
  if(!window.__R54DicePhysics?.roll)return Promise.resolve(null);
  let timer=null;const timeout=new Promise(resolve=>{timer=setTimeout(()=>resolve(null),timeoutMs)});
  return Promise.race([Promise.resolve(window.__R54DicePhysics.roll(check,options)).catch(()=>null),timeout]).finally(()=>{if(timer)clearTimeout(timer)});
@@ -1480,6 +1480,7 @@ function r53Bridge(){return (typeof window!=='undefined'&&window.BraseiroGameBri
 function r53Unwrap(raw){if(raw&&raw.ok===false)throw new Error(raw.message||raw.error||'Operação recusada pelo motor.');let data=raw&&raw.ok===true?raw.data:raw;if(data&&data.check)data=data.check;return data}
 function r53Close(selector){document.querySelector(selector)?.remove()}
 function r53OpenDice(){
+ if(typeof window.__R54P6DicePanel==='function'){window.__R54P6DicePanel();return;}
  if(document.querySelector('.r53-dice-overlay'))return;
  const ov=document.createElement('div');ov.className='r53-overlay r53-dice-overlay';
  ov.innerHTML='<div class="r53-modal"><div class="r53-modal-head"><div><small>DADOS NARRATIVOS</small><h2>Rolagem livre</h2></div><button class="r53-close" aria-label="Fechar">×</button></div><p style="margin:0;color:#aeb7bc;font-size:.78rem">Usa o mesmo motor de dados narrativos do jogo. Característica + perícia montam os dados positivos; dificuldade, desafio, bônus e contratempo completam a parada.</p><div class="r53-dice-grid"><label>Característica<input data-die="characteristic" type="number" min="0" max="5" value="2"></label><label>Perícia<input data-die="skill" type="number" min="0" max="5" value="1"></label><label>Dificuldade<input data-die="difficulty" type="number" min="0" max="5" value="2"></label><label>Desafio<input data-die="challenge" type="number" min="0" max="5" value="0"></label><label>Bônus<input data-die="boost" type="number" min="0" max="5" value="0"></label><label>Contratempo<input data-die="setback" type="number" min="0" max="5" value="0"></label></div><button class="r53-primary r53-roll">ROLAR DADOS</button><div class="r53-result" aria-live="polite">Aguardando rolagem.</div></div>';
