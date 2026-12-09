@@ -43503,17 +43503,39 @@ function asRank(value, label) { const n = Number(value); if (!Number.isInteger(n
     throw new Error(`${label} deve estar entre 0 e 7.`); return n; }
 function buildPositivePool(characteristic, skill) { characteristic = asRank(characteristic, 'Característica'); skill = asRank(skill, 'Habilidade'); const total = Math.max(characteristic, skill), upgrades = Math.min(characteristic, skill); return { ability: total - upgrades, proficiency: upgrades }; }
 function resolveSymbols(raw = {}) { const triumph = raw.triumph ?? 0, despair = raw.despair ?? 0; const successTotal = (raw.success ?? 0) + triumph, failureTotal = (raw.failure ?? 0) + despair; const netSuccess = successTotal - failureTotal, netAdvantage = (raw.advantage ?? 0) - (raw.threat ?? 0); return { success: netSuccess > 0, netSuccess, netAdvantage, triumph, despair, raw: { success: raw.success ?? 0, failure: raw.failure ?? 0, advantage: raw.advantage ?? 0, threat: raw.threat ?? 0, triumph, despair } }; }
-function rollPool(pool, rng = Math.random) { const raw = { success: 0, failure: 0, advantage: 0, threat: 0, triumph: 0, despair: 0 }, faces = []; for (const type of ['ability', 'proficiency', 'difficulty', 'challenge', 'boost', 'setback']) {
-    const count = Number(pool[type] ?? 0);
-    if (!Number.isInteger(count) || count < 0 || count > 12)
-        throw new Error(`Quantidade inválida de dados: ${type}`);
-    for (let i = 0; i < count; i++) {
-        const die = FACES[type], index = Math.min(die.length - 1, Math.floor(rng() * die.length)), face = die[index];
-        faces.push({ type, index, face });
-        for (const [symbol, value] of Object.entries(face))
-            raw[symbol] += value;
+function rollPool(pool, rng = Math.random) {
+    const types = ['ability','proficiency','difficulty','challenge','boost','setback'];
+    const normalized = {}, expected = [];
+    for (const type of types) {
+        const count = Number(pool[type] ?? 0);
+        if (!Number.isInteger(count) || count < 0 || count > 12) throw new Error(`Quantidade inválida de dados: ${type}`);
+        normalized[type] = count;
+        for (let i=0;i<count;i++) expected.push(type);
     }
-} return { ...resolveSymbols(raw), faces, pool: { ...pool } }; }
+    const raw = {success:0,failure:0,advantage:0,threat:0,triumph:0,despair:0}, faces=[];
+    let physical=null;
+    // Injected RNG remains available for deterministic tests and explicitly
+    // controlled rule paths. Ordinary Android rolls use the native physical core.
+    const native = globalThis.BraseiroDice;
+    if (rng === Math.random && native && expected.length) {
+        if (typeof native.simulate !== 'function') throw new Error('Motor de dados nativo desatualizado.');
+        const receipt = JSON.parse(native.simulate(JSON.stringify(normalized)));
+        if (!receipt?.ok) throw new Error(receipt?.message || 'Simulação física recusada.');
+        if (!/^-?\\d{1,20}$/.test(String(receipt.seed)) || !Array.isArray(receipt.faces) || receipt.faces.length !== expected.length ||
+            receipt.faces.some((f,i)=>f.type!==expected[i]||!Number.isInteger(f.index)||f.index<0||f.index>=FACES[f.type].length)) throw new Error('Recibo físico inválido.');
+        physical = {engine:'braseiro-native-120hz',seed:String(receipt.seed),steps:Number(receipt.physicsSteps)||0};
+        for (const f of receipt.faces) faces.push({type:f.type,index:f.index,face:FACES[f.type][f.index]});
+    } else {
+        for (const type of expected) {
+            const die=FACES[type], index=Math.min(die.length-1,Math.floor(rng()*die.length));
+            if(!Number.isInteger(index)||index<0)throw new Error('Fonte aleatória inválida.');
+            faces.push({type,index,face:die[index]});
+        }
+    }
+    for(const f of faces) for(const [symbol,value] of Object.entries(f.face)) raw[symbol]+=value;
+    return {...resolveSymbols(raw),faces,pool:{...pool},...(physical?{physical}: {})};
+}
+
 function buildAssistedCheckPool({ primaryActor, assistantActor, skillKey = null, characteristicKey = null, skilled = null, baseBoost = 0 } = {}) {
     if (!primaryActor || typeof primaryActor !== 'object')
         throw new Error('Personagem principal inválido.');
