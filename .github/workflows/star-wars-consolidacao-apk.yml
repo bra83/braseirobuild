@@ -1,10 +1,6 @@
 name: Star Wars - APK consolidado para teste fisico
 
 on:
-  push:
-    branches: [fix/star-wars-consolidacao-20261207]
-    paths:
-      - '.github/workflows/star-wars-consolidacao-apk.yml'
   workflow_dispatch:
 
 permissions:
@@ -27,6 +23,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             star-wars/r54/source
+            build-signing
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -77,6 +74,17 @@ jobs:
           test -x "$sdk/build-tools/36.0.0/aapt"
           test -x "$sdk/build-tools/36.0.0/apksigner"
           printf 'sdk.dir=%s\n' "$sdk" > local.properties
+      - name: Install existing stable Braseiro debug signer
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "$HOME/.android"
+          test -s "$GITHUB_WORKSPACE/build-signing/braseiro-stable-debug.keystore.b64"
+          base64 -d "$GITHUB_WORKSPACE/build-signing/braseiro-stable-debug.keystore.b64" > "$HOME/.android/debug.keystore"
+          test -s "$HOME/.android/debug.keystore"
+          keytool -exportcert -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey | sha256sum | cut -d' ' -f1 > "$RUNNER_TEMP/sw-expected-signer"
+          test "$(wc -c < "$RUNNER_TEMP/sw-expected-signer")" -eq 65
       - name: Build checked-out project
         run: gradle :app:assembleDebug --no-daemon --stacktrace
       - name: Verify package, version, signature and embedded sources
@@ -98,12 +106,16 @@ jobs:
           grep -F "versionCode='$code'" "$out/APK_BADGING.txt"
           grep -F "versionName='$version'" "$out/APK_BADGING.txt"
           "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$dest" > "$out/APK_SIGNATURE.txt"
+          expected="$(cat "$RUNNER_TEMP/sw-expected-signer")"
+          actual="$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$out/APK_SIGNATURE.txt" | head -n1 | tr '[:upper:]' '[:lower:]')"
+          test -n "$actual" && test "$actual" = "$expected"
+          printf '%s\n' "$actual" > "$out/STABLE_SIGNER_SHA256.txt"
           for asset in vtt/js/core/uiBridge.bundle.js vtt/r46/final-runtime.js vtt/r46-shell.html vtt/r54-narrative-physics.js vtt/r54-device-p6.js vtt/braseiro-adventure-import-v1.js; do
             unzip -p "$dest" "assets/$asset" > "$RUNNER_TEMP/sw-asset-verify"
             cmp "$RUNNER_TEMP/sw-asset-verify" "app/src/main/assets/$asset"
           done
           (cd "$out" && sha256sum *.apk > SHA256SUMS.txt)
-          printf 'SOURCE_COMMIT=%s\nVERSION=%s\nVERSION_CODE=%s\nBUILD=PASS\nPACKAGED_RUNTIME=PASS\nSIGNATURE_VERIFIED=PASS\nSIGNING=HOSTED_DEBUG_CLEAN_INSTALL_MAY_BE_REQUIRED\nPHYSICAL_TEST=PENDING\n' "$GITHUB_SHA" "$version" "$code" > "$out/BUILD_PROOF.txt"
+          printf 'SOURCE_COMMIT=%s\nVERSION=%s\nVERSION_CODE=%s\nBUILD=PASS\nPACKAGED_RUNTIME=PASS\nSIGNATURE_VERIFIED=PASS\nSIGNING=BRASEIRO_STABLE_DEBUG_KEY\nPHYSICAL_TEST=PENDING\n' "$GITHUB_SHA" "$version" "$code" > "$out/BUILD_PROOF.txt"
       - name: Upload verified test APK
         uses: actions/upload-artifact@v4
         with:
