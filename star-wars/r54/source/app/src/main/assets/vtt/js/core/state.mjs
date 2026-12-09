@@ -200,6 +200,14 @@ export function migrateState(value) {
     validatePublishedActionReceipts(next.world);
     if(next.world?.publishedAdventure?.id==='jewel-of-yavin'){validateJewelLandoPardon(next.world.publishedAdventure);validateJewelShenAftermath(next.world.publishedAdventure);validateJewelArendProperty(next.world.publishedAdventure);validateJewelArendPatrols(next.world.publishedAdventure,next.world);validateJewelResidenceWingResponse(next.world.publishedAdventure,next.world);validateJewelPursuitTravel(next.world.publishedAdventure,next.world);validateJewelStormIvPatrol(next.world.publishedAdventure,next.vehicles);validateJewelStarportCloudCars(next.world.publishedAdventure,next.world,next.vehicles);validateJewelHoloNarrativeClock(next.world.publishedAdventure,next.world);validateJewelEpisode3Rewards(next.world.publishedAdventure);validateJewelBespinDeparture(next.world.publishedAdventure,next.world,next.vehicles,next.player?.character,next.group);validateJewelStarportSecurity(next.world.publishedAdventure,next.world);validateJewelStarportRoutes(next.world.publishedAdventure,next.world);}
     validatePublishedActionCausality(next.world);
+    // Legacy Mask saves omitted faction timestamps. Reuse persisted campaign time, not wall-clock time on read.
+    for (const id of ['mpq.fac.veiled_sorority','mpq.fac.zann_consortium']) {
+        const faction = next.world?.factions?.[id];
+        if (faction && faction.updatedAt == null)
+            faction.updatedAt = next.world?.publishedAdventure?.id === 'mask-of-the-pirate-queen'
+                ? (next.world.publishedAdventure.startedAt ?? next.updatedAt ?? next.createdAt ?? '1970-01-01T00:00:00.000Z')
+                : (next.updatedAt ?? next.createdAt ?? '1970-01-01T00:00:00.000Z');
+    }
     next.world = world_mjs_1.normalizeWorld(next.world);
     next.environment = environment_mjs_1.normalizeEnvironmentRuntime(next.environment);
     next.events = Array.isArray(next.events) ? next.events.map(compactStoredEvent).filter(Boolean) : [];
