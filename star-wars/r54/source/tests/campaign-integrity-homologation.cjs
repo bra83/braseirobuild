@@ -1,13 +1,14 @@
 'use strict';
 // Exercita o bundle efetivamente empacotado no Android. Não substitui a homologação física.
-const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),vm=require('node:vm');
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const bundle=fs.readFileSync(path.join(__dirname,'../app/src/main/assets/vtt/js/core/uiBridge.bundle.js'),'utf8');
 const anchor='try{const m=req("js/core/uiBridge.mjs");';
 assert.ok(bundle.includes(anchor),'Bundle loader mudou: atualizar adaptador de testes');
 const data=new Map();
 const storage={getItem:k=>data.get(k)??null,setItem:(k,v)=>data.set(k,String(v)),removeItem:k=>data.delete(k)};
 const w={localStorage:storage,structuredClone,console,setTimeout,clearTimeout};w.window=w;
-vm.runInNewContext(bundle.replace(anchor,'g.__testRequire=req;'+anchor),w);
+// Run in the same JS realm as structuredClone and test inputs, as Android WebView does.
+new Function('window','globalThis','localStorage','structuredClone','console',bundle.replace(anchor,'g.__testRequire=req;'+anchor))(w,w,storage,structuredClone,console);
 assert.equal(w.__BRASEIRO_ENGINE_BUNDLE__.ok,true);
 const b=w.BraseiroGameBridge;
 const ok=(r,label)=>{assert.equal(r.ok,true,label+': '+(r.message||''));return r.data};
