@@ -80,6 +80,9 @@ final class GeminiBridge {
     private volatile String masterTransport = "idle";
     private volatile String lastMasterModel = "";
     private volatile long masterFirstTextMs = -1;
+    private volatile String ttsTransport = "idle";
+    private volatile String lastTtsModel = "";
+    private volatile long ttsFirstAudioMs = -1;
     private volatile boolean ttsGenerating = false;
     private volatile long ttsSessionId = 0L;
     private volatile int ttsPendingChunks = 0;
@@ -408,6 +411,9 @@ final class GeminiBridge {
                 .put("lastMasterModel", lastMasterModel)
                 .put("masterFirstTextMs", masterFirstTextMs)
                 .put("ttsModel", currentTtsModel())
+                .put("ttsTransport", ttsTransport)
+                .put("lastTtsModel", lastTtsModel)
+                .put("ttsFirstAudioMs", ttsFirstAudioMs)
                 .put("generating", generating)
                 .put("masterGenerating", masterGenerating)
                 .put("ttsGenerating", ttsGenerating)
@@ -570,7 +576,7 @@ final class GeminiBridge {
         final long start = android.os.SystemClock.elapsedRealtime();
         HttpURLConnection connection = null;
         masterFirstTextMs = -1;
-        lastMasterModel = model;
+        lastMasterModel = "";
         masterTransport = "connecting";
         try {
             String apiKey = readApiKey();
@@ -623,7 +629,7 @@ final class GeminiBridge {
             notifyMasterEvent(new JSONObject()
                     .put("requestId", requestId)
                     .put("ok", true)
-                    .put("model", currentMasterModel())
+                    .put("model", lastMasterModel.isEmpty()?model:lastMasterModel)
                     .put("streaming", true)
                     .put("thinkingLevel", masterThinking(model))
                     .put("firstTextMs", masterFirstTextMs)
@@ -665,7 +671,12 @@ final class GeminiBridge {
                 String kind = packet.optString("event_type");
                 if (kind.equals("error") || kind.equals("interaction.failed") || kind.equals("interaction.incomplete"))
                     throw new IllegalStateException("Gemini interrompeu a proposta em streaming.");
-                if (kind.equals("interaction.completed")) { complete = true; break; }
+                if (kind.equals("interaction.created") || kind.equals("interaction.completed")) {
+                    JSONObject interaction=packet.optJSONObject("interaction");
+                    if(interaction!=null&&!interaction.optString("model").isEmpty())lastMasterModel=interaction.optString("model");
+                    if(kind.equals("interaction.completed")){complete=interaction!=null&&"completed".equals(interaction.optString("status"));break;}
+                    continue;
+                }
                 int index = packet.optInt("index", -1);
                 if (kind.equals("step.start")) {
                     JSONObject step = packet.optJSONObject("step");
@@ -716,6 +727,8 @@ final class GeminiBridge {
         boolean playing=false, complete=false;
         long written=0;
         final int sampleRate=24000, prebuffer=7200; // 150 ms of mono PCM16
+        final long started=android.os.SystemClock.elapsedRealtime();
+        if(session==ttsSessionId){ttsTransport="connecting";lastTtsModel="";ttsFirstAudioMs=-1;}
         try {
             if(session!=ttsSessionId)return;
             JSONObject annotation=new JSONObject().put("type","speech_metadata").put("style",style);
@@ -752,11 +765,17 @@ final class GeminiBridge {
                     if(raw.equals("[DONE]"))break;
                     JSONObject packet=new JSONObject(raw);String kind=packet.optString("event_type");
                     if(kind.equals("error")||kind.equals("interaction.failed")||kind.equals("interaction.incomplete"))throw new IllegalStateException("Gemini interrompeu a síntese de áudio.");
-                    if(kind.equals("interaction.completed")){complete=true;break;}
+                    if(kind.equals("interaction.created")||kind.equals("interaction.completed")){
+                        JSONObject interaction=packet.optJSONObject("interaction");
+                        if(interaction!=null&&!interaction.optString("model").isEmpty())lastTtsModel=interaction.optString("model");
+                        if(kind.equals("interaction.completed")){complete=interaction!=null&&"completed".equals(interaction.optString("status"));break;}
+                        continue;
+                    }
                     if(!kind.equals("step.delta"))continue;
                     JSONObject delta=packet.optJSONObject("delta");if(delta==null||!delta.optString("type").equals("audio"))continue;
                     String data=delta.optString("data");if(data.isEmpty())continue;
                     byte[] pcm=Base64.decode(data,Base64.DEFAULT);
+                    if(ttsFirstAudioMs<0){ttsFirstAudioMs=android.os.SystemClock.elapsedRealtime()-started;ttsTransport="receiving";}
                     if((pcm.length&1)!=0||isWave(pcm))throw new IllegalStateException("Pacote PCM inválido.");
                     int offset=0;
                     while(offset<pcm.length&&session==ttsSessionId){
@@ -778,9 +797,9 @@ final class GeminiBridge {
             ttsGenerating=false;notifyEvent("tts_ready",new JSONObject().put("voice",voice).put("ttsModel",model).put("chunks",1));
             long deadline=android.os.SystemClock.elapsedRealtime()+Math.max(5000,written*1000/(sampleRate*2)+5000);
             while(session==ttsSessionId&&Integer.toUnsignedLong(track.getPlaybackHeadPosition())<written/2&&android.os.SystemClock.elapsedRealtime()<deadline)Thread.sleep(30);
-            if(session==ttsSessionId){if(Integer.toUnsignedLong(track.getPlaybackHeadPosition())<written/2)throw new IllegalStateException("Reprodução PCM não concluiu.");notifyEvent("tts_complete",new JSONObject());}
+            if(session==ttsSessionId){if(Integer.toUnsignedLong(track.getPlaybackHeadPosition())<written/2)throw new IllegalStateException("Reprodução PCM não concluiu.");ttsTransport="stream_completed";notifyEvent("tts_complete",new JSONObject());}
         }catch(Exception e){
-            if(session==ttsSessionId){ttsGenerating=false;ttsPendingChunks=0;notifyEvent("tts_error",jsonObject("message",safeMessage(e)));}
+            if(session==ttsSessionId){ttsTransport="error";ttsGenerating=false;ttsPendingChunks=0;notifyEvent("tts_error",jsonObject("message",safeMessage(e)));}
         }finally{
             if(track!=null){try{track.pause();track.flush();}catch(Exception ignored){}try{track.release();}catch(Exception ignored){}}
             if(connection!=null){try{connection.disconnect();}catch(Exception ignored){}}
