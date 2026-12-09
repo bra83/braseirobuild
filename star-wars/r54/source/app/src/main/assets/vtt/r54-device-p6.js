@@ -153,10 +153,46 @@ function rollDicePhysicsCss(result,options){
     requestAnimationFrame(frame);
   });
 }
+function nativeDiceRequest(method,args,timeout){
+  var nativeDice=window.BraseiroDice;
+  if(!nativeDice||typeof nativeDice[method]!=="function")return Promise.reject(Error("Motor nativo de dados indisponível. Não será exibida uma rolagem falsa."));
+  var requestId='sw-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+  return new Promise(function(resolve,reject){
+    var timer,done=false;
+    function settle(ok,value){if(done)return;done=true;clearTimeout(timer);removeEventListener('braseiroStarWarsDiceEvent',finish);ok?resolve(value):reject(Error(String(value||"Rolagem cancelada.")));}
+    function finish(ev){var d=ev&&ev.detail||{};if(d.requestId!==requestId)return;settle(d.ok===true,d.ok?d:d.message);}
+    addEventListener('braseiroStarWarsDiceEvent',finish);timer=setTimeout(function(){settle(false,"Tempo da bandeja física esgotado.");},timeout);
+    try{var r=parse(nativeDice[method].apply(nativeDice,[requestId].concat(args)))||{};if(!r.ok)settle(false,r.message||"Bandeja nativa recusada.");}catch(e){settle(false,e.message);}
+  });
+}
 function rollDicePhysics(result,options){
-  result=result||{};options=options||{};if(window.BraseiroNarrativePhysics?.roll)return window.BraseiroNarrativePhysics.roll(result,options);var nativeDice=window.BraseiroDice;
-  if(nativeDice&&typeof nativeDice.roll==='function'&&Array.isArray(result.faces)&&result.faces.length){var requestId='sw-'+Date.now()+'-'+Math.random().toString(36).slice(2);return new Promise(function(resolve){var done=false;function finish(ev){var d=ev&&ev.detail||{};if(d.requestId!==requestId)return;removeEventListener('braseiroStarWarsDiceEvent',finish);done=true;resolve({host:null,result:result,status:null,close:function(){}})}addEventListener('braseiroStarWarsDiceEvent',finish);var raw;try{raw=nativeDice.roll(requestId,JSON.stringify(result.faces),String(options.title||'ROLAGEM'),diceResultText(result),String(options.status||'Resultado registrado.'))}catch(e){raw='{"ok":false}'}var pr=parse(raw)||{};if(!pr.ok){removeEventListener('braseiroStarWarsDiceEvent',finish);done=true;return resolve(rollDicePhysicsCss(result,options))}setTimeout(function(){if(!done){removeEventListener('braseiroStarWarsDiceEvent',finish);resolve({host:null,result:result,status:null,close:function(){}})}},18000)})}
-  return rollDicePhysicsCss(result,options);
+  result=result||{};options=options||{};
+  if(!Array.isArray(result.faces)||!result.faces.length)return Promise.reject(Error("Sem recibo de faces para reproduzir."));
+  if(window.BraseiroDice&&typeof window.BraseiroDice.roll==="function"){
+    return nativeDiceRequest('roll',[JSON.stringify(result.faces),String(options.title||'ROLAGEM'),diceResultText(result),String(options.status||'Resultado registrado.')],30000).then(function(event){
+      if(!Array.isArray(event.faces)||event.faces.length!==result.faces.length||event.faces.some(function(f,i){return f.type!==result.faces[i].type||f.index!==result.faces[i].index;}))throw Error("Replay divergente do recibo.");
+      return {host:null,result:result,status:null,close:function(){}};
+    });
+  }
+  return Promise.reject(Error("Motor nativo de dados indisponível. O resultado mecânico permanece salvo."));
+}
+function physicalFreeRoll(spec){
+  var types=['ability','proficiency','difficulty','challenge','boost','setback'],sizes=[8,12,8,12,6,6];
+  var high=Math.max(spec.characteristic,spec.skill),low=Math.min(spec.characteristic,spec.skill);
+  var pool={ability:high-low,proficiency:low,difficulty:spec.difficulty,challenge:spec.challenge,boost:spec.boost,setback:spec.setback};
+  var expected=[];types.forEach(function(k){for(var i=0;i<pool[k];i++)expected.push(k);});
+  if(!expected.length)return Promise.reject(Error("Selecione ao menos um dado."));
+  var before=JSON.stringify(state());
+  return nativeDiceRequest('rollFree',[JSON.stringify(pool),'ROLAGEM LIVRE'],120000).then(function(event){
+    var faces=event.faces;
+    if(!Array.isArray(faces)||faces.length!==expected.length||faces.some(function(f,i){return f.type!==expected[i]||!Number.isInteger(f.index)||f.index<0||f.index>=sizes[types.indexOf(f.type)];}))throw Error("Recibo físico inválido; nada foi gravado.");
+    if(JSON.stringify(state())!==before)throw Error("A campanha mudou durante a rolagem; nada foi gravado.");
+    var c=controller();if(!c)throw Error("Motor de regras indisponível.");
+    var cursor=0,rng=function(){var f=faces[cursor++];if(!f)throw Error("Consumo inesperado da rolagem.");return (f.index+.5)/sizes[types.indexOf(f.type)];};
+    var r=c.resolveCheck(Object.assign({},spec,{rng:rng}));r=parse(r)||r;if(r&&r.ok===false)throw Error(r.message);if(r&&r.ok)r=r.data;
+    if(!r||cursor!==faces.length||!Array.isArray(r.faces)||r.faces.length!==faces.length||r.faces.some(function(f,i){return f.type!==faces[i].type||f.index!==faces[i].index;}))throw Error("Recibo mecânico divergente; não repita automaticamente.");
+    return r;
+  });
 }
 function dicePanel(){
   document.documentElement.dataset.p6DicePhase="enter";document.documentElement.dataset.p6DiceError="";
@@ -166,7 +202,14 @@ function dicePanel(){
   sh.innerHTML='<style>'+':host{all:initial}.back{position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.86);display:flex;align-items:flex-end;justify-content:center;padding-top:env(safe-area-inset-top)}.sheet{box-sizing:border-box;width:100%;max-width:680px;max-height:88svh;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#0b1014;color:#f5f0e6;border:1px solid #53636b;border-radius:18px 18px 0 0;padding:18px 16px calc(22px + env(safe-area-inset-bottom));font:14px/1.4 system-ui,sans-serif}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-18px;background:#0b1014;padding:10px 0;z-index:2}.head h2{margin:0;font-size:22px}.close{width:44px;height:44px;border-radius:50%;border:1px solid #6d7d85;background:#141b20;color:#fff;font-size:24px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.grid label{display:grid;gap:5px;color:#d9af5f;font-weight:800}.grid input{box-sizing:border-box;width:100%;min-height:46px;border:1px solid #52616a;border-radius:8px;background:#12191e;color:#fff;padding:8px;font:inherit}.roll{width:100%;min-height:48px;border:1px solid #b58942;border-radius:9px;background:#1b2024;color:#fff;font-weight:900}.result{min-height:70px;padding:16px 0 6px}.ok{color:#7ee7a3}.bad{color:#ff8c8c}</style><div class="back"><section class="sheet" role="dialog" aria-modal="true" aria-label="Dados narrativos"><div class="head"><div><small>DADOS NARRATIVOS</small><h2>Rolagem livre</h2></div><button class="close" aria-label="Fechar">×</button></div><div class="grid"><label>Característica<input data-die="characteristic" type="number" min="0" max="5" value="2"></label><label>Perícia<input data-die="skill" type="number" min="0" max="5" value="1"></label><label>Dificuldade<input data-die="difficulty" type="number" min="0" max="5" value="2"></label><label>Desafio<input data-die="challenge" type="number" min="0" max="5" value="0"></label><label>Bônus<input data-die="boost" type="number" min="0" max="5" value="0"></label><label>Contratempo<input data-die="setback" type="number" min="0" max="5" value="0"></label></div><button class="roll">ROLAR DADOS</button><div class="result">Aguardando rolagem.</div></section></div>';
   document.documentElement.appendChild(host);document.documentElement.dataset.p6DicePhase="mounted";
   var close=function(){host.remove();};sh.querySelector(".close").onclick=close;sh.querySelector(".back").addEventListener("click",function(e){if(e.target===e.currentTarget)close();});
-  sh.querySelector(".roll").onclick=async function(){var out=sh.querySelector(".result"),c=controller();if(!c){out.innerHTML='<span class="bad">Motor de dados não conectado à campanha.</span>';return;}var n=function(k){return Math.max(0,Math.min(5,Number(sh.querySelector('[data-die="'+k+'"]').value)||0));};try{var r=c.resolveCheck({characteristic:n("characteristic"),skill:n("skill"),difficulty:n("difficulty"),challenge:n("challenge"),boost:n("boost"),setback:n("setback")});r=parse(r)||r;if(r&&r.ok)r=r.data;r=r||{};out.textContent='Rolando na tela…';var visual=await rollDicePhysics(r,{title:'Rolagem livre',status:'Resultado da rolagem livre.'});out.innerHTML='<strong>Resultado</strong><br><span class="'+(Number(r.netSuccess||0)>0?'ok':'bad')+'">'+esc(diceResultText(r))+'</span>';setTimeout(function(){visual.close();},1100);}catch(err){out.innerHTML='<span class="bad">'+esc(err&&err.message||err)+'</span>';}};
+  sh.querySelector(".roll").onclick=async function(){
+    var out=sh.querySelector(".result"),button=this;if(button.disabled)return;
+    var n=function(k){return Math.max(0,Math.min(5,Math.floor(Number(sh.querySelector('[data-die="'+k+'"]').value)||0)));};
+    var spec={characteristic:n("characteristic"),skill:n("skill"),difficulty:n("difficulty"),challenge:n("challenge"),boost:n("boost"),setback:n("setback")};
+    button.disabled=true;out.textContent='Aguardando as faces físicas…';
+    try{var r=await physicalFreeRoll(spec);out.innerHTML='<strong>Resultado registrado</strong><br><span class="'+(Number(r.netSuccess||0)>0?'ok':'bad')+'">'+esc(diceResultText(r))+'</span>';}
+    catch(err){out.innerHTML='<span class="bad">'+esc(err&&err.message||err)+'</span>';}finally{button.disabled=false;}
+  };
 }
 window.__R54P6DicePanel=dicePanel;window.__R54DicePhysics={roll:rollDicePhysics,summary:diceResultText};
 function repairDiceButton(){
