@@ -56,6 +56,7 @@ public class MainActivity extends Activity {
     private WebView webView;
     private FrameLayout rootView;
     private GeminiBridge geminiBridge;
+    private NarrativeDiceBridge narrativeDiceBridge;
     private ImageLibraryBridge imageLibraryBridge;
     private TtsBridge ttsBridge;
     private FileBridge fileBridge;
@@ -156,6 +157,7 @@ public class MainActivity extends Activity {
         settings.setDisplayZoomControls(false);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) settings.setOffscreenPreRaster(false);
         geminiBridge = new GeminiBridge(this, webView);
+        narrativeDiceBridge = new NarrativeDiceBridge(this, webView);
         imageLibraryBridge = new ImageLibraryBridge(this, webView);
         ttsBridge = new TtsBridge(this);
         fileBridge = new FileBridge(this);
@@ -219,6 +221,7 @@ public class MainActivity extends Activity {
         });
         webView.addJavascriptInterface(new LibraryBridge(), "BraseiroLibrary");
         webView.addJavascriptInterface(geminiBridge.javascriptInterface(), "BraseiroGemini");
+        webView.addJavascriptInterface(narrativeDiceBridge, "BraseiroDice");
         webView.addJavascriptInterface(imageLibraryBridge, "BraseiroImages");
         webView.addJavascriptInterface(ttsBridge, "BraseiroTts");
         webView.addJavascriptInterface(fileBridge, "BraseiroFiles");
@@ -339,6 +342,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         libraryExecutor.shutdownNow();
         if (geminiBridge != null) geminiBridge.shutdown();
+        if (narrativeDiceBridge != null) narrativeDiceBridge.shutdown();
         if (imageLibraryBridge != null) imageLibraryBridge.shutdown();
         if (ttsBridge != null) ttsBridge.shutdown();
         if (npcTokenBridge != null) npcTokenBridge.shutdown();
