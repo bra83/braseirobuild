@@ -1,0 +1,67 @@
+name: Star Wars - APK candidato consolidado
+on:
+  push:
+    branches: [fix/star-wars-consolidacao-20261207, release/star-wars-787d335f]
+    paths: ['.github/workflows/star-wars-candidate-787d335f.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 787d335fd14091d7dc075a829c317f22da042579
+          sparse-checkout: |
+            star-wars/r54/source
+            build-signing/braseiro-stable-debug.keystore.b64
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Prepare Android SDK and existing signing key
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+          mkdir -p "$HOME/.android"
+          base64 --decode build-signing/braseiro-stable-debug.keystore.b64 > "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+      - name: Compile consolidated candidate
+        working-directory: star-wars/r54/source
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+      - name: Verify candidate, packaged code and signing certificate
+        shell: bash
+        run: |
+          set -euo pipefail
+          src=star-wars/r54/source
+          apk="$src/app/build/outputs/apk/debug/app-debug.apk"
+          out="$RUNNER_TEMP/star-wars-candidate"
+          mkdir -p "$out"
+          dest="$out/BRASEIRO_STAR_WARS_1.0.245_787d335f_CANDIDATE.apk"
+          cp "$apk" "$dest"
+          unzip -tq "$dest"
+          bt="$ANDROID_HOME/build-tools/36.0.0"
+          "$bt/aapt" dump badging "$dest" > "$out/APK_BADGING.txt"
+          grep -F "package: name='com.braseiro.starwarsedge'" "$out/APK_BADGING.txt"
+          grep -F "versionCode='10245'" "$out/APK_BADGING.txt"
+          "$bt/apksigner" verify --verbose --print-certs "$dest" | tee "$out/APK_SIGNATURE.txt"
+          for file in js/adventure/maskOfThePirateQueen.mjs js/core/uiBridge.bundle.js; do
+            unzip -p "$dest" "assets/vtt/$file" | cmp - "$src/app/src/main/assets/vtt/$file"
+          done
+          (cd "$out" && sha256sum *.apk > SHA256SUMS.txt)
+          printf '%s\n' 'SOURCE_COMMIT=787d335fd14091d7dc075a829c317f22da042579' 'STATUS=CANDIDATE_ONLY' 'DEVICE_AND_PREVIOUS_CERT_COMPARISON=PENDING' > "$out/BUILD_STATUS.txt"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: STAR-WARS-1.0.245-787d335f-CANDIDATE
+          path: ${{ runner.temp }}/star-wars-candidate
+          if-no-files-found: error
+          retention-days: 14
