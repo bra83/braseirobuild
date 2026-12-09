@@ -17273,8 +17273,8 @@ function seedMaskWorld(world) {
     ];
     for (const [id, name, description] of places)
         next.locations[id] ??= loc(id, name, description);
-    next.factions[FACTION.veiledSorority] ??= { id: FACTION.veiledSorority, name: 'Veiled Sorority', objective: 'Preservar a frota e a identidade da Rainha.', status: 'active', knownToPlayer: false, tags: ['published-adventure', ID] };
-    next.factions[FACTION.zannConsortium] ??= { id: FACTION.zannConsortium, name: 'Zann Consortium', objective: 'Encerrar os ataques aos seus carregamentos.', status: 'active', knownToPlayer: true, tags: ['published-adventure', ID] };
+    next.factions[FACTION.veiledSorority] ??= { id: FACTION.veiledSorority, name: 'Veiled Sorority', objective: 'Preservar a frota e a identidade da Rainha.', status: 'active', knownToPlayer: false, tags: ['published-adventure', ID], updatedAt: now() };
+    next.factions[FACTION.zannConsortium] ??= { id: FACTION.zannConsortium, name: 'Zann Consortium', objective: 'Encerrar os ataques aos seus carregamentos.', status: 'active', knownToPlayer: true, tags: ['published-adventure', ID], updatedAt: now() };
     const people = [
         [NPC.venlana, 'Venlana Sipal', LOC.paradise, FACTION.zannConsortium, { species: 'Pantorana', occupation: 'Subchefe do Consórcio', knownToPlayer: true, goal: 'Conduzir a contratação sem expor os próprios interesses.' }],
         [NPC.graf, 'Graf Lind', LOC.saleucamiPort, FACTION.veiledSorority, { occupation: 'Ex-pirata', goal: 'Voltar a ter influência entre os corsários.' }],
@@ -33696,6 +33696,14 @@ function migrateState(value) {
         (0, jewelStarportRoutes_mjs_1.validateJewelStarportRoutes)(next.world.publishedAdventure, next.world);
     }
     (0, publishedActionReceipts_mjs_1.validatePublishedActionCausality)(next.world);
+    // Legacy Mask saves omitted faction timestamps. Reuse persisted campaign time, not wall-clock time on read.
+    for (const id of ['mpq.fac.veiled_sorority','mpq.fac.zann_consortium']) {
+        const faction = next.world?.factions?.[id];
+        if (faction && faction.updatedAt == null)
+            faction.updatedAt = next.world?.publishedAdventure?.id === 'mask-of-the-pirate-queen'
+                ? (next.world.publishedAdventure.startedAt ?? next.updatedAt ?? next.createdAt ?? '1970-01-01T00:00:00.000Z')
+                : (next.updatedAt ?? next.createdAt ?? '1970-01-01T00:00:00.000Z');
+    }
     next.world = world_mjs_1.normalizeWorld(next.world);
     next.environment = environment_mjs_1.normalizeEnvironmentRuntime(next.environment);
     next.events = Array.isArray(next.events) ? next.events.map(events_mjs_1.compactStoredEvent).filter(Boolean) : [];
