@@ -169,7 +169,9 @@ function rollDicePhysics(result,options){
   result=result||{};options=options||{};
   if(!Array.isArray(result.faces)||!result.faces.length)return Promise.reject(Error("Sem recibo de faces para reproduzir."));
   if(window.BraseiroDice&&typeof window.BraseiroDice.roll==="function"){
-    return nativeDiceRequest('roll',[JSON.stringify(result.faces),String(options.title||'ROLAGEM'),diceResultText(result),String(options.status||'Resultado registrado.')],30000).then(function(event){
+    var physical=result.physical,method=physical&&physical.engine==='braseiro-native-120hz'?'replay':'roll';
+    var args=method==='replay'?[JSON.stringify(result.faces),String(physical.seed),String(options.title||'ROLAGEM'),diceResultText(result)]:[JSON.stringify(result.faces),String(options.title||'ROLAGEM'),diceResultText(result),String(options.status||'Resultado registrado.')];
+    return nativeDiceRequest(method,args,30000).then(function(event){
       if(!Array.isArray(event.faces)||event.faces.length!==result.faces.length||event.faces.some(function(f,i){return f.type!==result.faces[i].type||f.index!==result.faces[i].index;}))throw Error("Replay divergente do recibo.");
       return {host:null,result:result,status:null,close:function(){}};
     });
