@@ -41,43 +41,83 @@ public final class NarrativeDiceBridge {
     private static int kind(String type){for(int i=0;i<TYPES.length;i++)if(TYPES[i].equals(type))return i;throw new IllegalArgumentException("Tipo de dado inválido.");}
     private static String fail(String msg){try{return new JSONObject().put("ok",false).put("message",msg).toString();}catch(Exception e){return "{\"ok\":false}";}}
     private static String ok(){return "{\"ok\":true}";}
+    private static final SecureRandom RANDOM=new SecureRandom();
+    private static List<Integer> poolKinds(JSONObject pool)throws Exception{
+        ArrayList<Integer> kinds=new ArrayList<>();
+        for(int k=0;k<TYPES.length;k++){
+            double n=pool.optDouble(TYPES[k],0);
+            if(!Double.isFinite(n)||n!=Math.floor(n)||n<0||n>12)throw new IllegalArgumentException("Parada inválida.");
+            for(int i=0;i<(int)n;i++)kinds.add(k);
+        }
+        if(kinds.size()>36)throw new IllegalArgumentException("A bandeja física aceita até 36 dados.");
+        return kinds;
+    }
+    private static PhysicalDiceEngine.Session sessionFor(List<Integer> kinds,long seed){
+        StringBuilder formula=new StringBuilder();
+        for(int k:kinds){if(formula.length()>0)formula.append('+');formula.append('d').append(MARKS[k].length);}
+        return PhysicalDiceEngine.create(DiceRollSpec.parse(formula.toString(),"Normal"),seed);
+    }
+    private static JSONArray faceReceipt(PhysicalDiceEngine.Session session,List<Integer> kinds)throws Exception{
+        JSONArray faces=new JSONArray();List<Integer> upper=session.physicalFaces();
+        for(int i=0;i<upper.size();i++)faces.put(new JSONObject().put("type",TYPES[kinds.get(i)]).put("index",upper.get(i)-1));
+        return faces;
+    }
+    // The engine resolves real upper faces before any rules transaction. The visual dialog
+    // replays the identical initial conditions, never forces the previously generated faces.
+    @JavascriptInterface public String simulate(String raw){
+        try{
+            if(closed)throw new IllegalStateException("Bandeja física indisponível.");
+            List<Integer> kinds=poolKinds(new JSONObject(raw));
+            long seed=RANDOM.nextLong();
+            if(kinds.isEmpty())return new JSONObject().put("ok",true).put("seed",Long.toString(seed)).put("faces",new JSONArray()).toString();
+            PhysicalDiceEngine.Session session=sessionFor(kinds,seed);
+            for(int i=0;i<1600&&!session.isComplete();i++)session.step();
+            if(!session.isComplete())throw new IllegalStateException("Dados não estabilizaram.");
+            return new JSONObject().put("ok",true).put("seed",Long.toString(seed)).put("faces",faceReceipt(session,kinds)).put("physicsSteps",session.steps()).toString();
+        }catch(Exception e){return fail(e.getMessage());}
+    }
+    @JavascriptInterface public String replay(String requestId,String raw,String seed,String title,String summary){
+        try{
+            JSONArray faces=new JSONArray(raw);ArrayList<Integer> kinds=new ArrayList<>(),targets=new ArrayList<>();
+            for(int i=0;i<faces.length();i++){JSONObject f=faces.getJSONObject(i);int k=kind(f.getString("type")),value=f.getInt("index")+1;if(value<1||value>MARKS[k].length)throw new IllegalArgumentException("Face inválida.");kinds.add(k);targets.add(value);}
+            return launch(requestId,kinds,targets,title,summary,true,Long.parseLong(seed));
+        }catch(Exception e){return fail(e.getMessage());}
+    }
     @JavascriptInterface public String roll(String requestId,String raw,String title,String summary,String status){
         try{
             JSONArray faces=new JSONArray(raw);ArrayList<Integer> kinds=new ArrayList<>(),targets=new ArrayList<>();
             for(int i=0;i<faces.length();i++){JSONObject f=faces.getJSONObject(i);int k=kind(f.getString("type")),value=f.getInt("index")+1;if(value<1||value>MARKS[k].length)throw new IllegalArgumentException("Face inválida.");kinds.add(k);targets.add(value);}
-            return launch(requestId,kinds,targets,title,summary,true);
+            return launch(requestId,kinds,targets,title,summary,true,null);
         }catch(Exception e){return fail(e.getMessage());}
     }
     @JavascriptInterface public String rollFree(String requestId,String raw,String title){
         try{
             JSONObject pool=new JSONObject(raw);ArrayList<Integer> kinds=new ArrayList<>();
             for(int k=0;k<TYPES.length;k++){int n=pool.optInt(TYPES[k],0);if(n<0||n>12)throw new IllegalArgumentException("Parada inválida.");for(int i=0;i<n;i++)kinds.add(k);}
-            return launch(requestId,kinds,null,title,"",false);
+            return launch(requestId,kinds,null,title,"",false,null);
         }catch(Exception e){return fail(e.getMessage());}
     }
-    private String launch(String id,List<Integer> kinds,List<Integer> targets,String title,String summary,boolean replay){
+    private String launch(String id,List<Integer> kinds,List<Integer> targets,String title,String summary,boolean replay,Long physicalSeed){
         if(closed||id==null||!id.matches("[A-Za-z0-9_-]{1,100}"))return fail("Sessão de dados inválida.");
         if(kinds.isEmpty()||kinds.size()>36)return fail("A bandeja física aceita de 1 a 36 dados.");
         if(!busy.compareAndSet(false,true))return fail("Já existe uma rolagem em andamento.");
-        activity.runOnUiThread(()->{try{show(id,kinds,targets,title,summary,replay);}catch(Exception e){busy.set(false);emit(id,false,null,e.getMessage());}});
+        activity.runOnUiThread(()->{try{show(id,kinds,targets,title,summary,replay,physicalSeed);}catch(Exception e){busy.set(false);emit(id,false,null,e.getMessage());}});
         return ok();
     }
     private void show(String id,List<Integer> kinds,List<Integer> targets,String title,String summary,boolean replay){
         if(closed||activity.isFinishing()){busy.set(false);emit(id,false,null,"Tela indisponível.");return;}
-        StringBuilder formula=new StringBuilder();
-        for(int k:kinds){if(formula.length()>0)formula.append('+');formula.append('d').append(MARKS[k].length);}
-        long seed=new SecureRandom().nextLong();
-        PhysicalDiceEngine.Session session=PhysicalDiceEngine.create(DiceRollSpec.parse(formula.toString(),"Normal"),seed);
+        long seed=physicalSeed==null?RANDOM.nextLong():physicalSeed;
+        PhysicalDiceEngine.Session session=sessionFor(kinds,seed);
         Dialog dialog=new Dialog(activity);active=dialog;dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);dialog.setCancelable(false);
         LinearLayout root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(18),dp(12),dp(18));root.setBackgroundColor(Color.rgb(11,20,29));
         TextView heading=label(title==null?"DADOS NARRATIVOS":title,20,Color.WHITE);root.addView(heading);
-        TextView sub=label(replay?"REPLAY DO RESULTADO REGISTRADO • FÍSICA 120 Hz":"ROLAGEM FÍSICA • A FACE SUPERIOR DECIDE",12,0xffa8d8e6);root.addView(sub);
+        TextView sub=label(replay?(physicalSeed==null?"REPLAY DE RECIBO LEGADO":"REPLAY FÍSICO • MESMA TRAJETÓRIA E SEED"):"ROLAGEM FÍSICA • A FACE SUPERIOR DECIDE",12,0xffa8d8e6);root.addView(sub);
         Dice3DView view=new Dice3DView(activity);view.setSession(session);root.addView(view,new LinearLayout.LayoutParams(-1,0,1));
         for(int i=0;i<session.bodies.size();i++){
             PhysicalDiceEngine.DieBody body=session.bodies.get(i);int k=kinds.get(i);DiceAppearance style=appearance(k);
             for(int f=0;f<MARKS[k].length;f++)style.faceLabels.put(f+1,MARKS[k][f]);
             view.setAppearance(body.id,style);
-            if(replay)body.replayFaceValue=targets.get(i);
+            if(replay&&physicalSeed==null)body.replayFaceValue=targets.get(i);
         }
         TextView result=label("Dados em movimento…",16,Color.WHITE);root.addView(result);
         Button apply=new Button(activity);apply.setText(replay?"CONTINUAR":"APLICAR RESULTADO");apply.setVisibility(android.view.View.GONE);root.addView(apply);
