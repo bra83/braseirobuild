@@ -26956,7 +26956,10 @@ class GameController {
             ...(choiceId === 'ship-start-interception' ? { unawareCharacterIds: [...(persistedOptions.unawareCharacterIds ?? [])].sort() } : {}) } :
             kind === 'check' ? { checkIndex: Number(checkIndex),
                 useLightDestiny: Boolean(persistedOptions.useLightDestiny),
-                useDarkDestiny: Boolean(persistedOptions.useDarkDestiny) } :
+                useDarkDestiny: Boolean(persistedOptions.useDarkDestiny),
+                ...(persistedOptions.repairReductionMinutes != null ? { repairReductionMinutes: persistedOptions.repairReductionMinutes } : {}),
+                ...(persistedOptions.aidingLowhhrick ? { aidingLowhhrick: true } : {}),
+                ...(persistedOptions.knowledgeSkillKey != null ? { knowledgeSkillKey: persistedOptions.knowledgeSkillKey } : {}) } :
                 kind === 'encounter' ? { encounterId: encounterId === null ? null : String(encounterId),
                     playerQuickReactionStrain: persistedOptions.playerQuickReactionStrain ?? 0,
                     ...(encounterId === 'teemo-palace-guards' ? { palaceAdditionalHenchmenCount: persistedOptions.palaceAdditionalHenchmenCount ?? null,
