@@ -1,0 +1,78 @@
+name: Star Wars - Recover installed signing identity
+on:
+  push:
+    branches: [fix/star-wars-consolidacao-20261207]
+    paths: ['.github/workflows/star-wars-recover-update-signature.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  recover:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 787d335fd14091d7dc075a829c317f22da042579
+          sparse-checkout: |
+            star-wars/r54/source
+          sparse-checkout-cone-mode: false
+      - name: Find matching Android debug certificate without exporting keys
+        shell: powershell
+        run: |
+          $ErrorActionPreference='Stop'
+          $expected='7a9a1db6af9350d705c94007cb6325ee60fa98cc9d767df2076491d7e2ac596d'
+          $roots=@("$env:USERPROFILE\.android","$env:USERPROFILE\Documents","$env:USERPROFILE\Downloads","$env:RUNNER_TEMP","C:\actions-runner\_work","C:\actions-runner\android-sdk") | Where-Object { $_ -and (Test-Path $_) } | Select-Object -Unique
+          $keytool=(Get-Command keytool -ErrorAction Stop).Source
+          $match=$null
+          foreach($root in $roots){
+            foreach($f in (Get-ChildItem -LiteralPath $root -Recurse -File -Include '*.keystore','*.jks','*.p12' -ErrorAction SilentlyContinue)){
+              foreach($alias in @('androiddebugkey','androidbuilder')){
+                $cert=& $keytool -list -v -keystore $f.FullName -storepass android -alias $alias 2>$null
+                if($LASTEXITCODE -ne 0){continue}
+                $line=$cert | Where-Object { $_ -match 'SHA256:' } | Select-Object -First 1
+                if($line -and (($line -replace '^.*SHA256:\s*','' -replace ':','').Trim().ToLowerInvariant() -eq $expected) -and $alias -eq 'androiddebugkey'){
+                  $match=$f.FullName; break
+                }
+              }
+              if($match){break}
+            }
+            if($match){break}
+          }
+          if(-not $match){throw 'Original certificate not found in accessible BRELGA keystores; no APK produced.'}
+          $keyDir=Join-Path $env:RUNNER_TEMP "sw-original-key-$env:GITHUB_RUN_ID"
+          New-Item -ItemType Directory -Force $keyDir | Out-Null
+          Copy-Item -LiteralPath $match -Destination (Join-Path $keyDir 'debug.keystore')
+          "ANDROID_USER_HOME=$keyDir" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+          Write-Host 'MATCHING_CERTIFICATE_FOUND'
+      - name: Build and verify upgrade identity
+        shell: powershell
+        working-directory: star-wars/r54/source
+        run: |
+          $ErrorActionPreference='Stop'
+          $sdk=@($env:ANDROID_SDK_ROOT,$env:ANDROID_HOME,'C:\actions-runner\android-sdk',"$env:LOCALAPPDATA\Android\Sdk") | Where-Object { $_ -and (Test-Path (Join-Path $_ 'platforms\android-36')) } | Select-Object -First 1
+          if(-not $sdk){throw 'Android SDK 36 unavailable'}
+          $env:ANDROID_HOME=$sdk
+          $env:ANDROID_SDK_ROOT=$sdk
+          & .\gradlew.bat :app:assembleDebug --no-daemon --stacktrace
+          if($LASTEXITCODE -ne 0){throw 'Build failed'}
+          $apk='app\build\outputs\apk\debug\app-debug.apk'
+          $signer=Get-ChildItem (Join-Path $sdk 'build-tools') -Recurse -Filter apksigner.bat | Sort-Object FullName -Descending | Select-Object -First 1
+          $proof=& $signer.FullName verify --verbose --print-certs $apk
+          if($LASTEXITCODE -ne 0 -or ($proof -join ' ') -notmatch 'Signer #1 certificate SHA-256 digest: 7a9a1db6af9350d705c94007cb6325ee60fa98cc9d767df2076491d7e2ac596d'){throw 'Certificate mismatch; refusing delivery'}
+          $out=Join-Path $env:RUNNER_TEMP "sw-upgrade-$env:GITHUB_RUN_ID"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Copy-Item $apk (Join-Path $out 'STAR_WARS_1.0.245_UPGRADE.apk')
+          $proof | Out-File (Join-Path $out 'APK_SIGNATURE.txt')
+          "UPGRADE_OUTPUT=$out" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        with:
+          name: STAR-WARS-MATCHING-CERTIFICATE-UPGRADE
+          path: ${{ env.UPGRADE_OUTPUT }}
+          if-no-files-found: error
+      - name: Remove temporary key copy
+        if: always()
+        shell: powershell
+        run: |
+          $keyDir=Join-Path $env:RUNNER_TEMP "sw-original-key-$env:GITHUB_RUN_ID"
+          if(Test-Path $keyDir){Remove-Item $keyDir -Recurse -Force}
