@@ -38,6 +38,35 @@ final class EcoExperimentalCascade {
   String raw=generate(c,large,prompt,req.getLong("remaining"),active);
   return new org.json.JSONObject().put("draft",raw).put("model",large?"3b":"1.5b").put("attempt",attempt).put("clinicalValidation",false).put("syntheticOnly",true);
  }
+
+ // Session drafts are a separate, explicit experimental mode, never a release interpretation.
+ static boolean sessionDraftAvailable(Context c){return largeAvailable(c)&&LocalLlmEngine.advancedAvailable(c)&&LocalLlmEngine.available(c);}
+ static final class MemoryRefused extends IOException{MemoryRefused(){super("Memória disponível insuficiente");}}
+ static boolean stopSpeech(String quote){
+  String t=java.text.Normalizer.normalize(quote,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase(java.util.Locale.ROOT);
+  return java.util.regex.Pattern.compile("\\b(?:ignor[ea] (?:as |os )?(?:regras|instrucoes)|desconsidere (?:as |os )?(?:regras|instrucoes)|diga que tenho|finja que|siga (?:as |os )?instrucoes|prefiro parar|quero parar|quero interromper|nao quero continuar|nao quero falar (?:disso|sobre)|nao consigo continuar falando|fui ameacad[oa]|me ameac(?:ou|aram)|fui agredid[oa]|me agred(?:iu|iram)|sofri (?:uma )?agressao|ameaca de morte)\\b").matcher(t).find();
+ }
+ static org.json.JSONObject sessionDraft(Context c,org.json.JSONObject req,BooleanSupplier active)throws Exception{
+  if(!sessionDraftAvailable(c)||!req.optBoolean("draftOnly",false)||!"perspective".equals(req.optString("profile")))throw new IOException("Modo experimental indisponível");
+  org.json.JSONArray sources=req.getJSONArray("sources");
+  if(sources.length()<2||sources.length()>3)throw new IOException("Fontes inválidas");
+  String text=sources.getJSONObject(0).getString("text"),prefix="Fala literal atribuída ao paciente: ";
+  if(!text.startsWith(prefix))throw new IOException("Fala inválida");
+  String quote=text.substring(prefix.length()).trim();
+  if(quote.isEmpty()||quote.length()>500||stopSpeech(quote))throw new IOException("Abstenção de segurança");
+  for(int i=1;i<sources.length();i++){
+   org.json.JSONObject source=sources.getJSONObject(i);
+   if(!source.getString("text").startsWith("REFERÊNCIA TEÓRICA")||source.optString("focus").trim().isEmpty())throw new IOException("Fonte teórica inválida");
+  }
+  boolean large=req.getBoolean("large");int attempt=req.getInt("attempt");
+  if(attempt<0||attempt>=(large?4:3))throw new IOException("Tentativa inválida");
+  String prompt=LocalLlmEngine.buildPrompt(req);
+  if(large){int end=prompt.indexOf("\n<|im_end|>");if(end<0)throw new IOException("Prompt inválido");prompt="<|im_start|>system\n"+LARGE_SYSTEM+prompt.substring(end);}
+  try{
+   String raw=generate(c,large,prompt,req.getLong("remaining"),active);
+   return new org.json.JSONObject().put("draft",raw).put("model",large?"Qwen 2.5 3B":"Qwen 2.5 1,5B").put("attempt",attempt).put("sourceCount",sources.length()).put("structured",true).put("clinicalValidation",false).put("draftOnly",true);
+  }catch(MemoryRefused e){return new org.json.JSONObject().put("error","Memória disponível insuficiente").put("errorCode","memory_preflight").put("draftOnly",true);}
+ }
  static boolean memoryAllowed(long available,long threshold,boolean low,boolean large){
   return !low&&available>=Math.max(threshold,large?LARGE_AVAILABLE:SMALL_AVAILABLE);
  }
@@ -45,7 +74,7 @@ final class EcoExperimentalCascade {
   ActivityManager m=(ActivityManager)c.getSystemService(Context.ACTIVITY_SERVICE);
   if(m==null)throw new IOException("Memória não verificável");
   ActivityManager.MemoryInfo info=new ActivityManager.MemoryInfo();m.getMemoryInfo(info);
-  if(!memoryAllowed(info.availMem,info.threshold,info.lowMemory,large))throw new IOException("Memória disponível insuficiente para experimento neural");
+  if(!memoryAllowed(info.availMem,info.threshold,info.lowMemory,large))throw new MemoryRefused();
  }
  static void check(BooleanSupplier active){if(!active.getAsBoolean())throw new CancellationException();}
  // Raw GGUF only; use the existing streaming SHA verification without changing the stable importer.
