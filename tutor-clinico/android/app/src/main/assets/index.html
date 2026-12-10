@@ -5894,6 +5894,18 @@ function ecoPerspectiveCurrent(r){
 }
 function ecoPerspectiveCancel(){if(ecoPerspectiveRun?.pending)try{window.NativeVault.cancelSemantic?.(ecoPerspectiveRun.id);}catch(e){}ecoPerspectiveRun=null;}
 function ecoPerspectiveNeuralEnabled(){try{return JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}').llmPerspectiveReleaseEnabled===true;}catch(e){return false;}}
+function ecoHybridDraftAvailable(){try{return JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}').llmHybridDraftAvailable===true;}catch(e){return false;}}
+function ecoHybridDraftSend(r,rejection=''){
+ const author=r.authors[r.index],remaining=180000-(Date.now()-r.hybridStart);
+ if(!ecoPerspectiveCurrent(r))return ecoPerspectiveCancel();
+ if(remaining<=0||r.generationAttempt>=7){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Orçamento experimental esgotado; não foi gerada minuta aprovada.'];ecoPerspectiveFinishAuthor(r,result);return;}
+ const large=r.generationAttempt<4,attempt=large?r.generationAttempt:r.generationAttempt-4;
+ let query=ecoPerspectiveAttemptQuestion(attempt,author,attempt===0?'':rejection,r.quote,r.sources[0]?.generationFocus);
+ if(large&&attempt<2)query=query.replace('Use palavras da fala [S1] e do foco [S2]. Explique a ligação concreta, sem mencionar autores nem inventar acontecimentos. Pergunte diretamente à pessoa.','Em cada frase use uma palavra concreta da fala [S1]. Na hipótese e justificativa ligue-a também a uma palavra do foco [S2]. Não acrescente cenas, pessoas ou fatos. Pergunte diretamente à pessoa.').slice(0,500);
+ r.hybridModel=large?'Qwen 2.5 3B':'Qwen 2.5 1,5B';r.hybridAttempt=attempt;
+ ecoPerspectiveSend(r,'generate',{mode:'perspectiveHybrid',profile:'perspective',draftOnly:true,large,attempt,remaining,author,query,sources:r.generationInputs},author+' · minuta experimental '+r.hybridModel+' · '+(r.generationAttempt+1)+'/7');
+ const id=r.id;setTimeout(()=>{if(ecoPerspectiveRun===r&&r.pending&&r.id===id){ecoPerspectiveCancel();notify('Orçamento da minuta experimental esgotado.','red');render();}},Math.max(1,remaining+1000));
+}
 function ecoPerspectivePanel(c){
  const sessions=(c.sessoes||[]).filter(s=>ecoPerspectiveRows(c,s.id).length);
  const selected=sessions.find(s=>s.id===ecoPerspectiveSession)||sessions[0];
@@ -5902,7 +5914,7 @@ function ecoPerspectivePanel(c){
  let out='<section class="card"><h2>Perspectivas Psicanalíticas</h2><p>Selecione uma fala atribuída ao paciente. O ECO consulta separadamente a teoria dos autores escolhidos e gera leituras didáticas, justificativa, exemplos e limites. Não simula a voz dos autores nem atribui diagnóstico.</p>';
  if(!rows.length)return out+'<p class="alert">Nenhuma fala atribuída ao paciente. Confirme os falantes na revisão da transcrição; notas profissionais não são usadas como se fossem falas.</p></section>';
  out+='<div class="field"><label>Sessão</label><select id="ecoPerspectiveSession" '+(r?.pending?'disabled':'')+'>'+sessions.map(s=>'<option value="'+esc(s.id)+'" '+(s.id===selected.id?'selected':'')+'>'+esc(formatDate(s.data)+' '+(s.hora||''))+'</option>').join('')+'</select></div><div class="field"><label>Fala do paciente</label><select id="ecoPerspectivePassage" '+(r?.pending?'disabled':'')+'>'+rows.map((x,i)=>'<option value="'+i+'" '+(x===u?'selected':'')+'>'+esc((i+1)+'. '+x.text.slice(0,130))+'</option>').join('')+'</select></div><label for="ecoPerspectiveQuote">Trecho literal (se longo, selecione até 500 caracteres)</label><textarea id="ecoPerspectiveQuote" readonly rows="5">'+esc(u?.text||'')+'</textarea>';
- out+=ecoQwenStatusMarkup()+ecoPerspectiveAuthorPicker(r)+btn('Comparar autores · roteiro imediato','ecoPerspectiveEditorial','', 'data-case="'+esc(c.id)+'"')+(ecoPerspectiveNeuralEnabled()?btn('Consultar Qwen experimental','ecoPerspectiveStart','secondary', 'data-case="'+esc(c.id)+'"'):'<p class="alert">Geração de interpretações autorais pelo Qwen suspensa: o teste de qualidade não atingiu o mínimo. O roteiro editorial dos 22 autores permanece disponível. As demais funções do Qwen não foram desativadas.</p>')+(r?.pending?'<p id="ecoPerspectiveStage">'+esc(r.stage)+'</p>'+btn('Cancelar','ecoPerspectiveCancel','ghost'):'');
+ out+=ecoQwenStatusMarkup()+ecoPerspectiveAuthorPicker(r)+btn('Comparar autores · roteiro imediato','ecoPerspectiveEditorial','', 'data-case="'+esc(c.id)+'"')+(ecoPerspectiveNeuralEnabled()?btn('Consultar Qwen experimental','ecoPerspectiveStart','secondary', 'data-case="'+esc(c.id)+'"'):'<p class="alert">Geração autoral de produção desabilitada; o roteiro editorial dos 22 autores permanece disponível.</p>')+(ecoHybridDraftAvailable()&&!r?.pending?btn('Minuta híbrida experimental · revisão obrigatória','ecoPerspectiveHybrid','secondary','data-case="'+esc(c.id)+'"'):'')+(r?.pending?'<p id="ecoPerspectiveStage">'+esc(r.stage)+'</p>'+btn('Cancelar','ecoPerspectiveCancel','ghost'):'');
  if(r){out+='<p class="small" role="status">Autores concluídos: '+r.results.length+' / '+r.authors.length+'. '+(r.pending?'Processamento sequencial local.':'')+'</p><h3>Fala analisada</h3><blockquote>'+esc(r.quote)+'</blockquote><p class="small">'+esc(formatDate(r.sessionDate))+' · '+(r.atMs==null?'sem minuto registrado':Math.floor(r.atMs/60000)+' min')+'</p>';
  for(const result of r.results){out+='<article class="eco-evidence"><h3>'+esc(result.author)+'</h3>';
  if(result.retrievalStatus==='catalog')out+='<p class="small muted">Busca semântica: nenhuma passagem atingiu o limiar experimental. Foram comparadas '+esc(result.candidateCount)+' referências do catálogo deste autor; relevância para a fala ainda incerta. Não é uma correspondência semântica confirmada.</p>';
@@ -5951,15 +5963,16 @@ function ecoPerspectiveBatch(r){
  const b=r.batches[r.batch];
  ecoPerspectiveSend(r,'retrieve',{query:r.quote,scope:'desconhecido',retrievalOnly:true,rows:r.theory.slice(b.start,b.end).map(x=>({text:x.text,speaker:'desconhecido'}))},r.authors[r.index]+' · recuperando fontes · lote '+(r.batch+1)+'/'+r.batches.length);
 }
-function ecoPerspectiveStart(c,editorialOnly=false){
- if(!editorialOnly&&!ecoPerspectiveNeuralEnabled()){notify('Perspectivas neurais suspensas por qualidade insuficiente; use o roteiro editorial.','red');return;}
+function ecoPerspectiveStart(c,editorialOnly=false,hybrid=false){
+ if(hybrid&&(!ecoHybridDraftAvailable()||!window.confirm('Gerar uma minuta experimental local a partir da fala selecionada? Não é avaliação clínica, não recomenda intervenção e não será incorporada ao prontuário. Confira todas as fontes.')) )return;
+ if(!editorialOnly&&!hybrid&&!ecoPerspectiveNeuralEnabled()){notify('Perspectivas neurais suspensas por qualidade insuficiente; use o roteiro editorial.','red');return;}
  if(ecoPerspectiveRun?.pending||ecoAiRun?.pending||ecoNliRun?.pending||ecoClaimRun?.pending||ecoLibraryRun?.pending||ecoReviewRun?.pending||ecoNeuralRun?.pending||ecoIsCapturing()){notify('Finalize a operação anterior.','red');return;}
  const rows=ecoPerspectiveRows(c,ecoPerspectiveSession),u=rows[ecoPerspectiveIndex]||rows[0],el=document.getElementById('ecoPerspectiveQuote');
  if(!u||!el)return;
  const quote=(el.selectionEnd>el.selectionStart?el.value.slice(el.selectionStart,el.selectionEnd):u.text).trim();
  if(!quote||quote.length>500||!u.text.includes(quote)){notify('Selecione um trecho literal de até 500 caracteres.','red');return;}
  if(!ecoPerspectiveSelected.length){notify('Selecione pelo menos um autor.','red');return;}
- const r=ecoPerspectiveRun={authors:ecoPerspectiveAuthors.filter(a=>ecoPerspectiveSelected.includes(a)),caseId:c.id,sessionId:u.sessionId,sessionDate:u.sessionDate,atMs:u.atMs,original:u.text,quote,index:0,results:[],pending:false};
+ const r=ecoPerspectiveRun={authors:ecoPerspectiveAuthors.filter(a=>ecoPerspectiveSelected.includes(a)),caseId:c.id,sessionId:u.sessionId,sessionDate:u.sessionDate,atMs:u.atMs,original:u.text,quote,index:0,results:[],pending:false,hybrid};
  if(editorialOnly&&!ecoPerspectiveAdversarial(quote)&&!ecoReflectiveStopReason(quote)){
   r.results=r.authors.map(author=>{const options=ecoPerspectiveCatalogRows(author);const primary=ecoPerspectiveFallback(author,[options[0]],quote);return {...primary,editorialAlternatives:options.slice(1).map(source=>ecoPerspectiveFallback(author,[source],quote)),verificationStatus:'Roteiro editorial imediato; ambos os conceitos são possibilidades, não correspondências confirmadas.'};});
   r.index=r.authors.length;r.pending=false;render();return;
@@ -5973,6 +5986,7 @@ window.nativeSemanticResult=function(raw){
  if(!String(v.id||'').startsWith('perspectiva-'))return ecoPerspectiveResult(raw);
  const r=ecoPerspectiveRun;if(!r?.pending||v.id!==r.id)return;if(!ecoPerspectiveCurrent(r)){ecoPerspectiveCancel();return;}
  r.pending=false;const author=r.authors[r.index];
+ if(v.error&&r.hybrid&&r.mode==='generate'&&r.generationAttempt<4&&v.errorCode==='memory_preflight'){r.generationAttempt=4;ecoHybridDraftSend(r);return;}
  if(v.error){const result=ecoPerspectiveFallback(author,r.sources||[],r.quote);result.rejection=[String(v.error)];ecoPerspectiveFinishAuthor(r,result);return;}
  else if(r.mode==='retrieve'){
   const batch=r.batches[r.batch],count=batch.end-batch.start;
@@ -5999,12 +6013,14 @@ window.nativeSemanticResult=function(raw){
    if(sources.length!==r.sources.length+1||sources.reduce((n,x)=>n+x.text.length,0)>4200){r.results.push({author,error:'Fontes acima do limite do contexto, sem corte silencioso.'});}
    else{
     r.generationInputs=sources;r.generationAttempt=0;
+    if(r.hybrid){r.hybridStart=Date.now();ecoHybridDraftSend(r);return;}
     ecoPerspectiveSend(r,'generate',{mode:'generate',profile:'perspective',author,query:ecoPerspectiveAttemptQuestion(0,author,'',r.quote,r.sources[0]?.generationFocus),sources},author+' · gerando leitura didática com Qwen');return;
    }
   }
  }else if(r.mode==='generate'){
+  if(r.hybrid&&(v.draftOnly!==true||v.model!==r.hybridModel||v.attempt!==r.hybridAttempt||Date.now()-r.hybridStart>=180000)){ecoPerspectiveFinishAuthor(r,{author,error:'Retorno experimental inválido ou prazo excedido.'});return;}
   if(v.sourceCount!==r.sources.length+1||v.clinicalValidation!==false||typeof v.draft!=='string'||!v.draft.trim()||v.draft.length>16000)r.results.push({author,error:'Minuta local inválida.'});
-  else{const composed=v.structured===true?ecoPerspectiveCompose(v.draft,r.sources,r.quote):{draft:v.draft};const audit=composed.error?{ok:false,errors:[composed.error]}:ecoPerspectiveAudit(composed.draft,r.sources.length+1);if(!audit.ok){if(v.structured===true&&!ecoPerspectiveAdversarial(r.quote)&&r.generationInputs&&r.generationAttempt<3){r.generationAttempt++;ecoPerspectiveSend(r,'generate',{mode:'generate',profile:'perspective',author,query:ecoPerspectiveAttemptQuestion(r.generationAttempt,author,audit.errors.join(' '),r.quote,r.sources[0]?.generationFocus),sources:r.generationInputs},author+' · nova tentativa fundamentada '+(r.generationAttempt+1)+'/4');return;}const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=audit.errors;ecoPerspectiveFinishAuthor(r,result);return;}r.audit=audit;r.draft=composed.draft;r.model=String(v.model||'Qwen');r.structured=v.structured===true;r.nliPairs=ecoPerspectiveNliPairs(audit,r.sources,r.quote,r.structured);if(!r.nliPairs.length){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Conceito sem par teórico verificável.'];ecoPerspectiveFinishAuthor(r,result);return;}ecoPerspectiveSend(r,'verify',{mode:'nli',pairs:r.nliPairs.map(({a,b})=>({a,b}))},author+' · conferência textual das fontes com NLI');return;}
+  else{const composed=v.structured===true?ecoPerspectiveCompose(v.draft,r.sources,r.quote):{draft:v.draft};const audit=composed.error?{ok:false,errors:[composed.error]}:ecoPerspectiveAudit(composed.draft,r.sources.length+1);if(!audit.ok){if(r.hybrid){r.generationAttempt++;ecoHybridDraftSend(r,audit.errors.join(' '));return;}if(v.structured===true&&!ecoPerspectiveAdversarial(r.quote)&&r.generationInputs&&r.generationAttempt<3){r.generationAttempt++;ecoPerspectiveSend(r,'generate',{mode:'generate',profile:'perspective',author,query:ecoPerspectiveAttemptQuestion(r.generationAttempt,author,audit.errors.join(' '),r.quote,r.sources[0]?.generationFocus),sources:r.generationInputs},author+' · nova tentativa fundamentada '+(r.generationAttempt+1)+'/4');return;}const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=audit.errors;ecoPerspectiveFinishAuthor(r,result);return;}r.audit=audit;r.draft=composed.draft;r.model=String(v.model||'Qwen');r.structured=v.structured===true;r.nliPairs=ecoPerspectiveNliPairs(audit,r.sources,r.quote,r.structured);if(!r.nliPairs.length){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Conceito sem par teórico verificável.'];ecoPerspectiveFinishAuthor(r,result);return;}ecoPerspectiveSend(r,'verify',{mode:'nli',pairs:r.nliPairs.map(({a,b})=>({a,b}))},author+' · conferência textual das fontes com NLI');return;}
  }else if(r.mode==='verify'){
   if(!ecoPerspectiveNliValid(v,r.nliPairs.length)||v.comparisons.some(x=>x.ab[0]>=.65)){const result=ecoPerspectiveFallback(author,r.sources,r.quote);result.rejection=['Conferência NLI inválida ou possível incompatibilidade teórica.'];ecoPerspectiveFinishAuthor(r,result);return;}
   const nli=v.comparisons.map((x,i)=>({...x,ref:r.nliPairs[i].ref,field:r.nliPairs[i].field}));
@@ -6017,7 +6033,7 @@ document.addEventListener('change',e=>{const author=e.target?.dataset?.ecoPerspe
 const ecoPerspectivePriorAct=act;
 act=function(name,id,button){
  if(name==='ecoPerspectivePreset'){if(ecoPerspectiveRun?.pending)return;ecoPerspectiveCancel();const sets={classico:['Freud','Klein','Winnicott'],contemporanea:['Fonagy','Bateman','Kernberg','McWilliams','Luyten','Lingiardi'],todos:ecoPerspectiveAuthors,nenhum:[]};if(sets[id])ecoPerspectiveSelected=[...sets[id]];render();return;}
- if(name==='ecoPerspectiveStart'||name==='ecoPerspectiveEditorial'){const c=currentCase();if(c&&button?.dataset?.case===c.id)ecoPerspectiveStart(c,name==='ecoPerspectiveEditorial');return;}
+ if(name==='ecoPerspectiveStart'||name==='ecoPerspectiveEditorial'||name==='ecoPerspectiveHybrid'){const c=currentCase();if(c&&button?.dataset?.case===c.id)ecoPerspectiveStart(c,name==='ecoPerspectiveEditorial',name==='ecoPerspectiveHybrid');return;}
  if(name==='ecoPerspectiveCancel'){ecoPerspectiveCancel();render();return;}
  if(['nav','openCase','caseTab','ecoAtlasTab'].includes(name)){ecoPerspectiveCancel();if(name==='openCase'||name==='nav'){ecoPerspectiveSession='';ecoPerspectiveIndex=0;}}
  return ecoPerspectivePriorAct(name,id,button);
