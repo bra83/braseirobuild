@@ -33,3 +33,20 @@ run("ecoCascadeTrialStart('klein');ecoCascadeCancel()");
 assert.equal(run("ecoCascadeTrial.pending"),false);
 assert.equal(run("ecoCascadeTrial.result"),'');
 console.log('PASS fixed fictional cases, real strict output rejection, 4+3 model order, abstenção, cancelamento, release disabled');
+
+
+// Real session draft dispatch is separate from the production profile.
+// Use only synthetic text; the existing gates and callbacks run unmodified.
+run("ecoPerspectiveCurrent=()=>true;ecoPerspectiveNext=()=>{};const hsrc=ecoPerspectiveCatalogRows('Freud')[0]; const hquote='Quando alguém se aproxima, eu me afasto.';ecoPerspectiveRun={hybrid:true,hybridStart:Date.now(),generationAttempt:0,authors:['Freud'],index:0,caseId:'synthetic',quote:hquote,sources:[{...hsrc,generationFocus:ecoPerspectiveFocus(hsrc,hquote)}],generationInputs:[{text:'Fala literal atribuída ao paciente: '+hquote},{text:'REFERÊNCIA TEÓRICA\n'+hsrc.text,focus:ecoPerspectiveFocus(hsrc,hquote)}],results:[],pending:false};ecoHybridDraftSend(ecoPerspectiveRun)");
+let req=calls.at(-1);
+assert.equal(req.mode,'perspectiveHybrid');assert.equal(req.draftOnly,true);assert.equal(req.large,true);assert.equal(req.attempt,0);
+run("window.nativeSemanticResult("+JSON.stringify(JSON.stringify({id:req.id,error:'Memória disponível insuficiente',errorCode:'memory_preflight',draftOnly:true}))+")");
+req=calls.at(-1);assert.equal(req.large,false);assert.equal(req.attempt,0);
+for(let i=0;i<3;i++){
+ req=calls.at(-1);assert.equal(req.attempt,i);
+ run("window.nativeSemanticResult("+JSON.stringify(JSON.stringify({id:req.id,model:'Qwen 2.5 1,5B',attempt:req.attempt,clinicalValidation:false,draftOnly:true,sourceCount:2,structured:true,draft:'invalid'}))+")");
+}
+assert.equal(run("ecoPerspectiveRun.results.length"),1);
+assert.equal(run("Boolean(ecoPerspectiveRun.results[0].neuralDraft)"),false);
+assert.equal(run("ecoPerspectiveNeuralEnabled()"),false);
+console.log('PASS session hybrid dispatch, memory-only fallback, strict rejection and no production promotion');
