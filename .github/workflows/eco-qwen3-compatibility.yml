@@ -1,0 +1,51 @@
+name: ECO - Qwen3 1.7B compatibility
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-qwen3-compatibility.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: tutor-clinico/android
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: tutor-clinico/android
+      - name: Build separate candidate runtime (production remains b5046)
+        run: |
+          set -euo pipefail
+          git clone --depth 1 --branch b5401 https://github.com/ggml-org/llama.cpp.git "$RUNNER_TEMP/eco-llama-qwen3"
+          cmake -S qa/native -B "$RUNNER_TEMP/eco-qwen3-host" -DLLAMA_SOURCE="$RUNNER_TEMP/eco-llama-qwen3" -DCMAKE_BUILD_TYPE=Release
+          cmake --build "$RUNNER_TEMP/eco-qwen3-host" -j 2 --target eco_generate
+      - name: Download pinned weights and verify SHA-256
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --max-time 1200 https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF/resolve/daeb8e2/Qwen3-1.7B-Q4_K_M.gguf -o "$RUNNER_TEMP/qwen3.gguf"
+          echo "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5  $RUNNER_TEMP/qwen3.gguf" | sha256sum -c -
+      - name: Real offline structured generation, non-thinking mode
+        run: |
+          set -euo pipefail
+          mkdir -p build/eco-qwen3-probe
+          printf '%s\n' '<|im_start|>system' 'Escreva três linhas: Hipótese:, Justificativa:, Exemplo:. Use português brasileiro. Não invente fatos, causas ou diagnóstico. Use termos da fala e do foco; pergunta aberta.' '<|im_end|>' '<|im_start|>user' '[S1] Fiquei contente ao pintar.' '[S2] Explorar experiências de criatividade.' '/no_think' '<|im_end|>' '<|im_start|>assistant' '<think>' '' '</think>' '' > build/eco-qwen3-probe/prompt.txt
+          /usr/bin/time -v timeout 180 "$RUNNER_TEMP/eco-qwen3-host/eco_generate" "$RUNNER_TEMP/qwen3.gguf" structured < build/eco-qwen3-probe/prompt.txt > build/eco-qwen3-probe/output.txt 2> build/eco-qwen3-probe/runtime.txt
+          python3 - <<'PY'
+          import pathlib,re,json
+          d=pathlib.Path('build/eco-qwen3-probe')
+          text=(d/'output.txt').read_text().strip()
+          lines=text.splitlines()
+          ok=len(lines)==3 and all(line.startswith(prefix) for line,prefix in zip(lines,['Hipótese:','Justificativa:','Exemplo:'])) and lines[-1].endswith('?') and '<think>' not in text
+          (d/'report.json').write_text(json.dumps({'runtime':'b5401','model':'Qwen3-1.7B-Q4_K_M','structured_format_pass':ok,'clinical_validation':False,'production_enabled':False},indent=2))
+          assert ok,text
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ECO-Qwen3-compatibility-probe
+          path: tutor-clinico/android/build/eco-qwen3-probe/
+          if-no-files-found: warn
