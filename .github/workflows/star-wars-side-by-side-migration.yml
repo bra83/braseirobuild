@@ -32,26 +32,37 @@ jobs:
           set -euo pipefail
           test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
           test -f "$ANDROID_HOME/platforms/android-36/android.jar"
-          mkdir -p "$HOME/.android"
-          base64 --decode build-signing/braseiro-stable-debug.keystore.b64 > "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
-          keytool -list -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey >/dev/null
+          key="$RUNNER_TEMP/star-wars-fixed.keystore"
+          base64 --decode build-signing/braseiro-stable-debug.keystore.b64 > "$key"
+          chmod 600 "$key"
+          cert="$(keytool -exportcert -keystore "$key" -storepass android -alias androiddebugkey | sha256sum | cut -d ' ' -f1)"
+          [[ "$cert" =~ ^[0-9a-f]{64}$ ]]
+          echo "STABLE_CERT=$cert" >> "$GITHUB_ENV"
+          echo "STABLE_KEY=$key" >> "$GITHUB_ENV"
+          echo "Fixed certificate SHA256: $cert"
+          if [[ "$cert" == '7a9a1db6af9350d705c94007cb6325ee60fa98cc9d767df2076491d7e2ac596d' ]]; then
+            echo 'TARGET_PACKAGE=com.braseiro.starwarsedge' >> "$GITHUB_ENV"
+          else
+            echo 'TARGET_PACKAGE=com.braseiro.starwarsedge.stable' >> "$GITHUB_ENV"
+          fi
       - name: Isolate migration app without changing source baseline
         shell: bash
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import os
           root=Path("star-wars/r54/source/app")
           gradle=root/"build.gradle.kts"
           text=gradle.read_text()
           old='applicationId = "com.braseiro.starwarsedge"'
           assert text.count(old)==1
-          gradle.write_text(text.replace(old,'applicationId = "com.braseiro.starwarsedge.stable"'))
+          gradle.write_text(text.replace(old,'applicationId = "'+os.environ['TARGET_PACKAGE']+'"'))
           manifest=root/"src/main/AndroidManifest.xml"
           text=manifest.read_text()
           old='android:label="Braseiro - Star Wars"'
           assert text.count(old)==1
-          manifest.write_text(text.replace(old,'android:label="Star Wars - Migracao"'))
+          if os.environ['TARGET_PACKAGE'].endswith('.stable'):
+              manifest.write_text(text.replace(old,'android:label="Star Wars - Migracao"'))
           PY
       - name: Compile consolidated candidate
         working-directory: star-wars/r54/source
@@ -69,22 +80,27 @@ jobs:
           out="$RUNNER_TEMP/star-wars-candidate"
           mkdir -p "$out"
           dest="$out/BRASEIRO_STAR_WARS_1.0.245_MIGRACAO.apk"
-          cp "$apk" "$dest"
-          unzip -tq "$dest"
           bt="$ANDROID_HOME/build-tools/36.0.0"
+          "$bt/apksigner" sign --ks "$STABLE_KEY" --ks-key-alias androiddebugkey --ks-pass pass:android --key-pass pass:android --out "$dest" "$apk"
+          unzip -tq "$dest"
           "$bt/aapt" dump badging "$dest" > "$out/APK_BADGING.txt"
-          grep -F "package: name='com.braseiro.starwarsedge.stable'" "$out/APK_BADGING.txt"
+          grep -F "package: name='$TARGET_PACKAGE'" "$out/APK_BADGING.txt"
           grep -F "versionCode='10245'" "$out/APK_BADGING.txt"
           "$bt/apksigner" verify --verbose --print-certs "$dest" | tee "$out/APK_SIGNATURE.txt"
-          grep -F 'Signer #1 certificate SHA-256 digest: 09eae109d9efed0cb3fe3a51a77f3e13ce9dd0a1678ffd8de5cdd4e0b6e35967' "$out/APK_SIGNATURE.txt"
+          grep -Fx "Signer #1 certificate SHA-256 digest: $STABLE_CERT" "$out/APK_SIGNATURE.txt"
           for file in js/adventure/maskOfThePirateQueen.mjs js/core/uiBridge.bundle.js; do
             unzip -p "$dest" "assets/vtt/$file" | cmp - "$src/app/src/main/assets/vtt/$file"
           done
           (cd "$out" && sha256sum *.apk > SHA256SUMS.txt)
-          printf '%s\n' 'SOURCE_COMMIT=787d335fd14091d7dc075a829c317f22da042579' 'STATUS=SIDE_BY_SIDE_MIGRATION_ONLY' 'DEVICE_BACKUP_RESTORE_TEST=PENDING' > "$out/BUILD_STATUS.txt"
+          printf '%s\n' 'SOURCE_COMMIT=787d335fd14091d7dc075a829c317f22da042579' "PACKAGE=$TARGET_PACKAGE" "FIXED_CERT=$STABLE_CERT" 'STATUS=DEVICE_TEST_PENDING' 'DEVICE_BACKUP_RESTORE_TEST=PENDING' > "$out/BUILD_STATUS.txt"
       - uses: actions/upload-artifact@v4
         with:
           name: STAR-WARS-1.0.245-SIDE-BY-SIDE-MIGRATION
           path: ${{ runner.temp }}/star-wars-candidate
           if-no-files-found: error
           retention-days: 14
+      - name: Remove temporary signing key
+        if: always()
+        shell: bash
+        run: rm -f "$RUNNER_TEMP/star-wars-fixed.keystore"
+
