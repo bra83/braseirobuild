@@ -1,4 +1,4 @@
-/* Braseiro FINAL 1.0.245 offline engine bundle — generated from local canonical .mjs sources. */
+/* Braseiro FINAL 1.0.246 offline engine bundle — generated from local canonical .mjs sources. */
 (function(g){
 const M=Object.create(null),C=Object.create(null);
 function norm(p){const a=[];for(const x of p.split('/')){if(!x||x==='.')continue;if(x==='..')a.pop();else a.push(x)}return a.join('/')}
@@ -49546,5 +49546,5 @@ function masterWorldSummary(world) {
     };
 }
 });
-try{const m=req("js/core/uiBridge.mjs");m.installBraseiroUiBridge(g);g.__BRASEIRO_ENGINE_BUNDLE__={ok:true,version:m.UI_BRIDGE_VERSION||null,modules:160,final:'1.0.245-r54-p245'};}catch(e){console.error(e);g.__BRASEIRO_ENGINE_BUNDLE__={ok:false,error:String(e&&e.stack||e)}};
+try{const m=req("js/core/uiBridge.mjs");m.installBraseiroUiBridge(g);g.__BRASEIRO_ENGINE_BUNDLE__={ok:true,version:m.UI_BRIDGE_VERSION||null,modules:160,final:'1.0.246-r54-p246'};}catch(e){console.error(e);g.__BRASEIRO_ENGINE_BUNDLE__={ok:false,error:String(e&&e.stack||e)}};
 })(window);
