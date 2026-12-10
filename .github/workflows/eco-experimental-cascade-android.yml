@@ -6,6 +6,9 @@ on:
       - '.github/workflows/eco-experimental-cascade-android.yml'
       - 'tutor-clinico/android/app/src/main/java/br/com/tutorclinico/EcoExperimentalCascade.java'
       - 'tutor-clinico/android/app/src/test/java/br/com/tutorclinico/EcoExperimentalCascadeTest.java'
+      - 'tutor-clinico/android/qa/test_cascade_trial.mjs'
+      - 'tutor-clinico/android/app/src/main/java/br/com/tutorclinico/MainActivity.java'
+      - 'tutor-clinico/android/app/src/main/assets/index.html'
   workflow_dispatch:
 concurrency:
   group: eco-experimental-cascade-${{ github.ref }}
