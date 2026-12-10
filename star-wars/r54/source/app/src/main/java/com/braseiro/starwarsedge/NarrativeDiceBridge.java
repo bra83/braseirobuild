@@ -112,6 +112,9 @@ public final class NarrativeDiceBridge {
         LinearLayout root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(12),dp(18),dp(12),dp(18));root.setBackgroundColor(Color.rgb(11,20,29));
         TextView heading=label(title==null?"DADOS NARRATIVOS":title,20,Color.WHITE);root.addView(heading);
         TextView sub=label(replay?(physicalSeed==null?"REPLAY DE RECIBO LEGADO":"REPLAY FÍSICO • MESMA TRAJETÓRIA E SEED"):"ROLAGEM FÍSICA • A FACE SUPERIOR DECIDE",12,0xffa8d8e6);root.addView(sub);
+        Button help=new Button(activity);help.setText("?  LEGENDA DOS SÍMBOLOS");root.addView(help);
+        help.setOnClickListener(v->new android.app.AlertDialog.Builder(activity).setTitle("Símbolos narrativos")
+            .setView(Dice3DView.narrativeLegend(activity)).setPositiveButton("FECHAR",null).show());
         Dice3DView view=new Dice3DView(activity);view.setSession(session);root.addView(view,new LinearLayout.LayoutParams(-1,0,1));
         for(int i=0;i<session.bodies.size();i++){
             PhysicalDiceEngine.DieBody body=session.bodies.get(i);int k=kinds.get(i);DiceAppearance style=appearance(k);
@@ -120,11 +123,19 @@ public final class NarrativeDiceBridge {
             if(replay&&physicalSeed==null)body.replayFaceValue=targets.get(i);
         }
         TextView result=label("Dados em movimento…",16,Color.WHITE);root.addView(result);
+        Button details=new Button(activity);details.setText("CONFERIR FACES E CANCELAMENTOS");details.setVisibility(android.view.View.GONE);root.addView(details);
         Button apply=new Button(activity);apply.setText(replay?"CONTINUAR":"APLICAR RESULTADO");apply.setVisibility(android.view.View.GONE);root.addView(apply);
         Button cancel=new Button(activity);cancel.setText(replay?"VOLTAR AO JOGO":"CANCELAR SEM GRAVAR");root.addView(cancel);
         dialog.setContentView(root);
         Window window=dialog.getWindow();if(window!=null){window.setBackgroundDrawable(new ColorDrawable(Color.rgb(11,20,29)));window.addFlags(WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED|WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
         AtomicBoolean settled=new AtomicBoolean(false),finished=new AtomicBoolean(false);final JSONArray[] receipt={null};
+        details.setOnClickListener(v->{if(receipt[0]!=null)showReceipt(receipt[0]);});
+        view.setOnDieSelectedListener(index->{if(receipt[0]!=null&&index>=0&&index<receipt[0].length())try{
+            JSONObject f=receipt[0].getJSONObject(index);int k=kind(f.getString("type"));String marks=MARKS[k][f.getInt("index")];
+            new android.app.AlertDialog.Builder(activity).setTitle("Dado "+(index+1)+" · "+DIE_NAMES[k])
+                .setView(Dice3DView.narrativeReceipt(activity,new String[]{marks},new String[]{describe(marks)}))
+                .setPositiveButton("FECHAR",null).show();
+        }catch(Exception e){android.util.Log.w("NarrativeDice","Face indisponível",e);}});
         Runnable dismiss=()->{if(finished.compareAndSet(false,true)){dialog.dismiss();}};
         dialog.setOnDismissListener(d->{active=null;busy.set(false);if(!finished.get())finished.set(true);emit(id,false,null,"Rolagem encerrada sem aplicação.");});
         apply.setOnClickListener(v->{if(!settled.get()||receipt[0]==null)return;if(finished.compareAndSet(false,true)){dialog.setOnDismissListener(null);dialog.dismiss();active=null;busy.set(false);emit(id,true,receipt[0],null);}});
@@ -140,20 +151,52 @@ public final class NarrativeDiceBridge {
                 for(int i=0;i<upper.size();i++){int k=kinds.get(i),index=upper.get(i)-1;
                     if(index<0||index>=MARKS[k].length||(replay&&upper.get(i).intValue()!=targets.get(i).intValue()))throw new IllegalStateException("Face física divergente.");
                     faces.put(new JSONObject().put("type",TYPES[k]).put("index",index));}
-                receipt[0]=faces;settled.set(true);result.setText(replay?summary:summary(faces));
+                receipt[0]=faces;settled.set(true);result.setText(summary(faces));details.setVisibility(android.view.View.VISIBLE);
                 apply.setVisibility(android.view.View.VISIBLE);
-                if(replay)view.postDelayed(()->{if(!finished.get())apply.performClick();},1600);
+                // Keep the receipt visible until the player explicitly continues.
             }catch(Exception e){result.setText("Falha na validação da rolagem: "+e.getMessage());}
         }};
         dialog.setOnShowListener(d->{Window w=dialog.getWindow();if(w!=null)w.setLayout(-1,-1);last[0]=System.nanoTime();view.postOnAnimation(ticker);});
         dialog.show();
     }
-    private String summary(JSONArray faces)throws Exception{
-        int s=0,a=0,t=0,d=0;
-        for(int i=0;i<faces.length();i++){JSONObject f=faces.getJSONObject(i);String marks=MARKS[kind(f.getString("type"))][f.getInt("index")];for(char m:marks.toCharArray()){switch(m){case 'S':s++;break;case 'F':s--;break;case 'A':a++;break;case 'T':a--;break;case 'R':t++;s++;break;case 'D':d++;s--;break;}}}
-        return (s>0?"SUCESSO":"FALHA")+" · "+Math.abs(s)+(s>0?" sucesso(s)":" falha(s)")+" · "+Math.abs(a)+(a>=0?" vantagem(ns)":" ameaça(s)")+" · "+t+" triunfo(s) · "+d+" desespero(s)";
+    private static final String[] DIE_NAMES={"Habilidade","Proficiência","Dificuldade","Desafio","Impulso","Contratempo"};
+    private static final String[] SYMBOL_NAMES={"Sucesso","Falha","Vantagem","Ameaça","Triunfo","Desespero"};
+    private static final String SYMBOL_CODES="SFATRD";
+    private static String describe(String marks){
+        if(marks.isEmpty())return "Face em branco";
+        StringBuilder s=new StringBuilder();
+        for(char m:marks.toCharArray()){if(s.length()>0)s.append(" + ");s.append(SYMBOL_NAMES[SYMBOL_CODES.indexOf(m)]);}
+        return s.toString();
     }
-    private DiceAppearance appearance(int k){DiceAppearance d=DiceAppearance.preset("obsidian");d.material="plastic";d.shine=.74f;d.wear=.06f;d.edgeWidth=1.5f;d.pattern="smooth";d.quality="high";String type=TYPES[k];
+    private int[] counts(JSONArray faces)throws Exception{
+        int[] n=new int[6];
+        for(int i=0;i<faces.length();i++){JSONObject f=faces.getJSONObject(i);String marks=MARKS[kind(f.getString("type"))][f.getInt("index")];
+            for(char m:marks.toCharArray())n[SYMBOL_CODES.indexOf(m)]++;
+        }
+        return n;
+    }
+    private String summary(JSONArray faces)throws Exception{
+        int[] n=counts(faces);int s=n[0]+n[4]-n[1]-n[5],a=n[2]-n[3];
+        return (s>0?"SUCESSO · "+s+" sucesso(s)":s<0?"FALHA · "+(-s)+" falha(s)":"FALHA · sem sucessos líquidos")
+            +"\n"+(a>0?a+" vantagem(ns)":a<0?(-a)+" ameaça(s)":"Sem vantagens ou ameaças líquidas")
+            +" · "+n[4]+" triunfo(s) · "+n[5]+" desespero(s)";
+    }
+    private void showReceipt(JSONArray faces){
+        try{
+            String[] marks=new String[faces.length()],labels=new String[faces.length()];
+            for(int i=0;i<faces.length();i++){JSONObject f=faces.getJSONObject(i);int k=kind(f.getString("type"));marks[i]=MARKS[k][f.getInt("index")];labels[i]=(i+1)+". "+DIE_NAMES[k]+" — "+describe(marks[i]);}
+            int[] n=counts(faces);int success=n[0]+n[4],failure=n[1]+n[5];
+            String explanation="Sucessos: "+success+" (inclui triunfos) · Falhas: "+failure+" (inclui desesperos)\n"
+                +"Pares cancelados: "+Math.min(success,failure)+" sucesso/falha; "+Math.min(n[2],n[3])+" vantagem/ameaça.\n"
+                +"Triunfos e desesperos mantêm seus efeitos especiais.\n\n"+summary(faces);
+            LinearLayout layout=new LinearLayout(activity);layout.setOrientation(LinearLayout.VERTICAL);
+            TextView header=label(explanation,14,Color.WHITE);header.setBackgroundColor(0xff182630);layout.addView(header);
+            layout.addView(Dice3DView.narrativeReceipt(activity,marks,labels));
+            android.widget.ScrollView scroll=new android.widget.ScrollView(activity);scroll.addView(layout);
+            new android.app.AlertDialog.Builder(activity).setTitle("Resultado por dado").setView(scroll).setPositiveButton("FECHAR",null).show();
+        }catch(Exception e){android.util.Log.w("NarrativeDice","Recibo indisponível",e);}
+    }
+    private DiceAppearance appearance(int k){DiceAppearance d=DiceAppearance.preset("obsidian");d.material="plastic";d.shine=.86f;d.wear=.02f;d.edgeWidth=.55f;d.pattern="smooth";d.quality="high";d.numberColor=0xfff7f4e9;String type=TYPES[k];
         switch(type){case "ability":d.baseColor=0xff139d58;d.edgeColor=0xff78e8ad;break;case "proficiency":d.baseColor=0xffdca619;d.edgeColor=0xffffdf76;d.numberColor=0xff222c35;break;case "difficulty":d.baseColor=0xff7136ac;d.edgeColor=0xffbd98ef;break;case "challenge":d.baseColor=0xffc2313b;d.edgeColor=0xffff8990;break;case "boost":d.baseColor=0xff4cb9d8;d.edgeColor=0xffb2f0ff;d.numberColor=0xff173746;break;default:d.baseColor=0xff252932;d.edgeColor=0xff8b9ca5;}
         return d;
     }

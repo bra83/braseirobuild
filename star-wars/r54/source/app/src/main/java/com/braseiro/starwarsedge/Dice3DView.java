@@ -54,7 +54,7 @@ public final class Dice3DView extends View {
     private void drawFloor(Canvas c){Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(Color.argb(24,10,9,8));c.drawRect(0,0,getWidth(),getHeight(),p);if(quality==0||session==null)return;double hw=Math.max(3.7,session.halfWidth),hd=Math.max(2.6,session.halfDepth);Path plane=new Path();PointF a=project(new PhysicalDiceEngine.Vec3(-hw,-hd,0)),b=project(new PhysicalDiceEngine.Vec3(hw,-hd,0)),d=project(new PhysicalDiceEngine.Vec3(hw,hd,0)),e=project(new PhysicalDiceEngine.Vec3(-hw,hd,0));if(a==null||b==null||d==null||e==null)return;plane.moveTo(a.x,a.y);plane.lineTo(b.x,b.y);plane.lineTo(d.x,d.y);plane.lineTo(e.x,e.y);plane.close();RectF bounds=new RectF();plane.computeBounds(bounds,true);p.setShader(new LinearGradient(bounds.left,bounds.top,bounds.left,bounds.bottom,Color.argb(165,36,31,27),Color.argb(178,22,20,18),Shader.TileMode.CLAMP));c.drawPath(plane,p);p.setShader(null);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(Math.max(1,getResources().getDisplayMetrics().density*.65f));p.setColor(Color.argb(60,190,156,96));c.drawPath(plane,p);if(quality>=2){p.setStrokeWidth(Math.max(.7f,getResources().getDisplayMetrics().density*.48f));p.setColor(Color.argb(38,220,190,120));int xLines=Math.max(6,(int)Math.ceil(hw*2));for(int i=1;i<xLines;i++){double x=-hw+(2*hw*i/xLines);PointF p1=project(new PhysicalDiceEngine.Vec3(x,-hd+.08,.005)),p2=project(new PhysicalDiceEngine.Vec3(x,hd-.08,.005));if(p1!=null&&p2!=null)c.drawLine(p1.x,p1.y,p2.x,p2.y,p);}int yLines=Math.max(5,(int)Math.ceil(hd*2));for(int i=1;i<yLines;i++){double y=-hd+(2*hd*i/yLines);PointF p1=project(new PhysicalDiceEngine.Vec3(-hw+.08,y,.005)),p2=project(new PhysicalDiceEngine.Vec3(hw-.08,y,.005));if(p1!=null&&p2!=null)c.drawLine(p1.x,p1.y,p2.x,p2.y,p);}}}
     private void drawShadow(Canvas c,PhysicalDiceEngine.DieBody d){PointF p=project(new PhysicalDiceEngine.Vec3(d.position.x,d.position.y,.015));if(p==null)return;PointF px=project(new PhysicalDiceEngine.Vec3(d.position.x+d.scale,d.position.y,.015));if(px==null)return;float r=Math.max(8,Math.abs(px.x-p.x));float height=(float)Math.max(0,d.position.z-d.scale);float alpha=(float)(88/(1+height*.8));shadow.setColor(Color.argb((int)alpha,0,0,0));RectF oval=new RectF(p.x-r*1.12f,p.y-r*.34f,p.x+r*1.12f,p.y+r*.34f);c.drawOval(oval,shadow);}
     private void collectFaces(PhysicalDiceEngine.DieBody body,List<FaceDraw> out){DiceAppearance style=appearances.containsKey(body.id)?appearances.get(body.id):DiceAppearance.defaults();for(PhysicalDiceEngine.Face f:body.mesh.faces){PhysicalDiceEngine.Vec3 center=body.position.add(body.orientation.rotate(f.center.mul(body.scale)));PhysicalDiceEngine.Vec3 normal=body.worldNormal(f);PhysicalDiceEngine.Vec3 toCam=camera.sub(center);if(normal.dot(toCam)<=0)continue;PointF[] pts=new PointF[f.indices.length];double depth=0;boolean valid=true;for(int i=0;i<f.indices.length;i++){PhysicalDiceEngine.Vec3 w=body.worldVertex(f.indices[i]);Projected q=projectFull(w);if(q==null){valid=false;break;}pts[i]=new PointF(q.x,q.y);depth+=q.depth;}if(!valid)continue;out.add(new FaceDraw(body,f,style,pts,center,normal,depth/f.indices.length));}}
-    private void drawFace(Canvas c,FaceDraw fd){Path path=new Path();path.moveTo(fd.points[0].x,fd.points[0].y);for(int i=1;i<fd.points.length;i++)path.lineTo(fd.points[i].x,fd.points[i].y);path.close();float light=(float)Math.max(0,fd.normal.dot(new PhysicalDiceEngine.Vec3(-.35,-.45,.82).normalized()));float facing=(float)Math.max(0,fd.normal.dot(camera.sub(fd.center).normalized()));int base=fd.style.baseColor;float brightness=.45f+.50f*light;int col=scaleColor(base,brightness);int alpha=(int)(255*(1-Math.max(0,Math.min(.82,fd.style.transparency))));fill.setShader(null);if(quality>=1&&fd.style.shine>.28f){RectF bb=bounds(fd.points);int hi=blend(col,Color.WHITE,Math.min(.38f,fd.style.shine*.30f*facing));fill.setShader(new LinearGradient(bb.left,bb.top,bb.right,bb.bottom,hi,col,Shader.TileMode.CLAMP));}else fill.setColor(withAlpha(col,alpha));fill.setAlpha(alpha);c.drawPath(path,fill);fill.setShader(null);drawPattern(c,path,fd);boolean custom=drawFaceImage(c,path,fd);edge.setStrokeWidth(Math.max(1,fd.style.edgeWidth*getResources().getDisplayMetrics().density));edge.setColor(withAlpha(fd.style.edgeColor,Math.max(105,alpha)));c.drawPath(path,edge);drawLabel(c,fd,custom);}
+    private void drawFace(Canvas c,FaceDraw fd){Path path=new Path();path.moveTo(fd.points[0].x,fd.points[0].y);for(int i=1;i<fd.points.length;i++)path.lineTo(fd.points[i].x,fd.points[i].y);path.close();float light=(float)Math.max(0,fd.normal.dot(new PhysicalDiceEngine.Vec3(-.35,-.45,.82).normalized()));float facing=(float)Math.max(0,fd.normal.dot(camera.sub(fd.center).normalized()));int base=fd.style.baseColor;float brightness=.57f+.43f*light;int col=scaleColor(base,brightness);int alpha=(int)(255*(1-Math.max(0,Math.min(.82,fd.style.transparency))));fill.setShader(null);if(quality>=1&&fd.style.shine>.28f){RectF bb=bounds(fd.points);int hi=blend(col,Color.WHITE,Math.min(.48f,fd.style.shine*.42f*facing));fill.setShader(new LinearGradient(bb.left,bb.top,bb.right,bb.bottom,hi,col,Shader.TileMode.CLAMP));}else fill.setColor(withAlpha(col,alpha));fill.setAlpha(alpha);c.drawPath(path,fill);fill.setShader(null);drawPattern(c,path,fd);boolean custom=drawFaceImage(c,path,fd);edge.setStrokeWidth(Math.max(.7f,fd.style.edgeWidth*getResources().getDisplayMetrics().density));edge.setColor(withAlpha(fd.style.edgeColor,Math.max(105,alpha)));c.drawPath(path,edge);drawLabel(c,fd,custom);}
     private void drawPattern(Canvas c,Path clip,FaceDraw fd){if(quality==0)return;String p=fd.style.pattern==null?"":fd.style.pattern.toLowerCase();if((p.length()==0||"smooth".equals(p))&&fd.style.wear<.2f)return;RectF b=bounds(fd.points);c.save();c.clipPath(clip);Paint q=new Paint(Paint.ANTI_ALIAS_FLAG);q.setStrokeWidth(1.2f);long seed=fd.body.id*1009L+fd.face.value*7919L;Random r=new Random(seed);int count=quality>=2?10:5;float wear=fd.style.wear;if("speckled".equals(p)||wear>.35f){q.setColor(Color.argb((int)(18+wear*45),255,255,255));for(int i=0;i<count;i++){float x=b.left+r.nextFloat()*b.width(),y=b.top+r.nextFloat()*b.height();c.drawCircle(x,y,1+r.nextFloat()*2,q);}}if("grain".equals(p)||"brushed".equals(p)){q.setColor(Color.argb("brushed".equals(p)?35:24,255,255,255));for(int i=0;i<(quality>=2?6:3);i++){float y=b.top+(i+1)*b.height()/7;c.drawLine(b.left,y,b.right,y+(r.nextFloat()-.5f)*8,q);}}if("cracked".equals(p)||wear>.68f){q.setColor(Color.argb(60,10,10,10));for(int i=0;i<3;i++){float x=b.centerX(),y=b.centerY();c.drawLine(x,y,b.left+r.nextFloat()*b.width(),b.top+r.nextFloat()*b.height(),q);}}c.restore();}
     private boolean drawFaceImage(Canvas c,Path clip,FaceDraw fd){String uri=fd.style.imageForFace(fd.face.value);if(uri==null||uri.length()==0)return false;Bitmap bm=bitmap(uri);if(bm==null)return false;RectF full=bounds(fd.points),b=new RectF(full);float pad=Math.min(b.width(),b.height())*.16f;b.inset(pad,pad);c.save();c.clipPath(clip);Paint p=new Paint(Paint.ANTI_ALIAS_FLAG|Paint.FILTER_BITMAP_FLAG);p.setAlpha(228);c.drawBitmap(bm,null,b,p);c.restore();return true;}
     private void drawLabel(Canvas c,FaceDraw fd,boolean customImage){if(fd.style.faceLabels.containsKey(fd.face.value)){drawNarrativeMarks(c,fd,fd.style.faceLabels.get(fd.face.value));return;}PointF pc=project(fd.center);if(pc==null)return;RectF b=bounds(fd.points);float baseSize=Math.max(9,Math.min(b.width(),b.height())*.43f);int value=fd.face.value;String label=fd.body.displayValue(fd.face);String special=fd.style.labelForFace(value);if(fd.body.themeSides==20){if(value==1&&fd.style.faceOneGlyph!=null&&fd.style.faceOneGlyph.trim().length()>0)special=fd.style.faceOneGlyph.trim();if(value==20&&fd.style.maxFaceGlyph!=null&&fd.style.maxFaceGlyph.trim().length()>0)special=fd.style.maxFaceGlyph.trim();}
@@ -62,27 +62,78 @@ public final class Dice3DView extends View {
         if(customImage){text.setTextSize(Math.max(8,baseSize*.30f));text.setTextAlign(Paint.Align.RIGHT);c.drawText(label,b.right-Math.max(4,b.width()*.08f),b.bottom-Math.max(3,b.height()*.05f),text);text.setTextAlign(Paint.Align.CENTER);}
         else if(special!=null&&special.length()>0){text.setTextSize(baseSize*.80f);c.drawText(special,pc.x,pc.y+baseSize*.15f,text);text.setTextSize(Math.max(8,baseSize*.28f));c.drawText(label,pc.x,pc.y+baseSize*.55f,text);}
         else{text.setTextSize(baseSize);Paint.FontMetrics fm=text.getFontMetrics();c.drawText(label,pc.x,pc.y-(fm.ascent+fm.descent)/2,text);}text.clearShadowLayer();}
-    // Vector narrative symbols; the encoded face labels are not printed as numbers or letters.
+    // Draw marks in the plane of the physical face rather than as screen-facing decals.
     private void drawNarrativeMarks(Canvas c,FaceDraw fd,String marks){
         if(marks==null||marks.isEmpty())return;
-        PointF pc=project(fd.center);if(pc==null)return;RectF b=bounds(fd.points);
-        float radius=Math.max(2f,Math.min(b.width(),b.height())*(marks.length()>1?.17f:.24f));
+        PhysicalDiceEngine.Vec3 v=fd.body.worldVertex(fd.face.indices[0]).sub(fd.center);
+        PhysicalDiceEngine.Vec3 up=v.normalized(),right=up.cross(fd.normal).normalized();
+        double radius=v.len();
+        // Inscribed circle keeps both marks inside triangular and pentagonal faces.
+        double inradius=radius*Math.cos(Math.PI/fd.points.length)*.90;
+        PointF[] q=new PointF[4];float[] src={-1,-1,1,-1,1,1,-1,1},dst=new float[8];
+        for(int i=0;i<4;i++){q[i]=project(fd.center.add(right.mul(src[2*i]*inradius)).add(up.mul(-src[2*i+1]*inradius)));if(q[i]==null)return;dst[2*i]=q[i].x;dst[2*i+1]=q[i].y;}
+        android.graphics.Matrix m=new android.graphics.Matrix();if(!m.setPolyToPoly(src,0,dst,0,4))return;
         Path clip=new Path();clip.moveTo(fd.points[0].x,fd.points[0].y);for(int i=1;i<fd.points.length;i++)clip.lineTo(fd.points[i].x,fd.points[i].y);clip.close();
-        c.save();c.clipPath(clip);
-        for(int i=0;i<marks.length();i++){c.save();c.translate(pc.x+(i-(marks.length()-1)*.5f)*radius*2.25f,pc.y);c.scale(radius,radius);drawNarrativeGlyph(c,marks.charAt(i),fd.style.numberColor);c.restore();}
-        c.restore();
+        c.save();c.clipPath(clip);c.concat(m);drawMarkGroup(c,marks,fd.style.numberColor);c.restore();
     }
-    private void drawNarrativeGlyph(Canvas c,char mark,int color){
+    private static void drawMarkGroup(Canvas c,String marks,int color){
+        float r=marks.length()>1?.46f:.88f;
+        for(int i=0;i<marks.length();i++){c.save();c.translate((i-(marks.length()-1)*.5f)*r*2.12f,0);c.scale(r,r);drawNarrativeGlyph(c,marks.charAt(i),color);c.restore();}
+    }
+    private static Path burst(int rays,float outer,float inner){
+        Path p=new Path();for(int i=0;i<rays*2;i++){double a=-Math.PI/2+i*Math.PI/rays;float r=i%2==0?outer:inner;float x=(float)Math.cos(a)*r,y=(float)Math.sin(a)*r;if(i==0)p.moveTo(x,y);else p.lineTo(x,y);}p.close();return p;
+    }
+    private static Path failureShape(){
+        Path p=new Path();p.moveTo(-.95f,-.76f);p.quadTo(0,-.37f,.95f,-.76f);p.quadTo(.35f,-.03f,0,.96f);p.quadTo(-.35f,-.03f,-.95f,-.76f);p.close();return p;
+    }
+    // Vector approximations of the reference sheet; the same paths are used in the legend.
+    private static void drawNarrativeGlyph(Canvas c,char mark,int color){
         Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);p.setColor(color);p.setStyle(Paint.Style.FILL);
-        if(mark=='S'||mark=='R'||mark=='D'){
-            Path star=new Path();int n=mark=='S'?4:8;
-            for(int i=0;i<n*2;i++){double a=-Math.PI/2+i*Math.PI/n;float r=i%2==0?1f:(mark=='S'?.30f:.65f);float x=(float)Math.cos(a)*r,y=(float)Math.sin(a)*r;if(i==0)star.moveTo(x,y);else star.lineTo(x,y);}star.close();c.drawPath(star,p);
-            if(mark!='S'){p.setColor(Color.rgb(18,29,37));c.drawCircle(0,0,.58f,p);p.setColor(color);if(mark=='R'){Path s=new Path();s.moveTo(0,-.52f);s.lineTo(.13f,-.13f);s.lineTo(.52f,0);s.lineTo(.13f,.13f);s.lineTo(0,.52f);s.lineTo(-.13f,.13f);s.lineTo(-.52f,0);s.lineTo(-.13f,-.13f);s.close();c.drawPath(s,p);}else{p.setStrokeWidth(.22f);p.setStrokeCap(Paint.Cap.SQUARE);c.drawLine(-.36f,-.36f,.36f,.36f,p);c.drawLine(-.36f,.36f,.36f,-.36f,p);}}return;
+        if(mark=='S'){c.drawPath(burst(8,1f,.32f),p);return;}
+        if(mark=='F'){c.drawPath(failureShape(),p);return;}
+        if(mark=='A'){
+            Path w=new Path();w.moveTo(-.55f,-.87f);w.cubicTo(-1.28f,-.12f,-1.08f,.76f,-.32f,.96f);w.lineTo(0,.62f);w.lineTo(.32f,.96f);w.cubicTo(1.08f,.76f,1.28f,-.12f,.55f,-.87f);w.cubicTo(.83f,-.03f,.64f,.43f,.28f,.42f);w.lineTo(.14f,-.05f);w.lineTo(.38f,-.30f);w.lineTo(.10f,-.26f);w.lineTo(0,-.88f);w.lineTo(-.10f,-.26f);w.lineTo(-.38f,-.30f);w.lineTo(-.14f,-.05f);w.lineTo(-.28f,.42f);w.cubicTo(-.64f,.43f,-.83f,-.03f,-.55f,-.87f);w.close();c.drawPath(w,p);return;
         }
-        if(mark=='F'){p.setStrokeWidth(.44f);p.setStrokeCap(Paint.Cap.SQUARE);c.drawLine(-.65f,-.65f,.65f,.65f,p);c.drawLine(-.65f,.65f,.65f,-.65f,p);return;}
-        Path shape=new Path();
-        if(mark=='A'){shape.moveTo(0,-1);shape.lineTo(.85f,-.2f);shape.lineTo(.65f,.65f);shape.lineTo(0,1);shape.lineTo(-.65f,.65f);shape.lineTo(-.85f,-.2f);shape.close();c.drawPath(shape,p);p.setColor(Color.rgb(18,29,37));c.drawCircle(0,0,.38f,p);}
-        else if(mark=='T'){shape.moveTo(0,-1);shape.lineTo(1,.8f);shape.lineTo(.3f,.55f);shape.lineTo(0,.95f);shape.lineTo(-.3f,.55f);shape.lineTo(-1,.8f);shape.close();c.drawPath(shape,p);p.setColor(Color.rgb(18,29,37));c.drawRect(-.10f,-.30f,.10f,.48f,p);}
+        if(mark=='T'){
+            Path gear=new Path();gear.setFillType(Path.FillType.EVEN_ODD);
+            for(int i=0;i<24;i++){double a=-Math.PI/2+i*Math.PI/12;float r=(i%4==0||i%4==1)?1f:.76f;float x=(float)Math.cos(a)*r,y=(float)Math.sin(a)*r;if(i==0)gear.moveTo(x,y);else gear.lineTo(x,y);}gear.close();gear.addCircle(0,0,.56f,Path.Direction.CW);gear.addCircle(0,0,.28f,Path.Direction.CW);c.drawPath(gear,p);return;
+        }
+        if(mark=='R'||mark=='D'){
+            p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(.16f);c.drawCircle(0,0,.85f,p);p.setStyle(Paint.Style.FILL);
+            c.save();c.scale(.66f,.66f);c.drawPath(mark=='R'?burst(8,1f,.31f):failureShape(),p);c.restore();return;
+        }
+        if(mark=='L'||mark=='N'){p.setStyle(mark=='L'?Paint.Style.STROKE:Paint.Style.FILL);p.setStrokeWidth(.18f);c.drawCircle(0,0,.68f,p);}
+    }
+    private java.util.function.IntConsumer dieSelected;
+    public void setOnDieSelectedListener(java.util.function.IntConsumer listener){dieSelected=listener;}
+    @Override public boolean onTouchEvent(android.view.MotionEvent e){
+        if(dieSelected==null)return super.onTouchEvent(e);
+        if(e.getAction()==android.view.MotionEvent.ACTION_DOWN)return true;
+        if(e.getAction()==android.view.MotionEvent.ACTION_UP){
+            if(session!=null&&session.isComplete()){
+                ArrayList<FaceDraw> visible=new ArrayList<>();for(PhysicalDiceEngine.DieBody d:session.bodies)collectFaces(d,visible);
+                FaceDraw best=null;for(FaceDraw f:visible){boolean inside=false;for(int i=0,j=f.points.length-1;i<f.points.length;j=i++){
+                    PointF a=f.points[i],b=f.points[j];if((a.y>e.getY())!=(b.y>e.getY())&&e.getX()<(b.x-a.x)*(e.getY()-a.y)/(b.y-a.y)+a.x)inside=!inside;
+                }if(inside&&(best==null||f.depth<best.depth))best=f;}
+                if(best!=null){int index=session.bodies.indexOf(best.body);if(index>=0)dieSelected.accept(index);}
+            }performClick();return true;
+        }return true;
+    }
+    @Override public boolean performClick(){super.performClick();return true;}
+    public static View narrativeLegend(Context context){
+        return narrativeReceipt(context,new String[]{"S","A","R","F","T","D","L","N"},
+            new String[]{"Sucesso — realiza a ação; anula uma falha.","Vantagem — benefício adicional, mesmo na falha.","Triunfo — um sucesso e um efeito extraordinário.","Falha — anula um sucesso. Sem sucessos líquidos, a ação falha.","Ameaça — complicação, mesmo no sucesso.","Desespero — uma falha e um efeito extraordinário.","Lado luminoso — ponto da Força.","Lado sombrio — ponto da Força."});
+    }
+    public static View narrativeReceipt(Context context,String[] marks,String[] labels){
+        android.widget.LinearLayout list=new android.widget.LinearLayout(context);list.setOrientation(android.widget.LinearLayout.VERTICAL);list.setPadding(12,8,12,8);
+        float density=context.getResources().getDisplayMetrics().density;
+        for(int i=0;i<labels.length;i++){
+            final String mark=marks[i];android.widget.LinearLayout row=new android.widget.LinearLayout(context);row.setGravity(android.view.Gravity.CENTER_VERTICAL);row.setPadding(0,4,0,4);
+            View glyph=new View(context){@Override protected void onDraw(Canvas canvas){super.onDraw(canvas);canvas.save();canvas.translate(getWidth()*.5f,getHeight()*.5f);float r=Math.min(getWidth(),getHeight())*.42f;canvas.scale(r,r);drawMarkGroup(canvas,mark,0xff1b2731);canvas.restore();}};
+            row.addView(glyph,new android.widget.LinearLayout.LayoutParams(Math.round(48*density),Math.round(42*density)));
+            android.widget.TextView name=new android.widget.TextView(context);name.setText(labels[i]);name.setTextColor(0xff1b2731);name.setTextSize(15);name.setPadding(8,5,8,5);row.addView(name,new android.widget.LinearLayout.LayoutParams(0,-2,1));list.addView(row);
+        }
+        list.setBackgroundColor(0xfff3f4f6);return list;
     }
     private Bitmap bitmap(String uri){/*BR_JSON_WRAP*/try{if(bitmapCache.containsKey(uri))return bitmapCache.get(uri);Bitmap bm=null;try{File f=new File(uri);if(f.isFile())bm=BitmapFactory.decodeFile(f.getAbsolutePath());else{InputStream in=getContext().getContentResolver().openInputStream(Uri.parse(uri));if(in!=null){bm=BitmapFactory.decodeStream(in);in.close();}}}catch(Exception error){android.util.Log.w("Dados3D","Não foi possível abrir imagem personalizada do dado.",error);}bitmapCache.put(uri,bm);return bm;}catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
     private RectF bounds(PointF[] p){float l=Float.MAX_VALUE,t=Float.MAX_VALUE,r=-Float.MAX_VALUE,b=-Float.MAX_VALUE;for(PointF q:p){l=Math.min(l,q.x);t=Math.min(t,q.y);r=Math.max(r,q.x);b=Math.max(b,q.y);}return new RectF(l,t,r,b);}
