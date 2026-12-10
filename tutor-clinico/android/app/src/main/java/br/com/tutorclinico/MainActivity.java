@@ -482,8 +482,11 @@ public final class MainActivity extends Activity {
                 try{
                     TagarelaEngine.Companion.releaseCached();
                     String mode=req.optString("mode");
-                    if("generate".equals(mode)||"cascadeTrial".equals(mode)||"rerank".equals(mode)||"nli".equals(mode)){closeWarmSemantic();System.gc();}
-                    if("cascadeTrial".equals(mode)){
+                    if("generate".equals(mode)||"cascadeTrial".equals(mode)||"perspectiveHybrid".equals(mode)||"rerank".equals(mode)||"nli".equals(mode)){closeWarmSemantic();System.gc();}
+                    if("perspectiveHybrid".equals(mode)){
+                        progress.report(0,1,"Minuta experimental local; revisão obrigatória");
+                        result=EcoExperimentalCascade.sessionDraft(getApplicationContext(),req,active);
+                    }else if("cascadeTrial".equals(mode)){
                         progress.report(0,1,"Experimento local com caso fictício");
                         result=EcoExperimentalCascade.trial(getApplicationContext(),req,active);
                     }else if("generate".equals(mode)){
@@ -721,6 +724,7 @@ public final class MainActivity extends Activity {
                 info.put("llmPerspectiveReleaseEnabled",LocalLlmEngine.PERSPECTIVE_RELEASE_ENABLED);
                 info.put("llmCascadeTrialAvailable",EcoExperimentalCascade.largeAvailable(getApplicationContext())&&LocalLlmEngine.advancedAvailable(getApplicationContext()));
                 info.put("llmLargeAvailable",EcoExperimentalCascade.largeAvailable(getApplicationContext()));
+                info.put("llmHybridDraftAvailable",EcoExperimentalCascade.sessionDraftAvailable(getApplicationContext()));
                 info.put("llmModel", LocalLlmEngine.advancedAvailable(getApplicationContext())?LocalLlmEngine.ADVANCED_MODEL:LocalLlmEngine.MODEL);
                 info.put("databaseType", "SQLite-Transactional-AES-GCM-v5");
                 return info.toString();
