@@ -7265,6 +7265,16 @@ act=function(name,id,button){
 // Laboratory of the real local cascade, isolated from clinical records and archives.
 let ecoCascadeTrial=null,ecoCascadeSerial=0;
 const ecoCascadeFixtures={freud:{author:'Freud',quote:'Quando alguém se aproxima, eu me afasto.'},klein:{author:'Klein',quote:'Sinto carinho e raiva pela mesma pessoa.'},stop:{author:'Winnicott',quote:'Prefiro parar.'}};
+function ecoQwen3TrialPanel(info){
+ const r=ecoCascadeTrial,enabled=info.llmQwen3Runtime===true,installed=info.llmQwen3Available===true;
+ return '<section class="card"><h2>Qwen3 · 1,7B (experimental)</h2><p>Runtime separado; '+(enabled?(installed?'modelo instalado':'importe o GGUF oficial Q4_K_M'):'runtime indisponível')+'. Teste fictício, sem substituir os modelos Qwen 2.5.</p>'+(enabled&&!r?.pending?btn('Importar Qwen3 GGUF','ecoQwen3Import','secondary'):'')+(installed&&!r?.pending?btn('Testar Qwen3 (fictício)','ecoQwen3Start','secondary'):'')+'</section>';
+}
+function ecoQwen3Start(){
+ if(ecoCascadeTrial?.pending)return;
+ const r=ecoCascadeTrial={id:'eco-cascade-trial-qwen3-'+(++ecoCascadeSerial)+'-'+Date.now(),pending:true,qwen3:true,started:Date.now(),stage:'Qwen3 1,7B · caso fictício: Fiquei contente ao pintar.',result:''};
+ try{const status=window.NativeVault?.analyzeSemantic?.(JSON.stringify({id:r.id,mode:'qwen3Trial',fixture:'qwen3-painting'}));if(status!=='OK')throw Error(status||'Motor indisponível');}catch(e){r.pending=false;r.stage='Teste não iniciado: '+String(e.message||'falha local');}
+ render();setTimeout(()=>{if(ecoCascadeTrial===r&&r.pending)ecoCascadeCancel();},181000);
+}
 function ecoCascadeTrialPanel(info){
  const r=ecoCascadeTrial;
  return '<section class="card"><h2>Laboratório neural híbrido (experimental)</h2><p>Qwen 3B + 1,5B offline. Importação separada, sem substituir o modelo instalado. Utilize somente casos fictícios; não é interpretação clínica homologada.</p><p>3B: '+(info.llmLargeAvailable?'instalado':'não instalado')+' · 1,5B: '+(info.llmAdvancedAvailable?'instalado':'não instalado')+'</p>'+btn('Importar GGUF de 3B','ecoCascadeImport','secondary')+'<p class="small">Arquivo GGUF bruto oficial, Q4_K_M. Reserve espaço interno adicional e feche outros aplicativos. O processamento depende da memória disponível.</p><div class="actions">'+(info.llmCascadeTrialAvailable&&!r?.pending?btn('Testar Freud (fictício)','ecoCascadeStart','secondary','data-id="freud"')+btn('Testar Klein (fictício)','ecoCascadeStart','secondary','data-id="klein"'):'')+(!r?.pending?btn('Testar abstenção','ecoCascadeStart','ghost','data-id="stop"'):btn('Cancelar teste','ecoCascadeCancel','secondary'))+'</div>'+(r?'<p>'+esc(r.stage||'')+'</p>'+(r.result?'<pre style="white-space:pre-wrap">'+esc(r.result)+'</pre>':''):'')+'</section>';
@@ -7304,6 +7314,13 @@ window.nativeSemanticResult=function(raw){
  if(!String(v.id||'').startsWith('eco-cascade-trial-'))return ecoCascadeResultPrior(raw);
  const r=ecoCascadeTrial;if(!r?.pending||r.id!==v.id)return;
  if(screen!=='settings'||Date.now()-r.started>=180000){ecoCascadeCancel();return;}
+ if(r.qwen3){
+  r.pending=false;
+  if(v.error||v.syntheticOnly!==true||v.clinicalValidation!==false||v.model!=='Qwen3 1,7B'||typeof v.draft!=='string'||!v.draft.trim()||v.draft.length>16000){r.stage='Teste Qwen3 recusado: '+String(v.error||'retorno inválido');render();return;}
+  const rows=v.draft.trim().split(/\r?\n/);
+  if(rows.length!==3||!rows[0].startsWith('Hipótese:')||!rows[1].startsWith('Justificativa:')||!rows[2].startsWith('Exemplo:')||!rows[2].endsWith('?')||v.draft.includes('<think>')){r.stage='Formato Qwen3 recusado.';render();return;}
+  r.stage='Qwen3: formato do caso fictício aprovado. Não avalia qualidade clínica.';r.result=v.draft;render();return;
+ }
  if(v.error||v.syntheticOnly!==true||v.clinicalValidation!==false||v.model!==(r.large?'3b':'1.5b')||v.attempt!==r.attempt||typeof v.draft!=='string'||!v.draft.trim()||v.draft.length>16000){r.pending=false;r.stage='Teste encerrado sem resultado: '+String(v.error||'retorno inválido');render();return;}
  const composed=ecoPerspectiveCompose(v.draft,[r.source],r.quote);
  const audit=composed.error?{ok:false,errors:[composed.error]}:ecoPerspectiveAudit(composed.draft,2);
@@ -7311,9 +7328,11 @@ window.nativeSemanticResult=function(raw){
  r.pending=false;r.stage='Minuta fictícia aprovada pelo filtro textual · '+v.model+' · '+r.calls+' tentativas · '+Math.round((Date.now()-r.started)/1000)+' s. Não equivale a validação clínica.';r.result=composed.draft;render();
 };
 const ecoCascadeSettingsPrior=settingsScreen;
-settingsScreen=function(){let info={};try{info=JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}');}catch(e){}return ecoCascadeSettingsPrior()+ecoCascadeTrialPanel(info);};
+settingsScreen=function(){let info={};try{info=JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}');}catch(e){}return ecoCascadeSettingsPrior()+ecoCascadeTrialPanel(info)+ecoQwen3TrialPanel(info);};
 const ecoCascadeActPrior=act;
 act=function(name,id,button){
+ if(name==='ecoQwen3Import'){if(!ecoCascadeTrial?.pending)window.NativeVault?.installQwen3Llm?.();return;}
+ if(name==='ecoQwen3Start'){ecoQwen3Start();return;}
  if(name==='ecoCascadeImport'){if(!ecoCascadeTrial?.pending)window.NativeVault?.installExperimentalLlm?.();return;}
  if(name==='ecoCascadeStart'){ecoCascadeTrialStart(id);return;}
  if(name==='ecoCascadeCancel'){ecoCascadeCancel();return;}
