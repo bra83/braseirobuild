@@ -28,6 +28,31 @@ try{
    await page.screenshot({path:path.join(out,'home-'+width+'-'+theme+'.png'),fullPage:true});
   }
  }
+ // Tablet CSS viewports approximating Redmi Pad 2 at different display densities.
+ for(const [width,height,cols] of [[640,1024,4],[800,1280,4],[1024,640,5],[1280,800,5]]){
+  await page.setViewportSize({width,height});
+  for(const theme of ['dark','light']){
+   await home();
+   if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('#themeToggle').click();
+   const metrics=await page.locator('.eco-home-tile').evaluateAll(tiles=>tiles.map(t=>{const r=t.getBoundingClientRect();return {y:r.y,scrollWidth:t.scrollWidth,clientWidth:t.clientWidth,scrollHeight:t.scrollHeight,clientHeight:t.clientHeight}}));
+   assert.equal(metrics.length,16);
+   assert.ok(Math.abs(metrics[0].y-metrics[cols-1].y)<=1&&metrics[cols].y>metrics[0].y,'tablet grid columns');
+   assert.ok(metrics.every(r=>r.scrollWidth<=r.clientWidth+2&&r.scrollHeight<=r.clientHeight+2),'tablet tile clipping');
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'tablet horizontal overflow');
+   assert.ok(await page.locator('#bottom button').evaluateAll(items=>items.every(x=>x.getBoundingClientRect().height>=48)),'tablet touch target');
+   await page.screenshot({path:path.join(out,'tablet-home-'+width+'x'+height+'-'+theme+'.png'),fullPage:true});
+  }
+ }
+ await home();await tile('genograma').click();await page.locator('.eco-home-pick [data-id="browser-b"]').click();
+ const beforeRotate=await page.evaluate(()=>({screen,tab,openedId,caseCount:state.cases.length}));
+ for(const [width,height] of [[800,1280],[1280,800]]){
+  await page.setViewportSize({width,height});
+  assert.deepEqual(await page.evaluate(()=>({screen,tab,openedId,caseCount:state.cases.length})),beforeRotate);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'tablet genogram overflows viewport');
+  assert.ok(await page.locator('.eco-genogram-svg').isVisible());
+  await page.screenshot({path:path.join(out,'tablet-genograma-'+width+'x'+height+'.png'),fullPage:true});
+ }
+ await page.setViewportSize({width:415,height:852});await home();
  const modules=await page.evaluate(()=>ecoHomeModules.map(x=>[x[0],x[4]]));
  for(const [id,route] of modules){
    await home();await tile(id).click();
