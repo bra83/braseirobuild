@@ -687,7 +687,7 @@ function ecoAsrSelectionValue(id,mic){
  if(!ecoAsrCatalog.some(row=>row[0]===canonical))return null;
  return mic&&['base','small'].includes(canonical)?'whisper-'+canonical:canonical;
 }
-function ecoAsrSelectionLocked(){return ecoIsCapturing()||ecoIsPaused()||!!ecoActiveJobId;}
+function ecoAsrSelectionLocked(){return ecoIsCapturing()||ecoIsPaused();}
 function ecoAsrSelectionChange(target){
  const mic=target.dataset.ecoMicEngine!==undefined,previous=mic?ecoChosenMic:ecoChosenAsr;
  const selected=ecoAsrSelectionValue(target.value,mic);
@@ -959,6 +959,7 @@ function ecoDisplay(){
  const c=$('#ecoTranscript');if(c&&sessionDraft)c.textContent=sessionDraft.mlTranscricao||"Nenhum trecho reconhecido ainda.";
 }
 window.nativeMlState=function(s){
+ const priorPhase=[ecoIsRecording(),ecoIsTranscribing(),ecoIsPaused(),ecoIsCapturing()].join('|');
  ecoStatus=String(s);
  if(screen==="session" && /^(PAUSADO|CONCLUÍDO|PARADO|FALHA|ERRO|GRAVAÇÃO FINALIZADA)/.test(ecoStatus))ecoFlushAcoustic();
  if(screen==="session" && (/^CONCLUÍDO/.test(ecoStatus)||/^PARADO · TEXTO PARCIAL/.test(ecoStatus))){
@@ -967,7 +968,7 @@ window.nativeMlState=function(s){
  ecoDisplay();
  if(ecoStatus.startsWith("ERRO")||ecoStatus==="MICROFONE NEGADO"||ecoStatus.startsWith("FALHA"))
     notify(ecoStatus,'red');
- if(/^(PAUSADO|CONCLUÍDO|PARADO|FALHA|GRAVAÇÃO FINALIZADA)/.test(ecoStatus) && screen==="session")
+ if(screen==="session"&&(/^(PAUSADO|CONCLUÍDO|PARADO|FALHA|GRAVAÇÃO FINALIZADA|ERRO)/.test(ecoStatus)||priorPhase!==[ecoIsRecording(),ecoIsTranscribing(),ecoIsPaused(),ecoIsCapturing()].join('|')))
     render();
 };
 window.nativeMlPartial=function(s){ecoPartial=String(s||"");ecoDisplay()};
@@ -1947,10 +1948,10 @@ function ecoOpenSpeakerAt(index){
 let ecoWorkspaceTab="captura",ecoOverviewCase=null;
 const ecoStatuses=new Set(["CAPTURANDO","PREPARANDO","GRAVANDO"]);
 // Processing states include the model's own WHISPER progress messages.
-const ecoIsCapturing=()=>ecoStatuses.has(ecoStatus)||/^(CAPTURANDO|GRAVANDO|PREPARANDO|IMPORTANDO|LENDO ARQUIVO|PROCESSANDO ÁUDIO|TAGARELA|PARAKEET|NEMOTRON|WHISPER|MICROFONE|FINALIZANDO|GRAVAÇÃO FINALIZADA|APP EM SEGUNDO PLANO|ENCERRANDO|PAUSANDO|CANCELANDO|INICIANDO TRANSCRIÇÃO|RETOMANDO TRANSCRIÇÃO)/.test(ecoStatus);
+const ecoIsCapturing=()=>ecoStatus!=='MICROFONE NEGADO'&&(ecoStatuses.has(ecoStatus)||/^(VOSK|CAPTURANDO|GRAVANDO|PREPARANDO|IMPORTANDO|LENDO ARQUIVO|PROCESSANDO ÁUDIO|TAGARELA|PARAKEET|NEMOTRON|WHISPER|MICROFONE|FINALIZANDO|GRAVAÇÃO FINALIZADA|APP EM SEGUNDO PLANO|ENCERRANDO|PAUSANDO|CANCELANDO|INICIANDO TRANSCRIÇÃO|RETOMANDO TRANSCRIÇÃO)/.test(ecoStatus));
 const ecoIsRecording=()=>/^GRAVANDO|^FINALIZANDO GRAVAÇÃO|^APP EM SEGUNDO PLANO/.test(ecoStatus);
 const ecoIsPaused=()=>/^PAUSADO|^FALHA NA TRANSCRIÇÃO/.test(ecoStatus);
-const ecoIsTranscribing=()=>/^(TAGARELA|PARAKEET|NEMOTRON|WHISPER|IMPORTANDO|INICIANDO TRANSCRIÇÃO|RETOMANDO TRANSCRIÇÃO|PROCESSANDO ÁUDIO|LENDO ARQUIVO)/.test(ecoStatus);
+const ecoIsTranscribing=()=>/^(VOSK|TAGARELA|PARAKEET|NEMOTRON|WHISPER|IMPORTANDO|INICIANDO TRANSCRIÇÃO|RETOMANDO TRANSCRIÇÃO|PROCESSANDO ÁUDIO|LENDO ARQUIVO)/.test(ecoStatus);
 let ecoTimelineQuery="",ecoTimelineFocused=-1;
 function ecoTimecode(ms){
  if(!Number.isFinite(ms)||ms<0)return "sem horário";
@@ -3888,6 +3889,7 @@ ecoDisplay=function(){
  ecoPriorDisplay();
  const banner=document.querySelector("#ecoStatusBanner");
  if(banner&&banner.classList){banner.classList.toggle("capturing",ecoIsCapturing())}
+ for(const select of document.querySelectorAll('[data-eco-mic-engine],[data-eco-asr-model]'))select.disabled=ecoAsrSelectionLocked();
 };
 
 
