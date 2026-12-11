@@ -1,0 +1,118 @@
+name: Cyberpunk campaign — permanent private signing key v1
+on:
+  push:
+    branches: [fix/cyberpunk-r580-sign-20261026]
+    paths: ['.github/workflows/cpred-campaign-official-sign.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: cpred-official-signing-v1
+  cancel-in-progress: false
+jobs:
+  sign:
+    runs-on: [self-hosted, Windows, X64]
+    timeout-minutes: 35
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Sign exact tested APK using durable private Windows key
+        shell: powershell
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $sourceSha = 'fb869b4e92277eebe31ad7596d8c3f3c5b923710'
+          $expectedHash = '9f8ca090cf690e9191914b7504c81e57cff7424e6517666d0fd1d7648e5cde80'
+          $sourceTag = 'cpred-campaign-candidate-fb869b4e9227'
+          $url = "https://github.com/bra83/hello-world/releases/download/$sourceTag/BRASEIRO_CYBERPUNK_RED_CAMPAIGN_DEBUG_NAO_ATUALIZA.apk"
+          $work = Join-Path $env:RUNNER_TEMP ('cpred-official-' + $env:GITHUB_RUN_ID)
+          New-Item -ItemType Directory -Force $work | Out-Null
+          $inputApk = Join-Path $work 'input.apk'
+          $outputApk = Join-Path $work 'BRASEIRO_CYBERPUNK_RED_4.1.84_OFICIAL_V1_TESTE.apk'
+          Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $inputApk
+          if ((Get-FileHash $inputApk -Algorithm SHA256).Hash.ToLower() -ne $expectedHash) { throw 'SOURCE_APK_SHA_MISMATCH' }
+          $roots = @($env:ANDROID_HOME, $env:ANDROID_SDK_ROOT, (Join-Path $env:LOCALAPPDATA 'Android\Sdk'), 'C:\actions-runner\android-sdk') | Where-Object { $_ -and (Test-Path $_) }
+          $signer = $null
+          foreach ($root in $roots) {
+            $signer = Get-ChildItem (Join-Path $root 'build-tools') -Filter apksigner.bat -Recurse -ErrorAction SilentlyContinue | Sort-Object FullName -Descending | Select-Object -First 1
+            if ($signer) { break }
+          }
+          if (!$signer) { throw 'ANDROID_APKSIGNER_NOT_FOUND' }
+          $aapt = Join-Path $signer.DirectoryName 'aapt.exe'
+          $align = Join-Path $signer.DirectoryName 'zipalign.exe'
+          if (!(Test-Path $aapt) -or !(Test-Path $align)) { throw 'ANDROID_BUILD_TOOLS_INCOMPLETE' }
+          $badging = (& $aapt dump badging $inputApk) -join ' '
+          if ($LASTEXITCODE -ne 0 -or $badging -notmatch "package: name='com\.braseiro\.cyberpunkred' versionCode='4184' versionName='4\.1\.84'") { throw 'APK_IDENTITY_MISMATCH' }
+          & $signer.FullName verify $inputApk
+          if ($LASTEXITCODE -ne 0) { throw 'INPUT_SIGNATURE_INVALID' }
+
+          # New signing lineage: no historical exposed keys. Password is DPAPI-protected.
+          $keyDir = Join-Path $env:LOCALAPPDATA 'Braseiro\Signing\CyberpunkRED-v1'
+          $key = Join-Path $keyDir 'cyberpunk-official-v1.p12'
+          $protected = Join-Path $keyDir 'password.dpapi'
+          $certPin = Join-Path $keyDir 'certificate-sha256.txt'
+          $alias = 'cyberpunk-red-official-v1'
+          $exists = @((Test-Path $key),(Test-Path $protected),(Test-Path $certPin))
+          if (($exists -contains $true) -and ($exists -contains $false)) { throw 'INCOMPLETE_KEY_STORE_DO_NOT_REGENERATE' }
+          if (!(Test-Path $key)) {
+            if (Test-Path $keyDir) { throw 'EXISTING_KEY_DIRECTORY_REQUIRES_RECOVERY' }
+            New-Item -ItemType Directory $keyDir | Out-Null
+            $account = [System.Security.Principal.WindowsIdentity]::GetCurrent().Name
+            & icacls $keyDir /inheritance:r /grant:r "$($account):(OI)(CI)F" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'PRIVATE_DIRECTORY_ACL_FAILED' }
+            $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+            $bytes = New-Object byte[] 48
+            $rng.GetBytes($bytes)
+            $rng.Dispose()
+            $env:CPRED_SIGNING_PASSWORD = [Convert]::ToBase64String($bytes)
+            ConvertTo-SecureString $env:CPRED_SIGNING_PASSWORD -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -Encoding ASCII $protected
+            & keytool -genkeypair -alias $alias -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -validity 36500 -dname 'CN=Braseiro Cyberpunk RED Official v1' -keystore $key -storetype PKCS12 -storepass:env CPRED_SIGNING_PASSWORD -noprompt
+            if ($LASTEXITCODE -ne 0 -or !(Test-Path $key)) { throw 'PRIVATE_KEY_CREATION_FAILED' }
+            $created = $true
+          } else {
+            $secure = Get-Content -Raw $protected | ConvertTo-SecureString
+            $env:CPRED_SIGNING_PASSWORD = [System.Net.NetworkCredential]::new('', $secure).Password
+            $created = $false
+          }
+          try {
+            $der = Join-Path $work 'public-certificate.der'
+            & keytool -exportcert -alias $alias -keystore $key -storetype PKCS12 -storepass:env CPRED_SIGNING_PASSWORD -file $der
+            if ($LASTEXITCODE -ne 0) { throw 'PUBLIC_CERTIFICATE_EXPORT_FAILED' }
+            $fingerprint = (Get-FileHash $der -Algorithm SHA256).Hash.ToLower()
+            if ($created) { Set-Content -Encoding ASCII $certPin $fingerprint }
+            elseif ((Get-Content -Raw $certPin).Trim() -ne $fingerprint) { throw 'PERMANENT_CERTIFICATE_MISMATCH' }
+            & $align -c -v 4 $inputApk | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw 'INPUT_ALIGNMENT_FAILED' }
+            & $signer.FullName sign --ks $key --ks-type PKCS12 --ks-key-alias $alias --ks-pass env:CPRED_SIGNING_PASSWORD --key-pass env:CPRED_SIGNING_PASSWORD --out $outputApk $inputApk
+            if ($LASTEXITCODE -ne 0) { throw 'APK_SIGN_FAILED' }
+          } finally {
+            Remove-Item Env:CPRED_SIGNING_PASSWORD -ErrorAction SilentlyContinue
+          }
+          $verify = & $signer.FullName verify --verbose --print-certs $outputApk
+          if ($LASTEXITCODE -ne 0 -or ($verify -join ' ') -notmatch $fingerprint) { throw 'SIGNED_CERTIFICATE_VERIFICATION_FAILED' }
+          $signedBadging = (& $aapt dump badging $outputApk) -join ' '
+          if ($LASTEXITCODE -ne 0 -or $signedBadging -notmatch "package: name='com\.braseiro\.cyberpunkred' versionCode='4184' versionName='4\.1\.84'") { throw 'SIGNED_APK_IDENTITY_MISMATCH' }
+          & $align -c -v 4 $outputApk | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'SIGNED_ALIGNMENT_FAILED' }
+          $signedHash = (Get-FileHash $outputApk -Algorithm SHA256).Hash.ToLower()
+          $verify | Set-Content -Encoding ASCII (Join-Path $work 'CERTIFICADO.txt')
+          "$signedHash  $([IO.Path]::GetFileName($outputApk))" | Set-Content -Encoding ASCII (Join-Path $work 'SHA256SUMS.txt')
+          "source_commit=$sourceSha; input_sha256=$expectedHash; certificate_sha256=$fingerprint" | Set-Content -Encoding ASCII (Join-Path $work 'PROVENIENCIA.txt')
+          Write-Host "OFFICIAL_CERT_SHA256=$fingerprint"
+          Write-Host "SIGNED_APK_SHA256=$signedHash"
+          $headers = @{ Authorization = "Bearer $env:GH_TOKEN"; 'User-Agent' = 'Braseiro-Cpred-Official-v1'; Accept = 'application/vnd.github+json' }
+          $tag = 'cpred-4.1.84-campaign-official-v1-fb869b4e9227'
+          $body = @{ tag_name = $tag; target_commitish = $env:GITHUB_SHA; name = 'Cyberpunk RED 4.1.84 — official signing lineage v1 — test candidate'; prerelease = $true; body = "Exact source $sourceSha. New permanent private signing key: $fingerprint. This first new-lineage build cannot upgrade the older signature. Do not uninstall without verified backup/restore. Source and debug emulator gates passed; new signed APK integrity verified, physical and complete campaign acceptance pending. Future updates must match this certificate." } | ConvertTo-Json -Compress
+          $published = Invoke-RestMethod -Method Post -Uri 'https://api.github.com/repos/bra83/braseirobuild/releases' -Headers $headers -ContentType 'application/json' -Body $body
+          $upload = $published.upload_url -replace '\{\?name,label\}', ''
+          foreach ($file in @($outputApk,(Join-Path $work 'CERTIFICADO.txt'),(Join-Path $work 'SHA256SUMS.txt'),(Join-Path $work 'PROVENIENCIA.txt'))) {
+            $name = [Uri]::EscapeDataString([IO.Path]::GetFileName($file))
+            $asset = Invoke-RestMethod -Method Post -Uri ($upload + '?name=' + $name) -Headers $headers -ContentType 'application/octet-stream' -InFile $file
+            if ($asset.size -ne (Get-Item $file).Length) { throw 'PUBLISHED_ASSET_SIZE_MISMATCH' }
+            if ($asset.digest -and $asset.digest -ne ('sha256:' + (Get-FileHash $file -Algorithm SHA256).Hash.ToLower())) { throw 'PUBLISHED_ASSET_DIGEST_MISMATCH' }
+          }
+          Write-Host "SIGNED_RELEASE=$($published.html_url)"
