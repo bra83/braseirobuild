@@ -155,7 +155,21 @@
     "previous_release_artifact": 16489165794,
     "physical_validation": false,
     "clinical_validation": false,
-    "release_state": "Compilação corretiva solicitada. Instalação física sobre APK anteriormente instalado não comprovada.",
-    "artifact_name": "ECO-v1.0.4-lab-arm64-signed"
+    "release_state": "CI integral aprovado; APK assinado publicado. Correção de inicialização verificada com recurso real; abertura e instalação sobre versão anterior no aparelho ainda pendentes.",
+    "artifact_name": "ECO-v1.0.4-lab-arm64-signed",
+    "verified_release": {
+      "run": 48721055329,
+      "job": 149767313187,
+      "commit": "545692d18e069cb25e8edb5e453e9f362bc6f20f",
+      "artifact": 16492573555,
+      "zip_sha256": "47e4ec888ba2e646c37162353c8cbecc05314ed072eda177b1a1293331b489bc",
+      "zip_bytes": 1715794820,
+      "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+      "versionCode": 36,
+      "versionName": "1.0.4-lab",
+      "applicationId": "br.com.tutorclinico.offline",
+      "physical_validation": false,
+      "clinical_validation": false
+    }
   }
 }
