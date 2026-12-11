@@ -273,14 +273,9 @@ jobs:
           ECO_CERT_SHA256: ${{ vars.ECO_CERT_SHA256 }}
         run: |
           set -euo pipefail
-          if [ -z "$ECO_KEYSTORE_B64" ]; then
-            if grep -Eq "versionName '1\.0\.(1|2-lab|3-lab|4-lab)'" app/build.gradle; then echo "::error::ECO 1.0 exige assinatura permanente."; exit 1; fi
-            echo "stable=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::Sem chave permanente: APK de teste pode exigir reinstalação."
-            exit 0
-          fi
-          test -n "$ECO_KEYSTORE_PASSWORD" && test -n "$ECO_KEY_PASSWORD"
-          test -n "$ECO_CERT_SHA256" || { echo "::error::Defina ECO_CERT_SHA256 com o certificado permanente autorizado."; exit 1; }
+          # All builds distributed by this workflow must use the established permanent identity.
+          test -n "$ECO_KEYSTORE_B64" && test -n "$ECO_KEYSTORE_PASSWORD" && test -n "$ECO_KEY_PASSWORD" || { echo "::error::Chave permanente ECO ausente; nenhum APK distribuível será publicado."; exit 1; }
+          test "${ECO_CERT_SHA256,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado configurado não corresponde à chave permanente ECO."; exit 1; }
           gradle :app:assembleRelease --no-daemon --stacktrace
           unsigned=app/build/outputs/apk/release/app-release-unsigned.apk
           test -s "$unsigned"
@@ -295,22 +290,11 @@ jobs:
           test "${actual,,}" = "${ECO_CERT_SHA256,,}" || { echo "::error::Certificado divergente; não publicar APK."; exit 1; }
           printf "Certificado permanente verificado (SHA-256): %s\n" "$actual"
           "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > build/eco-security-evidence/release-badging.txt
-          if grep -q "versionName '1.0.1'" app/build.gradle; then
-            grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='33' versionName='1.0.1'" build/eco-security-evidence/release-badging.txt
-            test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado diferente da versão RC1 aprovada."; exit 1; }
-          fi
-          if grep -q "versionName '1.0.2-lab'" app/build.gradle; then
-            grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='34' versionName='1.0.2-lab'" build/eco-security-evidence/release-badging.txt
-            test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado diferente da versão anterior."; exit 1; }
-          fi
-          if grep -q "versionName '1.0.3-lab'" app/build.gradle; then
-            grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='35' versionName='1.0.3-lab'" build/eco-security-evidence/release-badging.txt
-            test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado diferente da versão anterior."; exit 1; }
-          fi
-          if grep -q "versionName '1.0.4-lab'" app/build.gradle; then
-            grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='36' versionName='1.0.4-lab'" build/eco-security-evidence/release-badging.txt
-            test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado diferente da versão anterior."; exit 1; }
-          fi
+          version_code=$(sed -nE 's/^[[:space:]]*versionCode ([0-9]+)[[:space:]]*$/\1/p' app/build.gradle)
+          version_name=$(sed -nE "s/^[[:space:]]*versionName '([0-9A-Za-z.-]+)'[[:space:]]*$/\1/p" app/build.gradle)
+          test -n "$version_code" && test -n "$version_name"
+          grep -Fq "package: name='br.com.tutorclinico.offline' versionCode='$version_code' versionName='$version_name'" build/eco-security-evidence/release-badging.txt
+          test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb"
           if grep -q '^application-debuggable' build/eco-security-evidence/release-badging.txt; then echo "::error::APK depurável."; exit 1; fi
           python qa/eco_security_policy.py build/eco-security-evidence/release-badging.txt
           python qa/verify_arm64_apk.py "$apk"
@@ -322,7 +306,7 @@ jobs:
             printf 'apk_sha256=%s\n' "$(sha256sum "$apk" | cut -d' ' -f1)"
             grep '^package:' build/eco-security-evidence/release-badging.txt
           } > app/build/outputs/apk/release/eco-release-provenance.txt
-          if grep -q "versionName '1.0.4-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.4-lab-arm64-signed" >> "$GITHUB_OUTPUT"; elif grep -q "versionName '1.0.3-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.3-lab-arm64-signed" >> "$GITHUB_OUTPUT"; elif grep -q "versionName '1.0.2-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.2-lab-arm64-signed" >> "$GITHUB_OUTPUT"; else echo "artifact=ECO-v1.0.1-arm64-stable" >> "$GITHUB_OUTPUT"; fi
+          echo "artifact=ECO-v${version_name}-arm64-signed" >> "$GITHUB_OUTPUT"
           echo "stable=true" >> "$GITHUB_OUTPUT"
       - name: Publicar APK atualizável
         if: steps.signing.outputs.stable == 'true'
@@ -332,13 +316,5 @@ jobs:
           path: |
             tutor-clinico/android/app/build/outputs/apk/release/eco-stable.apk
             tutor-clinico/android/app/build/outputs/apk/release/eco-release-provenance.txt
-          if-no-files-found: error
-          retention-days: 30
-      - name: Publicar APK de teste
-        if: steps.signing.outputs.stable == 'false'
-        uses: actions/upload-artifact@v4
-        with:
-          name: ECO-v1.0.1-arm64-debug
-          path: tutor-clinico/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
