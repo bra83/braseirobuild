@@ -1,0 +1,80 @@
+name: GURPS 10.9.15 hosted Linux private build
+on:
+  push:
+    branches: [ci/gurps-10915-hosted-linux-20261211]
+    paths: [.github/workflows/build-gurps-10915-hosted.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Download verified source, compile and retain outputs privately
+        shell: bash
+        env:
+          DRIVE_TOKEN: ${{ secrets.GURPS_DRIVE_TOKEN }}
+          STORE_B64: ${{ secrets.GURPS_KEYSTORE_BASE64 }}
+          BRASEIRO_STORE_PASSWORD: ${{ secrets.GURPS_STORE_PASSWORD }}
+          BRASEIRO_KEY_ALIAS: ${{ secrets.GURPS_KEY_ALIAS }}
+          BRASEIRO_KEY_PASSWORD: ${{ secrets.GURPS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test -n "$DRIVE_TOKEN" || { echo 'PRIVATE_DRIVE_CREDENTIAL_MISSING'; exit 1; }
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          cd "$work"
+          curl -fsS --retry 2 -H "Authorization: Bearer $DRIVE_TOKEN" 'https://www.googleapis.com/drive/v3/files/1peCfU8xxW59hteMWghbxc5j80UUYEcgI?alt=media&supportsAllDrives=true' -o source.zip || { echo 'PRIVATE_SOURCE_DOWNLOAD_FAILED'; exit 1; }
+          echo '72aff15609f09b0166302e00bdc1b1d21542d866b958dc1043020b58638cc80c  source.zip' | sha256sum -c
+          unzip -q source.zip
+          root="$work/Braseiro_GURPS_10.8.0_ISOLAMENTO_CAMPANHA_BARBARA_1.1.2_ANDROID_STUDIO"
+          test -f "$root/android/settings.gradle.kts"
+          cd "$root/android"
+          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' > "$work/sdk.log" 2>&1 || { echo 'SDK_SETUP_FAILED'; exit 1; }
+          if [ -n "$STORE_B64" ] && [ -n "$BRASEIRO_STORE_PASSWORD" ] && [ -n "$BRASEIRO_KEY_ALIAS" ] && [ -n "$BRASEIRO_KEY_PASSWORD" ]; then
+            printf '%s' "$STORE_B64" | base64 -d > "$work/signing.jks"
+            export BRASEIRO_STORE_FILE="$work/signing.jks"
+          else
+            unset BRASEIRO_STORE_PASSWORD BRASEIRO_KEY_ALIAS BRASEIRO_KEY_PASSWORD
+            echo 'ORIGINAL_SIGNING_NOT_CONFIGURED: compile-only candidate, no incompatible APK delivery'
+          fi
+          unset STORE_B64
+          set +e
+          bash gradlew --no-daemon :app:compileDebugJavaWithJavac :app:assembleDebug > "$work/build.log" 2>&1
+          build_status=$?
+          set -e
+          # No source, build log, signing material or APK is published to this public repository.
+          upload_private() {
+            python - "$1" "$2" <<'PY'
+          import json, os, pathlib, sys, urllib.request, uuid
+          path, name = pathlib.Path(sys.argv[1]), sys.argv[2]
+          boundary = uuid.uuid4().hex
+          metadata = json.dumps({"name":name,"parents":["1pPLenelsL-LhLt91kfw0AGxyeTCo4C92"]}).encode()
+          body = (b"--"+boundary.encode()+b"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+metadata+b"\r\n--"+boundary.encode()+b"\r\nContent-Type: application/octet-stream\r\n\r\n"+path.read_bytes()+b"\r\n--"+boundary.encode()+b"--\r\n")
+          request = urllib.request.Request("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id",data=body,headers={"Authorization":"Bearer "+os.environ["DRIVE_TOKEN"],"Content-Type":"multipart/related; boundary="+boundary},method="POST")
+          with urllib.request.urlopen(request,timeout=240) as response:
+              json.load(response)
+          PY
+          }
+          upload_private "$work/build.log" "GURPS_10.9.15_HOSTED_BUILD_${GITHUB_RUN_ID}.log" || echo 'PRIVATE_LOG_UPLOAD_FAILED'
+          if [ "$build_status" -ne 0 ]; then echo 'ANDROID_BUILD_FAILED'; exit "$build_status"; fi
+          echo 'ANDROID_BUILD_PASSED'
+          apk=$(find app/build/outputs/apk/debug -name '*.apk' -type f -print -quit)
+          test -n "$apk"
+          apksigner="$ANDROID_HOME/build-tools/35.0.0/apksigner"
+          "$apksigner" verify --print-certs "$apk" > "$work/cert.log"
+          actual=$(awk -F': ' '/Signer #1 certificate SHA-256 digest:/{print tolower($2); exit}' "$work/cert.log")
+          test "$actual" = '6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3' || { echo 'CERTIFICATE_MISMATCH: APK withheld'; exit 1; }
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$apk" > "$work/badging.log"
+          grep -q "package: name='com.braseiro.gurps' versionCode='1009015'" "$work/badging.log"
+          upload_private "$apk" "BRASEIRO_GURPS_10.9.15_HOSTED_CANDIDATA_${GITHUB_RUN_ID}.apk"
+          echo 'APK_VERIFIED_AND_UPLOADED_TO_PRIVATE_DRIVE'
