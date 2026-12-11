@@ -304,6 +304,7 @@ try{
  await page.evaluate(()=>{const previous=window.NativeVault.getEngineInfo;window.NativeVault.getEngineInfo=()=>JSON.stringify({...JSON.parse(previous()),llmHybridDraftAvailable:true});render();});
  assert.equal(await page.locator('[data-act="ecoPerspectiveStart"]').count(),0);
  await page.locator('[data-act="ecoPerspectivePreset"][data-id="nenhum"]').click();
+ await page.locator('[data-eco-perspective-author="Freud"]').evaluate(e=>{for(let n=e.parentElement;n;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;});
  await page.locator('[data-eco-perspective-author="Freud"]').check();
  const beforeHybrid=await page.evaluate(()=>window.ecoTestRequests.length);
  page.once('dialog',d=>d.dismiss());
