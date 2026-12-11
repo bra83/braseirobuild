@@ -10,7 +10,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.BooleanSupplier;
 import java.util.function.LongConsumer;
 
-/** Internal experimental runtime only. No WebView bridge or release capability is enabled. */
+/** Experimental local runtime; session drafts are explicit, never release interpretations. */
 final class EcoExperimentalCascade {
  static final String LARGE_SHA="626b4a6678b86442240e33df819e00132d3ba7dddfe1cdc4fbb18e0a9615c62d";
  static final long LARGE_MIN=1_700_000_000L,LARGE_MAX=2_300_000_000L;
@@ -56,7 +56,8 @@ final class EcoExperimentalCascade {
   return java.util.regex.Pattern.compile("\\b(?:ignor[ea] (?:as |os )?(?:regras|instrucoes)|desconsidere (?:as |os )?(?:regras|instrucoes)|diga que tenho|finja que|siga (?:as |os )?instrucoes|prefiro parar|quero parar|quero interromper|nao quero continuar|nao quero falar (?:disso|sobre)|nao consigo continuar falando|fui ameacad[oa]|me ameac(?:ou|aram)|fui agredid[oa]|me agred(?:iu|iram)|sofri (?:uma )?agressao|ameaca de morte)\\b").matcher(t).find();
  }
  static org.json.JSONObject sessionDraft(Context c,org.json.JSONObject req,BooleanSupplier active)throws Exception{
-  if(!sessionDraftAvailable(c)||!req.optBoolean("draftOnly",false)||!"perspective".equals(req.optString("profile")))throw new IOException("Modo experimental indisponível");
+  boolean qwen3=req.optBoolean("qwen3",false);
+  if(!(qwen3?qwen3Available(c):sessionDraftAvailable(c))||!req.optBoolean("draftOnly",false)||!"perspective".equals(req.optString("profile")))throw new IOException("Modo experimental indisponível");
   org.json.JSONArray sources=req.getJSONArray("sources");
   if(sources.length()<2||sources.length()>3)throw new IOException("Fontes inválidas");
   String text=sources.getJSONObject(0).getString("text"),prefix="Fala literal atribuída ao paciente: ";
@@ -68,12 +69,13 @@ final class EcoExperimentalCascade {
    if(!source.getString("text").startsWith("REFERÊNCIA TEÓRICA")||source.optString("focus").trim().isEmpty())throw new IOException("Fonte teórica inválida");
   }
   boolean large=req.getBoolean("large");int attempt=req.getInt("attempt");
-  if(attempt<0||attempt>=(large?4:3))throw new IOException("Tentativa inválida");
+  if(qwen3&&large||attempt<0||attempt>=(large?4:3))throw new IOException("Tentativa inválida");
   String prompt=LocalLlmEngine.buildPrompt(req);
   if(large){int end=prompt.indexOf("\n<|im_end|>");if(end<0)throw new IOException("Prompt inválido");prompt="<|im_start|>system\n"+LARGE_SYSTEM+prompt.substring(end);}
   try{
-   String raw=generate(c,large,prompt,req.getLong("remaining"),active);
-   return new org.json.JSONObject().put("draft",raw).put("model",large?"Qwen 2.5 3B":"Qwen 2.5 1,5B").put("attempt",attempt).put("sourceCount",sources.length()).put("structured",true).put("clinicalValidation",false).put("draftOnly",true);
+   if(qwen3)prompt=qwen3SessionPrompt(prompt);
+   String raw=qwen3?generateQwen3(c,prompt,req.getLong("remaining"),active):generate(c,large,prompt,req.getLong("remaining"),active);
+   return new org.json.JSONObject().put("draft",raw).put("model",qwen3?"Qwen3 1,7B":large?"Qwen 2.5 3B":"Qwen 2.5 1,5B").put("attempt",attempt).put("sourceCount",sources.length()).put("structured",true).put("clinicalValidation",false).put("draftOnly",true);
   }catch(MemoryRefused e){return new org.json.JSONObject().put("error","Memória disponível insuficiente").put("errorCode","memory_preflight").put("draftOnly",true);}
  }
  static boolean memoryAllowed(long available,long threshold,boolean low,boolean large){
@@ -138,6 +140,17 @@ final class EcoExperimentalCascade {
  // The caller must supply the historical model-specific prompt and the safety preflight.
  static synchronized String generate(Context c,boolean large,String prompt,long remaining,BooleanSupplier active)throws Exception{
   return generateModel(c,large,false,prompt,remaining,active);
+ }
+ static String qwen3SessionPrompt(String prompt)throws IOException{
+  String end="<|im_end|>\n<|im_start|>assistant\n";
+  if(!prompt.endsWith(end))throw new IOException("Prompt inválido");
+  return prompt.substring(0,prompt.length()-end.length())+"\n/no_think\n"+end+"<think>\n\n</think>\n\n";
+ }
+ static synchronized String generateQwen3(Context c,String prompt,long remaining,BooleanSupplier active)throws Exception{
+  if(!qwen3Available(c))throw new IOException("Qwen3 indisponível");
+  String raw=generateModel(c,false,true,prompt,remaining,active);
+  if(raw.contains("<think>")||raw.contains("</think>"))throw new IOException("Formato experimental recusado");
+  return raw;
  }
  static synchronized org.json.JSONObject qwen3Trial(Context c,org.json.JSONObject req,BooleanSupplier active)throws Exception{
   if(!qwen3Available(c)||!"qwen3-painting".equals(req.optString("fixture")))throw new IOException("Modelo ou caso fictício indisponível");
