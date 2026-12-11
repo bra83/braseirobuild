@@ -682,11 +682,26 @@ const ecoAsrCatalog=[
  ['turbo','Whisper Large V3 Turbo INT8 · opcional','turboAvailable']
 ];
 function ecoAsrCanonical(id){return id==='whisper-base'?'base':id==='whisper-small'?'small':id;}
+function ecoAsrSelectionValue(id,mic){
+ const canonical=ecoAsrCanonical(id);
+ if(!ecoAsrCatalog.some(row=>row[0]===canonical))return null;
+ return mic&&['base','small'].includes(canonical)?'whisper-'+canonical:canonical;
+}
+function ecoAsrSelectionLocked(){return ecoIsCapturing()||ecoIsPaused()||!!ecoActiveJobId;}
+function ecoAsrSelectionChange(target){
+ const mic=target.dataset.ecoMicEngine!==undefined,previous=mic?ecoChosenMic:ecoChosenAsr;
+ const selected=ecoAsrSelectionValue(target.value,mic);
+ if(!selected||ecoAsrSelectionLocked()){
+  target.value=previous;notify('Finalize ou guarde o trabalho de áudio antes de trocar o motor; seleção anterior preservada.','red');return false;
+ }
+ if(mic)ecoChosenMic=selected;else ecoChosenAsr=selected;
+ return true;
+}
 function ecoAsrInfo(){try{return JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}');}catch(e){return {};}}
 function ecoAsrOptions(selected,mic){
  const info=ecoAsrInfo();
  return ecoAsrCatalog.map(([id,label,flag])=>{
-  const value=mic&&['base','small'].includes(id)?'whisper-'+id:id;
+  const value=ecoAsrSelectionValue(id,mic);
   return '<option value="'+value+'" '+(ecoAsrCanonical(selected)===id?'selected':'')+'>'+esc(label+(flag?(info[flag]===true?' · instalado':' · instalar pacote em Ajustes'):''))+'</option>';
  }).join('');
 }
@@ -2060,8 +2075,8 @@ function ecoWorkspace(){
   out+='<label class="field">Condição da gravação <select data-eco-consent-kind><option value="simulacao" '+(ecoConsentKind==="simulacao"?"selected":"")+'>Simulação com falas fictícias</option><option value="autorizado" '+(ecoConsentKind==="autorizado"?"selected":"")+'>Áudio de atendimento — autorização documentada</option></select></label>';
   if(ecoConsentKind==="autorizado")out+='<label class="field">Referência do documento de autorização (sem nome completo)<input data-eco-consent-reference value="'+esc(ecoConsentReference)+'" placeholder="Ex.: TERMO-2026-002"></label>';
   out+='<label class="choice"><input type="checkbox" data-eco-consent="1" '+(ecoConsent?'checked':'')+'> Declaro que estou autorizado a processar este áudio para a finalidade informada.</label><p class="eco-caption">Registro de declaração do operador: não substitui o termo, a base legal aplicável nem a avaliação da LGPD. Não use pacientes reais neste protótipo.</p>';
-  out+='<label class="field">Qualidade de reconhecimento após gravar <select data-eco-mic-engine>'+ecoAsrOptions(ecoChosenMic,true)+' </select></label>';
-  out+='<label class="field">Qualidade de transcrição de arquivos <select data-eco-asr-model>'+ecoAsrOptions(ecoChosenAsr,false)+' </select></label>';
+  out+='<label class="field">Qualidade de reconhecimento após gravar <select data-eco-mic-engine '+(ecoAsrSelectionLocked()?'disabled':'')+'>'+ecoAsrOptions(ecoChosenMic,true)+' </select></label>';
+  out+='<label class="field">Qualidade de transcrição de arquivos <select data-eco-asr-model '+(ecoAsrSelectionLocked()?'disabled':'')+'>'+ecoAsrOptions(ecoChosenAsr,false)+' </select></label>';
   out+='<label class="choice"><input type="checkbox" data-eco-diarization="1" '+(ecoDiarization?"checked":"")+' > Separar falantes automaticamente (beta; aumenta o tempo de processamento)</label><p class="eco-caption">A transcrição começa depois de encerrar a gravação. O processamento pode demorar conforme o aparelho. Ao sair da tela, a captura termina e o áudio cifrado é preservado para retomada.</p>';
   out+='<div class="stack">'+btn('🎙 INICIAR GRAVAÇÃO LOCAL','ecoStart','','aria-label="Gravar agora e transcrever somente depois de parar"')+
  btn('⇧ IMPORTAR E TRANSCREVER ÁUDIO','ecoImportFile','secondary','aria-label="Selecionar arquivo e transcrever"')+btn('Importar texto / TXT (sem áudio)','ecoTextFromCapture','secondary')+
@@ -3848,9 +3863,8 @@ document.addEventListener("input",e=>{
 });
 document.addEventListener("change",e=>{
  if(e.target?.dataset?.ecoAnalysisScope!==undefined){const scope=e.target.value;if(["paciente","terapeuta","desconhecido","todos","revisado"].includes(scope)){ecoNeuralCancel("Filtro alterado.");ecoNeuralRun=null;ecoAnalysisScope=scope;ecoSelectedWord="";ecoNeuralRefresh();}return;}
- if(e.target?.dataset?.ecoAsrModel){ecoChosenAsr=["base","small","tagarela","vosk","parakeet","nemotron","nemotron-ptbr","turbo"].includes(e.target.value)?e.target.value:"small"}
- if(e.target?.dataset?.ecoMicEngine){ecoChosenMic=["whisper-base","whisper-small","tagarela","vosk","parakeet","nemotron","nemotron-ptbr","turbo"].includes(e.target.value)?e.target.value:"whisper-small"}
- if(e.target?.dataset?.ecoConsentKind){ecoConsentKind=e.target.value==="autorizado"?"autorizado":"simulacao";render()}
+ if(e.target?.dataset?.ecoAsrModel!==undefined||e.target?.dataset?.ecoMicEngine!==undefined){ecoAsrSelectionChange(e.target);return;}
+ if(e.target?.dataset?.ecoConsentKind!==undefined){ecoConsentKind=e.target.value==="autorizado"?"autorizado":"simulacao";render()}
  if(e.target?.dataset?.ecoAtlasCase!==undefined){ecoOverviewCase=e.target.value;ecoAtlasPage=0;ecoAtlasFrom='';ecoAtlasTo='';ecoAtlasMode='todos';ecoDocSessionId='';ecoDocConfirmed=false;ecoDreamOrigin=null;ecoDreamEditId=null;ecoFamilyEditId=null;render()}
  if(e.target?.dataset?.ecoDocSession!==undefined){ecoDocSessionId=e.target.value||'';ecoDocConfirmed=false;render();return;}
  if(e.target?.dataset?.ecoDocType){ecoDocType=e.target.value;ecoDocConfirmed=false;for(const k of Object.keys(ecoDocSections))ecoDocSections[k]=ecoDocPreset(ecoDocType).includes(k);render();return;}
