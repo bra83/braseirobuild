@@ -326,6 +326,11 @@ public final class MainActivity extends Activity {
     // Rotation must NOT destroy the WebView, recorder, or transcription worker.
     // The manifest opts into these configuration changes; onCreate is not called
     // and the existing unlocked session remains in memory.
+    @Override public void onBackPressed(){
+        // System back is internal navigation; never finish the Activity or discard a job.
+        if(!unlocked||web==null)return;
+        web.evaluateJavascript("window.ecoAndroidBack && window.ecoAndroidBack()",null);
+    }
     @Override public void onConfigurationChanged(Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if(web!=null)web.requestLayout();
@@ -620,8 +625,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void selectAudioFileWithModel(boolean confirmed,String model){
             if(!unlocked||!confirmed){jsCallback("nativeMlState","AUTORIZAÇÃO NÃO CONFIRMADA");return;}
             main.post(()->{
-                if(EcoOptionalAsr.known(model)&&!EcoOptionalAsr.available(getApplicationContext(),model)){jsCallback("nativeMlState","ERRO: instale o pacote ASR em Configurações");return;}
-                selectedAsrModel=EcoOptionalAsr.known(model)?model:"vosk".equals(model)?"vosk":"tagarela".equals(model)?"tagarela":"base".equals(model)?"base":"small";
+                String chosen=MlSessionEngine.normalizeAsr(model);
+                if(chosen==null||(EcoOptionalAsr.known(chosen)&&!EcoOptionalAsr.available(getApplicationContext(),chosen))){jsCallback("nativeMlState","ERRO: motor ASR indisponível; instale o pacote em Configurações");return;}
+                selectedAsrModel=chosen;
                 chooseAudioFile();
             });
         }
@@ -632,8 +638,9 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public void startMlCaptureWithEngine(boolean confirmed,String engine){
             if(!unlocked||!confirmed){jsCallback("nativeMlState","AUTORIZAÇÃO NÃO CONFIRMADA");return;}
             main.post(()->{
-                selectedMicEngine="tagarela".equals(engine)?"tagarela":"vosk".equals(engine)?"vosk":
-                        "whisper-small".equals(engine)?"whisper-small":"whisper-base";
+                String chosen=MlSessionEngine.normalizeAsr(engine);
+                if(chosen==null||(EcoOptionalAsr.known(chosen)&&!EcoOptionalAsr.available(getApplicationContext(),chosen))){jsCallback("nativeMlState","ERRO: motor ASR indisponível; instale o pacote em Configurações");return;}
+                selectedMicEngine=chosen;
                 beginCapture();
             });
         }
