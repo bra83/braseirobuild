@@ -234,6 +234,31 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
 .eco-self-gen-node rect{fill:var(--paper);stroke:var(--teal);stroke-width:2}.eco-self-gen-node text,.eco-self-gen-label{fill:var(--ink)}
 @media(min-width:1000px){main{max-width:1100px}.eco-home-grid{grid-template-columns:repeat(5,minmax(0,1fr))}.eco-self-topics:has(>.eco-module-card){grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:300px){main{padding-inline:8px}.card{padding:10px}.eco-home-grid,.eco-module-grid{grid-template-columns:1fr}.eco-home-tile,.eco-module-card{aspect-ratio:auto;min-height:92px}.stats{grid-template-columns:1fr}.kv{grid-template-columns:1fr}}
+
+/* Large Android displays: CSS pixels, not physical resolution. */
+@media screen and (min-width:600px) and (min-height:480px){
+ main{width:100%;max-width:1120px;padding:24px clamp(20px,3vw,36px) 116px}
+ body{font-size:16px}
+ h1{font-size:30px}h2{font-size:20px}h3{font-size:17px}
+ .nav{width:calc(100% - 32px);max-width:900px;left:50%;right:auto;transform:translateX(-50%);border-radius:18px 18px 0 0}
+ .nav button{min-height:54px;font-size:12px}
+ .eco-home-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ .eco-module-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+ .eco-home-tile,.eco-module-card{min-width:0}
+ .modal-content{max-width:680px}
+ .field label{font-size:14px}
+ .field input,.field select,.field textarea{font-size:16px}
+ .eco-genogram-viewport,.eco-self-gen-scroll{max-height:70vh}
+ .eco-workbar button{min-height:48px}
+}
+@media screen and (min-width:960px) and (min-height:480px) and (orientation:landscape){
+ main{max-width:1280px;padding-inline:32px}
+ .eco-home-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+ .eco-module-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .eco-network-branches{gap:0 24px}
+ .eco-self-topics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .eco-self-topics:has(>.eco-module-card){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
 </style></head><body><div class="top"><div class="brand"><img class="eco-brand-image" src="{{ECO_APP_ICON}}" alt=""/> ECO<small>Atlas da Escuta · Android</small></div><div class="top-controls"><span class="top-pill">● Offline</span><button type="button" id="themeToggle" data-act="toggleTheme" class="theme-toggle" aria-label="Alternar tema">☾ Escuro</button></div></div><main id="app"><div class="empty"><strong>Protegendo seus registros</strong>Desbloqueie o aplicativo para continuar.</div></main><nav class="nav" id="bottom" aria-label="Navegação"></nav>
 <script>
 'use strict';
@@ -698,6 +723,7 @@ function ecoAsrSelectionChange(target){
  return true;
 }
 function ecoAsrInfo(){try{return JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}');}catch(e){return {};}}
+function ecoDeviceProfileText(i){const name=[i.manufacturer,i.deviceModel].filter(v=>typeof v==='string'&&v.trim()).join(' ');const form=i.tablet===true?'Tablet':i.tablet===false?'Celular / tela compacta':'Formato não verificado';const ram=Number.isFinite(i.totalRamMiB)&&i.totalRamMiB>0?' · '+(i.totalRamMiB/1024).toFixed(1)+' GiB RAM detectada':'';return [name,form].filter(Boolean).join(' · ')+ram;}
 function ecoInstalledVersion(){const i=ecoAsrInfo();return typeof i.versionName==='string'&&i.versionName&&Number.isSafeInteger(i.versionCode)&&i.versionCode>0?i.versionName+' (build '+i.versionCode+')':'Versão instalada não verificada';}
 function ecoAsrOptions(selected,mic){
  const info=ecoAsrInfo();
@@ -720,7 +746,7 @@ function settingsScreen(){
  `<div class="kv"><strong>Versão instalada</strong><span>${esc(ecoInstalledVersion())}</span></div>`+
  `<div class="kv"><strong>Arquitetura nativa</strong><span>ARM64 (arm64-v8a) · Android 9+ · interface adaptável</span></div>`+
  `<div class="kv"><strong>Canal de desenvolvimento</strong><span>codex/eco-023-takeover-20261125</span></div>`+
- `<div class="kv"><strong>Identificador Android</strong><span>${esc(ecoAsrInfo().packageName||'Não verificado')}</span></div>`+
+ `<div class="kv"><strong>Identificador Android</strong><span>${esc(ecoAsrInfo().packageName||'Não verificado')}</span></div><div class="kv"><strong>Dispositivo</strong><span>${esc(ecoDeviceProfileText(ecoAsrInfo()))}</span></div>`+
  `<div class="kv"><strong>Namespace</strong><span>br.com.tutorclinico</span></div>`+ecoDeviceSecurityMarkup()+
  `</div>`+
  `<div class="card"><h2>Motores de Voz e IA Offline</h2>`+
