@@ -87,7 +87,7 @@ public final class MainActivity extends Activity {
     private Uri pendingBackupUri;
     private boolean modelPickerPending=false;
     private Uri pendingModelUri;
-    private boolean pendingModelLarge=false;
+    private int pendingModelKind=0;
     private int pendingCheckpointSlot=-1;
     private boolean pendingVaultDiary=false;
     private final java.util.concurrent.atomic.AtomicBoolean archiveBusy=new java.util.concurrent.atomic.AtomicBoolean(false);
@@ -444,13 +444,14 @@ public final class MainActivity extends Activity {
             if(id!=null&&id.equals(semanticJobId)){semanticEpoch++;embeddingCache.clear();return "OK";}
             return "INATIVO";
         }
-        @JavascriptInterface public void installAdvancedLlm(){selectLlm(false);}
-        @JavascriptInterface public void installExperimentalLlm(){selectLlm(true);}
-        private void selectLlm(boolean large){
+        @JavascriptInterface public void installAdvancedLlm(){selectLlm(0);}
+        @JavascriptInterface public void installExperimentalLlm(){selectLlm(1);}
+        @JavascriptInterface public void installQwen3Llm(){if(EcoExperimentalCascade.qwen3Runtime(getApplicationContext()))selectLlm(2);}
+        private void selectLlm(int kind){
             main.post(()->reauthenticate("Importar modelo de IA offline",()->{
                 if(!unlocked||archiveBusy.get()||semanticBusy.get()||ml.isRecording()||ml.isTranscribing()||ml.isPaused()||ml.hasPendingAudio()){showToast("Finalize o processamento atual.");return;}
                 Intent picker=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
-                try{if(modelPickerPending||pendingModelUri!=null)return;pendingModelLarge=large;modelPickerPending=true;startActivityForResult(picker,ADVANCED_LLM_CODE);}catch(Exception e){modelPickerPending=false;showToast("Seletor indisponível.");}
+                try{if(modelPickerPending||pendingModelUri!=null)return;pendingModelKind=kind;modelPickerPending=true;startActivityForResult(picker,ADVANCED_LLM_CODE);}catch(Exception e){modelPickerPending=false;showToast("Seletor indisponível.");}
             }));
         }
         @JavascriptInterface public String analyzeSemantic(String json){
@@ -482,8 +483,11 @@ public final class MainActivity extends Activity {
                 try{
                     TagarelaEngine.Companion.releaseCached();
                     String mode=req.optString("mode");
-                    if("generate".equals(mode)||"cascadeTrial".equals(mode)||"perspectiveHybrid".equals(mode)||"rerank".equals(mode)||"nli".equals(mode)){closeWarmSemantic();System.gc();}
-                    if("perspectiveHybrid".equals(mode)){
+                    if("generate".equals(mode)||"cascadeTrial".equals(mode)||"qwen3Trial".equals(mode)||"perspectiveHybrid".equals(mode)||"rerank".equals(mode)||"nli".equals(mode)){closeWarmSemantic();System.gc();}
+                    if("qwen3Trial".equals(mode)){
+                        progress.report(0,1,"Teste fictício Qwen3 offline");
+                        result=EcoExperimentalCascade.qwen3Trial(getApplicationContext(),req,active);
+                    }else if("perspectiveHybrid".equals(mode)){
                         progress.report(0,1,"Minuta experimental local; revisão obrigatória");
                         result=EcoExperimentalCascade.sessionDraft(getApplicationContext(),req,active);
                     }else if("cascadeTrial".equals(mode)){
@@ -725,6 +729,8 @@ public final class MainActivity extends Activity {
                 info.put("llmCascadeTrialAvailable",EcoExperimentalCascade.largeAvailable(getApplicationContext())&&LocalLlmEngine.advancedAvailable(getApplicationContext()));
                 info.put("llmLargeAvailable",EcoExperimentalCascade.largeAvailable(getApplicationContext()));
                 info.put("llmHybridDraftAvailable",EcoExperimentalCascade.sessionDraftAvailable(getApplicationContext()));
+                info.put("llmQwen3Runtime",EcoExperimentalCascade.qwen3Runtime(getApplicationContext()));
+                info.put("llmQwen3Available",EcoExperimentalCascade.qwen3Available(getApplicationContext()));
                 info.put("llmModel", LocalLlmEngine.advancedAvailable(getApplicationContext())?LocalLlmEngine.ADVANCED_MODEL:LocalLlmEngine.MODEL);
                 info.put("databaseType", "SQLite-Transactional-AES-GCM-v5");
                 return info.toString();
@@ -1256,7 +1262,7 @@ public final class MainActivity extends Activity {
     private void resumeSelectedModelImport(){
         if(pendingModelUri==null||!foreground||!unlocked||isFinishing()||isDestroyed())return;
         if(!privateOperationAuthorized())return;
-        final Uri uri=pendingModelUri;pendingModelUri=null;final boolean large=pendingModelLarge;pendingModelLarge=false;
+        final Uri uri=pendingModelUri;pendingModelUri=null;final int kind=pendingModelKind;pendingModelKind=0;
         if(archiveBusy.get()||ml.isRecording()||ml.isTranscribing()||ml.isPaused()||ml.hasPendingAudio()||!semanticBusy.compareAndSet(false,true)){
             showToast("Finalize o processamento e selecione o modelo novamente.");return;
         }
@@ -1273,8 +1279,8 @@ public final class MainActivity extends Activity {
                     long now=android.os.SystemClock.elapsedRealtime();if(now-last[0]<500)return;last[0]=now;
                     main.post(()->{if(!isFinishing()&&!isDestroyed()&&!cancel.get())progress.setMessage("Copiando e verificando: "+(bytes/1_000_000L)+" MB.");});
                 };
-                if(large)EcoExperimentalCascade.installLarge(getApplicationContext(),input,active,copied);else LocalLlmEngine.installAdvanced(getApplicationContext(),input,active,copied);
-                success=true;message=large?"Qwen 3B instalado para o laboratório fictício.":"Modelo Qwen 1.5B instalado e selecionado automaticamente.";
+                if(kind==2)EcoExperimentalCascade.installQwen3(getApplicationContext(),input,active,copied);else if(kind==1)EcoExperimentalCascade.installLarge(getApplicationContext(),input,active,copied);else LocalLlmEngine.installAdvanced(getApplicationContext(),input,active,copied);
+                success=true;message=kind==2?"Qwen3 1,7B instalado para o laboratório fictício.":kind==1?"Qwen 2.5 3B instalado para o laboratório fictício.":"Modelo Qwen 1.5B instalado e selecionado automaticamente.";
             }catch(EcoGgufImport.Refused e){message=e.getMessage();}
             catch(java.util.concurrent.CancellationException e){message=cancel.get()?"Importação cancelada.":"Importação interrompida pelo bloqueio do ECO. Desbloqueie e tente novamente.";}
             catch(SecurityException e){message="Sem acesso ao arquivo selecionado. Baixe o pacote localmente e selecione novamente.";}
