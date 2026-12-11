@@ -86,7 +86,14 @@ final class MlSessionEngine implements RecognitionListener {
     }
 
     synchronized void start() { start("whisper-base"); }
+    static String normalizeAsr(String model){
+        if("whisper-base".equals(model))return "base";
+        if("whisper-small".equals(model))return "small";
+        return java.util.Arrays.asList("tagarela","vosk","base","small","parakeet","nemotron","nemotron-ptbr","turbo").contains(model)?model:null;
+    }
     synchronized void start(String engine) {
+        final String chosen=normalizeAsr(engine);
+        if(chosen==null||(EcoOptionalAsr.known(chosen)&&!EcoOptionalAsr.available(context,chosen))){events.state("ERRO: motor ASR indisponível; instale o pacote nas Configurações.");return;}
         if (busy() || destroyed || hasPendingAudio() || currentJobId.isEmpty()) { events.state("ERRO · CONTEXTO INDISPONÍVEL OU OPERAÇÃO EM ANDAMENTO"); return; }
         speakerClusters.clear();
         wanted=true;
@@ -96,7 +103,7 @@ final class MlSessionEngine implements RecognitionListener {
         lastChunksProcessed=0;
         pauseRequested=false;paused=false;discarding=false;userExplicitDiscard=false;resumeFromMs=0L;
         deferRecognitionUntilResume=false;
-        fileModelName="vosk".equals(engine)?"vosk":"tagarela".equals(engine)?"tagarela":"whisper-base".equals(engine)?"base":"small";
+        fileModelName=chosen;
         recorder=new SessionRecorder(context,new SessionRecorder.Events(){
             @Override public void status(String s){if(!destroyed)events.state(s);}
             @Override public void onStarted(File file, byte[] ephemeralKey) throws Exception {
@@ -205,7 +212,9 @@ final class MlSessionEngine implements RecognitionListener {
         if (busy() || destroyed || hasPendingAudio() || currentJobId.isEmpty()) { events.state("ERRO · CONTEXTO INDISPONÍVEL OU OPERAÇÃO EM ANDAMENTO"); return; }
         if (uri == null) { events.state("ERRO ARQUIVO: seleção inválida"); return; }
         recoveryMode=false;
-        fileModelName = "vosk".equals(modelName)?"vosk":("tagarela".equals(modelName)||EcoOptionalAsr.known(modelName))?modelName:"base".equals(modelName)?"base":"small";
+        final String chosen=normalizeAsr(modelName);
+        if(chosen==null||(EcoOptionalAsr.known(chosen)&&!EcoOptionalAsr.available(context,chosen))){events.state("ERRO: motor ASR indisponível; instale o pacote nas Configurações.");return;}
+        fileModelName=chosen;
         setActiveEphemeralKey(null);
         speakerClusters.clear();
         wanted=true;retainedUri=uri;pendingFile=uri;
