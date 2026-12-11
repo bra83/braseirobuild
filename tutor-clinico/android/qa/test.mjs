@@ -2254,7 +2254,10 @@ test('ECO corrective release fails closed for failed author-generation capabilit
  assert.ok(java.includes('if(perspective&&!PERSPECTIVE_RELEASE_ENABLED)throw new IOException('));
  assert.ok(main.includes('info.put("llmPerspectiveReleaseEnabled",LocalLlmEngine.PERSPECTIVE_RELEASE_ENABLED)'));
  assert.ok(script.includes('llmPerspectiveReleaseEnabled===true'));
- assert.ok(script.includes('if(!editorialOnly&&!ecoPerspectiveNeuralEnabled())'));
+ assert.ok(script.includes('if(!editorialOnly&&!hybrid&&!ecoPerspectiveNeuralEnabled())'));
+ assert.ok(script.includes('if(hybrid&&(!ecoHybridDraftAvailable()||!window.confirm('));
+ assert.ok(script.includes("mode:'perspectiveHybrid',profile:'perspective',draftOnly:true"));
+ assert.ok(main.includes('EcoExperimentalCascade.sessionDraft(getApplicationContext(),req,active)'));
  const gate=fs.readFileSync(new URL('./audit_clinical_generation.mjs',import.meta.url),'utf8');
  assert.ok(gate.includes('const authorQualityPassed=reports.advanced.accepted>=2;'));
  assert.ok(gate.includes('if(gate.author_generation_release.enabled)assert.ok(authorQualityPassed'));
