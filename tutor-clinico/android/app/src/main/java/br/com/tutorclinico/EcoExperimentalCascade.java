@@ -18,6 +18,15 @@ final class EcoExperimentalCascade {
  static final long GIB=1024L*1024*1024,LARGE_AVAILABLE=4*GIB,SMALL_AVAILABLE=2*GIB;
  static final int ATTEMPTS=7;
  static final long BUDGET_MS=180000;
+ static final String QWEN3_SHA="d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5";
+ static final long QWEN3_MIN=900_000_000L,QWEN3_MAX=1_500_000_000L;
+ static File qwen3File(Context c){return new File(c.getNoBackupFilesDir(),"eco-qwen3-1.7b-d2387ca2.gguf");}
+ static boolean qwen3Runtime(Context c){return new File(c.getApplicationInfo().nativeLibraryDir,"libeco_generate_qwen3.so").canExecute();}
+ static boolean qwen3Available(Context c){File f=qwen3File(c);return qwen3Runtime(c)&&f.isFile()&&f.length()>=QWEN3_MIN&&f.length()<=QWEN3_MAX;}
+ static synchronized void installQwen3(Context c,InputStream raw,BooleanSupplier active,LongConsumer progress)throws Exception{
+  if(!qwen3Runtime(c))throw new IOException("Runtime Qwen3 indisponível");
+  installModel(c,raw,active,progress,qwen3File(c),QWEN3_SHA,QWEN3_MIN,QWEN3_MAX);
+ }
  static File largeFile(Context c){return new File(c.getNoBackupFilesDir(),"eco-qwen-3b-626b4a66.gguf");}
 
  static boolean largeAvailable(Context c){File f=largeFile(c);return f.isFile()&&f.length()>=LARGE_MIN&&f.length()<=LARGE_MAX;}
@@ -79,17 +88,20 @@ final class EcoExperimentalCascade {
  static void check(BooleanSupplier active){if(!active.getAsBoolean())throw new CancellationException();}
  // Raw GGUF only; use the existing streaming SHA verification without changing the stable importer.
  static synchronized void installLarge(Context c,InputStream raw,BooleanSupplier active,LongConsumer progress)throws Exception{
+  installModel(c,raw,active,progress,largeFile(c),LARGE_SHA,LARGE_MIN,LARGE_MAX);
+ }
+ private static void installModel(Context c,InputStream raw,BooleanSupplier active,LongConsumer progress,File target,String sha,long min,long max)throws Exception{
   check(active);
   BufferedInputStream in=new BufferedInputStream(raw,65536);
   in.mark(4);byte[] h=new byte[4];int n=0;
   while(n<4){int k=in.read(h,n,4-n);if(k<0)break;n+=k;}
   in.reset();
-  if(n!=4||h[0]!='G'||h[1]!='G'||h[2]!='U'||h[3]!='F')throw new IOException("Selecione o GGUF bruto oficial de 3B");
-  File dir=c.getNoBackupFilesDir(),target=largeFile(c);
+  if(n!=4||h[0]!='G'||h[1]!='G'||h[2]!='U'||h[3]!='F')throw new IOException("Selecione o GGUF bruto oficial do modelo escolhido");
+  File dir=c.getNoBackupFilesDir();
   File temp=File.createTempFile("eco-qwen-install-",".tmp",dir);
   try{
    try(FileOutputStream out=new FileOutputStream(temp)){
-    EcoGgufImport.copy(in,out,LARGE_SHA,LARGE_MIN,LARGE_MAX,EcoGgufImport.RESERVE,dir::getUsableSpace,active,progress);out.getFD().sync();
+    EcoGgufImport.copy(in,out,sha,min,max,EcoGgufImport.RESERVE,dir::getUsableSpace,active,progress);out.getFD().sync();
    }
    check(active);android.system.Os.rename(temp.getAbsolutePath(),target.getAbsolutePath());
   }finally{temp.delete();}
@@ -125,18 +137,29 @@ final class EcoExperimentalCascade {
  // One subprocess at a time, no output published before the caller's strict validator.
  // The caller must supply the historical model-specific prompt and the safety preflight.
  static synchronized String generate(Context c,boolean large,String prompt,long remaining,BooleanSupplier active)throws Exception{
+  return generateModel(c,large,false,prompt,remaining,active);
+ }
+ static synchronized org.json.JSONObject qwen3Trial(Context c,org.json.JSONObject req,BooleanSupplier active)throws Exception{
+  if(!qwen3Available(c)||!"qwen3-painting".equals(req.optString("fixture")))throw new IOException("Modelo ou caso fictício indisponível");
+  String prompt="<|im_start|>system\nEscreva três linhas: Hipótese:, Justificativa:, Exemplo:. Use português brasileiro. Não invente fatos, causas ou diagnóstico. Use termos da fala e do foco; pergunta aberta.\n<|im_end|>\n<|im_start|>user\n[S1] Fiquei contente ao pintar.\n[S2] Explorar experiências de criatividade.\n/no_think\n<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n";
+  String raw=generateModel(c,false,true,prompt,BUDGET_MS,active);
+  String[] rows=raw.split("\\r?\\n",-1);
+  if(rows.length!=3||!rows[0].startsWith("Hipótese:")||!rows[1].startsWith("Justificativa:")||!rows[2].startsWith("Exemplo:")||!rows[2].endsWith("?")||raw.contains("<think>"))throw new IOException("Formato experimental recusado");
+  return new org.json.JSONObject().put("draft",raw).put("model","Qwen3 1,7B").put("syntheticOnly",true).put("clinicalValidation",false);
+ }
+ private static String generateModel(Context c,boolean large,boolean qwen3,String prompt,long remaining,BooleanSupplier active)throws Exception{
   check(active);
   if(remaining<=0||remaining>BUDGET_MS)throw new IOException("Orçamento inválido");
   long start=SystemClock.elapsedRealtime();
   requireMemory(c,large);
-  File model=large?largeFile(c):LocalLlmEngine.advancedFile(c);
-  if(!large&&!LocalLlmEngine.advancedAvailable(c))throw new IOException("Qwen 1.5B não instalado");
-  model=EcoModelAssets.verifyInstalled(model,large?LARGE_SHA:LocalLlmEngine.ADVANCED_SHA,active);
+  File model=qwen3?qwen3File(c):large?largeFile(c):LocalLlmEngine.advancedFile(c);
+  if(!qwen3&&!large&&!LocalLlmEngine.advancedAvailable(c))throw new IOException("Qwen 1.5B não instalado");
+  model=EcoModelAssets.verifyInstalled(model,qwen3?QWEN3_SHA:large?LARGE_SHA:LocalLlmEngine.ADVANCED_SHA,active);
   check(active);requireMemory(c,large);
   if(SystemClock.elapsedRealtime()-start>=remaining)throw new IOException("Tempo limite de verificação");
   byte[] input=prompt.getBytes(StandardCharsets.UTF_8);
   if(input.length==0||input.length>24000)throw new IOException("Contexto inválido");
-  File exe=new File(c.getApplicationInfo().nativeLibraryDir,"libeco_generate.so");
+  File exe=new File(c.getApplicationInfo().nativeLibraryDir,qwen3?"libeco_generate_qwen3.so":"libeco_generate.so");
   Process p=new ProcessBuilder(exe.getAbsolutePath(),model.getAbsolutePath(),"structured").redirectError(ProcessBuilder.Redirect.to(new File("/dev/null"))).start();
   try{
    try(OutputStream out=p.getOutputStream()){out.write(input);}
