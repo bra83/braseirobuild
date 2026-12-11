@@ -212,7 +212,7 @@ public final class MainActivity extends Activity {
     static final int STARTUP_HTML_MAX_BYTES=4*1024*1024;
     static String readStartupHtml(InputStream in)throws Exception{
         String html=new String(readLimited(in,STARTUP_HTML_MAX_BYTES),StandardCharsets.UTF_8);
-        if(!html.contains("window.appUnlock")||!html.contains("{{ECO_APP_ICON}}"))throw new IOException("Interface local incompleta");
+        if(!html.contains("window.appUnlock")||!html.contains("{{ECO_APP_ICON}}"))throw new java.io.IOException("Interface local incompleta");
         return html;
     }
     private static byte[] readLimited(InputStream in, int max) throws Exception {
