@@ -4301,7 +4301,7 @@ function ecoNetworkAction(c,name,id){
  const old=ecoNetworkEdit?.caseId===c.id?ecoNetworkRows(c).find(x=>x.id===ecoNetworkEdit.id):null;
  if(!nameValue||nameValue.length>150||notes.length>8000||!ecoNetworkKinds.some(x=>x[0]===kind)||!ecoNetworkRelations.some(x=>x[0]===relation)||sourceId&&!(c.ecoReviewRecords||[]).some(x=>x.id===sourceId&&x.type==='vinculos'&&ecoReviewValid(c,x))){notify('Preencha um vínculo válido.','red');return;}
  if(ecoNetworkRows(c).some(x=>x.id!==old?.id&&ecoFoldText(x.name)===ecoFoldText(nameValue)&&x.kind===kind)){notify('Vínculo já registrado neste contexto.');return;}
- if(change(()=>{const at=new Date().toISOString(),item={id:old?.id||uid(),name:nameValue,kind,relation,sourceId,notes,createdAt:old?.createdAt||at,updatedAt:at};c.ecoNetwork=old?ecoNetworkRows(c).map(x=>x.id===old.id?item:x):[...ecoNetworkRows(c),item];c.atualizadoEm=at;})){ecoNetworkEdit=null;render();}
+ if(change(()=>{const at=new Date().toISOString(),item={...old,id:old?.id||uid(),name:nameValue,kind,relation,sourceId,notes,createdAt:old?.createdAt||at,updatedAt:at};c.ecoNetwork=old?ecoNetworkRows(c).map(x=>x.id===old.id?item:x):[...ecoNetworkRows(c),item];c.atualizadoEm=at;})){ecoNetworkEdit=null;render();}
 }
 
 
@@ -7388,6 +7388,102 @@ window.ecoAndroidBack=function(){
  if(screen==='appointment'){if(window.confirm('Voltar sem salvar as alterações da agenda?'))act('nav','agenda');return true;}
  if(screen==='atlas'&&ecoAtlasTab!=='recorrencias'){act('ecoAtlasTab','recorrencias');return true;}
  act('nav','home');return true;
+};
+
+
+/* Automatic longitudinal proposals from explicit statements, not inferred clinical facts.
+   Recompute from current session revisions. No model or remote processing required. */
+const ecoAutoKin={mae:['Mãe','G2'],pai:['Pai','G2'],irmao:['Irmão','G3'],irma:['Irmã','G3'],filho:['Filho','G4'],filha:['Filha','G4'],avo:['Avô/avó','G1'],tio:['Tio','G2'],tia:['Tia','G2'],marido:['Marido','G3'],esposa:['Esposa','G3'],companheiro:['Companheiro','G3'],companheira:['Companheira','G3'],namorado:['Namorado','G3'],namorada:['Namorada','G3'],amigo:['Amigo',''],amiga:['Amiga',''],colega:['Colega','']};
+function ecoAutoPeople(c){
+ const rows=[],seen=new Set();
+ for(const session of c.sessoes||[]){
+  for(const u of ecoSourceUnits(session)){
+   const quote=String(u.text||'').trim();
+   if(u.speaker==='terapeuta'||!quote||quote.length>4000||/\?$/.test(quote)||/\b(?:sonhei|sonhava|pesadelo|no meu sonho|se eu tivesse|como se|imaginei|personagem|nao tenho|nunca tive)\b/u.test(ecoFoldText(quote)))continue;
+   const matches=quote.matchAll(/(?:^|[^\p{L}])(?:meu|minha)\s+(mãe|pai|irmão|irmã|filho|filha|avó|avô|tio|tia|marido|esposa|companheiro|companheira|namorado|namorada|amigo|amiga|colega)(?![\p{L}])/giu);
+   for(const m of matches){
+    const before=ecoFoldText(quote.slice(0,m.index));
+    if(/\b(?:nao|nunca|jamais|sem|se)\s+(?:\p{L}+\s+){0,4}$/u.test(before))continue;
+    const kin=ecoFoldText(m[1]),spec=ecoAutoKin[kin];if(!spec)continue;
+    const name=quote.slice(m.index+m[0].length).match(/^\s+(\p{Lu}[\p{Ll}\p{M}]+)(?=\s|[,.!?;:]|$)/u)?.[1]||'';
+    const key=JSON.stringify([session.id,u.atMs??null,quote,kin,name]);
+    if(seen.has(key))continue;seen.add(key);
+    rows.push({key,sessionId:session.id,data:session.data,atMs:u.atMs??null,source:u.source,speaker:u.speaker,quote,kin,label:spec[0],generation:spec[1],name:name||spec[0],named:!!name,kind:spec[1]?'familia':kin==='colega'?'trabalho':'amizade'});
+   }
+  }
+ }
+ return rows.reverse();
+}
+function ecoAutoPersonSource(c,p){return ecoAutoPeople(c).some(x=>x.key===p.key);}
+function ecoAutoPersonPending(c,target){
+ const entries=target==='genograma'?ecoFamilyMembers(c):ecoNetworkRows(c);
+ return ecoAutoPeople(c).filter(p=>(target!=='genograma'||p.generation)&&!(c.ecoAutoDismissed||[]).includes(target+'|'+p.key)&&!entries.some(x=>(x.ecoOrigins||[]).some(e=>e.key===p.key)));
+}
+function ecoAutoPeoplePanel(c,target){
+ const rows=ecoAutoPersonPending(c,target);
+ const shown=rows.slice(0,60);
+ return '<section class="card"><h3>Extraído das sessões · '+rows.length+' para revisar</h3><p class="small muted">Menções explícitas, sem interpretação de afeto. Confirme a identidade e o falante; pessoas diferentes podem ter o mesmo parentesco.</p>'+(shown.length?shown.map(p=>'<div class="eco-evidence"><strong>'+esc(p.name)+' · '+esc(p.label)+'</strong><p>'+esc(p.quote)+'</p><small>'+esc(formatDate(p.data))+' · '+esc(p.speaker||'desconhecido')+' · '+esc(ecoTimecode(p.atMs))+'</small><div class="actions">'+btn('Confirmar / associar','ecoAutoPersonReview','secondary','data-id="'+esc(p.key)+'" data-target="'+target+'" data-case="'+esc(c.id)+'"')+btn('Ignorar esta menção','ecoAutoPersonDismiss','ghost','data-id="'+esc(p.key)+'" data-target="'+target+'" data-case="'+esc(c.id)+'"')+'</div></div>').join(''):'<p>Nenhuma menção nova.</p>')+(rows.length>shown.length?'<p>Confirme ou ignore as primeiras menções para acessar as demais.</p>':'')+'</section>';
+}
+function ecoAutoPersonReview(c,target,p){
+ const family=target==='genograma',entries=family?ecoFamilyMembers(c).filter(x=>x.id!==c.id&&!/^(paciente|sujeito|titular)/i.test(x.parentesco||'')):ecoNetworkRows(c);
+ const candidates=entries.filter(x=>family?ecoFoldText(x.parentesco)===ecoFoldText(p.label)||ecoFoldText(x.nome)===ecoFoldText(p.name):x.kind===p.kind);
+ const options=candidates.map(x=>'<option value="'+esc(x.id)+'">'+esc(family?x.nome+' · '+x.parentesco:x.name)+'</option>').join('');
+ openModal('<h2>Confirmar menção de '+esc(p.label)+'</h2><p>'+esc(p.quote)+'</p><p>Falante: '+esc(p.speaker||'desconhecido')+'. Confirme que é relato do paciente e escolha se a pessoa já está registrada.</p><label class="field">Pessoa existente ou nova<select id="ecoAutoPersonLink"><option value="">Selecione</option><option value="__new__">Criar nova pessoa</option>'+options+'</select></label><label class="field">Nome ou identificação<input id="ecoAutoPersonName" maxlength="150" value="'+esc(p.name)+'"></label><label class="choice"><input type="checkbox" id="ecoAutoPersonConfirmed"> Confirmei a fala e a identidade.</label>'+btn('Confirmar registro','ecoAutoPersonCommit','','data-id="'+esc(p.key)+'" data-case="'+esc(c.id)+'" data-target="'+target+'"')+btn('Cancelar','closeModal','ghost'));
+}
+function ecoAutoPersonCommit(c,target,p){
+ const selected=document.getElementById('ecoAutoPersonLink')?.value,name=document.getElementById('ecoAutoPersonName')?.value.trim();
+ if(!document.getElementById('ecoAutoPersonConfirmed')?.checked||!selected||!name||name.length>150){notify('Confirme a identidade e selecione a pessoa.','red');return;}
+ const family=target==='genograma',entries=family?ecoFamilyMembers(c).filter(x=>x.id!==c.id):ecoNetworkRows(c);
+ const existing=entries.find(x=>x.id===selected);
+ if(selected!=='__new__'&&!existing){notify('Pessoa não localizada.','red');return;}
+ if(selected==='__new__'&&entries.some(x=>ecoFoldText(family?x.nome:x.name)===ecoFoldText(name)&&(family?ecoFoldText(x.parentesco)===ecoFoldText(p.label):x.kind===p.kind))){notify('Já existe registro com esse nome/contexto. Associe ou diferencie a pessoa.','red');return;}
+ if(!ecoAutoPersonPending(c,target).some(x=>x.key===p.key)){notify('Menção já revisada ou fonte alterada.','red');return;}
+ const at=new Date().toISOString(),origin={...p,confirmedAt:at};
+ const ok=change(()=>{
+  if(family){
+   ecoKeepClinicalVersion(c,'genograma',c.genograma||{},null);
+   if(!c.genograma)c.genograma={membros:[],relacoes:[]};
+   if(!Array.isArray(c.genograma.membros))c.genograma.membros=[];
+   if(!Array.isArray(c.genograma.relacoes))c.genograma.relacoes=[];
+   let x=c.genograma.membros.find(x=>x.id===selected);
+   if(!x){x={id:uid(),nome:name,parentesco:p.label,geracao:p.generation,vivo:'desconhecido',sexo:'indefinido',vinculo:'',notas:'',ecoOrigins:[]};c.genograma.membros.push(x);}
+   x.ecoOrigins=[...(x.ecoOrigins||[]),origin];
+   const patient=ecoFamilyMembers(c).find(x=>x.id===c.id||/^(paciente|sujeito|titular)/i.test(x.parentesco||''));
+   if(patient&&['mae','pai','filho','filha'].includes(p.kin)){
+    const deId=['mae','pai'].includes(p.kin)?x.id:patient.id,paraId=deId===x.id?patient.id:x.id;
+    if(!c.genograma.relacoes.some(r=>r.tipo==='pais_filho'&&r.deId===deId&&r.paraId===paraId))c.genograma.relacoes.push({id:uid(),deId,paraId,tipo:'pais_filho',ecoOrigins:[origin]});
+   }
+  }else{
+   if(!Array.isArray(c.ecoNetwork))c.ecoNetwork=[];
+   let x=c.ecoNetwork.find(x=>x.id===selected);
+   if(!x){x={id:uid(),name,kind:p.kind,relation:'nao_informado',notes:'',sourceId:'',createdAt:at};c.ecoNetwork.push(x);}
+   x.ecoOrigins=[...(x.ecoOrigins||[]),origin];x.updatedAt=at;
+  }
+  c.atualizadoEm=at;
+ });
+ if(ok){closeModal();notify('Menção confirmada e vinculada à sessão.');}
+}
+function ecoAutoOriginMarkup(c,x){
+ const origins=x.ecoOrigins||[];
+ return origins.length?'<details><summary>'+origins.length+' fala(s) vinculada(s)</summary>'+origins.map(p=>'<p>'+esc(p.quote)+'<br><small>'+esc(formatDate(p.data))+' · '+esc(ecoAutoPersonSource(c,p)?'Fonte atual':'Fonte alterada ou removida')+'</small></p>').join('')+'</details>':'';
+}
+const ecoAutoNetworkPrior=ecoNetworkPanel;ecoNetworkPanel=function(c){return ecoAutoPeoplePanel(c,'rede')+ecoAutoNetworkPrior(c)+ecoNetworkRows(c).filter(x=>x.ecoOrigins?.length).map(x=>'<section class="card"><strong>'+esc(x.name)+'</strong>'+ecoAutoOriginMarkup(c,x)+'</section>').join('');};
+const ecoAutoGenPrior=ecoRenderGenogram;ecoRenderGenogram=function(c,only='both'){return (only==='both'?ecoAutoPeoplePanel(c,'genograma'):'')+ecoAutoGenPrior(c,only)+(only==='both'?ecoFamilyMembers(c).filter(x=>x.ecoOrigins?.length).map(x=>'<section class="card"><strong>'+esc(x.nome)+'</strong>'+ecoAutoOriginMarkup(c,x)+'</section>').join(''):'');};
+const ecoAutoCasePrior=caseScreen;caseScreen=function(){const c=currentCase(),html=ecoAutoCasePrior();if(!c||!['sintese','atendimento','sessoes'].includes(tab))return html;
+ const g=ecoAutoPersonPending(c,'genograma').length,n=ecoAutoPersonPending(c,'rede').length,d=ecoDreamCandidates(c).length;
+ return '<section class="card"><h3>Informações detectadas nas sessões</h3><p>'+g+' menções familiares · '+n+' vínculos · '+d+' sonhos a revisar</p><div class="actions">'+btn('Revisar genograma','caseTab','secondary','data-id="genograma"')+btn('Revisar vínculos','caseTab','secondary','data-id="rede"')+btn('Revisar sonhos','caseTab','secondary','data-id="sonhos"')+'</div></section>'+html;};
+const ecoAutoActPrior=act;act=function(name,id,button){
+ if(['ecoAutoPersonReview','ecoAutoPersonCommit','ecoAutoPersonDismiss'].includes(name)){
+  const target=button?.dataset?.target,caseId=button?.dataset?.case;
+  const c=screen==='case'?currentCase():screen==='atlas'?state.cases.find(x=>x.id===ecoOverviewCase):null;
+  if(!c||c.id!==caseId||!['genograma','rede'].includes(target))return;
+  const p=ecoAutoPersonPending(c,target).find(x=>x.key===id);if(!p){notify('Menção não disponível.','red');return;}
+  if(name==='ecoAutoPersonReview')ecoAutoPersonReview(c,target,p);
+  if(name==='ecoAutoPersonCommit')ecoAutoPersonCommit(c,target,p);
+  if(name==='ecoAutoPersonDismiss'&&window.confirm('Ignorar somente esta menção, sem alterar registros confirmados?'))change(()=>{c.ecoAutoDismissed=[...(c.ecoAutoDismissed||[]),target+'|'+p.key];});
+  return;
+ }
+ return ecoAutoActPrior(name,id,button);
 };
 
 </script></body></html>
