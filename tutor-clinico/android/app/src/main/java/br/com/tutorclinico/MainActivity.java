@@ -117,6 +117,7 @@ public final class MainActivity extends Activity {
     private boolean showingLock = false;
     private long backgroundAt = 0;
     private boolean initialUnlockDone=false;
+    private boolean startupReady=false, startupFailed=false;
     private volatile boolean journalWhileLocked=false;
     private final Handler main = new Handler(Looper.getMainLooper());
 
@@ -162,7 +163,12 @@ public final class MainActivity extends Activity {
         hardenPrivateWebView(web);
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
-                if (unlocked && "https://app.local/".equals(url)) view.evaluateJavascript("window.appUnlock && window.appUnlock()", null);
+                if(startupFailed||startupReady||!"https://app.local/".equals(url))return;
+                view.evaluateJavascript("typeof window.appUnlock === 'function'",ready->{
+                    if(startupFailed||startupReady||isFinishing()||isDestroyed())return;
+                    if(!"true".equals(ready)){showStartupFailure();return;}
+                    startupReady=true;requestUnlock();
+                });
             }
             @Override public boolean shouldOverrideUrlLoading(WebView view, String url) { return true; }
             @Override public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) { return true; }
@@ -180,10 +186,15 @@ public final class MainActivity extends Activity {
         } catch (Exception e) {
             // A failed interface load must not show a PIN dialog over a blank WebView.
             android.util.Log.e("ECOStartup","Falha ao carregar recurso local da interface",e);
-            new AlertDialog.Builder(this).setTitle("Não foi possível abrir o ECO").setMessage("Falha ao carregar a interface local. Seus registros não foram apagados. Não desinstale nem limpe os dados; instale uma atualização compatível.").setCancelable(false).setPositiveButton("Fechar",(d,w)->finish()).show();
+            showStartupFailure();
             return;
         }
-        requestUnlock();
+        main.postDelayed(()->{if(!startupReady&&!startupFailed&&!isFinishing()&&!isDestroyed())showStartupFailure();},30000L);
+    }
+    private void showStartupFailure(){
+        if(startupFailed||isFinishing()||isDestroyed())return;
+        startupFailed=true;unlocked=false;
+        new AlertDialog.Builder(this).setTitle("Não foi possível abrir o ECO").setMessage("Falha ao iniciar a interface local. Seus registros não foram apagados. Não desinstale nem limpe os dados; instale uma atualização compatível.").setCancelable(false).setPositiveButton("Fechar",(d,w)->finish()).show();
     }
     private static void hardenPrivateWebView(WebView view){
         android.webkit.WebSettings settings=view.getSettings();
@@ -283,7 +294,7 @@ public final class MainActivity extends Activity {
         });
     }
     private void requestUnlock() {
-        if (showingLock || isFinishing()) return;
+        if (!startupReady || startupFailed || showingLock || isFinishing()) return;
         stopAutomaticCheckpoint();clearPendingBackup(); showingLock = true; accessEpoch++; journalWhileLocked=initialUnlockDone&&ml!=null&&ml.isTranscribing(); unlocked = false; clearPendingTranscriptExport(); pendingTranscriptToken = null; pendingAttachmentCase=null; pendingAttachmentTitle=null;pendingAttachmentClass=null;if(pendingAttachmentExport!=null)java.util.Arrays.fill(pendingAttachmentExport,(byte)0);pendingAttachmentExport=null; semanticEpoch++; embeddingCache.clear(); releaseWarmSemantic(); web.setVisibility(View.INVISIBLE);
         boolean needsCreate = !pref.contains("pin_hash");
         EditText input = passwordInput(needsCreate ? "Crie um PIN com 6 ou mais dígitos" : "Digite seu PIN");
@@ -711,8 +722,10 @@ public final class MainActivity extends Activity {
         @JavascriptInterface public String getEngineInfo() {
             try {
                 JSONObject info = new JSONObject();
-                info.put("versionName", "0.24.0-arm64-beta");
-                info.put("versionCode", 29);
+                android.content.pm.PackageInfo installed=getPackageManager().getPackageInfo(getPackageName(),0);
+                info.put("versionName",installed.versionName);
+                info.put("versionCode",installed.getLongVersionCode());
+                info.put("packageName",getPackageName());
                 info.put("abi", "arm64-v8a");
                 info.put("debuggable",(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
                 try{
@@ -753,7 +766,7 @@ public final class MainActivity extends Activity {
                 info.put("databaseType", "SQLite-Transactional-AES-GCM-v5");
                 return info.toString();
             } catch (Exception e) {
-                return "{\"versionName\":\"0.24.0-arm64-beta\",\"versionCode\":29}";
+                return "{}";
             }
         }
 
