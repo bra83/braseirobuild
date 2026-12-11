@@ -164,7 +164,7 @@ public final class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
                 if(startupFailed||startupReady||!"https://app.local/".equals(url))return;
-                view.evaluateJavascript("typeof window.appUnlock === 'function'",ready->{
+                view.evaluateJavascript("window.ecoStartupReady === true && typeof window.appUnlock === 'function'",ready->{
                     if(startupFailed||startupReady||isFinishing()||isDestroyed())return;
                     if(!"true".equals(ready)){showStartupFailure();return;}
                     startupReady=true;requestUnlock();
