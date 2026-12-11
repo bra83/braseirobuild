@@ -44,7 +44,19 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     expanded=lg["author_benchmark"]
     assert expanded["clinical_validation"] is False
     # Read the actual catalog inside the APK. Never duplicate author counts.
-    html=z.read("assets/index.html").decode("utf-8")
+    # Verify the actual packaged startup bytes against the native reader budget.
+    from pathlib import Path
+    startup=Path("app/src/main/java/br/com/tutorclinico/MainActivity.java").read_text()
+    limit=re.search(r"STARTUP_HTML_MAX_BYTES=(\d+)\*(\d+)\*(\d+);",startup)
+    assert limit, "Native startup limit absent"
+    import math
+    startup_max=math.prod(map(int,limit.groups()))
+    asset=z.read("assets/index.html")
+    assert 0<len(asset)<=startup_max, f"Startup asset {len(asset)} exceeds native limit {startup_max}"
+    html=asset.decode("utf-8")
+    assert "window.appUnlock" in html and "{{ECO_APP_ICON}}" in html
+    assert "readStartupHtml(in)" in startup
+    print(f"PASS packaged startup HTML {len(asset)} bytes within native budget {startup_max}",flush=True)
     catalog=json.loads(re.search(r"const ecoPerspectiveCatalog=(\[.*?\]);\n",html).group(1))
     authors=[row[1] for row in catalog]
     count=len(authors)
