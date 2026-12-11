@@ -274,7 +274,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$ECO_KEYSTORE_B64" ]; then
-            if grep -Eq "versionName '1\.0\.(1|2-lab|3-lab)'" app/build.gradle; then echo "::error::ECO 1.0 exige assinatura permanente."; exit 1; fi
+            if grep -Eq "versionName '1\.0\.(1|2-lab|3-lab|4-lab)'" app/build.gradle; then echo "::error::ECO 1.0 exige assinatura permanente."; exit 1; fi
             echo "stable=false" >> "$GITHUB_OUTPUT"
             echo "::warning::Sem chave permanente: APK de teste pode exigir reinstalação."
             exit 0
@@ -307,6 +307,10 @@ jobs:
             grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='35' versionName='1.0.3-lab'" build/eco-security-evidence/release-badging.txt
             test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado diferente da versão anterior."; exit 1; }
           fi
+          if grep -q "versionName '1.0.4-lab'" app/build.gradle; then
+            grep -Eq "^package: name='br.com.tutorclinico.offline' versionCode='36' versionName='1.0.4-lab'" build/eco-security-evidence/release-badging.txt
+            test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb" || { echo "::error::Certificado diferente da versão anterior."; exit 1; }
+          fi
           if grep -q '^application-debuggable' build/eco-security-evidence/release-badging.txt; then echo "::error::APK depurável."; exit 1; fi
           python qa/eco_security_policy.py build/eco-security-evidence/release-badging.txt
           python qa/verify_arm64_apk.py "$apk"
@@ -318,7 +322,7 @@ jobs:
             printf 'apk_sha256=%s\n' "$(sha256sum "$apk" | cut -d' ' -f1)"
             grep '^package:' build/eco-security-evidence/release-badging.txt
           } > app/build/outputs/apk/release/eco-release-provenance.txt
-          if grep -q "versionName '1.0.3-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.3-lab-arm64-signed" >> "$GITHUB_OUTPUT"; elif grep -q "versionName '1.0.2-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.2-lab-arm64-signed" >> "$GITHUB_OUTPUT"; else echo "artifact=ECO-v1.0.1-arm64-stable" >> "$GITHUB_OUTPUT"; fi
+          if grep -q "versionName '1.0.4-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.4-lab-arm64-signed" >> "$GITHUB_OUTPUT"; elif grep -q "versionName '1.0.3-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.3-lab-arm64-signed" >> "$GITHUB_OUTPUT"; elif grep -q "versionName '1.0.2-lab'" app/build.gradle; then echo "artifact=ECO-v1.0.2-lab-arm64-signed" >> "$GITHUB_OUTPUT"; else echo "artifact=ECO-v1.0.1-arm64-stable" >> "$GITHUB_OUTPUT"; fi
           echo "stable=true" >> "$GITHUB_OUTPUT"
       - name: Publicar APK atualizável
         if: steps.signing.outputs.stable == 'true'
