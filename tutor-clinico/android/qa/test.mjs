@@ -2258,7 +2258,8 @@ test('ECO corrective release fails closed for failed author-generation capabilit
  assert.ok(main.includes('info.put("llmPerspectiveReleaseEnabled",LocalLlmEngine.PERSPECTIVE_RELEASE_ENABLED)'));
  assert.ok(script.includes('llmPerspectiveReleaseEnabled===true'));
  assert.ok(script.includes('if(!editorialOnly&&!hybrid&&!ecoPerspectiveNeuralEnabled())'));
- assert.ok(script.includes('if(hybrid&&(!ecoHybridDraftAvailable()||!window.confirm('));
+ assert.ok(script.includes('if(hybrid&&!qwen3&&(!ecoHybridDraftAvailable()||!window.confirm('));
+ assert.ok(script.includes('if(qwen3&&(!hybrid||!ecoQwen3DraftAvailable()||!window.confirm('));
  assert.ok(script.includes("mode:'perspectiveHybrid',profile:'perspective',draftOnly:true"));
  assert.ok(main.includes('EcoExperimentalCascade.sessionDraft(getApplicationContext(),req,active)'));
  const gate=fs.readFileSync(new URL('./audit_clinical_generation.mjs',import.meta.url),'utf8');
@@ -2337,4 +2338,29 @@ test('Android Back is handled internally without finishing the activity, includi
   const getter=context.document.getElementById;context.document.getElementById=id=>id==='popup'?null:getter(id);
   try{assert.equal(js('window.ecoAndroidBack()'),true);assert.equal(js('screen'),'session');js("screen='home'");assert.equal(js('window.ecoAndroidBack()'),true);assert.equal(js('screen'),'home');}finally{context.document.getElementById=getter;}
  }finally{context.backTestRestore=before;js("(()=>{const v=JSON.parse(backTestRestore);screen=v.screen;tab=v.tab;ecoStatus=v.status;})()");}
+});
+
+test('Qwen3 perspectives are separately opt-in, native guarded, and never enable production generation',()=>{
+ const java=fs.readFileSync(new URL('../app/src/main/java/br/com/tutorclinico/EcoExperimentalCascade.java',import.meta.url),'utf8');
+ assert.match(java,/qwen3\?qwen3Available\(c\):sessionDraftAvailable\(c\)/);
+ assert.ok(java.includes('req.optBoolean("draftOnly",false)'));
+ assert.ok(java.includes('stopSpeech(quote)'));
+ assert.ok(java.includes('if(qwen3)prompt=qwen3SessionPrompt(prompt)'));
+ assert.ok(java.includes('qwen3?generateQwen3(c,prompt,req.getLong("remaining"),active)'));
+ assert.ok(java.includes('.put("clinicalValidation",false).put("draftOnly",true)'));
+ assert.ok(script.includes("name==='ecoPerspectiveQwen3'"));
+ assert.ok(script.includes("r.hybridModel=r.qwen3?'Qwen3 1,7B'"));
+ assert.ok(script.includes('r.generationAttempt>=(r.qwen3?3:7)'));
+ assert.ok(script.includes('r.hybrid&&!r.qwen3&&r.mode'));
+ assert.ok(script.includes("v.model!==r.hybridModel"));
+ assert.ok(script.includes("ecoPerspectiveNliValid(v,r.nliPairs.length)"));
+ const old=context.window.NativeVault.getEngineInfo;
+ try{
+  context.window.NativeVault.getEngineInfo=()=>JSON.stringify({llmQwen3Available:true,llmPerspectiveReleaseEnabled:false,llmHybridDraftAvailable:false});
+  assert.equal(js('ecoQwen3DraftAvailable()'),true);
+  assert.equal(js('ecoHybridDraftAvailable()'),false);
+  assert.equal(js('ecoPerspectiveNeuralEnabled()'),false);
+  context.window.NativeVault.getEngineInfo=()=>JSON.stringify({llmQwen3Runtime:true,llmQwen3Available:false});
+  assert.equal(js('ecoQwen3DraftAvailable()'),false);
+ }finally{if(old)context.window.NativeVault.getEngineInfo=old;else delete context.window.NativeVault.getEngineInfo;}
 });
