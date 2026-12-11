@@ -124,10 +124,24 @@
     "artifact_name": "ECO-v1.0.3-lab-arm64-signed",
     "physical_validation": false,
     "clinical_validation": false,
-    "release_state": "CI de pré-compilação aprovado; solicitada compilação integral e verificação da assinatura permanente, não publicar antes da aprovação.",
+    "release_state": "CI integral aprovado; APK assinado publicado. Validação física e científica pendentes.",
     "scientific_criteria": {
       "closed": 30,
       "total": 42
+    },
+    "verified_release": {
+      "run": 48711855105,
+      "job": 149736839997,
+      "commit": "039da2104e3409ccdced2022720a30d9a340b884",
+      "artifact": 16489165794,
+      "zip_sha256": "7690254810bcf3b28dcf8ebd858db8c43c7bb9b0380fa74492e483ed4265e821",
+      "zip_bytes": 1715790406,
+      "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+      "versionCode": 35,
+      "versionName": "1.0.3-lab",
+      "applicationId": "br.com.tutorclinico.offline",
+      "physical_validation": false,
+      "clinical_validation": false
     }
   }
 }
