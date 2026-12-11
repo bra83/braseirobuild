@@ -171,13 +171,18 @@ public final class MainActivity extends Activity {
         web.setVisibility(View.INVISIBLE);
         setContentView(web);
         try (InputStream in = getAssets().open("index.html")) {
-            String html = new String(readLimited(in, 1000000), StandardCharsets.UTF_8);
+            String html = readStartupHtml(in);
             try (InputStream icon = getAssets().open("eco_logo.png")) {
                 String iconUri = "data:image/png;base64," + android.util.Base64.encodeToString(readLimited(icon,100000),android.util.Base64.NO_WRAP);
                 html = html.replace("{{ECO_APP_ICON}}", iconUri);
             }
             web.loadDataWithBaseURL("https://app.local/", html, "text/html", "UTF-8", null);
-        } catch (Exception e) { showToast("Falha ao carregar aplicativo"); }
+        } catch (Exception e) {
+            // A failed interface load must not show a PIN dialog over a blank WebView.
+            android.util.Log.e("ECOStartup","Falha ao carregar recurso local da interface",e);
+            new AlertDialog.Builder(this).setTitle("Não foi possível abrir o ECO").setMessage("Falha ao carregar a interface local. Seus registros não foram apagados. Não desinstale nem limpe os dados; instale uma atualização compatível.").setCancelable(false).setPositiveButton("Fechar",(d,w)->finish()).show();
+            return;
+        }
         requestUnlock();
     }
     private static void hardenPrivateWebView(WebView view){
@@ -203,6 +208,12 @@ public final class MainActivity extends Activity {
                 if("true".equals(v))deliverDivaStudyBatch(payload,token,epoch,index+1);else divaStudyBusy.set(false);
             });
         }catch(Exception ignored){divaStudyBusy.set(false);}
+    }
+    static final int STARTUP_HTML_MAX_BYTES=4*1024*1024;
+    static String readStartupHtml(InputStream in)throws Exception{
+        String html=new String(readLimited(in,STARTUP_HTML_MAX_BYTES),StandardCharsets.UTF_8);
+        if(!html.contains("window.appUnlock")||!html.contains("{{ECO_APP_ICON}}"))throw new IOException("Interface local incompleta");
+        return html;
     }
     private static byte[] readLimited(InputStream in, int max) throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
