@@ -50,3 +50,22 @@ assert.equal(run("ecoPerspectiveRun.results.length"),1);
 assert.equal(run("Boolean(ecoPerspectiveRun.results[0].neuralDraft)"),false);
 assert.equal(run("ecoPerspectiveNeuralEnabled()"),false);
 console.log('PASS session hybrid dispatch, memory-only fallback, strict rejection and no production promotion');
+
+
+// Qwen3 is optional, uses a different bridge and never displaces Qwen 2.5.
+run("screen='settings'");
+assert.match(run("ecoQwen3TrialPanel({llmQwen3Runtime:true,llmQwen3Available:true})"),/Testar Qwen3/);
+assert.doesNotMatch(run("ecoQwen3TrialPanel({llmQwen3Runtime:false})"),/Importar Qwen3 GGUF/);
+run("ecoQwen3Start()");
+req=calls.at(-1);assert.equal(req.mode,'qwen3Trial');assert.equal(req.fixture,'qwen3-painting');
+assert.equal(Object.hasOwn(req,'sources'),false);
+const q3output='Hipótese: Pode ser útil explorar a criatividade ao pintar.\nJustificativa: Pintar pode ser uma experiência de criatividade.\nExemplo: Como você viveu esse momento ao pintar?';
+run("window.nativeSemanticResult("+JSON.stringify(JSON.stringify({id:req.id,model:'Qwen3 1,7B',draft:q3output,clinicalValidation:false,syntheticOnly:true}))+")");
+assert.equal(run("ecoCascadeTrial.pending"),false);
+assert.equal(run("ecoCascadeTrial.result"),q3output);
+run("ecoQwen3Start()");
+req=calls.at(-1);
+run("window.nativeSemanticResult("+JSON.stringify(JSON.stringify({id:req.id,model:'Qwen3 1,7B',draft:'<think>invalid</think>',clinicalValidation:false,syntheticOnly:true}))+")");
+assert.equal(run("ecoCascadeTrial.result"),'');
+assert.equal(run("ecoPerspectiveNeuralEnabled()"),false);
+console.log('PASS Qwen3 separate fixed fixture, format rejection and original production guard');
