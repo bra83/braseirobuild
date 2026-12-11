@@ -12,7 +12,7 @@
     <application android:allowBackup="false" android:fullBackupContent="false"
         android:dataExtractionRules="@xml/eco_data_extraction_rules"
         android:usesCleartextTraffic="false" android:label="ECO" android:icon="@drawable/eco_logo" android:theme="@style/AppTheme"
-        android:supportsRtl="true">
+        android:supportsRtl="true" android:enableOnBackInvokedCallback="false">
         <service android:name=".TranscriptionService" android:exported="false" android:foregroundServiceType="mediaProcessing|dataSync"/>
         <receiver android:name=".AgendaReminderReceiver" android:exported="false">
             <intent-filter>
