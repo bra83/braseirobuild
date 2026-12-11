@@ -7468,12 +7468,13 @@ function ecoAutoOriginMarkup(c,x){
  return origins.length?'<details><summary>'+origins.length+' fala(s) vinculada(s)</summary>'+origins.map(p=>'<p>'+esc(p.quote)+'<br><small>'+esc(formatDate(p.data))+' · '+esc(ecoAutoPersonSource(c,p)?'Fonte atual':'Fonte alterada ou removida')+'</small></p>').join('')+'</details>':'';
 }
 const ecoAutoNetworkPrior=ecoNetworkPanel;ecoNetworkPanel=function(c){return ecoAutoPeoplePanel(c,'rede')+ecoAutoNetworkPrior(c)+ecoNetworkRows(c).filter(x=>x.ecoOrigins?.length).map(x=>'<section class="card"><strong>'+esc(x.name)+'</strong>'+ecoAutoOriginMarkup(c,x)+'</section>').join('');};
-const ecoAutoGenPrior=ecoRenderGenogram;ecoRenderGenogram=function(c,only='both'){return (only==='both'?ecoAutoPeoplePanel(c,'genograma'):'')+ecoAutoGenPrior(c,only)+(only==='both'?ecoFamilyMembers(c).filter(x=>x.ecoOrigins?.length).map(x=>'<section class="card"><strong>'+esc(x.nome)+'</strong>'+ecoAutoOriginMarkup(c,x)+'</section>').join(''):'');};
+const ecoAutoGenPrior=ecoRenderGenogram;ecoRenderGenogram=function(c,only='both'){return (only!=='cronologia'?ecoAutoPeoplePanel(c,'genograma'):'')+ecoAutoGenPrior(c,only)+(only!=='cronologia'?ecoFamilyMembers(c).filter(x=>x.ecoOrigins?.length).map(x=>'<section class="card"><strong>'+esc(x.nome)+'</strong>'+ecoAutoOriginMarkup(c,x)+'</section>').join(''):'');};
 const ecoAutoCasePrior=caseScreen;caseScreen=function(){const c=currentCase(),html=ecoAutoCasePrior();if(!c||!['sintese','atendimento','sessoes'].includes(tab))return html;
  const g=ecoAutoPersonPending(c,'genograma').length,n=ecoAutoPersonPending(c,'rede').length,d=ecoDreamCandidates(c).length;
  return '<section class="card"><h3>Informações detectadas nas sessões</h3><p>'+g+' menções familiares · '+n+' vínculos · '+d+' sonhos a revisar</p><div class="actions">'+btn('Revisar genograma','caseTab','secondary','data-id="genograma"')+btn('Revisar vínculos','caseTab','secondary','data-id="rede"')+btn('Revisar sonhos','caseTab','secondary','data-id="sonhos"')+'</div></section>'+html;};
 const ecoAutoActPrior=act;act=function(name,id,button){
  if(['ecoAutoPersonReview','ecoAutoPersonCommit','ecoAutoPersonDismiss'].includes(name)){
+  if(!ecoClinicalDraftFlush()||!ecoResidualFlush()){notify('Guarde o rascunho antes de revisar menções.','red');return;}
   const target=button?.dataset?.target,caseId=button?.dataset?.case;
   const c=screen==='case'?currentCase():screen==='atlas'?state.cases.find(x=>x.id===ecoOverviewCase):null;
   if(!c||c.id!==caseId||!['genograma','rede'].includes(target))return;
