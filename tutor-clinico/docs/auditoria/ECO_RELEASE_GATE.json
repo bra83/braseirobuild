@@ -143,5 +143,19 @@
       "physical_validation": false,
       "clinical_validation": false
     }
+  },
+  "startup_hotfix_candidate": {
+    "version": "1.0.4-lab",
+    "versionCode": 36,
+    "applicationId": "br.com.tutorclinico.offline",
+    "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+    "scope": "Corrige limite de leitura de interface em MainActivity: 1.057.157 bytes excediam 1.000.000. Limite 4 MiB, erro nativo visível, teste do leitor com recurso real e gate no APK empacotado. Sem alterações ao banco ou à chave. Modularização de modelos é trabalho separado para evitar regressão de inicialização e perda de dados.",
+    "source_bad_release": "039da2104e3409ccdced2022720a30d9a340b884",
+    "previous_release_run": 48711855105,
+    "previous_release_artifact": 16489165794,
+    "physical_validation": false,
+    "clinical_validation": false,
+    "release_state": "Compilação corretiva solicitada. Instalação física sobre APK anteriormente instalado não comprovada.",
+    "artifact_name": "ECO-v1.0.4-lab-arm64-signed"
   }
 }
