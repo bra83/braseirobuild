@@ -2364,3 +2364,25 @@ test('Qwen3 perspectives are separately opt-in, native guarded, and never enable
   assert.equal(js('ecoQwen3DraftAvailable()'),false);
  }finally{if(old)context.window.NativeVault.getEngineInfo=old;else delete context.window.NativeVault.getEngineInfo;}
 });
+
+
+test('Installed version and permanent certificate come from Android, not historical UI labels',()=>{
+ const native=fs.readFileSync(new URL('../app/src/main/java/br/com/tutorclinico/MainActivity.java',import.meta.url),'utf8');
+ assert.ok(native.includes('getPackageManager().getPackageInfo(getPackageName(),0)'));
+ assert.ok(native.includes('installed.getLongVersionCode()'));
+ assert.equal(js('window.ecoStartupReady'),true);
+ assert.ok(native.includes("window.ecoStartupReady === true && typeof window.appUnlock === 'function'"));
+ assert.ok(native.includes('startupReady=true;requestUnlock();'));
+ assert.ok(native.includes('if (!startupReady || startupFailed || showingLock || isFinishing()) return;'));
+ assert.ok(native.includes('Não desinstale nem limpe os dados'));
+ const old=context.window.NativeVault.getEngineInfo;
+ try{
+  context.window.NativeVault.getEngineInfo=()=>JSON.stringify({versionName:'1.0.5-lab',versionCode:37,packageName:'br.com.tutorclinico.offline',debuggable:false,signerSha256:'f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb'});
+  assert.equal(js('ecoInstalledVersion()'),'1.0.5-lab (build 37)');
+  assert.match(js('settingsScreen()'),/1\.0\.5-lab \(build 37\)/);
+  assert.match(js('ecoDeviceSecurityMarkup()'),/Certificado permanente do ECO/);
+  context.window.NativeVault.getEngineInfo=()=>JSON.stringify({debuggable:false,signerSha256:'different'});
+  assert.match(js('ecoDeviceSecurityMarkup()'),/Certificado diferente da chave permanente/);
+  assert.equal(js('ecoInstalledVersion()'),'Versão instalada não verificada');
+ }finally{if(old)context.window.NativeVault.getEngineInfo=old;else delete context.window.NativeVault.getEngineInfo;}
+});
