@@ -2265,3 +2265,20 @@ test('ECO corrective release fails closed for failed author-generation capabilit
  assert.ok(gate.includes('if(gate.author_generation_release.enabled)assert.ok(authorQualityPassed'));
  assert.ok(gate.includes('editorial_fallback_counts_as_neural:false'));
 });
+
+
+test('Automatic family and network proposals preserve exact provenance and exclude therapist or imagined dream people',()=>{
+ const result=JSON.parse(js("JSON.stringify(ecoAutoPeople({sessoes:[{id:'auto-s1',data:'2026-11-25',mlSegments:[{text:'Minha mãe é exigente. Meu irmão Pedro conversa comigo.',speaker:'paciente',startMs:0},{text:'Meu pai mora longe.',speaker:'terapeuta',startMs:100},{text:'Sonhei com minha irmã.',speaker:'paciente',startMs:200},{text:'Se eu tivesse meu filho aqui.',speaker:'paciente',startMs:300},{text:'Meu amigo João me ouviu.',speaker:'paciente',startMs:400}]}]}))"));
+ assert.deepEqual(result.map(x=>x.kin).sort(),['amigo','irmao','mae']);
+ assert.equal(result.find(x=>x.kin==='irmao').name,'Pedro');
+ assert.ok(result.every(x=>x.sessionId==='auto-s1'&&x.speaker==='paciente'&&x.quote));
+ const fixture={id:'auto-case',nome:'Fictício',sessoes:[{id:'auto-s1',data:'2026-11-25',mlSegments:[{text:'Minha mãe é exigente.',speaker:'paciente',startMs:0}]}]};
+ context.autoFixture=fixture;
+ assert.equal(js("ecoAutoPersonPending(autoFixture,'genograma').length"),1);
+ js("autoFixture.genograma={membros:[{id:'m1',nome:'Mãe',parentesco:'Mãe',ecoOrigins:[ecoAutoPeople(autoFixture)[0]]}],relacoes:[]}");
+ assert.equal(js("ecoAutoPersonPending(autoFixture,'genograma').length"),0);
+ assert.equal(js("ecoAutoPersonPending(autoFixture,'rede').length"),1);
+ assert.equal(js("ecoAutoPersonSource(autoFixture,autoFixture.genograma.membros[0].ecoOrigins[0])"),true);
+ js("autoFixture.sessoes[0].mlSegments[0].text='Relato retificado.'");
+ assert.equal(js("ecoAutoPersonSource(autoFixture,autoFixture.genograma.membros[0].ecoOrigins[0])"),false);
+});
