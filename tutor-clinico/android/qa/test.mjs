@@ -2282,3 +2282,19 @@ test('Automatic family and network proposals preserve exact provenance and exclu
  js("autoFixture.sessoes[0].mlSegments[0].text='Relato retificado.'");
  assert.equal(js("ecoAutoPersonSource(autoFixture,autoFixture.genograma.membros[0].ecoOrigins[0])"),false);
 });
+
+
+test('Automatic people provenance detects speaker and source revisions; family generations remain editable',()=>{
+ context.autoSourceFixture={id:'source-case',sessoes:[{id:'source-s1',data:'2026-12-11',mlSegments:[{text:'Minha mãe trabalha.',speaker:'desconhecido',startMs:0}]}]};
+ js("autoSourceFixture.ecoNetwork=[{id:'net-1',name:'Mãe',kind:'familia',ecoOrigins:[ecoAutoPeople(autoSourceFixture)[0]]}]");
+ assert.equal(js("ecoAutoPersonPending(autoSourceFixture,'rede').length"),0);
+ assert.equal(js("ecoNetworkSource(autoSourceFixture,autoSourceFixture.ecoNetwork[0])"),'Fonte atual · sessão');
+ js("autoSourceFixture.sessoes[0].mlSegments[0].speaker='paciente'");
+ assert.equal(js("ecoAutoPersonSource(autoSourceFixture,autoSourceFixture.ecoNetwork[0].ecoOrigins[0])"),false);
+ assert.equal(js("ecoAutoPersonPending(autoSourceFixture,'rede').length"),1);
+ assert.equal(js("ecoNetworkSource(autoSourceFixture,autoSourceFixture.ecoNetwork[0])"),'Fonte alterada ou removida');
+ js("autoSourceFixture.sessoes[0].mlSegments[0].speaker='terapeuta'");
+ assert.equal(js("ecoAutoPersonPending(autoSourceFixture,'rede').length"),0);
+ assert.equal(js("ecoAutoFamilyGeneration('G2')"),'G2 (Pais/Tios)');
+ assert.equal(js("ecoAutoFamilyGeneration('G4 (Filhos)')"),'G4 (Filhos)');
+});
