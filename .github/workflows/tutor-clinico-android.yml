@@ -201,7 +201,9 @@ jobs:
           sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018"
           yes | sdkmanager --licenses >/dev/null || true
       - name: Preparar e testar geração local Qwen e compilar ARM64
-        run: bash qa/provision_llm.sh
+        run: |
+          bash qa/provision_llm.sh
+          bash qa/provision_qwen3.sh
       - name: Publicar avaliação neural dos 22 autores
         if: always()
         uses: actions/upload-artifact@v4
