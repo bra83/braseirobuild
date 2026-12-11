@@ -698,6 +698,7 @@ function ecoAsrSelectionChange(target){
  return true;
 }
 function ecoAsrInfo(){try{return JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}');}catch(e){return {};}}
+function ecoInstalledVersion(){const i=ecoAsrInfo();return typeof i.versionName==='string'&&i.versionName&&Number.isSafeInteger(i.versionCode)&&i.versionCode>0?i.versionName+' (build '+i.versionCode+')':'Versão instalada não verificada';}
 function ecoAsrOptions(selected,mic){
  const info=ecoAsrInfo();
  return ecoAsrCatalog.map(([id,label,flag])=>{
@@ -716,10 +717,10 @@ function settingsScreen(){
  const asrMod=state.settings?.asrModel||ecoChosenAsr||"tagarela";
  return `${head('ECO / Configurações','Ajustes e Diagnóstico','Sistema local autônomo com IA neural sem dependência de nuvem.')}`+
  `<div class="card"><h2>Identidade e Versão do Sistema</h2>`+
- `<div class="kv"><strong>Versão instalada</strong><span>0.24.0-arm64-beta (build 29)</span></div>`+
+ `<div class="kv"><strong>Versão instalada</strong><span>${esc(ecoInstalledVersion())}</span></div>`+
  `<div class="kv"><strong>Arquitetura nativa</strong><span>ARM64 (arm64-v8a) · Android 9+ · interface adaptável</span></div>`+
- `<div class="kv"><strong>Commit de compilação</strong><span>codex/eco-023-takeover-20261125</span></div>`+
- `<div class="kv"><strong>Identificador Android</strong><span>br.com.tutorclinico.offline</span></div>`+
+ `<div class="kv"><strong>Canal de desenvolvimento</strong><span>codex/eco-023-takeover-20261125</span></div>`+
+ `<div class="kv"><strong>Identificador Android</strong><span>${esc(ecoAsrInfo().packageName||'Não verificado')}</span></div>`+
  `<div class="kv"><strong>Namespace</strong><span>br.com.tutorclinico</span></div>`+ecoDeviceSecurityMarkup()+
  `</div>`+
  `<div class="card"><h2>Motores de Voz e IA Offline</h2>`+
@@ -741,7 +742,7 @@ function settingsScreen(){
  `<div class="card"><h2>Cópia de segurança</h2><p>Exporte uma cópia protegida ou importe um backup existente. A importação identifica o formato e solicita a senha original depois de selecionar o arquivo.</p><div class="field"><label for="backupPass">Senha para exportação (mínimo 10 caracteres)</label><input id="backupPass" type="password" autocomplete="new-password" placeholder="Crie uma senha forte"></div><div class="actions">${btn('Exportar cofre integral','ecoFullVaultExport','')}${btn('Importar backup (qualquer formato)','ecoFullVaultImport','secondary')}</div><label class="field"><input id="ecoFullVaultDiary" type="checkbox"> Incluir diário privado e autoanálise pessoal (opcional)</label><p class="small muted">Cópia única cifrada de casos, sessões, agenda, históricos, rascunhos e anexos, até 8 GiB. Não inclui gravações temporárias, PIN ou chaves do aparelho. Finalize o processamento de áudio antes de exportar. Restaurar cofre integral exige um cofre vazio. Arquivos antigos .psicbackup ou .json são mesclados sem sobrescrever.</p><div class="actions">${btn('Exportar backup JSON (legado)','exportBackup','secondary')}${btn('Importar backup antigo (.psicbackup / .json)','importBackup','secondary')}</div><div class="actions">${btn('Exportar backup clínico sem anexos','ecoClinicalBackupOnly','secondary')}${btn('Exportar anexos em grande volume','ecoArchiveExport','secondary')}${btn('Restaurar arquivo de anexos','ecoArchiveImport','secondary')}</div><p class="small muted">Arquivo complementar cifrado de anexos (até 8 GiB; cada arquivo até 8 MB). Para recuperar o consultório, restaure primeiro os casos do backup clínico e depois os anexos. Nenhum anexo local é substituído; arquivo incompleto ou conflitante cancela toda a restauração.</p><p class="notice">Você precisa lembrar a senha: ela não pode ser recuperada pelo aplicativo. A importação adiciona somente casos ainda não presentes, sem substituir registros existentes.</p></div>`+
  `<div class="card"><h2>Privacidade e Segurança Operacional</h2><p>● Não há permissão de internet no aplicativo (android.permission.INTERNET ausente).</p><p>● O arquivo interno é criptografado com AES-256-GCM com chave do Android Keystore.</p><p>● O aplicativo exige PIN local e bloqueia capturas de tela via FLAG_SECURE.</p><p>● O backup externo usa AES-256-GCM e chave derivada com PBKDF2 (240.000 iterações).</p><p class="muted small">O PIN controla o acesso à interface; a criptografia interna utiliza uma chave protegida por hardware do dispositivo.</p></div>`+
  `<div class="card"><h2>Compatibilidade</h2><p>Permite importar o backup JSON simples do Tutor Clínico original. Como ele não possui criptografia, trate esse arquivo com cuidado. O aplicativo converte registros de sessão para o formato ECO com identificadores imutáveis.</p></div>`+
- `<p class="notice">Ambiente de homologação e certificação ECO v0.24.0-arm64-beta. Utilize somente dados simulados/fictícios até aprovação da auditoria de conformidade.</p>`;}
+ `<p class="notice">Ambiente de homologação ECO. Utilize somente dados simulados/fictícios até aprovação da auditoria de conformidade.</p>`;}
 function validDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(value||'')&&(() => {const d=new Date(value+'T12:00:00');return d.getFullYear()===Number(value.slice(0,4))&&d.getMonth()+1===Number(value.slice(5,7))&&d.getDate()===Number(value.slice(8,10));})();}
 function validateWizard(){
  if(wizardStep===0){if(!draft.nome.trim()){notify('Informe um apelido.','red');return false;}
@@ -4759,7 +4760,8 @@ function ecoQwenStatusText(info){
 }
 function ecoDeviceSecurityMarkup(){
  let i={};try{i=JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}');}catch(e){}
- return '<div class="kv"><strong>Assinatura APK</strong><span>'+esc(i.debuggable===true?'Depuração · não homologado':i.debuggable===false?'Não depurável · conferir certificado autorizado':'Não verificada')+'</span></div><div class="kv"><strong>Certificado SHA-256</strong><span style="overflow-wrap:anywhere">'+esc(i.signerSha256||'Indisponível')+'</span></div>';
+ const cert=String(i.signerSha256||'').toLowerCase();const stable=cert==='f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb';
+ return '<div class="kv"><strong>Assinatura APK</strong><span>'+esc(i.debuggable===true?'Depuração · não homologado':i.debuggable===false&&stable?'Certificado permanente do ECO':i.debuggable===false&&cert?'Certificado diferente da chave permanente':'Não verificada')+'</span></div><div class="kv"><strong>Certificado SHA-256</strong><span style="overflow-wrap:anywhere">'+esc(i.signerSha256||'Indisponível')+'</span></div>';
 }
 function ecoQwenStatusMarkup(){
  let info={};try{info=JSON.parse(window.NativeVault?.getEngineInfo?.()||'{}');}catch(e){}
@@ -7507,4 +7509,5 @@ const ecoAutoActPrior=act;act=function(name,id,button){
  return ecoAutoActPrior(name,id,button);
 };
 
+window.ecoStartupReady=true;
 </script></body></html>
