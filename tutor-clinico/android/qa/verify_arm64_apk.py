@@ -103,4 +103,10 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert exe in libs
     with z.open(exe) as f: elf=f.read(64)
     assert elf[:4]==b"\x7fELF" and elf[4]==2 and elf[5]==1 and int.from_bytes(elf[18:20],"little")==183
+    q3="lib/arm64-v8a/libeco_generate_qwen3.so"
+    assert q3 in libs, "Missing optional Qwen3 runtime"
+    with z.open(q3) as f: elf=f.read(64)
+    assert elf[:4]==b"\x7fELF" and elf[4]==2 and elf[5]==1 and int.from_bytes(elf[18:20],"little")==183
+    assert z.getinfo("assets/llm/llama-qwen3-license.txt").file_size>0
+    assert b"d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5" in z.read("assets/llm/qwen3-attribution.txt")
     print("PASS APK integrity, ARM64 libraries and all required offline models",flush=True)
