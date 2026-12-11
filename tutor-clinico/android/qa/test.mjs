@@ -191,7 +191,7 @@ test('ECO Whisper Base para arquivos sem API externa',()=>{
  assert.match(app,/whisper-android:1.0.0/);
  assert.match(wf,/ggml-base.bin/);
  js("act('ecoOpen',state.cases[0].id);act('ecoWorkspaceTab','captura')");
- assert.match(js("sessionScreen()"),/Whisper Base · mais rápido/);
+ assert.match(js("sessionScreen()"),/Whisper Base · rápido/);
 });
 
 test('ECO 0.6.1 não trata Whisper em andamento como microfone parado',()=>{
@@ -1189,7 +1189,9 @@ test('Vosk rápido é selecionável e não troca silenciosamente para Whisper',(
  assert.match(view,/value="vosk" selected/);
  const ml=fs.readFileSync(new URL('../app/src/main/java/br/com/tutorclinico/MlSessionEngine.java',import.meta.url),'utf8');
  const engine=fs.readFileSync(new URL('../app/src/main/java/br/com/tutorclinico/WhisperFileEngine.kt',import.meta.url),'utf8');
- assert.match(ml,/fileModelName="vosk"\.equals\(engine\)\?"vosk"/);
+ assert.match(ml,/final String chosen=normalizeAsr\(engine\)/);
+ assert.match(ml,/fileModelName=chosen;/);
+ assert.match(ml,/Arrays\.asList\("tagarela","vosk","base","small","parakeet","nemotron","nemotron-ptbr","turbo"\)/);
  assert.match(engine,/if\(voskFast\)/);
  js("ecoChosenMic='tagarela';ecoChosenAsr='tagarela'");
 });
