@@ -726,6 +726,19 @@ public final class MainActivity extends Activity {
                 info.put("versionName",installed.versionName);
                 info.put("versionCode",installed.getLongVersionCode());
                 info.put("packageName",getPackageName());
+                info.put("manufacturer",android.os.Build.MANUFACTURER);
+                info.put("deviceModel",android.os.Build.MODEL);
+                android.content.res.Configuration config=getResources().getConfiguration();
+                info.put("tablet",config.smallestScreenWidthDp>=600);
+                info.put("smallestWidthDp",config.smallestScreenWidthDp);
+                android.app.ActivityManager memory=(android.app.ActivityManager)getSystemService(Context.ACTIVITY_SERVICE);
+                if(memory!=null){
+                    android.app.ActivityManager.MemoryInfo m=new android.app.ActivityManager.MemoryInfo();
+                    memory.getMemoryInfo(m);
+                    info.put("totalRamMiB",m.totalMem/(1024L*1024L));
+                    info.put("availableRamMiB",m.availMem/(1024L*1024L));
+                    info.put("lowMemory",m.lowMemory);
+                }
                 info.put("abi", "arm64-v8a");
                 info.put("debuggable",(getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE)!=0);
                 try{
