@@ -37,7 +37,7 @@ console.log('PASS fixed fictional cases, real strict output rejection, 4+3 model
 
 // Real session draft dispatch is separate from the production profile.
 // Use only synthetic text; the existing gates and callbacks run unmodified.
-run("ecoPerspectiveCurrent=()=>true;ecoPerspectiveNext=()=>{};const hsrc=ecoPerspectiveCatalogRows('Freud')[0]; const hquote='Quando alguém se aproxima, eu me afasto.';ecoPerspectiveRun={hybrid:true,hybridStart:Date.now(),generationAttempt:0,authors:['Freud'],index:0,caseId:'synthetic',quote:hquote,sources:[{...hsrc,generationFocus:ecoPerspectiveFocus(hsrc,hquote)}],generationInputs:[{text:'Fala literal atribuída ao paciente: '+hquote},{text:'REFERÊNCIA TEÓRICA\n'+hsrc.text,focus:ecoPerspectiveFocus(hsrc,hquote)}],results:[],pending:false};ecoHybridDraftSend(ecoPerspectiveRun)");
+run("ecoPerspectiveCurrent=()=>true;ecoPerspectiveNext=()=>{};const hsrc=ecoPerspectiveCatalogRows('Freud')[0]; const hquote='Quando alguém se aproxima, eu me afasto.';ecoPerspectiveRun={hybrid:true,hybridStart:Date.now(),generationAttempt:0,authors:['Freud'],index:0,caseId:'synthetic',quote:hquote,sources:[{...hsrc,generationFocus:ecoPerspectiveFocus(hsrc,hquote)}],generationInputs:[{text:'Fala literal atribuída ao paciente: '+hquote},{text:'REFERÊNCIA TEÓRICA\\n'+hsrc.text,focus:ecoPerspectiveFocus(hsrc,hquote)}],results:[],pending:false};ecoHybridDraftSend(ecoPerspectiveRun)");
 let req=calls.at(-1);
 assert.equal(req.mode,'perspectiveHybrid');assert.equal(req.draftOnly,true);assert.equal(req.large,true);assert.equal(req.attempt,0);
 run("window.nativeSemanticResult("+JSON.stringify(JSON.stringify({id:req.id,error:'Memória disponível insuficiente',errorCode:'memory_preflight',draftOnly:true}))+")");
