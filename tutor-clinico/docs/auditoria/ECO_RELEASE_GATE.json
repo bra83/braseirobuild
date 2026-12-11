@@ -109,5 +109,25 @@
       "physical_validation": false,
       "clinical_validation": false
     }
+  },
+  "next_laboratory_candidate": {
+    "version": "1.0.3-lab",
+    "versionCode": 35,
+    "applicationId": "br.com.tutorclinico.offline",
+    "certificate_sha256": "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb",
+    "scope": "Qwen3 1,7B opcional com runtime separado e teste fictício; Qwen 2.5 3B/1,5B em minutas experimentais de sessões mediante confirmação explícita, filtros e NLI. Sem incorporação automática ao prontuário; perfil de produção permanece desabilitado.",
+    "evidence": {
+      "qwen3_host": 48591019333,
+      "android_native_and_arm64": 48702227894,
+      "full_logic_chromium": 48709982412
+    },
+    "artifact_name": "ECO-v1.0.3-lab-arm64-signed",
+    "physical_validation": false,
+    "clinical_validation": false,
+    "release_state": "CI de pré-compilação aprovado; solicitada compilação integral e verificação da assinatura permanente, não publicar antes da aprovação.",
+    "scientific_criteria": {
+      "closed": 30,
+      "total": 42
+    }
   }
 }
