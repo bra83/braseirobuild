@@ -298,7 +298,33 @@ try{
  assert.match(await page.locator('#app').textContent(),/O que poderia sustentá-la/);
  assert.match(await page.locator('#app').textContent(),/O que poderia enfraquecê-la/);
  assert.equal(await page.locator('[data-act="ecoPerspectiveStart"]').count(),0);
- assert.match(await page.locator('#app').textContent(),/Geração de interpretações autorais pelo Qwen suspensa/);
+ assert.match(await page.locator('#app').textContent(),/Geração autoral de produção desabilitada/);
+ assert.equal(await page.locator('[data-act="ecoPerspectiveHybrid"]').count(),0);
+ // Exercise the actual separate hybrid UI with production still disabled.
+ await page.evaluate(()=>{const previous=window.NativeVault.getEngineInfo;window.NativeVault.getEngineInfo=()=>JSON.stringify({...JSON.parse(previous()),llmHybridDraftAvailable:true});render();});
+ assert.equal(await page.locator('[data-act="ecoPerspectiveStart"]').count(),0);
+ await page.locator('[data-act="ecoPerspectivePreset"][data-id="nenhum"]').click();
+ await page.locator('[data-eco-perspective-author="Freud"]').check();
+ const beforeHybrid=await page.evaluate(()=>window.ecoTestRequests.length);
+ page.once('dialog',d=>d.dismiss());
+ await page.locator('[data-act="ecoPerspectiveHybrid"]').click();
+ assert.equal(await page.evaluate(()=>window.ecoTestRequests.length),beforeHybrid);
+ page.once('dialog',d=>d.accept());
+ await page.locator('[data-act="ecoPerspectiveHybrid"]').click();
+ const hybridRetrieve=await page.evaluate(()=>window.ecoTestRequests.at(-1));
+ assert.equal(hybridRetrieve.query,'Quando alguém se aproxima, eu me afasto.');
+ assert.ok(hybridRetrieve.rows.every(x=>x.text.includes(' — Freud\n')));
+ await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,count:x.rows.length,scope:x.scope,hits:[{i:0,score:.8}]}));});
+ await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,count:x.rows.length,hits:[{i:0,score:.9}],skipped:[]}));});
+ const hybrid=await page.evaluate(()=>window.ecoTestRequests.at(-1));
+ assert.equal(hybrid.mode,'perspectiveHybrid');assert.equal(hybrid.draftOnly,true);assert.equal(hybrid.large,true);assert.equal(hybrid.attempt,0);
+ await page.evaluate(()=>{const x=window.ecoTestRequests.at(-1);window.nativeSemanticResult(JSON.stringify({id:x.id,error:'Memória disponível insuficiente',errorCode:'memory_preflight',draftOnly:true}));});
+ const small=await page.evaluate(()=>window.ecoTestRequests.at(-1));
+ assert.equal(small.large,false);assert.equal(small.attempt,0);
+ await page.locator('[data-act="ecoPerspectiveCancel"]').click();
+ assert.equal(await page.evaluate(()=>ecoPerspectiveRun),null);
+ assert.equal(await page.evaluate(()=>state.cases.find(x=>x.id==='browser-a').ecoAiArchive?.length||0),0);
+ await page.locator('[data-act="ecoPerspectivePreset"][data-id="todos"]').click();
  await page.evaluate(()=>{const original=window.NativeVault.getEngineInfo;window.NativeVault.getEngineInfo=()=>JSON.stringify({...JSON.parse(original()),llmPerspectiveReleaseEnabled:true});render();});
  await page.locator('[data-act="ecoPerspectiveStart"]').click();
  for(const author of perspectives.authors){
