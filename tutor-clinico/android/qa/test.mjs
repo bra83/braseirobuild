@@ -9,8 +9,9 @@ assert.ok(script);
 const elems={};
 function el(sel){return elems[sel] ||= {innerHTML:'',value:'',children:[],remove(){},prepend(){},insertAdjacentHTML(_where,html){this.innerHTML+=html;},querySelector(s){return elems[s]||null;},querySelectorAll(){return [];}};}
 let saved='', messages=[], editorDrafts={};
+const documentListeners=[];
 const context=vm.createContext({
- document:{querySelector:el,getElementById(id){return el('#'+id);},querySelectorAll(){return [];},addEventListener(){},body:{appendChild(){}},createElement(){return {className:'',textContent:'',remove(){}}}},
+ document:{querySelector:el,getElementById(id){return el('#'+id);},querySelectorAll(){return [];},addEventListener(type,fn){documentListeners.push({type,fn});},body:{appendChild(){}},createElement(){return {className:'',textContent:'',remove(){}}}},
  window:{scrollTo(){},NativeVault:{loadEditorDraft(slot){return editorDrafts[slot]||''},saveEditorDraft(slot,json){editorDrafts[slot]=json;return 'OK'},clearEditorDraft(slot,id){if(JSON.parse(editorDrafts[slot]||'{}').value?.id===id)delete editorDrafts[slot];return 'OK'},loadState(){return saved || JSON.stringify({version:1,cases:[],appointments:[]})},saveState(json){saved=json;return 'OK'},exportBackup(){},importBackup(){},printReport(){}}},
  setTimeout(fn){}, console,Date,Math,JSON,Number,String,Object,Array,Set,Error
 });
@@ -2297,4 +2298,43 @@ test('Automatic people provenance detects speaker and source revisions; family g
  assert.equal(js("ecoAutoPersonPending(autoSourceFixture,'rede').length"),0);
  assert.equal(js("ecoAutoFamilyGeneration('G2')"),'G2 (Pais/Tios)');
  assert.equal(js("ecoAutoFamilyGeneration('G4 (Filhos)')"),'G4 (Filhos)');
+});
+
+
+test('ASR dropdown change event selects every shared motor and blocks changes while processing',()=>{
+ const before=js('JSON.stringify({mic:ecoChosenMic,asr:ecoChosenAsr,status:ecoStatus})');
+ try{
+  js("ecoStatus='PARADO'");
+  const listener=documentListeners.find(x=>x.type==='change'&&String(x.fn).includes('ecoAsrSelectionChange'));
+  assert.ok(listener,'Actual DOM change handler missing');
+  const mic=JSON.parse(js('JSON.stringify(ecoAsrCatalog.map(x=>ecoAsrSelectionValue(x[0],true)))'));
+  const asr=JSON.parse(js('JSON.stringify(ecoAsrCatalog.map(x=>ecoAsrSelectionValue(x[0],false)))'));
+  assert.equal(mic.length,8);assert.equal(asr.length,8);
+  for(let i=0;i<mic.length;i++){
+   listener.fn({target:{dataset:{ecoMicEngine:''},value:mic[i]}});
+   listener.fn({target:{dataset:{ecoAsrModel:''},value:asr[i]}});
+   assert.equal(js('ecoChosenMic'),mic[i]);assert.equal(js('ecoChosenAsr'),asr[i]);
+   assert.equal(js('ecoAsrCanonical(ecoChosenMic)'),asr[i]);
+  }
+  js("ecoStatus='VOSK PT-BR · TRANSCRIBINDO 10s'");
+  assert.equal(js('ecoIsCapturing()'),true);assert.equal(js('ecoIsTranscribing()'),true);
+  const target={dataset:{ecoAsrModel:''},value:'base'};
+  listener.fn({target});
+  assert.equal(js('ecoChosenAsr'),'turbo');assert.equal(target.value,'turbo');
+  js("ecoStatus='MICROFONE NEGADO'");assert.equal(js('ecoAsrSelectionLocked()'),false);
+  listener.fn({target:{dataset:{ecoAsrModel:''},value:'base'}});assert.equal(js('ecoChosenAsr'),'base');
+ }finally{context.asrTestRestore=before;js("(()=>{const v=JSON.parse(asrTestRestore);ecoChosenMic=v.mic;ecoChosenAsr=v.asr;ecoStatus=v.status;})()");}
+});
+test('Android Back is handled internally without finishing the activity, including Vosk processing',()=>{
+ const manifest=fs.readFileSync(new URL('../app/src/main/AndroidManifest.xml',import.meta.url),'utf8');
+ const native=fs.readFileSync(new URL('../app/src/main/java/br/com/tutorclinico/MainActivity.java',import.meta.url),'utf8');
+ assert.match(manifest,/android:enableOnBackInvokedCallback="false"/);
+ const handler=native.split('public void onBackPressed(){')[1].split('@Override')[0];
+ assert.match(handler,/ecoAndroidBack/);assert.doesNotMatch(handler,/super\.onBackPressed|\bfinish\(/);
+ const before=js('JSON.stringify({screen,tab,status:ecoStatus})');
+ try{
+  js("screen='session';ecoStatus='VOSK PT-BR · TRANSCRIBINDO 12s'");
+  const getter=context.document.getElementById;context.document.getElementById=id=>id==='popup'?null:getter(id);
+  try{assert.equal(js('window.ecoAndroidBack()'),true);assert.equal(js('screen'),'session');js("screen='home'");assert.equal(js('window.ecoAndroidBack()'),true);assert.equal(js('screen'),'home');}finally{context.document.getElementById=getter;}
+ }finally{context.backTestRestore=before;js("(()=>{const v=JSON.parse(backTestRestore);screen=v.screen;tab=v.tab;ecoStatus=v.status;})()");}
 });
