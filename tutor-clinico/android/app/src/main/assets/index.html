@@ -4009,7 +4009,7 @@ act=function(name,id,button){
  if(name==='ecoDreamExtractFields'&&c&&button?.dataset?.case===c.id){const text=document.getElementById('dreamTexto')?.value||'';if(!text.trim()){notify('Informe o relato do sonho.','red');return;}const d=ecoDreamFields(text),vals={dreamPersonagens:d.personagens,dreamLugares:d.lugares,dreamAfetos:d.afetos,dreamSimbolos:d.simbolos.join(', ')};for(const [k,v] of Object.entries(vals)){const el=document.getElementById(k);if(el&&!el.value.trim())el.value=v;}notify('Campos sugeridos. Confira antes de salvar.');return;}
  if((name==='ecoDreamPrefill'||name==='ecoDreamEdit')&&c&&button?.dataset?.case===c.id){const d=name==='ecoDreamEdit'?(c.sonhosList||[]).find(x=>x.id===id):ecoDreamCandidates(c)[Number(id)];if(!d)return;ecoDreamEditId=name==='ecoDreamEdit'?d.id:null;ecoDreamOrigin={originKey:d.originKey,reviewSourceId:d.reviewSourceId,sessionId:d.sessionId,source:d.source,speaker:d.speaker,atMs:d.atMs,originalQuote:d.originalQuote||d.texto};const vals={dreamData:d.data,dreamTexto:d.texto,dreamPersonagens:d.personagens,dreamLugares:d.lugares,dreamAfetos:d.afetos,dreamSimbolos:(d.simbolos||[]).join(', '),dreamAssociacoes:d.associacoes||'',dreamHipotese:d.hipotese||''};for(const [k,v] of Object.entries(vals)){const e=document.getElementById(k);if(e)e.value=v||'';}ecoRevealField('dreamTexto');return;}
  if(name==='ecoDocPreview'){ecoDocConfirmed=false;render();return;}
- if(name==='ecoFamilyEdit'&&c){const m=ecoFamilyMembers(c).find(x=>x.id===id);if(!m)return;ecoFamilyEditId=m.id;const vals={genNome:m.nome,genParentesco:m.parentesco,genGeracao:m.geracao,genVivo:m.vivo,genSexo:m.sexo,genVinculo:m.vinculo,genNotas:m.notas};for(const [k,v] of Object.entries(vals)){const e=document.getElementById(k);if(e)e.value=v||'';}ecoRevealField('genNome');return;}
+ if(name==='ecoFamilyEdit'&&c){const m=ecoFamilyMembers(c).find(x=>x.id===id);if(!m)return;ecoFamilyEditId=m.id;const vals={genNome:m.nome,genParentesco:m.parentesco,genGeracao:ecoAutoFamilyGeneration(m.geracao),genVivo:m.vivo,genSexo:m.sexo,genVinculo:m.vinculo,genNotas:m.notas};for(const [k,v] of Object.entries(vals)){const e=document.getElementById(k);if(e)e.value=v||'';}ecoRevealField('genNome');return;}
  if(['nav','openCase','caseTab','ecoAtlasTab'].includes(name)){ecoDreamOrigin=null;ecoDreamEditId=null;ecoFamilyEditId=null;ecoDocSessionId='';ecoDocConfirmed=false;}
  return ecoIntegratedAct(name,id,button);
 };
@@ -4269,7 +4269,7 @@ function ecoDreamLongitudinal(c){
 const ecoNetworkKinds=[['familia','Família'],['amizade','Amizades'],['trabalho','Trabalho/estudo'],['comunidade','Comunidade'],['cuidado','Cuidado profissional'],['outro','Outros']];
 const ecoNetworkRelations=[['apoio','Apoio relatado'],['conflito','Conflito relatado'],['distante','Distante / pouco contato'],['misto','Misto / ambivalente'],['nao_informado','Não informado']];
 function ecoNetworkRows(c){return Array.isArray(c.ecoNetwork)?c.ecoNetwork:[];}
-function ecoNetworkSource(c,x){if(!x.sourceId)return 'Registro profissional';const source=(c.ecoReviewRecords||[]).find(r=>r.id===x.sourceId);return source&&ecoReviewValid(c,source)?'Fonte atual':'Fonte alterada ou removida';}
+function ecoNetworkSource(c,x){if(!x.sourceId&&x.ecoOrigins?.length)return x.ecoOrigins.some(p=>ecoAutoPersonSource(c,p))?'Fonte atual · sessão':'Fonte alterada ou removida';if(!x.sourceId)return 'Registro profissional';const source=(c.ecoReviewRecords||[]).find(r=>r.id===x.sourceId);return source&&ecoReviewValid(c,source)?'Fonte atual':'Fonte alterada ou removida';}
 function ecoNetworkSvg(c){
  const all=ecoNetworkRows(c),items=all.slice(0,48),w=720,h=Math.max(500,Math.ceil(items.length/2)*54+120),cx=w/2,cy=h/2;
  const pos=items.map((x,i)=>{const left=i%2===0,n=Math.ceil(items.length/2),slot=Math.floor(i/2);return {x,left,y:Math.round(64+(slot+0.5)*(h-128)/Math.max(1,n)),px:left?142:w-142};});
@@ -7414,10 +7414,12 @@ function ecoAutoPeople(c){
  }
  return rows.reverse();
 }
-function ecoAutoPersonSource(c,p){return ecoAutoPeople(c).some(x=>x.key===p.key);}
+function ecoAutoPersonSameSource(a,b){return a.key===b.key&&a.speaker===b.speaker&&a.source===b.source;}
+function ecoAutoPersonSource(c,p){return ecoAutoPeople(c).some(x=>ecoAutoPersonSameSource(x,p));}
+function ecoAutoFamilyGeneration(value){return ({G1:'G1 (Avós)',G2:'G2 (Pais/Tios)',G3:'G3 (Paciente/Irmãos)',G4:'G4 (Filhos)'})[value]||value||'G3 (Paciente/Irmãos)';}
 function ecoAutoPersonPending(c,target){
  const entries=target==='genograma'?ecoFamilyMembers(c):ecoNetworkRows(c);
- return ecoAutoPeople(c).filter(p=>(target!=='genograma'||p.generation)&&!(c.ecoAutoDismissed||[]).includes(target+'|'+p.key)&&!entries.some(x=>(x.ecoOrigins||[]).some(e=>e.key===p.key)));
+ return ecoAutoPeople(c).filter(p=>(target!=='genograma'||p.generation)&&!(c.ecoAutoDismissed||[]).includes(target+'|'+p.key)&&!entries.some(x=>(x.ecoOrigins||[]).some(e=>ecoAutoPersonSameSource(e,p))));
 }
 function ecoAutoPeoplePanel(c,target){
  const rows=ecoAutoPersonPending(c,target);
@@ -7446,7 +7448,7 @@ function ecoAutoPersonCommit(c,target,p){
    if(!Array.isArray(c.genograma.membros))c.genograma.membros=[];
    if(!Array.isArray(c.genograma.relacoes))c.genograma.relacoes=[];
    let x=c.genograma.membros.find(x=>x.id===selected);
-   if(!x){x={id:uid(),nome:name,parentesco:p.label,geracao:p.generation,vivo:'desconhecido',sexo:'indefinido',vinculo:'',notas:'',ecoOrigins:[]};c.genograma.membros.push(x);}
+   if(!x){x={id:uid(),nome:name,parentesco:p.label,geracao:ecoAutoFamilyGeneration(p.generation),vivo:'desconhecido',sexo:'indefinido',vinculo:'',notas:'',ecoOrigins:[]};c.genograma.membros.push(x);}
    x.ecoOrigins=[...(x.ecoOrigins||[]),origin];
    const patient=ecoFamilyMembers(c).find(x=>x.id===c.id||/^(paciente|sujeito|titular)/i.test(x.parentesco||''));
    if(patient&&['mae','pai','filho','filha'].includes(p.kin)){
