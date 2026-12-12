@@ -1310,7 +1310,7 @@ $('exportCharacter').addEventListener('click',()=>{
 $('importCharacter').addEventListener('click',()=>{
   try {
     game.importCharacter($('characterJson').value);
-    showFeedback('characterJsonFeedback','Ficha validada, importada e salva.');
+    showFeedback('characterJsonFeedback','Ficha validada e adicionada ao grupo; personagens anteriores preservados.');
     render();
   } catch(e){ showFeedback('characterJsonFeedback',`Importação recusada: ${e.message}`); }
 });

@@ -398,6 +398,8 @@ function projectReadyState(state) {
         campaignName: text(state.name) || undefined,
         scene: projectScene(state),
         character: projectCharacter(characterValue),
+        roster: (Array.isArray(state.player?.roster?.entries) ? state.player.roster.entries : []).map(e=>({id:e.id,name:e.character?.name??e.id,species:e.character?.species??'',active:e.id===state.player.roster.activeCharacterId})),
+        partySwitchLocked: Boolean(state.combat?.active || state.vehicles?.combat?.active),
         inventory: projectInventory(state, characterValue),
         vehicle: projectVehicle(state),
         records: projectRecords(state),
@@ -1538,7 +1540,14 @@ function CharacterScreen(props) {
     const model = props.campaignRead;
     const character = model.status === 'ready' ? model.character : null;
     const canCharacterJson = props.dataCapabilities.characterJson;
-    return ((0, jsx_runtime_1.jsxs)("div", { style: page, children: [(0, jsx_runtime_1.jsx)(Header, { screen: props.screen, qaState: props.qaState }), (0, jsx_runtime_1.jsx)(SiblingNav, { screen: props.screen, navigate: props.navigate }), (0, jsx_runtime_1.jsx)(CampaignReadNotice, { model: model }), character ? progress ? ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: "Progress\u00E3o", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.progression }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Progress\u00E3o", tone: "soft", children: "Valores exibidos s\u00E3o do estado atual. Nenhuma compra \u00E9 aplicada por esta tela." })] })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: "Identidade", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.identity }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Estado", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.state }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Caracter\u00EDsticas", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.characteristics }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Per\u00EDcias treinadas", tone: "soft", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.trainedSkills.length ? character.trainedSkills : [{ label: 'Perícias treinadas', value: 'Nenhuma' }] }) }), (0, jsx_runtime_1.jsxs)(Card, { title: "Arquivo da ficha", tone: "soft", children: [(0, jsx_runtime_1.jsxs)("div", { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }, children: [(0, jsx_runtime_1.jsx)("button", { type: "button", style: { ...button, opacity: canCharacterJson ? 1 : .45 }, disabled: !canCharacterJson, onClick: props.exportCharacterJson, children: "Exportar JSON" }), (0, jsx_runtime_1.jsxs)("label", { style: { ...button, display: 'grid', placeItems: 'center', textAlign: 'center', opacity: canCharacterJson ? 1 : .45, cursor: canCharacterJson ? 'pointer' : 'default' }, children: ["Importar JSON", (0, jsx_runtime_1.jsx)("input", { type: "file", accept: "application/json,.json", hidden: true, disabled: !canCharacterJson, onChange: (event) => { const file = event.currentTarget.files?.[0]; if (file)
+    return ((0, jsx_runtime_1.jsxs)("div", { style: page, children: [(0, jsx_runtime_1.jsx)(Header, { screen: props.screen, qaState: props.qaState }), (0, jsx_runtime_1.jsx)(SiblingNav, { screen: props.screen, navigate: props.navigate }), (0, jsx_runtime_1.jsx)(CampaignReadNotice, { model: model }),
+    !progress && (0, jsx_runtime_1.jsxs)(Card,{title:"Grupo de personagens",children:[
+      (0, jsx_runtime_1.jsx)("p",{children:"Importe uma ficha por vez. Cada novo personagem é adicionado ao grupo; a ficha ativa é preservada."}),
+      ...(model.roster??[]).map(e=>(0, jsx_runtime_1.jsx)("button",{type:"button",style:{...button,width:"100%",marginBottom:6},disabled:e.active||model.partySwitchLocked,onClick:()=>props.selectRosterCharacter(e.id),children:e.name+" · "+e.species+(e.active?" · ATIVO":" · Abrir ficha")},e.id)),
+      model.partySwitchLocked&&(0, jsx_runtime_1.jsx)("p",{children:"Troca de ficha bloqueada durante combate."}),
+      (0, jsx_runtime_1.jsxs)("label",{style:{...button,display:"grid",placeItems:"center"},children:["Adicionar ficha JSON ao grupo",(0, jsx_runtime_1.jsx)("input",{type:"file",accept:"application/json,.json",hidden:true,disabled:!canCharacterJson||model.partySwitchLocked,onChange:event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(file)void props.importCharacterJsonFile(file)}})]}),
+      (0, jsx_runtime_1.jsx)(DataActionNotice,{state:props.dataActionState,message:props.dataActionMessage})
+    ]}), character ? progress ? ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: "Progress\u00E3o", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.progression }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Progress\u00E3o", tone: "soft", children: "Valores exibidos s\u00E3o do estado atual. Nenhuma compra \u00E9 aplicada por esta tela." })] })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: "Identidade", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.identity }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Estado", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.state }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Caracter\u00EDsticas", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.characteristics }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Per\u00EDcias treinadas", tone: "soft", children: (0, jsx_runtime_1.jsx)(DataGrid, { fields: character.trainedSkills.length ? character.trainedSkills : [{ label: 'Perícias treinadas', value: 'Nenhuma' }] }) }), (0, jsx_runtime_1.jsxs)(Card, { title: "Arquivo da ficha", tone: "soft", children: [(0, jsx_runtime_1.jsxs)("div", { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }, children: [(0, jsx_runtime_1.jsx)("button", { type: "button", style: { ...button, opacity: canCharacterJson ? 1 : .45 }, disabled: !canCharacterJson, onClick: props.exportCharacterJson, children: "Exportar JSON" }), (0, jsx_runtime_1.jsxs)("label", { style: { ...button, display: 'grid', placeItems: 'center', textAlign: 'center', opacity: canCharacterJson ? 1 : .45, cursor: canCharacterJson ? 'pointer' : 'default' }, children: ["Adicionar JSON ao grupo", (0, jsx_runtime_1.jsx)("input", { type: "file", accept: "application/json,.json", hidden: true, disabled: !canCharacterJson, onChange: (event) => { const file = event.currentTarget.files?.[0]; if (file)
                                                     void props.importCharacterJsonFile(file); event.currentTarget.value = ''; } })] })] }), !canCharacterJson && (0, jsx_runtime_1.jsx)("p", { style: { margin: '8px 0 0', color: '#A9B0B5' }, children: "Importa\u00E7\u00E3o/exporta\u00E7\u00E3o exige o Motor Barbara R23 ou posterior." })] }), (0, jsx_runtime_1.jsx)(DataActionNotice, { state: props.dataActionState, message: props.dataActionMessage })] })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: "Personagem", tone: "soft", children: "Nenhum personagem carregado." }), (0, jsx_runtime_1.jsx)("button", { type: "button", style: button, onClick: () => props.navigate('18'), children: "Abrir fluxo de cria\u00E7\u00E3o" })] }))] }));
 }
 function ItemsScreen(props) {
@@ -2240,13 +2249,19 @@ function VTTApp() {
             if (file.size > MAX_JSON_IMPORT_BYTES)
                 throw new Error('O arquivo JSON excede 16 MB.');
             const result = (0, gameBridgeClient_1.importCharacterJsonThroughBridge)(await file.text());
-            finishDataAction(result, 'Ficha importada. A proteção por snapshot foi solicitada ao motor.', true);
+            finishDataAction(result, result.data?.added ? 'Personagem adicionado ao grupo. Ficha ativa preservada.' : 'Ficha inicial importada.', true);
         }
         catch (error) {
             setDataActionState('error');
             setDataActionMessage(error instanceof Error ? error.message : 'Falha ao ler o arquivo JSON.');
         }
     }, [finishDataAction]);
+    const selectRosterCharacter = (0, react_1.useCallback)((id)=>{
+        try {
+            const result=window.BraseiroGameBridge.selectPartyCharacter(id);
+            finishDataAction(result, 'Ficha ativa alterada; demais personagens preservados.', true);
+        } catch(error) { setDataActionState('error');setDataActionMessage(String(error.message??error)); }
+    },[finishDataAction]);
     const exportCampaignBackup = (0, react_1.useCallback)(() => {
         setDataActionState('working');
         setDataActionMessage('');
@@ -2582,6 +2597,7 @@ function VTTApp() {
         snapshots,
         exportCharacterJson,
         importCharacterJsonFile,
+        selectRosterCharacter,
         exportCampaignBackup,
         importCampaignBackupFile,
         refreshSnapshots,

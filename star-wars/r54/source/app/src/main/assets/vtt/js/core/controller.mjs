@@ -1025,7 +1025,11 @@ export class GameController {
     }
     importCharacter(text) {
         const character = character_mjs_1.importCharacterJson(text);
-        return this.setCharacter(character);
+        if (!this.state.player?.character) return this.setCharacter(character);
+        const normalize = v => String(v??'').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
+        if ([this.state.player.character,...(this.state.player.roster?.entries??[]).map(e=>e.character)].some(c=>normalize(c?.name)===normalize(character.name))) throw Error('Já existe uma ficha com este nome.');
+        if(this.state.combat?.active||this.state.vehicles?.combat?.active) throw Error('Encerre o combate antes de importar.');
+        return this.registerPartyCharacter({character}).character;
     }
     exportCharacter() {
         if (!this.state.player.character)

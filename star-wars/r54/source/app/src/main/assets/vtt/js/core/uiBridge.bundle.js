@@ -1,4 +1,4 @@
-/* Braseiro FINAL 1.0.246 offline engine bundle — generated from local canonical .mjs sources. */
+/* Braseiro FINAL 1.0.247 offline engine bundle — generated from local canonical .mjs sources. */
 (function(g){
 const M=Object.create(null),C=Object.create(null);
 function norm(p){const a=[];for(const x of p.split('/')){if(!x||x==='.')continue;if(x==='..')a.pop();else a.push(x)}return a.join('/')}
@@ -1743,8 +1743,15 @@ class BraseiroUiBridge {
             let snapshotId = null;
             if (createSnapshot)
                 snapshotId = this.snapshots.create(game.state, 'Antes de importar ficha').id;
-            const imported = game.setCharacter(character);
-            return ok({ character: clone(imported), snapshotId, state: clone(game.state) });
+            const existing = game.state.player?.roster?.entries ?? [];
+            const nameKey = v => String(v ?? '').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
+            if (game.state.player?.character && [game.state.player.character, ...existing.map(e => e.character)].some(c => nameKey(c?.name) === nameKey(character.name)))
+                return fail('CHARACTER_ALREADY_REGISTERED', 'Já existe uma ficha com este nome. Nenhum dado foi alterado.');
+            if (game.state.player?.character && (game.state.combat?.active || game.state.vehicles?.combat?.active))
+                return fail('CHARACTER_IMPORT_COMBAT_ACTIVE', 'Encerre o combate antes de adicionar um personagem ao grupo.');
+            const added = Boolean(game.state.player?.character);
+            const imported = added ? game.registerPartyCharacter({ character }).character : game.setCharacter(character);
+            return ok({ character: clone(imported), snapshotId, added, state: clone(game.state) });
         }
         catch (error) {
             return fail('CHARACTER_IMPORT_FAILED', messageOf(error));
@@ -49546,5 +49553,5 @@ function masterWorldSummary(world) {
     };
 }
 });
-try{const m=req("js/core/uiBridge.mjs");m.installBraseiroUiBridge(g);g.__BRASEIRO_ENGINE_BUNDLE__={ok:true,version:m.UI_BRIDGE_VERSION||null,modules:160,final:'1.0.246-r54-p246'};}catch(e){console.error(e);g.__BRASEIRO_ENGINE_BUNDLE__={ok:false,error:String(e&&e.stack||e)}};
+try{const m=req("js/core/uiBridge.mjs");m.installBraseiroUiBridge(g);g.__BRASEIRO_ENGINE_BUNDLE__={ok:true,version:m.UI_BRIDGE_VERSION||null,modules:160,final:'1.0.247-r54-p247'};}catch(e){console.error(e);g.__BRASEIRO_ENGINE_BUNDLE__={ok:false,error:String(e&&e.stack||e)}};
 })(window);

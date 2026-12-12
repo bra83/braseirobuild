@@ -1072,8 +1072,15 @@ export class BraseiroUiBridge {
             let snapshotId = null;
             if (createSnapshot)
                 snapshotId = this.snapshots.create(game.state, 'Antes de importar ficha').id;
-            const imported = game.setCharacter(character);
-            return ok({ character: clone(imported), snapshotId, state: clone(game.state) });
+            const existing = game.state.player?.roster?.entries ?? [];
+            const nameKey = v => String(v ?? '').trim().normalize('NFKC').toLocaleLowerCase('pt-BR');
+            if (game.state.player?.character && [game.state.player.character, ...existing.map(e => e.character)].some(c => nameKey(c?.name) === nameKey(character.name)))
+                return fail('CHARACTER_ALREADY_REGISTERED', 'Já existe uma ficha com este nome. Nenhum dado foi alterado.');
+            if (game.state.player?.character && (game.state.combat?.active || game.state.vehicles?.combat?.active))
+                return fail('CHARACTER_IMPORT_COMBAT_ACTIVE', 'Encerre o combate antes de adicionar um personagem ao grupo.');
+            const added = Boolean(game.state.player?.character);
+            const imported = added ? game.registerPartyCharacter({ character }).character : game.setCharacter(character);
+            return ok({ character: clone(imported), snapshotId, added, state: clone(game.state) });
         }
         catch (error) {
             return fail('CHARACTER_IMPORT_FAILED', messageOf(error));
