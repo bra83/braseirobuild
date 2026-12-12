@@ -46,8 +46,9 @@ jobs:
           cat recovery/certificate.txt
           actual=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' recovery/certificate.txt | tr -d '\r')
           test "${actual,,}" = "f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb"
-          mv recovery/eco-stable.apk recovery/ECO-1.0.6-lab-arm64-assinado.apk
-          rm recovery/original.zip
+          mv recovery/original.zip recovery/ECO-1.0.6-lab-arm64-assinado.zip
+          test "$(stat -c%s recovery/ECO-1.0.6-lab-arm64-assinado.zip)" -lt 2147483648
+          rm recovery/eco-stable.apk
       - name: Disponibilizar em release rascunho (não pública)
         env:
           GH_TOKEN: ${{ github.token }}
@@ -60,5 +61,5 @@ jobs:
           else
             gh release create "$tag" --draft --target c7b010693041e67453a5a0f53ba0b59e7c954960 --title 'ECO 1.0.6-lab build 38 - acesso privado' --notes 'APK original da compilação 596, recuperado sem recompilar. Uso pessoal. Não publicar. Homologação física pendente.'
           fi
-          gh release upload "$tag" recovery/ECO-1.0.6-lab-arm64-assinado.apk recovery/eco-release-provenance.txt recovery/certificate.txt --clobber
+          gh release upload "$tag" recovery/ECO-1.0.6-lab-arm64-assinado.zip recovery/eco-release-provenance.txt recovery/certificate.txt --clobber
           gh release view "$tag" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[]|{name,size}]}'
