@@ -33,10 +33,29 @@ test('import de ficha inválida não altera campanha nem cria snapshot',()=>{
   assert.equal(result.ok,false); assert.equal(result.error,'CHARACTER_IMPORT_FAILED'); assert.equal(storage.getItem(repo.key),before); assert.equal(bridge.listSnapshots().data.length,0);
 });
 
-test('import de ficha válida cria snapshot antes da mutação e persiste nova ficha',()=>{
+test('import de duas fichas adicionais preserva a ativa, persiste três PCs e permite alternar após recarregar',()=>{
   const storage=memoryStorage(); const repo=new LocalStorageRepository(storage); const state=createCampaign('Ficha'); state.player.character=validCharacter('Antes'); repo.save(state);
-  const bridge=new BraseiroUiBridge({storage}); const incoming=JSON.stringify(validCharacter('Depois')); const result=bridge.importCharacterJson(incoming);
-  assert.equal(result.ok,true); assert.ok(result.data.snapshotId); assert.equal(repo.load().player.character.name,'Depois'); assert.equal(bridge.listSnapshots().data.length,1);
+  const bridge=new BraseiroUiBridge({storage});
+  for (const name of ['Depois','Terceiro']) {
+    const result=bridge.importCharacterJson(JSON.stringify(validCharacter(name)));
+    assert.equal(result.ok,true); assert.equal(result.data.added,true); assert.ok(result.data.snapshotId);
+    assert.equal(result.data.character.name,name); assert.equal(repo.load().player.character.name,'Antes');
+  }
+  const saved=repo.load();
+  assert.equal(saved.player.roster.entries.length,3);
+  assert.deepEqual(saved.player.roster.entries.map(e=>e.character.name).sort(),['Antes','Depois','Terceiro']);
+  assert.equal(bridge.listSnapshots().data.length,2);
+  const reloaded=new BraseiroUiBridge({storage});
+  for (const name of ['Depois','Terceiro','Antes']) {
+    const entry=repo.load().player.roster.entries.find(e=>e.character.name===name);
+    assert.ok(entry); assert.equal(reloaded.selectPartyCharacter(entry.id).ok,true);
+    assert.equal(repo.load().player.character.name,name);
+    assert.equal(repo.load().player.roster.entries.length,3);
+  }
+  const duplicate=reloaded.importCharacterJson(JSON.stringify(validCharacter('Depois')));
+  assert.equal(duplicate.ok,false); assert.equal(duplicate.error,'CHARACTER_ALREADY_REGISTERED');
+  assert.equal(repo.load().player.character.name,'Antes');
+  assert.equal(repo.load().player.roster.entries.length,3);
 });
 
 test('backup de campanha exporta JSON validado sem remover estado',()=>{
