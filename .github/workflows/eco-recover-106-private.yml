@@ -1,0 +1,55 @@
+name: ECO - recuperar APK 1.0.6 assinado
+on:
+  push:
+    branches: [codex/eco-023-takeover-20261125]
+    paths: ['.github/workflows/eco-recover-106-private.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: eco-recover-106-private
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Recuperar artefato original sem compilar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p recovery
+          gh api repos/"$GH_REPO"/actions/artifacts/16537329402/zip > recovery/original.zip
+          echo 'ba3a43b86fb64b15dba1359dc7852d6f9cc79ed3ad516a11710ed669e59fdf25  recovery/original.zip' | sha256sum -c -
+          unzip -q recovery/original.zip -d recovery
+          test -s recovery/eco-stable.apk
+          test -s recovery/eco-release-provenance.txt
+          grep -Fx 'commit=c7b010693041e67453a5a0f53ba0b59e7c954960' recovery/eco-release-provenance.txt
+          grep -Fx 'certificate_sha256=f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb' recovery/eco-release-provenance.txt
+          grep -F "package: name='br.com.tutorclinico.offline' versionCode='38' versionName='1.0.6-lab'" recovery/eco-release-provenance.txt
+          expected=$(sed -n 's/^apk_sha256=//p' recovery/eco-release-provenance.txt)
+          test "${#expected}" -eq 64
+          printf '%s  recovery/eco-stable.apk\n' "$expected" | sha256sum -c -
+          sdk="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          signer=$(find "$sdk/build-tools" -name apksigner | sort -V | tail -1)
+          test -x "$signer"
+          "$signer" verify --print-certs recovery/eco-stable.apk > recovery/certificate.txt
+          grep -Fx 'Signer #1 certificate SHA-256 digest: f19d75c8f03a32566527d19a3c6258d6b7973240a38d750c2002a68dc602eddb' recovery/certificate.txt
+          mv recovery/eco-stable.apk recovery/ECO-1.0.6-lab-arm64-assinado.apk
+          rm recovery/original.zip
+      - name: Disponibilizar em release rascunho (não pública)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          tag=eco-1.0.6-lab-build38-privado
+          if gh release view "$tag" --json isDraft --jq '.isDraft' > draft.txt 2>/dev/null; then
+            test "$(cat draft.txt)" = true
+          else
+            gh release create "$tag" --draft --target c7b010693041e67453a5a0f53ba0b59e7c954960 --title 'ECO 1.0.6-lab build 38 - acesso privado' --notes 'APK original da compilação 596, recuperado sem recompilar. Uso pessoal. Não publicar. Homologação física pendente.'
+          fi
+          gh release upload "$tag" recovery/ECO-1.0.6-lab-arm64-assinado.apk recovery/eco-release-provenance.txt recovery/certificate.txt --clobber
+          gh release view "$tag" --json url,isDraft,assets --jq '{url,isDraft,assets:[.assets[]|{name,size}]}'
