@@ -1621,6 +1621,104 @@ async function requestPartyOpinions(){
     });
     return {key,opinions};
 }
+function assertPartyActionContext(state){
+    if(state.combat?.active||state.vehicles?.combat?.active)throw Error('Ações individuais em combate ainda exigem o fluxo de combate.');
+    if(state.world?.publishedAdventure?.status==='ACTIVE'||state.importedAdventure?.active)throw Error('Use as ações canônicas da aventura ativa.');
+    if(state.master?.suggestedCheck||state.master?.pendingAcquisition||state.master?.pendingEncounter)throw Error('Resolva a decisão pendente do Mestre primeiro.');
+}
+function partyActionMember(state,id){
+    assertPartyActionContext(state);
+    const roster=state.player?.roster;
+    const entry=roster?.entries?.find(e=>e.id===id);
+    if(!entry||entry.id===roster.activeCharacterId||!['autonomous','audit'].includes(entry.controlMode))throw Error('Companheiro não autorizado para esta ação.');
+    return entry;
+}
+function normalizePartyAction(entry,raw){
+    const skillKey=String(raw?.skillKey??'');
+    if(!Object.prototype.hasOwnProperty.call(entry.character.skills??{},skillKey))throw Error('Perícia não disponível na ficha do companheiro.');
+    const difficulty=raw.difficulty;
+    if(!Number.isInteger(difficulty)||difficulty<1||difficulty>5)throw Error('Dificuldade inválida.');
+    const text=String(raw.text??'').trim();
+    if(!text||text.length>300)throw Error('Intenção inválida.');
+    return {skillKey,difficulty,text};
+}
+async function planPartyAction(id){
+    const game=partyController(),state=game.state,key=partySceneKey(state),entry=partyActionMember(state,id);
+    const context=game.prepareMasterContext('Planejar uma ação individual de companheiro sem mudar a cena.').context;
+    context.partyAction={id,name:entry.character.name,mode:entry.controlMode,sheet:structuredClone(entry.character)};
+    const instruction='Escolha UMA ação de perícia não combativa adequada à cena, personalidade e ficha deste companheiro. Retorne apenas proposal.suggestedActions com uma intenção em primeira pessoa e proposal.suggestedCheck com skillKey existente na ficha, difficulty inteiro de 1 a 5, challenge, boost e setback iguais a zero. Não execute, não declare resultados, não narre consequências, não faça operações de mundo, compras, combate, deslocamento de cena ou avanço de aventura.';
+    context.request={...context.request,intentText:instruction};
+    const payload={protocol:'braseiro.master.v1',instruction,context};
+    let proposal;
+    if(state.settings?.masterProvider==='http'){
+        const endpoint=new URL(state.settings.masterEndpoint);
+        if(endpoint.protocol!=='https:'&&!(endpoint.protocol==='http:'&&['localhost','127.0.0.1'].includes(endpoint.hostname)))throw Error('Endpoint inválido.');
+        const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),60000);
+        try{
+            const response=await fetch(endpoint.href,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:abort.signal});
+            if(!response.ok)throw Error('Consulta HTTP '+response.status);
+            proposal=(await response.json()).proposal;
+        }finally{clearTimeout(timer)}
+    }else proposal=await askNativeParty(payload);
+    if(partySceneKey(partyController().state)!==key)throw Error('A cena mudou; ação descartada.');
+    if(!Array.isArray(proposal?.suggestedActions)||proposal.suggestedActions.length!==1||!proposal.suggestedCheck)throw Error('O Mestre não retornou uma ação válida.');
+    const c=proposal.suggestedCheck;
+    if(['challenge','boost','setback'].some(k=>c[k]!==undefined&&c[k]!==0))throw Error('Ação exige modificadores não suportados neste fluxo.');
+    const action=normalizePartyAction(entry,{skillKey:c.skillKey,difficulty:c.difficulty,text:proposal.suggestedActions[0]});
+    return {key,id,mode:entry.controlMode,...action};
+}
+function executePartyAction(plan,{approved=false}={}){
+    const game=partyController();
+    if(plan.key!==partySceneKey(game.state))throw Error('A cena mudou ou a ação já foi executada.');
+    const entry=partyActionMember(game.state,plan.id);
+    if(entry.controlMode!==plan.mode)throw Error('Modo de controle alterado.');
+    if(entry.controlMode==='audit'&&approved!==true)throw Error('Aprovação explícita obrigatória.');
+    const action=normalizePartyAction(entry,plan);
+    return game.atomicAction(()=>{
+        const original=game.state.player.roster.activeCharacterId;
+        game.selectPartyCharacter(entry.id);
+        const check=game.resolveSkillCheck({skillKey:action.skillKey,difficulty:action.difficulty});
+        const roster=structuredClone(game.state.player.roster);
+        const acted=roster.entries.find(e=>e.id===entry.id);
+        acted.lastPartyAction={text:action.text,skillKey:action.skillKey,difficulty:action.difficulty,mode:entry.controlMode,approved:entry.controlMode==='audit',at:new Date().toISOString(),check:structuredClone(check)};
+        game.commit('PLAYER_ROSTER_UPDATED',{roster});
+        game.selectPartyCharacter(original);
+        return {name:entry.character.name,...acted.lastPartyAction};
+    });
+}
+function PartyActionPanel({entry,busy,setBusy,intentSubmitState}){
+    const [plan,setPlan]=(0,react_1.useState)(null);
+    const [notice,setNotice]=(0,react_1.useState)('');
+    const [last,setLast]=(0,react_1.useState)(null);
+    let saved=null;try{saved=partyController().state.player.roster.entries.find(e=>e.id===entry.id)?.lastPartyAction??null}catch{}
+    const canAct=!busy&&intentSubmitState!=='sending';
+    const prepare=async()=>{
+        setBusy(true);setPlan(null);setNotice('');
+        try{
+            const proposed=await planPartyAction(entry.id);
+            if(proposed.mode==='autonomous'){setLast(executePartyAction(proposed));}
+            else setPlan(proposed);
+        }catch(error){setNotice(String(error?.message||error))}finally{setBusy(false)}
+    };
+    const approve=()=>{
+        try{setLast(executePartyAction(plan,{approved:true}));setPlan(null);setNotice('')}
+        catch(error){setNotice(String(error?.message||error))}
+    };
+    const receipt=last||saved;
+    return (0,jsx_runtime_1.jsxs)('div',{style:{display:'grid',gap:7,padding:'8px 0'},children:[
+        (0,jsx_runtime_1.jsx)('strong',{children:entry.name+' · '+PARTY_CONTROL_LABELS[entry.controlMode]}),
+        (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,disabled:!canAct||!!plan,onClick:prepare,children:entry.controlMode==='autonomous'?'Deixar agir autonomamente':'Solicitar ação para auditoria'}),
+        plan&&(0,jsx_runtime_1.jsxs)('div',{style:{display:'grid',gap:6},children:[
+            (0,jsx_runtime_1.jsx)('textarea',{value:plan.text,maxLength:300,onChange:e=>setPlan(p=>({...p,text:e.target.value}))}),
+            (0,jsx_runtime_1.jsx)('small',{children:'Perícia proposta: '+plan.skillKey}),
+            (0,jsx_runtime_1.jsxs)('label',{children:['Dificuldade ',(0,jsx_runtime_1.jsx)('select',{value:plan.difficulty,onChange:e=>setPlan(p=>({...p,difficulty:Number(e.target.value)})),children:[1,2,3,4,5].map(n=>(0,jsx_runtime_1.jsx)('option',{value:n,children:String(n)},n))})]}),
+            (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,disabled:!canAct,onClick:approve,children:'Aprovar e rolar'}),
+            (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>setPlan(null),children:'Recusar ação'})
+        ]}),
+        receipt&&(0,jsx_runtime_1.jsx)('p',{children:'Última ação: '+receipt.text+' · '+(receipt.check.success?'Sucesso':'Falha')+' · vantagens/ameaças líquidas: '+String(receipt.check.netAdvantage??'—')}),
+        notice&&(0,jsx_runtime_1.jsx)('p',{role:'status',children:notice})
+    ]});
+}
 function PartyOpinionsPanel({model,setSceneDraft,intentSubmitState}){
     const [open,setOpen]=(0,react_1.useState)(false);
     const [busy,setBusy]=(0,react_1.useState)(false);
@@ -1645,7 +1743,8 @@ function PartyOpinionsPanel({model,setSceneDraft,intentSubmitState}){
                 (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>{if(result.key!==partySceneKey(partyController().state)){setNotice('A cena mudou.');return}setSceneDraft('Proponho que '+o.name+' faça o seguinte: '+o.text)},children:'Usar como rascunho'}),
                 (0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,marginLeft:6},onClick:()=>setResult(prev=>prev?{...prev,opinions:prev.opinions.filter(x=>x.id!==o.id)}:prev),children:'Dispensar'})
             ]},o.id)),
-            (0,jsx_runtime_1.jsx)('small',{children:'Opiniões não executam ações nem alteram a campanha. A automação de turnos ainda não está habilitada.'})
+            ...members.map(e=>(0,jsx_runtime_1.jsx)(PartyActionPanel,{entry:e,busy,setBusy,intentSubmitState},e.id)),
+            (0,jsx_runtime_1.jsx)('small',{children:'Ações de perícia fora do combate em sandbox. A resolução de consequências narrativas, iniciativas individuais e aventuras publicadas ainda exige o fluxo canônico.'})
         ]})
     ]});
 }
@@ -1669,7 +1768,7 @@ function CharacterScreen(props) {
     !progress && (0, jsx_runtime_1.jsxs)(Card,{title:"Grupo de personagens",children:[
       (0, jsx_runtime_1.jsx)("p",{children:"Importe uma ficha por vez. Cada novo personagem é adicionado ao grupo; a ficha ativa é preservada."}),
       ...(model.roster??[]).map(e=>(0,jsx_runtime_1.jsxs)('div',{children:[(0, jsx_runtime_1.jsx)("button",{type:"button",style:{...button,width:"100%",marginBottom:6},disabled:e.active||model.partySwitchLocked,onClick:()=>props.selectRosterCharacter(e.id),children:e.name+" · "+e.species+(e.active?" · ATIVO":" · Abrir ficha")}),(0,jsx_runtime_1.jsx)(PartyControlSelect,{entry:e,locked:model.partySwitchLocked})]},e.id)),
-      (0,jsx_runtime_1.jsx)('small',{children:'Os modos são salvos por ficha. A execução automática de turnos ainda não está habilitada.'}),
+      (0,jsx_runtime_1.jsx)('small',{children:'Os modos são salvos por ficha. Ações individuais de perícia em sandbox estão disponíveis no painel do grupo; combate ainda não.'}),
       model.partySwitchLocked&&(0, jsx_runtime_1.jsx)("p",{children:"Troca de ficha bloqueada durante combate."}),
       (0, jsx_runtime_1.jsxs)("label",{style:{...button,display:"grid",placeItems:"center"},children:["Adicionar ficha JSON ao grupo",(0, jsx_runtime_1.jsx)("input",{type:"file",accept:"application/json,.json",hidden:true,disabled:!canCharacterJson||model.partySwitchLocked,onChange:event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(file)void props.importCharacterJsonFile(file)}})]}),
       (0, jsx_runtime_1.jsx)(DataActionNotice,{state:props.dataActionState,message:props.dataActionMessage})
