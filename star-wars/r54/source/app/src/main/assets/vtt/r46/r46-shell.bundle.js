@@ -1560,7 +1560,7 @@ function partySceneKey(state){
 function askNativeParty(payload){
     const host=window.BraseiroGemini;
     if(!host||typeof host.requestMasterProposal!=='function')return Promise.reject(Error('Configure o Gemini para consultar os companheiros.'));
-    const status=JSON.parse(host.getStatus());
+    const statusRaw=host.getStatus();const status=typeof statusRaw==='string'?JSON.parse(statusRaw):statusRaw;
     if(!status.configured||status.masterGenerating)return Promise.reject(Error('Gemini não configurado ou ocupado.'));
     const id='party_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);
     return new Promise((resolve,reject)=>{
@@ -1636,7 +1636,7 @@ function PartyOpinionsPanel({model,setSceneDraft,intentSubmitState}){
     return (0,jsx_runtime_1.jsxs)('section',{style:{margin:'12px 0',padding:12,border:'1px solid #45505a',borderRadius:8},children:[
         (0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,width:'100%'},onClick:()=>setOpen(v=>!v),'aria-expanded':open,children:'O que o grupo acha? · '+members.length+(open?' ▴':' ▾')}),
         open&&(0,jsx_runtime_1.jsxs)('div',{style:{display:'grid',gap:8,marginTop:8},children:[
-            (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,disabled:busy||model.partySwitchLocked||intentSubmitState==='working',onClick:consult,children:busy?'Consultando o grupo…':'Consultar opiniões'}),
+            (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,disabled:busy||model.partySwitchLocked||intentSubmitState==='sending',onClick:consult,children:busy?'Consultando o grupo…':'Consultar opiniões'}),
             notice&&(0,jsx_runtime_1.jsx)('p',{role:'status',children:notice}),
             result&&!valid&&(0,jsx_runtime_1.jsx)('p',{children:'A situação mudou; consulte novamente.'}),
             ...(valid?result.opinions:[]).map(o=>(0,jsx_runtime_1.jsxs)('div',{style:{borderBottom:'1px solid #45505a',padding:'8px 0'},children:[
