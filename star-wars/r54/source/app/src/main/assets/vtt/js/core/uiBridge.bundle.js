@@ -40707,7 +40707,7 @@ function completeCurrentSlot(combat, actorId, { summary = 'Turno concluído' } =
     if (!slot)
         throw new Error('Não há posição de iniciativa para concluir.');
     const next = clone(combat);
-    if (next.encounter.playerActorIds && next.encounter.activeActorId !== actorId) throw Error('A posição precisa ser atribuída ao participante antes de concluir.');
+    if (next.encounter.playerActorIds && (typeof actorId !== 'string' || !actorId || next.encounter.activeActorId !== actorId)) throw Error('A posição precisa ser atribuída ao participante antes de concluir.');
     if (next.encounter.activeActorId && next.encounter.activeActorId !== actorId)
         throw new Error('Outro participante está ocupando esta posição.');
     if (!next.encounter.actedActorIds.includes(actorId))
@@ -40730,6 +40730,7 @@ function skipCurrentSlot(combat, { summary = 'Posição sem participante dispon�
     const slot = currentSlot(combat);
     if (!slot)
         throw new Error('Não há posição de iniciativa para ignorar.');
+    if (combat.encounter.playerActorIds && combat.encounter.activeActorId !== null) throw Error('Não é possível ignorar uma posição já atribuída.');
     const next = clone(combat);
     next.encounter.history.push({ type: 'POSICAO_IGNORADA', round: next.round, slot: next.encounter.cursor, side: slot.side, summary });
     next.encounter.cursor += 1;
