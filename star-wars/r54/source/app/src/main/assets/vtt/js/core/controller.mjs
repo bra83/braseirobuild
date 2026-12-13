@@ -1002,6 +1002,7 @@ export class GameController {
     }
     registerPartyCharacter({character,id=null}={}){
         return this.atomicAction(()=>{
+            if(this.state.combat?.active||this.state.vehicles?.combat?.active) throw Error('Encerre o combate antes de adicionar um personagem ao grupo.');
             character_mjs_1.validateCharacter(character);
             const roster=clone(this.state.player.roster??{schema:1,activeCharacterId:null,entries:[]});
             const pcId=String(id??ids_mjs_1.newId('pc')).trim();
@@ -1018,6 +1019,7 @@ export class GameController {
             const roster=clone(this.state.player.roster??{schema:1,activeCharacterId:null,entries:[]});
             const entry=roster.entries.find(x=>x.id===String(id));
             if(!entry)throw new Error('PC não encontrado no roster; companheiros NPC não são PCs.');
+            if(entry.id!==roster.activeCharacterId&&(this.state.combat?.active||this.state.vehicles?.combat?.active)) throw Error('Encerre o combate antes de trocar o personagem ativo.');
             roster.activeCharacterId=entry.id;
             this.commit('PLAYER_ROSTER_UPDATED',{roster});
             return {activeCharacterId:entry.id,character:clone(this.state.player.character)};

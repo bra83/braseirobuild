@@ -87,3 +87,16 @@ test('controlador prepara iniciativa de três fichas reais, respeita modos e sur
   assert.throws(()=>game.preparePartyInitiative({actorIds:[actorIds[0],'missing']}),/não encontrada/);
   assert.deepEqual(game.state,snapshot);assert.equal(map.get(repo.key),saved);
 });
+
+test('combate legado protege a ficha ativa e impede adicionar outro PJ durante o combate',()=>{
+  const map=new Map(),repo=new LocalStorageRepository({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
+  const state=createCampaign('Grupo');state.player.character=partyCharacter('Dante');repo.save(state);
+  const game=new GameController(repo),other=game.registerPartyCharacter({character:partyCharacter('Rin')});
+  game.beginCombat();
+  const snapshot=structuredClone(game.state),saved=map.get(repo.key);
+  assert.throws(()=>game.selectPartyCharacter(other.id),/Encerre o combate/);
+  assert.throws(()=>game.registerPartyCharacter({character:partyCharacter('Tess')}),/Encerre o combate/);
+  assert.deepEqual(game.state,snapshot);
+  assert.equal(map.get(repo.key),saved);
+  assert.equal(game.state.player.character.name,'Dante');
+});
