@@ -398,7 +398,7 @@ function projectReadyState(state) {
         campaignName: text(state.name) || undefined,
         scene: projectScene(state),
         character: projectCharacter(characterValue),
-        roster: (Array.isArray(state.player?.roster?.entries) ? state.player.roster.entries : []).map(e=>({id:e.id,name:e.character?.name??e.id,species:e.character?.species??'',active:e.id===state.player.roster.activeCharacterId})),
+        roster: (Array.isArray(state.player?.roster?.entries) ? state.player.roster.entries : []).map(e=>({id:e.id,name:e.character?.name??e.id,species:e.character?.species??'',controlMode:['player','autonomous','audit'].includes(e.controlMode)?e.controlMode:'player',active:e.id===state.player.roster.activeCharacterId})),
         partySwitchLocked: Boolean(state.combat?.active || state.vehicles?.combat?.active),
         inventory: projectInventory(state, characterValue),
         vehicle: projectVehicle(state),
@@ -1524,10 +1524,135 @@ function SceneIntentComposer({ sceneDraft, setSceneDraft, masterBridge, campaign
     const buttonLabel = sending ? 'Enviando…' : 'Propor ao Mestre';
     return ((0, jsx_runtime_1.jsxs)("section", { className: "scene-metal-panel scene-composer", children: [(0, jsx_runtime_1.jsx)(SceneSectionHeading, { title: "O que voc\u00EA faz?", icon: "chat" }), (0, jsx_runtime_1.jsxs)("div", { className: "scene-composer-row", children: [(0, jsx_runtime_1.jsx)("textarea", { value: sceneDraft, onChange: (event) => setSceneDraft(event.target.value), placeholder: "Descreva sua a\u00E7\u00E3o neste momento\u2026", rows: 2, "aria-label": "Rascunho da inten\u00E7\u00E3o do personagem", disabled: sending }), bridgeReady ? ((0, jsx_runtime_1.jsx)("button", { type: "button", className: "scene-submit-guard", disabled: !canSend, "aria-busy": sending || undefined, onClick: () => { void submitSceneIntent(); }, style: { appearance: 'none', fontFamily: 'inherit', cursor: canSend ? 'pointer' : 'default', opacity: canSend || sending ? 1 : .62 }, children: buttonLabel })) : ((0, jsx_runtime_1.jsx)("div", { role: "note", className: "scene-submit-guard", children: "Envio indispon\u00EDvel" }))] }), intentSubmitMessage && ((0, jsx_runtime_1.jsx)("div", { role: intentSubmitState === 'error' ? 'alert' : 'status', style: { marginTop: 6, color: intentSubmitState === 'error' ? '#E5A28F' : '#9CCBDA', fontSize: '.7rem', lineHeight: 1.25 }, children: intentSubmitMessage })), (0, jsx_runtime_1.jsx)("span", { className: "sr-only", children: bridgeReady ? 'Canal do Mestre disponível.' : 'Rascunho local. O envio ao Mestre está indisponível.' })] }));
 }
+const PARTY_CONTROL_LABELS={player:'Eu controlo',autonomous:'Mestre com autonomia',audit:'Mestre com minha auditoria'};
+function partyController(){
+    const r=window.BraseiroGameBridge?._controllerForExistingCampaign?.();
+    if(!r?.ok||!r.data)throw Error(r?.message||'Campanha indisponível.');
+    return r.data;
+}
+function savePartyControl(id,mode){
+    if(!Object.prototype.hasOwnProperty.call(PARTY_CONTROL_LABELS,mode))throw Error('Modo inválido.');
+    const game=partyController();
+    if(game.state.combat?.active||game.state.vehicles?.combat?.active)throw Error('Encerre o combate antes de alterar o controle.');
+    return game.atomicAction(()=>{
+        const roster=structuredClone(game.state.player.roster);
+        const entry=roster.entries.find(e=>e.id===id);
+        if(!entry)throw Error('Personagem não encontrado.');
+        entry.controlMode=mode;
+        game.commit('PLAYER_ROSTER_UPDATED',{roster});
+        return mode;
+    });
+}
+function PartyControlSelect({entry,locked}){
+    const [notice,setNotice]=(0,react_1.useState)('');
+    return (0,jsx_runtime_1.jsxs)('label',{style:{display:'grid',gap:5,margin:'0 0 14px'},children:[
+        'Controle de '+entry.name,
+        (0,jsx_runtime_1.jsx)('select',{value:entry.controlMode,disabled:locked,style:{...button,width:'100%'},onChange:e=>{
+            try{savePartyControl(entry.id,e.target.value);setNotice('Preferência salva na campanha.')}
+            catch(error){setNotice(String(error?.message||error))}
+        },children:Object.entries(PARTY_CONTROL_LABELS).map(([key,label])=>(0,jsx_runtime_1.jsx)('option',{value:key,children:label},key))}),
+        notice&&(0,jsx_runtime_1.jsx)('small',{role:'status',children:notice})
+    ]});
+}
+function partySceneKey(state){
+    return JSON.stringify([state.campaignId,state.sessionId,state.updatedAt,state.scene?.locationId,state.scene?.narration,state.events?.length,state.player?.roster?.entries?.map(e=>[e.id,e.controlMode,e.character?.name])]);
+}
+function askNativeParty(payload){
+    const host=window.BraseiroGemini;
+    if(!host||typeof host.requestMasterProposal!=='function')return Promise.reject(Error('Configure o Gemini para consultar os companheiros.'));
+    const status=JSON.parse(host.getStatus());
+    if(!status.configured||status.masterGenerating)return Promise.reject(Error('Gemini não configurado ou ocupado.'));
+    const id='party_'+Date.now().toString(36)+'_'+Math.random().toString(36).slice(2);
+    return new Promise((resolve,reject)=>{
+        const previous=window.braseiroMasterNativeEvent;
+        let timer;
+        const finish=(error,value)=>{
+            clearTimeout(timer);
+            if(window.braseiroMasterNativeEvent===handler)window.braseiroMasterNativeEvent=previous;
+            if(error)reject(error);else resolve(value);
+        };
+        const handler=raw=>{
+            let event;try{event=typeof raw==='string'?JSON.parse(raw):raw}catch{}
+            if(event?.requestId!==id){if(typeof previous==='function')previous(raw);return;}
+            if(event.ok===true&&event.proposal)finish(null,event.proposal);
+            else finish(Error(event.message||'Consulta indisponível.'));
+        };
+        window.braseiroMasterNativeEvent=handler;
+        timer=setTimeout(()=>finish(Error('Tempo limite da consulta.')),60000);
+        try{const raw=host.requestMasterProposal(id,JSON.stringify(payload));const start=typeof raw==='string'?JSON.parse(raw):raw;if(!start?.ok)finish(Error(start?.message||'Consulta recusada.'))}
+        catch(error){finish(error)}
+    });
+}
+async function requestPartyOpinions(){
+    const game=partyController(),state=game.state,key=partySceneKey(state);
+    if(state.combat?.active||state.vehicles?.combat?.active)throw Error('Consulta narrativa disponível fora do combate.');
+    const roster=state.player?.roster;
+    const entries=(roster?.entries??[]).filter(e=>e.id!==roster.activeCharacterId&&['autonomous','audit'].includes(e.controlMode));
+    if(!entries.length)throw Error('Configure ao menos um companheiro para controle pelo Mestre.');
+    if(entries.length>6)throw Error('A consulta suporta até seis companheiros por vez.');
+    const party=entries.map((e,i)=>({tag:'P'+(i+1),name:e.character.name,mode:e.controlMode,sheet:structuredClone(e.character)}));
+    const instruction='Consulta não executável: produza somente opiniões em primeira pessoa, distintas e coerentes com a ficha e cena. Não narre consequências, não faça rolagens, não altere estado, não revele spoilers. Retorne proposal.suggestedActions com exatamente uma string por personagem, começando com sua tag (por exemplo P1:), no máximo 180 caracteres por string. Nenhuma outra operação.';
+    const query='Consulta de opiniões dos companheiros presentes no grupo, sem avançar a cena.';
+    const context=game.prepareMasterContext(query).context;
+    context.partyConsultation=party;
+    context.request={...context.request,intentText:instruction};
+    const payload={protocol:'braseiro.master.v1',instruction,context};
+    let proposal;
+    if(state.settings?.masterProvider==='http'){
+        const endpoint=new URL(state.settings.masterEndpoint);
+        if(endpoint.protocol!=='https:'&&!(endpoint.protocol==='http:'&&['localhost','127.0.0.1'].includes(endpoint.hostname)))throw Error('Endpoint inválido.');
+        const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),60000);
+        try{
+            const response=await fetch(endpoint.href,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),signal:abort.signal});
+            if(!response.ok)throw Error('Consulta HTTP '+response.status);
+            proposal=(await response.json()).proposal;
+        }finally{clearTimeout(timer)}
+    }else proposal=await askNativeParty(payload);
+    if(partySceneKey(partyController().state)!==key)throw Error('A cena mudou. Consulte novamente.');
+    const raw=proposal?.suggestedActions;
+    if(!Array.isArray(raw)||raw.length!==party.length)throw Error('O Mestre não retornou uma opinião por personagem.');
+    const seen=new Set();
+    const opinions=raw.map(line=>{
+        const match=typeof line==='string'&&line.length<=180&&/^(P[1-6]):\s*(.+)$/.exec(line.trim());
+        const member=match&&party.find(p=>p.tag===match[1]);
+        if(!member||seen.has(member.tag)||!match[2].trim())throw Error('Opinião inválida ou duplicada.');
+        seen.add(member.tag);
+        return {id:entries[Number(member.tag.slice(1))-1].id,name:member.name,mode:member.mode,text:match[2].trim()};
+    });
+    return {key,opinions};
+}
+function PartyOpinionsPanel({model,setSceneDraft,intentSubmitState}){
+    const [open,setOpen]=(0,react_1.useState)(false);
+    const [busy,setBusy]=(0,react_1.useState)(false);
+    const [result,setResult]=(0,react_1.useState)(null);
+    const [notice,setNotice]=(0,react_1.useState)('');
+    const members=(model.roster??[]).filter(e=>!e.active&&e.controlMode!=='player');
+    if(model.status!=='ready'||!members.length)return null;
+    let valid=false;try{valid=!!result&&result.key===partySceneKey(partyController().state)}catch{}
+    const consult=async()=>{
+        setBusy(true);setNotice('');setResult(null);
+        try{setResult(await requestPartyOpinions())}catch(error){setNotice(String(error?.message||error))}finally{setBusy(false)}
+    };
+    return (0,jsx_runtime_1.jsxs)('section',{style:{margin:'12px 0',padding:12,border:'1px solid #45505a',borderRadius:8},children:[
+        (0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,width:'100%'},onClick:()=>setOpen(v=>!v),'aria-expanded':open,children:'O que o grupo acha? · '+members.length+(open?' ▴':' ▾')}),
+        open&&(0,jsx_runtime_1.jsxs)('div',{style:{display:'grid',gap:8,marginTop:8},children:[
+            (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,disabled:busy||model.partySwitchLocked||intentSubmitState==='working',onClick:consult,children:busy?'Consultando o grupo…':'Consultar opiniões'}),
+            notice&&(0,jsx_runtime_1.jsx)('p',{role:'status',children:notice}),
+            result&&!valid&&(0,jsx_runtime_1.jsx)('p',{children:'A situação mudou; consulte novamente.'}),
+            ...(valid?result.opinions:[]).map(o=>(0,jsx_runtime_1.jsxs)('div',{style:{borderBottom:'1px solid #45505a',padding:'8px 0'},children:[
+                (0,jsx_runtime_1.jsx)('strong',{children:o.name+' · '+PARTY_CONTROL_LABELS[o.mode]}),
+                (0,jsx_runtime_1.jsx)('p',{children:o.text}),
+                (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>{if(result.key!==partySceneKey(partyController().state)){setNotice('A cena mudou.');return}setSceneDraft('Proponho que '+o.name+' faça o seguinte: '+o.text)},children:'Usar como rascunho'}),
+                (0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,marginLeft:6},onClick:()=>setResult(prev=>prev?{...prev,opinions:prev.opinions.filter(x=>x.id!==o.id)}:prev),children:'Dispensar'})
+            ]},o.id)),
+            (0,jsx_runtime_1.jsx)('small',{children:'Opiniões não executam ações nem alteram a campanha. A automação de turnos ainda não está habilitada.'})
+        ]})
+    ]});
+}
 function SceneScreen(props) {
     const { screen, qaState, sceneDraft, setSceneDraft, openMenu, campaignRead, masterBridge, intentSubmitState, intentSubmitMessage, submitSceneIntent } = props;
     const vehicleCombat = screen.route === '03';
-    return ((0, jsx_runtime_1.jsxs)("main", { className: `scene-concept-shell scene-route-${screen.route}`, children: [(0, jsx_runtime_1.jsx)(SceneContextHeader, { screen: screen, qaState: qaState, openMenu: openMenu }), vehicleCombat && (0, jsx_runtime_1.jsx)(SceneVehicleStatusStrip, { qaState: qaState }), (0, jsx_runtime_1.jsx)(SceneMediaSlot, { qaState: qaState, sceneImageUrl: props.sceneImageUrl }), (0, jsx_runtime_1.jsx)(SceneNarrativePanel, { qaState: qaState, campaignRead: campaignRead }), (0, jsx_runtime_1.jsx)(SceneSituationAndParticipants, {}), (0, jsx_runtime_1.jsx)(SceneActionGrid, {}), (0, jsx_runtime_1.jsx)(SceneIntentComposer, { sceneDraft: sceneDraft, setSceneDraft: setSceneDraft, masterBridge: masterBridge, campaignRead: campaignRead, intentSubmitState: intentSubmitState, intentSubmitMessage: intentSubmitMessage, submitSceneIntent: submitSceneIntent })] }));
+    return ((0, jsx_runtime_1.jsxs)("main", { className: `scene-concept-shell scene-route-${screen.route}`, children: [(0, jsx_runtime_1.jsx)(SceneContextHeader, { screen: screen, qaState: qaState, openMenu: openMenu }), vehicleCombat && (0, jsx_runtime_1.jsx)(SceneVehicleStatusStrip, { qaState: qaState }), (0, jsx_runtime_1.jsx)(SceneMediaSlot, { qaState: qaState, sceneImageUrl: props.sceneImageUrl }), (0, jsx_runtime_1.jsx)(SceneNarrativePanel, { qaState: qaState, campaignRead: campaignRead }), (0, jsx_runtime_1.jsx)(SceneSituationAndParticipants, {}), (0, jsx_runtime_1.jsx)(SceneActionGrid, {}), (0,jsx_runtime_1.jsx)(PartyOpinionsPanel,{model:campaignRead,setSceneDraft,intentSubmitState}), (0, jsx_runtime_1.jsx)(SceneIntentComposer, { sceneDraft: sceneDraft, setSceneDraft: setSceneDraft, masterBridge: masterBridge, campaignRead: campaignRead, intentSubmitState: intentSubmitState, intentSubmitMessage: intentSubmitMessage, submitSceneIntent: submitSceneIntent })] }));
 }
 function DataActionNotice({ state, message }) {
     if (state === 'idle' || (!message && state !== 'working'))
@@ -1543,7 +1668,8 @@ function CharacterScreen(props) {
     return ((0, jsx_runtime_1.jsxs)("div", { style: page, children: [(0, jsx_runtime_1.jsx)(Header, { screen: props.screen, qaState: props.qaState }), (0, jsx_runtime_1.jsx)(SiblingNav, { screen: props.screen, navigate: props.navigate }), (0, jsx_runtime_1.jsx)(CampaignReadNotice, { model: model }),
     !progress && (0, jsx_runtime_1.jsxs)(Card,{title:"Grupo de personagens",children:[
       (0, jsx_runtime_1.jsx)("p",{children:"Importe uma ficha por vez. Cada novo personagem é adicionado ao grupo; a ficha ativa é preservada."}),
-      ...(model.roster??[]).map(e=>(0, jsx_runtime_1.jsx)("button",{type:"button",style:{...button,width:"100%",marginBottom:6},disabled:e.active||model.partySwitchLocked,onClick:()=>props.selectRosterCharacter(e.id),children:e.name+" · "+e.species+(e.active?" · ATIVO":" · Abrir ficha")},e.id)),
+      ...(model.roster??[]).map(e=>(0,jsx_runtime_1.jsxs)('div',{children:[(0, jsx_runtime_1.jsx)("button",{type:"button",style:{...button,width:"100%",marginBottom:6},disabled:e.active||model.partySwitchLocked,onClick:()=>props.selectRosterCharacter(e.id),children:e.name+" · "+e.species+(e.active?" · ATIVO":" · Abrir ficha")}),(0,jsx_runtime_1.jsx)(PartyControlSelect,{entry:e,locked:model.partySwitchLocked})]},e.id)),
+      (0,jsx_runtime_1.jsx)('small',{children:'Os modos são salvos por ficha. A execução automática de turnos ainda não está habilitada.'}),
       model.partySwitchLocked&&(0, jsx_runtime_1.jsx)("p",{children:"Troca de ficha bloqueada durante combate."}),
       (0, jsx_runtime_1.jsxs)("label",{style:{...button,display:"grid",placeItems:"center"},children:["Adicionar ficha JSON ao grupo",(0, jsx_runtime_1.jsx)("input",{type:"file",accept:"application/json,.json",hidden:true,disabled:!canCharacterJson||model.partySwitchLocked,onChange:event=>{const file=event.currentTarget.files?.[0];event.currentTarget.value="";if(file)void props.importCharacterJsonFile(file)}})]}),
       (0, jsx_runtime_1.jsx)(DataActionNotice,{state:props.dataActionState,message:props.dataActionMessage})
