@@ -10,7 +10,7 @@ import { createEoteCoreCharacter, EOTE_CAREERS } from '../app/src/main/assets/vt
 const bundle=readFileSync(new URL('../app/src/main/assets/vtt/r46/r46-shell.bundle.js',import.meta.url),'utf8');
 const start=bundle.indexOf('const PARTY_CONTROL_LABELS='),end=bundle.indexOf('function SceneScreen(props)',start);
 assert.ok(start>=0&&end>start);
-const code=bundle.slice(start,end)+'\n;globalThis.api={savePartyControl,requestPartyOpinions,partySceneKey};';
+const code=bundle.slice(start,end)+'\n;globalThis.api={savePartyControl,requestPartyOpinions,partySceneKey,executePartyAction,planPartyAction};';
 function character(name){
   const career=EOTE_CAREERS.smuggler;
   return createEoteCoreCharacter({name,speciesKey:'human',careerKey:'smuggler',specializationKey:'pilot',
@@ -26,14 +26,14 @@ function fixture(){
   const first=game.registerPartyCharacter({character:character('Rin')});
   const second=game.registerPartyCharacter({character:character('Tess')});
   let response=['P1: Vamos examinar a nave.','P2: Precisamos falar com o piloto.'];
-  let payload=null;
+  let payload=null;let suggestedCheck=null;
   const window={BraseiroGameBridge:{_controllerForExistingCampaign:()=>({ok:true,data:new GameController(repo)})}};
   const sandbox={window,structuredClone,URL,AbortController,setTimeout,clearTimeout,fetch:async(_url,init)=>{
     payload=JSON.parse(init.body);
-    return {ok:true,json:async()=>({proposal:{suggestedActions:response,worldOperations:[{type:'ignored'}]}})};
+    return {ok:true,json:async()=>({proposal:{suggestedActions:response,suggestedCheck,worldOperations:[{type:'ignored'}]}})};
   }};
   vm.runInNewContext(code,sandbox);
-  return {api:sandbox.api,repo,storage,first,second,setResponse:v=>{response=v},getPayload:()=>payload};
+  return {api:sandbox.api,repo,storage,first,second,setResponse:v=>{response=v},getPayload:()=>payload,setCheck:v=>{suggestedCheck=v}};
 }
 test('modos por ficha persistem sem trocar a ficha ativa e rejeitam valores inválidos',()=>{
   const f=fixture(),a=f.api;
@@ -59,4 +59,31 @@ test('consulta individual usa fichas completas e não aplica operações devolvi
   f.setResponse(['P1: primeira','P1: repetida']);
   await assert.rejects(f.api.requestPartyOpinions(),/duplicada/);
   assert.equal(f.storage.getItem(f.repo.key),before);
+});
+
+test('autonomia resolve perícia real e restaura a ficha ativa; rejeita replay',async()=>{
+  const f=fixture(),a=f.api;
+  a.savePartyControl(f.first.id,'autonomous');
+  f.setResponse(['Examino a nave']);f.setCheck({skillKey:'mecanica',difficulty:2});
+  const plan=await a.planPartyAction(f.first.id);
+  const receipt=a.executePartyAction(plan);
+  assert.equal(receipt.name,'Rin');assert.equal(typeof receipt.check.success,'boolean');
+  const saved=f.repo.load();
+  assert.equal(saved.player.character.name,'Dante');assert.equal(saved.player.roster.entries.length,3);
+  assert.equal(saved.player.roster.entries.find(e=>e.id===f.first.id).lastPartyAction.skillKey,'mecanica');
+  const before=f.storage.getItem(f.repo.key);
+  assert.throws(()=>a.executePartyAction(plan),/cena mudou/);
+  assert.equal(f.storage.getItem(f.repo.key),before);
+});
+test('auditoria bloqueia ação não aprovada e permite edição antes de rolar',async()=>{
+  const f=fixture(),a=f.api;
+  a.savePartyControl(f.second.id,'audit');
+  f.setResponse(['Converso com o piloto']);f.setCheck({skillKey:'carisma',difficulty:2});
+  const plan=await a.planPartyAction(f.second.id),before=f.storage.getItem(f.repo.key);
+  assert.throws(()=>a.executePartyAction(plan),/Aprovação explícita/);
+  assert.throws(()=>a.executePartyAction({...plan,difficulty:9},{approved:true}),/Dificuldade inválida/);
+  assert.equal(f.storage.getItem(f.repo.key),before);
+  const receipt=a.executePartyAction({...plan,text:'Peço informações ao piloto',difficulty:3},{approved:true});
+  assert.equal(receipt.approved,true);assert.equal(receipt.difficulty,3);assert.equal(receipt.text,'Peço informações ao piloto');
+  assert.equal(f.repo.load().player.character.name,'Dante');
 });
