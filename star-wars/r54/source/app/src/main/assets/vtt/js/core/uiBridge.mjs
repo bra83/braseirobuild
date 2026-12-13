@@ -2085,6 +2085,11 @@ completeMerchantAcquisition(options={}){
         try{return ok(clone(r.data.chooseSWE02OldLylekRoute(options??{})));}catch(e){return fail('SWE02_LYLEK_FAILED',messageOf(e));}}
     chooseSWE02OldLylekCrew(options={}){const r=this._controllerForExistingCampaign();if(!r.ok)return r;
         try{return ok(clone(r.data.chooseSWE02OldLylekCrew(options??{})));}catch(e){return fail('SWE02_LYLEK_FAILED',messageOf(e));}}
+    preparePartyInitiative(options={}) {
+        const r=this._controllerForExistingCampaign();
+        if(!r.ok)return r;
+        try{return ok(clone(r.data.preparePartyInitiative(options??{})));}catch(e){return fail('PARTY_INITIATIVE_FAILED',messageOf(e));}
+    }
     registerPartyCharacter(options={}){const r=this._controllerForExistingCampaign();if(!r.ok)return r;
         try{return ok(clone(r.data.registerPartyCharacter(options??{})));}catch(e){return fail('PARTY_ROSTER_FAILED',messageOf(e));}}
     selectPartyCharacter(id){const r=this._controllerForExistingCampaign();if(!r.ok)return r;

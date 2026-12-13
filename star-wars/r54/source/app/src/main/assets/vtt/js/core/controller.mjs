@@ -3739,6 +3739,40 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         return combat;
         });
     }
+    /** Rola iniciativa individual dos PJs confirmados na cena, sem iniciar combate.
+     * O resultado é uma preparação; a execução multi-PJ exige o controlador de turnos. */
+    preparePartyInitiative({actorIds,unawareActorIds=[],rng=Math.random}={}) {
+        if(this.state.combat?.active||this.state.vehicles?.combat?.active)
+            throw Error('Encerre o combate antes de preparar outra iniciativa.');
+        if(!Array.isArray(actorIds)||actorIds.length<2||actorIds.length>8||
+           new Set(actorIds).size!==actorIds.length||actorIds.some(id=>typeof id!=='string'||!id))
+            throw Error('Confirme entre dois e oito PJs distintos presentes na cena.');
+        if(!Array.isArray(unawareActorIds)||new Set(unawareActorIds).size!==unawareActorIds.length||
+           unawareActorIds.some(id=>!actorIds.includes(id)))
+            throw Error('PJs surpreendidos precisam pertencer à iniciativa.');
+        if(typeof rng!=='function')throw Error('Gerador de dados inválido.');
+        const roster=this.state.player?.roster;
+        if(!roster?.activeCharacterId||!actorIds.includes(roster.activeCharacterId))
+            throw Error('Inclua o personagem ativo entre os PJs presentes.');
+        const members=actorIds.map(id=>{
+            const e=roster.entries?.find(x=>x.id===id);
+            if(!e?.character)throw Error('Ficha de PJ não encontrada: '+id);
+            const character=id===roster.activeCharacterId?this.state.player.character:e.character;
+            assertCanAct(character);
+            const mode=e.controlMode??'player';
+            if(!['player','autonomous','audit'].includes(mode))throw Error('Modo de controle inválido.');
+            const skillKey=initiativeSkillKey(unawareActorIds.includes(id)?'alerta':'frialdad');
+            const characteristic=character_mjs_1.SKILLS[skillKey];
+            return {id,character,mode,skillKey,characteristic};
+        });
+        const rolls=members.map(({id,character,mode,skillKey,characteristic})=>{
+            const pool=narrativeDice_mjs_1.buildPositivePool(character.characteristics[characteristic],character.skills[skillKey]??0);
+            const check=narrativeDice_mjs_1.rollPool(pool,rng);
+            return {id,mode,skillKey,check,entry:initiative_mjs_1.initiativeEntry({id,side:'player',check,label:character.name})};
+        });
+        const entries=rolls.map(r=>r.entry);
+        return {playerActorId:roster.activeCharacterId,playerActorIds:[...actorIds],entries,rolls,slots:initiative_mjs_1.buildInitiativeSlots(entries)};
+    }
     beginPresetEncounter({ rng = Math.random, playerInitiativeSkill = 'alerta', npcInitiativeSkill = 'alerta', playerQuickReactionStrain = 0 } = {}) {
         const adversaries = [
             adversaries_mjs_1.createAdversary('imperial_soldier', { count: 3, range: 'Médio' }),

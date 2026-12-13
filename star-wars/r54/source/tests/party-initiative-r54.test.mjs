@@ -54,3 +54,36 @@ test('posições de grupo não podem ser consumidas por ator nulo ou descartadas
   assert.equal(done.encounter.cursor,1);
   assert.deepEqual(done.encounter.actedActorIds,[ids[0]]);
 });
+
+import { createCampaign } from '../app/src/main/assets/vtt/js/core/state.mjs';
+import { LocalStorageRepository } from '../app/src/main/assets/vtt/js/core/storage.mjs';
+import { GameController } from '../app/src/main/assets/vtt/js/core/controller.mjs';
+import { createEoteCoreCharacter, EOTE_CAREERS } from '../app/src/main/assets/vtt/js/rules/eoteCharacterCreation.mjs';
+function partyCharacter(name){
+  const career=EOTE_CAREERS.smuggler;
+  return createEoteCoreCharacter({name,speciesKey:'human',careerKey:'smuggler',specializationKey:'pilot',
+    careerFreeSkills:career.skills.slice(0,4),specializationFreeSkills:career.specializations.pilot.skills.slice(0,2),
+    speciesChoiceSkills:['atletismo','carisma'],motivation:'Proteger o grupo',obligationType:'Dívida',partySize:1});
+}
+test('controlador prepara iniciativa de três fichas reais, respeita modos e surpresa sem alterar campanha',()=>{
+  const map=new Map(),repo=new LocalStorageRepository({getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)});
+  const state=createCampaign('Grupo');state.player.character=partyCharacter('Dante');repo.save(state);
+  const game=new GameController(repo);
+  const a=game.registerPartyCharacter({character:partyCharacter('Rin')});
+  const b=game.registerPartyCharacter({character:partyCharacter('Tess')});
+  const roster=structuredClone(game.state.player.roster);
+  roster.entries.find(e=>e.id===a.id).controlMode='autonomous';
+  roster.entries.find(e=>e.id===b.id).controlMode='audit';
+  game.commit('PLAYER_ROSTER_UPDATED',{roster});
+  const actorIds=[roster.activeCharacterId,a.id,b.id],snapshot=structuredClone(game.state),saved=map.get(repo.key);
+  const result=game.preparePartyInitiative({actorIds,unawareActorIds:[b.id],rng:()=>0});
+  assert.deepEqual(result.playerActorIds,actorIds);
+  assert.deepEqual(result.rolls.map(x=>x.mode),['player','autonomous','audit']);
+  assert.deepEqual(result.rolls.map(x=>x.skillKey),['frialdad','frialdad','alerta']);
+  assert.deepEqual(result.entries.map(x=>x.label),['Dante','Rin','Tess']);
+  assert.equal(result.slots.length,3);
+  assert.throws(()=>game.preparePartyInitiative({actorIds:[a.id,b.id]}),/Inclua/);
+  assert.throws(()=>game.preparePartyInitiative({actorIds,unawareActorIds:['missing']}),/pertencer/);
+  assert.throws(()=>game.preparePartyInitiative({actorIds:[actorIds[0],'missing']}),/não encontrada/);
+  assert.deepEqual(game.state,snapshot);assert.equal(map.get(repo.key),saved);
+});
