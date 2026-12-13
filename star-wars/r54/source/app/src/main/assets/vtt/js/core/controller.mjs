@@ -1014,12 +1014,12 @@ export class GameController {
             return {id:pcId,character:clone(character),roster:clone(this.state.player.roster)};
         });
     }
-    selectPartyCharacter(id){
+    selectPartyCharacter(id,initiativeAdvanceToken=null){
         return this.atomicAction(()=>{
             const roster=clone(this.state.player.roster??{schema:1,activeCharacterId:null,entries:[]});
             const entry=roster.entries.find(x=>x.id===String(id));
             if(!entry)throw new Error('PC não encontrado no roster; companheiros NPC não são PCs.');
-            if(entry.id!==roster.activeCharacterId&&(this.state.combat?.active||this.state.vehicles?.combat?.active)) throw Error('Encerre o combate antes de trocar o personagem ativo.');
+            if(entry.id!==roster.activeCharacterId&&(this.state.combat?.active||(this.state.vehicles?.combat?.active&&initiativeAdvanceToken!==SWE02_INITIATIVE_ADVANCE))) throw Error('Encerre o combate antes de trocar o personagem ativo.');
             roster.activeCharacterId=entry.id;
             this.commit('PLAYER_ROSTER_UPDATED',{roster});
             return {activeCharacterId:entry.id,character:clone(this.state.player.character)};
@@ -6720,7 +6720,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
             this.commit('VEHICLES_UPDATED',{vehicles:out.vehicles});
             this.commit('WORLD_UPDATED',{world:out.world});
             const first=out.vehicles.combat.swe02Initiative.slots[0];
-            if(first.side==='player')this.selectPartyCharacter(first.actorId);
+            if(first.side==='player')this.selectPartyCharacter(first.actorId,SWE02_INITIATIVE_ADVANCE);
             return {combat:clone(this.state.vehicles.combat),adventure:clone(this.state.world.publishedAdventure)};
         });
     }
@@ -6739,7 +6739,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
                 initiative.index=nextIndex;
                 const next=initiative.slots[nextIndex];
                 if(next.side==='player'){
-                    this.selectPartyCharacter(next.actorId);
+                    this.selectPartyCharacter(next.actorId,SWE02_INITIATIVE_ADVANCE);
                     combat.actionUsed=false;combat.maneuversUsed=0;
                 }
             }else{
@@ -6748,7 +6748,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
                 this.nextVehicleRound({rng,initiativeAdvanceToken:SWE02_INITIATIVE_ADVANCE});
                 const updated=clone(this.state.vehicles),order=updated.combat.swe02Initiative;
                 const next=order.slots[0];
-                if(next.side==='player')this.selectPartyCharacter(next.actorId);
+                if(next.side==='player')this.selectPartyCharacter(next.actorId,SWE02_INITIATIVE_ADVANCE);
                 this.commit('VEHICLES_UPDATED',{vehicles:updated});
             }
             if(nextIndex<initiative.slots.length)this.commit('VEHICLES_UPDATED',{vehicles});

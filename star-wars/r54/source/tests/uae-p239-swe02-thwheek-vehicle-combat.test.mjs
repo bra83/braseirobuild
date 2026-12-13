@@ -91,6 +91,10 @@ test('P239 p.12: each PC Cool slot selects its owner and receipts its vehicle ac
  const {g,repo}=make({count:2});begin(g);const order=g.state.vehicles.combat.swe02Initiative.slots;
  assert.deepEqual(order.map(x=>x.side),['player','player','npc']);
  const first=order[0].actorId,second=order[1].actorId;assert.equal(g.state.player.roster.activeCharacterId,first);
+ const before=structuredClone(g.state),saved=repo.saves;
+ assert.throws(()=>g.selectPartyCharacter(second),/Encerre o combate/);
+ assert.throws(()=>g.selectPartyCharacter(second,'SWE02 initiative round transition'),/Encerre o combate/);
+ assert.deepEqual(g.state,before);assert.equal(repo.saves,saved);
  g.useVehiclePilotManeuver('accelerate');g.passSWE02VehicleTurn();
  assert.equal(g.state.player.roster.activeCharacterId,second);assert.equal(g.state.vehicles.combat.actionUsed,false);
  g.useVehiclePilotManeuver('brake');
