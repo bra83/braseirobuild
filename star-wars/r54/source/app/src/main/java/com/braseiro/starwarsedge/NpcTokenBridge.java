@@ -168,12 +168,14 @@ final class NpcTokenBridge {
                 geminiApp.putExtra(Intent.EXTRA_TITLE, cleanNpcId.startsWith("ship:") ? "Ilustração da nave — Braseiro VTT" : "Retrato do NPC — Braseiro VTT");
                 geminiApp.setPackage("com.google.android.apps.bard");
                 final boolean hasGeminiApp = geminiApp.resolveActivity(activity.getPackageManager()) != null;
-                final Intent launchIntent = hasGeminiApp ? geminiApp : new Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com/app"));
+                final Intent appFallback = hasGeminiApp ? null : activity.getPackageManager().getLaunchIntentForPackage("com.google.android.apps.bard");
+                final Intent launchIntent = hasGeminiApp ? geminiApp : (appFallback != null ? appFallback : new Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com/app")));
+                final String target = hasGeminiApp ? "gemini_app" : (appFallback != null ? "gemini_app_clipboard" : "gemini_web");
                 pendingImportNpcId = cleanNpcId;
                 ExternalImageShareState.setNpc(activity, cleanNpcId);
                 activity.runOnUiThread(() -> activity.startActivity(launchIntent));
-                notifyEvent("token_prompt_opened", jsonObject("npcId", cleanNpcId, "target", hasGeminiApp ? "gemini_app" : "gemini_web"));
-                return new JSONObject().put("ok", true).put("npcId", cleanNpcId).put("target", hasGeminiApp ? "gemini_app" : "gemini_web").put("clipboard", true).toString();
+                notifyEvent("token_prompt_opened", jsonObject("npcId", cleanNpcId, "target", target));
+                return new JSONObject().put("ok", true).put("npcId", cleanNpcId).put("target", target).put("clipboard", true).toString();
             } catch (Exception e) {
                 pendingImportNpcId = null;
                 ExternalImageShareState.clear(activity);
