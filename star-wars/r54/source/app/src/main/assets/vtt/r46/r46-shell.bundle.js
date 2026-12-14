@@ -1880,11 +1880,46 @@ function StartingShipRegistration({ model }) {
         notice&&(0,jsx_runtime_1.jsx)('p',{role:'status',children:notice})
     ]});
 }
+function ShipPhotoCard({vehicle}) {
+    const [,refresh]=(0,react_1.useState)(0);
+    const [notice,setNotice]=(0,react_1.useState)('');
+    const [broken,setBroken]=(0,react_1.useState)('');
+    (0,react_1.useEffect)(()=>{
+        const update=()=>refresh(n=>n+1);
+        const events=['braseiro:ship-photo-ready','braseiro:ship-image-changed','braseiro:r21-state-changed','focus'];
+        events.forEach(e=>window.addEventListener(e,update));
+        const visible=()=>{if(!document.hidden)update()};
+        document.addEventListener('visibilitychange',visible);
+        update();
+        return ()=>{events.forEach(e=>window.removeEventListener(e,update));document.removeEventListener('visibilitychange',visible)};
+    },[]);
+    const api=window.BraseiroShipPhoto;
+    const photo=api?.snapshot?.()||{};
+    const src=photo.src===broken?'':photo.src;
+    const run=(action)=>{
+        try{
+            const bridge=window.BraseiroShipPhoto;
+            if(!bridge)throw Error('Integração de imagens ainda não carregada. Tente novamente.');
+            const result=bridge.act(action);
+            if(!result?.ok)throw Error(result?.message||'Não foi possível abrir a imagem.');
+            setNotice(result.message||'Imagem atualizada.');
+            refresh(n=>n+1);
+        }catch(e){setNotice(String(e?.message||e))}
+    };
+    const makeButton=(action,label)=> (0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,minHeight:48,width:'100%',whiteSpace:'normal'},onClick:()=>run(action),children:label});
+    return (0,jsx_runtime_1.jsx)('div',{'data-r54-ship-photo-card':'1',children:(0,jsx_runtime_1.jsx)(Card,{title:'Foto da nave · '+(vehicle.name||'Nave do grupo'),children:(0,jsx_runtime_1.jsxs)('div',{style:{display:'grid',gap:10},children:[
+        (0,jsx_runtime_1.jsx)('button',{type:'button','aria-label':'Gerar ou trocar foto da nave no Gemini',onClick:()=>run('generate'),style:{display:'block',padding:0,width:'100%',minHeight:140,aspectRatio:'16 / 9',overflow:'hidden',border:'1px solid #426474',borderRadius:10,background:'#101820',color:'#e4eef3',cursor:'pointer'},children:src?(0,jsx_runtime_1.jsx)('img',{src,alt:photo.label||'Foto da nave',onError:()=>setBroken(src),style:{display:'block',width:'100%',height:'100%',objectFit:'contain'}}):(0,jsx_runtime_1.jsxs)('span',{style:{display:'grid',gap:8,padding:16,textAlign:'center'},children:[(0,jsx_runtime_1.jsx)('strong',{children:'Sem foto da nave'}),(0,jsx_runtime_1.jsx)('span',{children:'Toque para gerar no Gemini'})]})}),
+        makeButton('generate','Gerar / trocar foto no Gemini'),
+        makeButton('import','Importar imagem da galeria'),
+        photo.custom&&makeButton('restore','Restaurar imagem do modelo'),
+        (0,jsx_runtime_1.jsx)('small',{role:'status',style:{lineHeight:1.45},children:notice||'Gere no Gemini e use Compartilhar → Braseiro - Star Wars. A imagem será vinculada a esta nave.'})
+    ]})})});
+}
 function ShipScreen(props) {
     const critical = props.screen.route === '11';
     const model = props.campaignRead;
     const vehicle = model.status === 'ready' ? model.vehicle : null;
-    return ((0, jsx_runtime_1.jsxs)("div", { style: page, children: [(0, jsx_runtime_1.jsx)(Header, { screen: props.screen, qaState: props.qaState }), (0, jsx_runtime_1.jsx)(SiblingNav, { screen: props.screen, navigate: props.navigate }), (0, jsx_runtime_1.jsx)(CampaignReadNotice, { model: model }), !critical && (0,jsx_runtime_1.jsx)(StartingShipRegistration,{model}), model.status !== 'ready' ? null : !vehicle?.active ? ((0, jsx_runtime_1.jsx)(Card, { title: "Nave", tone: "soft", children: "Nenhuma nave ativa registrada." })) : critical ? ((0, jsx_runtime_1.jsx)(Card, { title: "Danos cr\u00EDticos", children: (0, jsx_runtime_1.jsx)(DisplayList, { items: vehicle.criticalHits, emptyText: "Nenhum dano cr\u00EDtico registrado." }) })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: vehicle.name ? `Resumo da nave · ${vehicle.name}` : 'Resumo da nave', children: meaningfulFields(vehicle.summary).length
+    return ((0, jsx_runtime_1.jsxs)("div", { style: page, children: [(0, jsx_runtime_1.jsx)(Header, { screen: props.screen, qaState: props.qaState }), (0, jsx_runtime_1.jsx)(SiblingNav, { screen: props.screen, navigate: props.navigate }), (0, jsx_runtime_1.jsx)(CampaignReadNotice, { model: model }), !critical && vehicle?.active && (0,jsx_runtime_1.jsx)(ShipPhotoCard,{vehicle}), !critical && (0,jsx_runtime_1.jsx)(StartingShipRegistration,{model}), model.status !== 'ready' ? null : !vehicle?.active ? ((0, jsx_runtime_1.jsx)(Card, { title: "Nave", tone: "soft", children: "Nenhuma nave ativa registrada." })) : critical ? ((0, jsx_runtime_1.jsx)(Card, { title: "Danos cr\u00EDticos", children: (0, jsx_runtime_1.jsx)(DisplayList, { items: vehicle.criticalHits, emptyText: "Nenhum dano cr\u00EDtico registrado." }) })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: vehicle.name ? `Resumo da nave · ${vehicle.name}` : 'Resumo da nave', children: meaningfulFields(vehicle.summary).length
                             ? (0, jsx_runtime_1.jsx)(DataGrid, { fields: meaningfulFields(vehicle.summary) })
                             : (0, jsx_runtime_1.jsx)("p", { style: { margin: 0, color: '#A9B0B5' }, children: "Nenhum dado t\u00E9cnico da nave registrado." }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Armamentos", children: (0, jsx_runtime_1.jsx)(DisplayList, { items: vehicle.weapons, emptyText: "Nenhum armamento registrado." }) }), (0, jsx_runtime_1.jsx)(Card, { title: `Tripulação do grupo (${vehicle.party?.length||0})`, tone: "soft", children: (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment,{children:[(0,jsx_runtime_1.jsx)(DisplayList,{items:vehicle.party||[],emptyText:"Nenhum personagem registrado no grupo."}),(0,jsx_runtime_1.jsx)("small",{children:"Funções de operação previstas pelo modelo (não representam pessoas cadastradas):"}),(0,jsx_runtime_1.jsx)(DisplayList,{items:vehicle.crew,emptyText:"Sem funções técnicas especificadas."})]}) })] }))] }));
 }

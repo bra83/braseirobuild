@@ -1934,6 +1934,28 @@ function r54ShipPhotoControls(fig,ctx){
  }
  if(panel.dataset.shipKey!==ctx.key){panel.dataset.shipKey=ctx.key;panel.querySelector('small').textContent='Toque na imagem ou no botão Gemini. Compartilhe a imagem gerada de volta com o VTT.'}
 }
+window.BraseiroShipPhoto=Object.freeze({
+ snapshot(){
+  const ctx=r54ShipContext();if(!ctx)return {};
+  const custom=r54ShipCustom(ctx),art=r54ShipProfile(ctx.v);
+  return {src:custom||art?.src||'',custom:!!custom,label:custom?'Imagem personalizada da nave':art?.title||'Foto da nave'};
+ },
+ act(action){
+  const ctx=r54ShipContext();if(!ctx)return {ok:false,message:'Nave ativa indisponível. Selecione ou registre uma nave.'};
+  try{
+   if(action==='restore'){
+    const st=r54ShipNativeStatus(ctx);if(st.url)localStorage.setItem(ctx.key+':hidden',st.url);
+    localStorage.removeItem(ctx.key);return {ok:true,message:'Imagem original restaurada.'};
+   }
+   const bridge=window.BraseiroNpcTokens,method=action==='generate'?'openGeminiShipPrompt':action==='import'?'pickShipImage':'';
+   if(!method||typeof bridge?.[method]!=='function')return {ok:false,message:'A integração nativa requer o APK atualizado.'};
+   const result=JSON.parse(action==='generate'?bridge[method](ctx.campaignId,ctx.vehicleId,r54ShipPrompt(ctx)):bridge[method](ctx.campaignId,ctx.vehicleId));
+   if(!result?.ok)return {ok:false,message:result?.message||'Não foi possível abrir a imagem.'};
+   return {...result,message:action==='import'?'Selecione uma imagem para esta nave.':result.target==='gemini_app'?'Gemini aberto com o prompt. Gere a imagem e use Compartilhar → Braseiro - Star Wars.':result.target==='gemini_app_clipboard'?'Gemini aberto. Cole o prompt copiado se necessário e compartilhe a imagem com Braseiro - Star Wars.':'Gemini aberto no navegador. Cole o prompt copiado se necessário e compartilhe a imagem.'};
+  }catch(e){return {ok:false,message:String(e?.message||e)}}
+ }
+});
+window.dispatchEvent(new Event('braseiro:ship-photo-ready'));
 function r54ShipVisualTick(){
  const route=new URLSearchParams(location.search).get('screen')||'00';
  if(route!=='10'&&route!=='11')return;
@@ -1948,7 +1970,7 @@ function r54ShipVisualTick(){
   }
  }
  const summary=headings.find(x=>/^Resumo da nave(?:\s*·|$)/.test(x.textContent.trim())),ctx=r54ShipContext();
- if(summary&&ctx){const fig=r54ShipFigure(summary,'active',r54ShipProfile(ctx.v),r54ShipCustom(ctx));r54ShipPhotoControls(fig,ctx)}
+ if(!document.querySelector('[data-r54-ship-photo-card]')&&summary&&ctx){const fig=r54ShipFigure(summary,'active',r54ShipProfile(ctx.v),r54ShipCustom(ctx));r54ShipPhotoControls(fig,ctx)}
 }
 window.addEventListener('braseiro:ship-image-changed',()=>setTimeout(r54ShipVisualTick,0));
 window.addEventListener('focus',()=>setTimeout(r54ShipVisualTick,0));
@@ -2062,7 +2084,7 @@ if(window.BraseiroDomScheduler)window.BraseiroDomScheduler.register('p26-runtime
    statusLine('Documentos locais',String(st.documents||0),'ok')+
    statusLine('Bridge de imagens',yes(st.images),st.images?'ok':'bad')+
    statusLine('Campanha',String(st.campaign||'sem estado').toUpperCase(),st.campaign==='erro'?'bad':'ok')+
-   '<p class="r54-p30-version">R54 P249 · Android 1.0.249 · diagnóstico calculado neste aparelho.</p>';
+   '<p class="r54-p30-version">R54 P250 · Android 1.0.250 · diagnóstico calculado neste aparelho.</p>';
   panel.querySelector('[data-p30-refresh]')?.addEventListener('click',mountDiagnostics,{once:true});
  }
  function style(){
