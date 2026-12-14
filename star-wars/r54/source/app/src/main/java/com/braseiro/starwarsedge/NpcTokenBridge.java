@@ -97,7 +97,34 @@ final class NpcTokenBridge {
         }
     }
 
+    // Separate logical namespace for full-size ship art, using the existing
+    // persistent image transport. Never use an NPC ID as a ship image ID.
+    private String shipImageId(String campaignId, String vehicleId) {
+        String c = String.valueOf(campaignId == null ? "" : campaignId).trim();
+        String v = String.valueOf(vehicleId == null ? "" : vehicleId).trim();
+        if (c.isEmpty() || v.isEmpty() || c.length() > 256 || v.length() > 256) return null;
+        return "ship:" + java.util.UUID.nameUUIDFromBytes((c.length() + ":" + c + v).getBytes(StandardCharsets.UTF_8));
+    }
+
     private final class Interface {
+        @JavascriptInterface
+        public String getShipImageStatus(String campaignId, String vehicleId) {
+            String id = shipImageId(campaignId, vehicleId);
+            return id == null ? fail("Nave inválida.") : getTokenStatus(id);
+        }
+
+        @JavascriptInterface
+        public String openGeminiShipPrompt(String campaignId, String vehicleId, String prompt) {
+            String id = shipImageId(campaignId, vehicleId);
+            return id == null ? fail("Nave inválida.") : openGeminiTokenPrompt(id, prompt);
+        }
+
+        @JavascriptInterface
+        public String pickShipImage(String campaignId, String vehicleId) {
+            String id = shipImageId(campaignId, vehicleId);
+            return id == null ? fail("Nave inválida.") : pickTokenImage(id);
+        }
+
         @JavascriptInterface
         public String getTokenStatus(String npcId) {
             try {
@@ -133,12 +160,12 @@ final class NpcTokenBridge {
             try {
                 ClipboardManager clipboard = (ClipboardManager) activity.getSystemService(Context.CLIPBOARD_SERVICE);
                 if (clipboard != null) {
-                    clipboard.setPrimaryClip(ClipData.newPlainText("Prompt do NPC — Braseiro VTT", cleanPrompt));
+                    clipboard.setPrimaryClip(ClipData.newPlainText(cleanNpcId.startsWith("ship:") ? "Prompt da nave — Braseiro VTT" : "Prompt do NPC — Braseiro VTT", cleanPrompt));
                 }
                 Intent geminiApp = new Intent(Intent.ACTION_SEND);
                 geminiApp.setType("text/plain");
                 geminiApp.putExtra(Intent.EXTRA_TEXT, cleanPrompt);
-                geminiApp.putExtra(Intent.EXTRA_TITLE, "Retrato do NPC — Braseiro VTT");
+                geminiApp.putExtra(Intent.EXTRA_TITLE, cleanNpcId.startsWith("ship:") ? "Ilustração da nave — Braseiro VTT" : "Retrato do NPC — Braseiro VTT");
                 geminiApp.setPackage("com.google.android.apps.bard");
                 final boolean hasGeminiApp = geminiApp.resolveActivity(activity.getPackageManager()) != null;
                 final Intent launchIntent = hasGeminiApp ? geminiApp : new Intent(Intent.ACTION_VIEW, Uri.parse("https://gemini.google.com/app"));
