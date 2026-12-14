@@ -1555,7 +1555,7 @@ function PartyControlSelect({entry,locked}){
     ]});
 }
 function partySceneKey(state){
-    return JSON.stringify([state.campaignId,state.sessionId,state.updatedAt,state.scene?.locationId,state.scene?.narration,state.events?.length,state.player?.roster?.entries?.map(e=>[e.id,e.controlMode,e.character?.name])]);
+    return JSON.stringify([state.campaignId,state.sessionId,state.updatedAt,state.scene?.locationId,state.scene?.narration,state.events?.length,state.player?.roster?.activeCharacterId,Boolean(state.combat?.active),Boolean(state.vehicles?.combat?.active),state.world?.publishedAdventure?.status,Boolean(state.importedAdventure?.active),state.player?.roster?.entries?.map(e=>[e.id,e.controlMode,e.character?.name])]);
 }
 function askNativeParty(payload){
     const host=window.BraseiroGemini;
@@ -1621,10 +1621,15 @@ async function requestPartyOpinions(){
     });
     return {key,opinions};
 }
+function partyActionBlockReason(state){
+    if(state.combat?.active||state.vehicles?.combat?.active)return 'Ações individuais em combate ainda exigem o fluxo de combate.';
+    if(state.world?.publishedAdventure?.status==='ACTIVE'||state.importedAdventure?.active)return 'Use as ações canônicas da aventura ativa.';
+    if(state.master?.suggestedCheck||state.master?.pendingAcquisition||state.master?.pendingEncounter)return 'Resolva a decisão pendente do Mestre primeiro.';
+    return null;
+}
 function assertPartyActionContext(state){
-    if(state.combat?.active||state.vehicles?.combat?.active)throw Error('Ações individuais em combate ainda exigem o fluxo de combate.');
-    if(state.world?.publishedAdventure?.status==='ACTIVE'||state.importedAdventure?.active)throw Error('Use as ações canônicas da aventura ativa.');
-    if(state.master?.suggestedCheck||state.master?.pendingAcquisition||state.master?.pendingEncounter)throw Error('Resolva a decisão pendente do Mestre primeiro.');
+    const reason=partyActionBlockReason(state);
+    if(reason)throw Error(reason);
 }
 function partyActionMember(state,id){
     assertPartyActionContext(state);
@@ -1638,7 +1643,7 @@ function normalizePartyAction(entry,raw){
     if(!Object.prototype.hasOwnProperty.call(entry.character.skills??{},skillKey))throw Error('Perícia não disponível na ficha do companheiro.');
     const difficulty=raw.difficulty;
     if(!Number.isInteger(difficulty)||difficulty<1||difficulty>5)throw Error('Dificuldade inválida.');
-    const text=String(raw.text??'').trim();
+    const text=typeof raw.text==='string'?raw.text.trim():'';
     if(!text||text.length>300)throw Error('Intenção inválida.');
     return {skillKey,difficulty,text};
 }
@@ -1686,12 +1691,12 @@ function executePartyAction(plan,{approved=false}={}){
         return {name:entry.character.name,...acted.lastPartyAction};
     });
 }
-function PartyActionPanel({entry,busy,setBusy,intentSubmitState}){
+function PartyActionPanel({entry,busy,setBusy,intentSubmitState,blockedReason}){
     const [plan,setPlan]=(0,react_1.useState)(null);
     const [notice,setNotice]=(0,react_1.useState)('');
     const [last,setLast]=(0,react_1.useState)(null);
     let saved=null;try{saved=partyController().state.player.roster.entries.find(e=>e.id===entry.id)?.lastPartyAction??null}catch{}
-    const canAct=!busy&&intentSubmitState!=='sending';
+    const canAct=!blockedReason&&!busy&&intentSubmitState!=='sending';
     const prepare=async()=>{
         setBusy(true);setPlan(null);setNotice('');
         try{
@@ -1726,7 +1731,8 @@ function PartyOpinionsPanel({model,setSceneDraft,intentSubmitState}){
     const [notice,setNotice]=(0,react_1.useState)('');
     const members=(model.roster??[]).filter(e=>!e.active&&e.controlMode!=='player');
     if(model.status!=='ready'||!members.length)return null;
-    let valid=false;try{valid=!!result&&result.key===partySceneKey(partyController().state)}catch{}
+    let valid=false,blockedReason='Campanha indisponível.';
+    try{const state=partyController().state;valid=!!result&&result.key===partySceneKey(state)&&!state.combat?.active&&!state.vehicles?.combat?.active;blockedReason=partyActionBlockReason(state)}catch{}
     const consult=async()=>{
         setBusy(true);setNotice('');setResult(null);
         try{setResult(await requestPartyOpinions())}catch(error){setNotice(String(error?.message||error))}finally{setBusy(false)}
@@ -1743,7 +1749,8 @@ function PartyOpinionsPanel({model,setSceneDraft,intentSubmitState}){
                 (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>{if(result.key!==partySceneKey(partyController().state)){setNotice('A cena mudou.');return}setSceneDraft('Proponho que '+o.name+' faça o seguinte: '+o.text)},children:'Usar como rascunho'}),
                 (0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,marginLeft:6},onClick:()=>setResult(prev=>prev?{...prev,opinions:prev.opinions.filter(x=>x.id!==o.id)}:prev),children:'Dispensar'})
             ]},o.id)),
-            ...members.map(e=>(0,jsx_runtime_1.jsx)(PartyActionPanel,{entry:e,busy,setBusy,intentSubmitState},e.id)),
+            blockedReason&&(0,jsx_runtime_1.jsx)('p',{role:'status',children:blockedReason}),
+            ...members.map(e=>(0,jsx_runtime_1.jsx)(PartyActionPanel,{entry:e,busy,setBusy,intentSubmitState,blockedReason},e.id)),
             (0,jsx_runtime_1.jsx)('small',{children:'Ações de perícia fora do combate em sandbox. A resolução de consequências narrativas, iniciativas individuais e aventuras publicadas ainda exige o fluxo canônico.'})
         ]})
     ]});

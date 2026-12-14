@@ -10,7 +10,7 @@ import { createEoteCoreCharacter, EOTE_CAREERS } from '../app/src/main/assets/vt
 const bundle=readFileSync(new URL('../app/src/main/assets/vtt/r46/r46-shell.bundle.js',import.meta.url),'utf8');
 const start=bundle.indexOf('const PARTY_CONTROL_LABELS='),end=bundle.indexOf('function SceneScreen(props)',start);
 assert.ok(start>=0&&end>start);
-const code=bundle.slice(start,end)+'\n;globalThis.api={savePartyControl,requestPartyOpinions,partySceneKey,executePartyAction,planPartyAction};';
+const code=bundle.slice(start,end)+'\n;globalThis.api={savePartyControl,requestPartyOpinions,partySceneKey,executePartyAction,planPartyAction,partyActionBlockReason};';
 function character(name){
   const career=EOTE_CAREERS.smuggler;
   return createEoteCoreCharacter({name,speciesKey:'human',careerKey:'smuggler',specializationKey:'pilot',
@@ -86,4 +86,32 @@ test('auditoria bloqueia ação não aprovada e permite edição antes de rolar'
   const receipt=a.executePartyAction({...plan,text:'Peço informações ao piloto',difficulty:3},{approved:true});
   assert.equal(receipt.approved,true);assert.equal(receipt.difficulty,3);assert.equal(receipt.text,'Peço informações ao piloto');
   assert.equal(f.repo.load().player.character.name,'Dante');
+});
+
+test('propostas são invalidadas pela troca de ficha ativa e mudança do contexto mesmo sem novo relógio',()=>{
+  const f=fixture(),a=f.api,state=f.repo.load(),key=a.partySceneKey(state);
+  const changed=structuredClone(state);
+  changed.player.roster.activeCharacterId=f.first.id;
+  assert.notEqual(a.partySceneKey(changed),key);
+  const combat=structuredClone(state);combat.combat.active=true;
+  assert.notEqual(a.partySceneKey(combat),key);
+  assert.match(a.partyActionBlockReason(combat),/combate/);
+  const adventure=structuredClone(state);
+  adventure.world={...adventure.world,publishedAdventure:{status:'ACTIVE'}};
+  assert.notEqual(a.partySceneKey(adventure),key);
+  assert.match(a.partyActionBlockReason(adventure),/canônicas/);
+  const imported=structuredClone(state);imported.importedAdventure={active:true};
+  assert.notEqual(a.partySceneKey(imported),key);
+  assert.match(a.partyActionBlockReason(imported),/canônicas/);
+  const pending=structuredClone(state);pending.master={...pending.master,pendingEncounter:{}};
+  assert.match(a.partyActionBlockReason(pending),/pendente/);
+  assert.equal(a.partyActionBlockReason(state),null);
+});
+test('intenção estruturada inválida é recusada sem alterar o estado da campanha',async()=>{
+  const f=fixture(),a=f.api;
+  a.savePartyControl(f.first.id,'autonomous');
+  f.setResponse([{text:'Examino a nave'}]);f.setCheck({skillKey:'mecanica',difficulty:2});
+  const before=f.storage.getItem(f.repo.key);
+  await assert.rejects(a.planPartyAction(f.first.id),/Intenção inválida/);
+  assert.equal(f.storage.getItem(f.repo.key),before);
 });
