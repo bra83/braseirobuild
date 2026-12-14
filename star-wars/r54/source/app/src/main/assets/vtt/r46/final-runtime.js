@@ -2028,7 +2028,7 @@ if(window.BraseiroDomScheduler)window.BraseiroDomScheduler.register('p26-runtime
    statusLine('Documentos locais',String(st.documents||0),'ok')+
    statusLine('Bridge de imagens',yes(st.images),st.images?'ok':'bad')+
    statusLine('Campanha',String(st.campaign||'sem estado').toUpperCase(),st.campaign==='erro'?'bad':'ok')+
-   '<p class="r54-p30-version">R54 P247 · Android 1.0.247 · diagnóstico calculado neste aparelho.</p>';
+   '<p class="r54-p30-version">R54 P248 · Android 1.0.248 · diagnóstico calculado neste aparelho.</p>';
   panel.querySelector('[data-p30-refresh]')?.addEventListener('click',mountDiagnostics,{once:true});
  }
  function style(){
