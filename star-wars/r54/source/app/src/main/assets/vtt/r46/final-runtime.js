@@ -1923,7 +1923,7 @@ function r54ShipPhotoControls(fig,ctx){
    try{
     const result=JSON.parse(withPrompt?bridge[method](now.campaignId,now.vehicleId,r54ShipPrompt(now)):bridge[method](now.campaignId,now.vehicleId));
     if(!result?.ok)throw Error(result?.message||'Não foi possível abrir a imagem.');
-    note.textContent=withPrompt?(result.target==='gemini_app'?'Gemini aberto com o prompt. Gere a imagem e use Compartilhar → Braseiro - Star Wars.':'Gemini aberto no navegador; o prompt foi copiado. Cole-o se necessário e compartilhe a imagem com Braseiro - Star Wars.'):'Selecione uma imagem para esta nave.';
+    note.textContent=withPrompt?(result.target==='gemini_app'?'Gemini aberto com o prompt. Gere a imagem e use Compartilhar → Braseiro - Star Wars.':result.target==='gemini_app_clipboard'?'Gemini aberto no aplicativo; esta versão do Gemini exige colar o prompt copiado. Depois compartilhe a imagem com Braseiro - Star Wars.':'Gemini aberto no navegador; o prompt foi copiado. Cole-o se necessário e compartilhe a imagem com Braseiro - Star Wars.'):'Selecione uma imagem para esta nave.';
    }catch(e){note.textContent=String(e?.message||e)}
   };
   generate.onclick=()=>act('openGeminiShipPrompt',true);
