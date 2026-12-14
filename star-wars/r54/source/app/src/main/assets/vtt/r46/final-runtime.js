@@ -1845,7 +1845,85 @@ function r54HistoricalSceneVisual(){
 }
 function r54HistSmallest(alias){const n=r54HistNorm(alias),nodes=[...document.querySelectorAll('main section,main article,main [class*=card],main [class*=panel],section,article')];const hits=nodes.filter(el=>{const t=r54HistNorm(el.textContent);return n&&t.includes(n)&&t.length<7000});hits.sort((a,b)=>(a.textContent||'').length-(b.textContent||'').length);return hits[0]||null}
 function r54HistMount(v){const host=v.aliases.map(r54HistSmallest).find(Boolean);if(!host||host.querySelector(`[data-final-visual="${v.id}"]`))return;const wrap=document.createElement('figure');wrap.className='final-explicit-visual final-explicit-'+v.kind;wrap.dataset.finalVisual=v.id;const img=document.createElement('img');img.src=v.src;img.alt=v.title;img.decoding='async';wrap.append(img);const cap=document.createElement('figcaption');cap.textContent=v.title;wrap.append(cap);const target=host.querySelector(':scope > div:last-child')||host;target.prepend(wrap)}
-function r54HistoricalVisualTick(){if((new URLSearchParams(location.search).get('screen')||'00')==='00')r54HistoricalSceneVisual();for(const v of FINAL_EXPLICIT_VISUALS)r54HistMount(v)}
+/* Ship images use selected model or active vehicle identity, never card text. */
+const R54_SHIP_ART=Object.freeze({
+ yt1300:{title:'Cargueiro leve YT-1300',src:'image-library/local/r54/vehicles/yt1300.webp'},
+ wayfarer:{title:'Transporte Wayfarer',src:'image-library/local/r54/catalog/vehicles/wayfarer.webp'},
+ firespray:{title:'Nave de patrulha Firespray',src:'image-library/local/final/vehicles/firespray.png'}
+});
+function r54ShipProfile(v){
+ const p=String(v?.profileKey||v?.profileId||v?.id||'').replace(/^veh_/,'');
+ if(Object.prototype.hasOwnProperty.call(R54_SHIP_ART,p))return R54_SHIP_ART[p];
+ return FINAL_EXPLICIT_VISUALS.find(a=>a.kind==='vehicle'&&a.id==='vehicle.'+p)||null;
+}
+function r54ShipContext(){
+ try{
+  const b=window.BraseiroGameBridge,st=b?.readState?.(),vr=b?.vehicleRuntimeStatus?.();
+  if(!st?.ok||!vr?.ok)return null;
+  const v=vr.data?.activeVehicle,c=st.data?.campaignId, id=v?.id||vr.data?.vehicles?.activeVehicleId;
+  if(!v||!c||!id)return null;
+  return {v,key:'braseiro.starwars.ship.photo.v1:'+encodeURIComponent(String(c))+':'+encodeURIComponent(String(id))};
+ }catch(_){return null}
+}
+function r54ShipCustom(ctx){
+ try{const src=ctx&&localStorage.getItem(ctx.key);return /^data:image\/(?:jpeg|png|webp);base64,/.test(src||'')?src:''}catch(_){return ''}
+}
+function r54ShipFigure(heading,kind,art,custom=''){
+ const parent=heading?.parentElement;if(!parent)return;
+ let fig=parent.querySelector(':scope > figure[data-r54-ship-art="'+kind+'"]');
+ if(!fig){fig=document.createElement('figure');fig.dataset.r54ShipArt=kind;fig.className='final-explicit-visual final-explicit-vehicle';const img=document.createElement('img'),cap=document.createElement('figcaption');img.decoding='async';img.addEventListener('error',()=>{img.hidden=true});img.addEventListener('load',()=>{img.hidden=false});fig.append(img,cap);heading.insertAdjacentElement('afterend',fig)}
+ const img=fig.querySelector('img'),cap=fig.querySelector('figcaption'),src=custom||art?.src||'',label=custom?'Imagem personalizada da nave':art?.title||'Sem imagem correspondente ao modelo';
+ if(src){if(img.getAttribute('src')!==src){img.hidden=false;img.setAttribute('src',src)}if(img.alt!==label)img.alt=label}else{if(img.hasAttribute('src'))img.removeAttribute('src');img.hidden=true}
+ if(cap.textContent!==label)cap.textContent=label;
+ return fig;
+}
+async function r54ShipReadPhoto(file){
+ if(!file||!/^image\/(?:jpeg|png|webp)$/.test(file.type)||file.size>15*1024*1024)throw Error('Selecione JPG, PNG ou WebP de até 15 MB.');
+ const url=URL.createObjectURL(file);
+ try{
+  const img=new Image();await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error('Não foi possível abrir a imagem.'));img.src=url});
+  const w=img.naturalWidth,h=img.naturalHeight;if(!w||!h||w*h>50000000)throw Error('Dimensões de imagem inválidas.');
+  const scale=Math.min(1,960/Math.max(w,h)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));const c=canvas.getContext('2d');if(!c)throw Error('Conversão de imagem indisponível.');c.fillStyle='#080a0b';c.fillRect(0,0,canvas.width,canvas.height);c.drawImage(img,0,0,canvas.width,canvas.height);
+  const data=canvas.toDataURL('image/jpeg',.82);if(!data.startsWith('data:image/jpeg;base64,')||data.length>900000)throw Error('Imagem muito grande após conversão.');return data;
+ }finally{URL.revokeObjectURL(url)}
+}
+function r54ShipPhotoControls(fig,ctx){
+ if(!fig||!ctx)return;
+ let panel=fig.nextElementSibling;
+ if(!panel?.matches('[data-r54-ship-controls]')){
+  panel=document.createElement('div');panel.dataset.r54ShipControls='1';panel.style.cssText='display:grid;gap:8px;margin:8px 0';
+  const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
+  const pick=document.createElement('button');pick.type='button';pick.textContent='Importar / trocar foto da nave';pick.style.cssText='min-height:44px;width:100%';
+  const clear=document.createElement('button');clear.type='button';clear.textContent='Restaurar imagem do modelo';clear.style.cssText='min-height:44px;width:100%';
+  const note=document.createElement('small');note.setAttribute('role','status');panel.append(pick,input,clear,note);fig.insertAdjacentElement('afterend',panel);
+  pick.onclick=()=>input.click();
+  input.onchange=async()=>{const file=input.files?.[0];input.value='';const before=r54ShipContext();if(!file||!before||before.key!==panel.dataset.shipKey)return;pick.disabled=true;clear.disabled=true;try{const data=await r54ShipReadPhoto(file);if(r54ShipContext()?.key!==before.key)throw Error('Nave alterada durante a importação. Tente novamente.');localStorage.setItem(before.key,data);note.textContent='Foto salva nesta nave, neste dispositivo.';r54ShipVisualTick()}catch(e){note.textContent='Foto não salva: '+String(e?.message||e)}finally{pick.disabled=false;clear.disabled=false}};
+  clear.onclick=()=>{const now=r54ShipContext();if(!now||now.key!==panel.dataset.shipKey)return;try{localStorage.removeItem(now.key);note.textContent='Imagem original restaurada.';r54ShipVisualTick()}catch(e){note.textContent='Não foi possível remover a foto.'}};
+ }
+ if(panel.dataset.shipKey!==ctx.key){panel.dataset.shipKey=ctx.key;panel.querySelector('small').textContent='A foto não altera a ficha nem os danos da nave.'}
+}
+function r54ShipVisualTick(){
+ const route=new URLSearchParams(location.search).get('screen')||'00';
+ if(route!=='10'&&route!=='11')return;
+ document.querySelectorAll('figure[data-final-visual^="vehicle."]').forEach(x=>x.remove());
+ if(route!=='10')return;
+ const headings=[...document.querySelectorAll('h2,h3')],registration=headings.find(x=>x.textContent.trim()==='Nave inicial do grupo');
+ if(registration){
+  const select=[...registration.parentElement.querySelectorAll('select')].find(x=>['yt1300','wayfarer','firespray'].includes(x.value));
+  if(select){
+   r54ShipFigure(registration,'selection',R54_SHIP_ART[select.value]);
+   if(!select.dataset.r54ShipPreview){select.dataset.r54ShipPreview='1';select.addEventListener('change',()=>r54ShipFigure(registration,'selection',R54_SHIP_ART[select.value]))}
+  }
+ }
+ const summary=headings.find(x=>/^Resumo da nave(?:\s*·|$)/.test(x.textContent.trim())),ctx=r54ShipContext();
+ if(summary&&ctx){const fig=r54ShipFigure(summary,'active',r54ShipProfile(ctx.v),r54ShipCustom(ctx));r54ShipPhotoControls(fig,ctx)}
+}
+function r54HistoricalVisualTick(){
+ const route=new URLSearchParams(location.search).get('screen')||'00';
+ if(route==='00')r54HistoricalSceneVisual();
+ for(const v of FINAL_EXPLICIT_VISUALS){if((route==='10'||route==='11')&&v.kind==='vehicle')continue;r54HistMount(v)}
+ r54ShipVisualTick();
+}
 (function(){if(window.BraseiroDomScheduler)window.BraseiroDomScheduler.register('historical-visual',r54HistoricalVisualTick);else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',r54HistoricalVisualTick,{once:true});else r54HistoricalVisualTick();window.BraseiroFinalVisualCompletion=Object.freeze({scenes:26,vehicles:9,creatures:3,npcs:1,equipment:2,policy:'explicit-validated-r54'});})();
 
 /* R54_P26 — fonte real da narração + prompt visual seguro + enquadramento de token + estado vazio da nave */
