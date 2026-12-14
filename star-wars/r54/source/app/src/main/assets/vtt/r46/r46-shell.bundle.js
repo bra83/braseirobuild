@@ -331,10 +331,10 @@ function projectVehicle(state) {
         const key = text(id) || text(character?.id) || name;
         if (!name || !key || seen.has(key)) return;
         seen.add(key);
-        party.push({title:name, meta:mode === 'PLAYER' ? 'Jogador' : 'Membro do grupo'});
+        party.push({title:name, meta:({player:'Eu controlo',autonomous:'Mestre com autonomia',audit:'Mestre com minha auditoria',PLAYER:'Eu controlo'})[mode]||'Membro do grupo'});
     };
     for (const entry of roster) addMember(entry?.id, entry?.character, entry?.controlMode);
-    if (!roster.length) addMember(state.player?.character?.id, state.player?.character, 'PLAYER');
+    if (!roster.length) addMember(state.player?.character?.id, state.player?.character, 'player');
     for (const entry of array(state.group?.companions)) addMember(entry?.id, entry?.character, entry?.controlMode);
     const criticalHits = array(vehicle.criticalHits).map((value, index) => {
         const hit = record(value);
