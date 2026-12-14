@@ -1469,7 +1469,7 @@ function enhance(){
 }
 if(window.BraseiroDomScheduler)window.BraseiroDomScheduler.register('final-enhance',enhance);
 else {window.addEventListener('popstate',()=>setTimeout(enhance,0));window.addEventListener('DOMContentLoaded',enhance);setTimeout(enhance,0);}
-window.braseiroNpcTokenNativeEvent=function(raw){const evt=safeParse(raw,{});if(evt?.type==='token_imported'){const id=String(evt?.payload?.npcId||'');if(id&&pendingNpcTokenId()===id)setPendingNpcTokenId('');setTimeout(enhanceSceneFromEngine,0)}};
+window.braseiroNpcTokenNativeEvent=function(raw){const evt=safeParse(raw,{});if(String(evt?.payload?.npcId||'').startsWith('ship:')){window.dispatchEvent(new Event('braseiro:ship-image-changed'));return}if(evt?.type==='token_imported'){const id=String(evt?.payload?.npcId||'');if(id&&pendingNpcTokenId()===id)setPendingNpcTokenId('');setTimeout(enhanceSceneFromEngine,0)}};
 window.BraseiroFinalRuntime={version:'1.0.113',speakVisibleNarration:()=>speak(narrationText()),stopNarration:stop,refreshScene:enhanceSceneFromEngine,preferences:prefs};
 
 
@@ -1862,11 +1862,31 @@ function r54ShipContext(){
   if(!st?.ok||!vr?.ok)return null;
   const v=vr.data?.activeVehicle,c=st.data?.campaignId, id=v?.id||vr.data?.vehicles?.activeVehicleId;
   if(!v||!c||!id)return null;
-  return {v,key:'braseiro.starwars.ship.photo.v1:'+encodeURIComponent(String(c))+':'+encodeURIComponent(String(id))};
+  return {v,campaignId:String(c),vehicleId:String(id),key:'braseiro.starwars.ship.photo.v1:'+encodeURIComponent(String(c))+':'+encodeURIComponent(String(id))};
  }catch(_){return null}
 }
+function r54ShipNativeStatus(ctx){
+ try{
+  const bridge=window.BraseiroNpcTokens;
+  if(!ctx||typeof bridge?.getShipImageStatus!=='function')return {};
+  return JSON.parse(bridge.getShipImageStatus(ctx.campaignId,ctx.vehicleId)||'{}');
+ }catch(_){return {}}
+}
 function r54ShipCustom(ctx){
- try{const src=ctx&&localStorage.getItem(ctx.key);return /^data:image\/(?:jpeg|png|webp);base64,/.test(src||'')?src:''}catch(_){return ''}
+ if(!ctx)return '';
+ try{
+  const native=r54ShipNativeStatus(ctx);
+  if(native.ok&&native.hasToken&&typeof native.url==='string'&&native.url!==localStorage.getItem(ctx.key+':hidden'))return native.url;
+  const src=localStorage.getItem(ctx.key);return /^data:image\/(?:jpeg|png|webp);base64,/.test(src||'')?src:'';
+ }catch(_){return ''}
+}
+function r54ShipPrompt(ctx){
+ const v=ctx.v,model=r54ShipProfile(v)?.title||v.profileKey||v.shortName||v.name;
+ return ['Gere UMA imagem horizontal 16:9, cinematográfica, da nave espacial de uma campanha de Star Wars.',
+ 'Modelo: '+String(model||'nave espacial')+'. Nome: '+String(v.name||v.shortName||model||'nave do grupo')+'.',
+ 'Respeite a silhueta, propulsores e cabine característicos do modelo. Crie uma unidade própria, com pintura e marcas de uso originais.',
+ 'Vista externa de três quartos, nave inteira visível, detalhes mecânicos, iluminação de hangar ou espaço profundo.',
+ 'Sem pessoas, sem logotipos, sem texto, sem molduras, sem ficha técnica.'].join(' ');
 }
 function r54ShipFigure(heading,kind,art,custom=''){
  const parent=heading?.parentElement;if(!parent)return;
@@ -1892,15 +1912,27 @@ function r54ShipPhotoControls(fig,ctx){
  let panel=fig.nextElementSibling;
  if(!panel?.matches('[data-r54-ship-controls]')){
   panel=document.createElement('div');panel.dataset.r54ShipControls='1';panel.style.cssText='display:grid;gap:8px;margin:8px 0';
-  const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true;
-  const pick=document.createElement('button');pick.type='button';pick.textContent='Importar / trocar foto da nave';pick.style.cssText='min-height:44px;width:100%';
+  const generate=document.createElement('button');generate.type='button';generate.textContent='Gerar / trocar foto no Gemini';generate.style.cssText='min-height:44px;width:100%';
+  const pick=document.createElement('button');pick.type='button';pick.textContent='Importar da galeria';pick.style.cssText='min-height:44px;width:100%';
   const clear=document.createElement('button');clear.type='button';clear.textContent='Restaurar imagem do modelo';clear.style.cssText='min-height:44px;width:100%';
-  const note=document.createElement('small');note.setAttribute('role','status');panel.append(pick,input,clear,note);fig.insertAdjacentElement('afterend',panel);
-  pick.onclick=()=>input.click();
-  input.onchange=async()=>{const file=input.files?.[0];input.value='';const before=r54ShipContext();if(!file||!before||before.key!==panel.dataset.shipKey)return;pick.disabled=true;clear.disabled=true;try{const data=await r54ShipReadPhoto(file);if(r54ShipContext()?.key!==before.key)throw Error('Nave alterada durante a importação. Tente novamente.');localStorage.setItem(before.key,data);note.textContent='Foto salva nesta nave, neste dispositivo.';r54ShipVisualTick()}catch(e){note.textContent='Foto não salva: '+String(e?.message||e)}finally{pick.disabled=false;clear.disabled=false}};
-  clear.onclick=()=>{const now=r54ShipContext();if(!now||now.key!==panel.dataset.shipKey)return;try{localStorage.removeItem(now.key);note.textContent='Imagem original restaurada.';r54ShipVisualTick()}catch(e){note.textContent='Não foi possível remover a foto.'}};
+  const note=document.createElement('small');note.setAttribute('role','status');panel.append(generate,pick,clear,note);fig.insertAdjacentElement('afterend',panel);
+  const act=(method,withPrompt)=>{
+   const now=r54ShipContext();if(!now||now.key!==panel.dataset.shipKey)return;
+   const bridge=window.BraseiroNpcTokens;
+   if(typeof bridge?.[method]!=='function'){note.textContent='A integração nativa requer o APK atualizado.';return}
+   try{
+    const result=JSON.parse(withPrompt?bridge[method](now.campaignId,now.vehicleId,r54ShipPrompt(now)):bridge[method](now.campaignId,now.vehicleId));
+    if(!result?.ok)throw Error(result?.message||'Não foi possível abrir a imagem.');
+    note.textContent=withPrompt?(result.target==='gemini_app'?'Gemini aberto com o prompt. Gere a imagem e use Compartilhar → Braseiro - Star Wars.':'Gemini aberto no navegador; o prompt foi copiado. Cole-o se necessário e compartilhe a imagem com Braseiro - Star Wars.'):'Selecione uma imagem para esta nave.';
+   }catch(e){note.textContent=String(e?.message||e)}
+  };
+  generate.onclick=()=>act('openGeminiShipPrompt',true);
+  pick.onclick=()=>act('pickShipImage',false);
+  const img=fig.querySelector('img');img.style.cursor='pointer';img.setAttribute('role','button');img.tabIndex=0;img.setAttribute('aria-label','Gerar ou trocar foto desta nave no Gemini');
+  img.onclick=generate.onclick;img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();generate.click()}};
+  clear.onclick=()=>{const now=r54ShipContext();if(!now||now.key!==panel.dataset.shipKey)return;try{const st=r54ShipNativeStatus(now);if(st.url)localStorage.setItem(now.key+':hidden',st.url);localStorage.removeItem(now.key);note.textContent='Imagem original restaurada.';r54ShipVisualTick()}catch(e){note.textContent='Não foi possível restaurar a imagem.'}};
  }
- if(panel.dataset.shipKey!==ctx.key){panel.dataset.shipKey=ctx.key;panel.querySelector('small').textContent='A foto não altera a ficha nem os danos da nave.'}
+ if(panel.dataset.shipKey!==ctx.key){panel.dataset.shipKey=ctx.key;panel.querySelector('small').textContent='Toque na imagem ou no botão Gemini. Compartilhe a imagem gerada de volta com o VTT.'}
 }
 function r54ShipVisualTick(){
  const route=new URLSearchParams(location.search).get('screen')||'00';
@@ -1918,6 +1950,8 @@ function r54ShipVisualTick(){
  const summary=headings.find(x=>/^Resumo da nave(?:\s*·|$)/.test(x.textContent.trim())),ctx=r54ShipContext();
  if(summary&&ctx){const fig=r54ShipFigure(summary,'active',r54ShipProfile(ctx.v),r54ShipCustom(ctx));r54ShipPhotoControls(fig,ctx)}
 }
+window.addEventListener('braseiro:ship-image-changed',()=>setTimeout(r54ShipVisualTick,0));
+window.addEventListener('focus',()=>setTimeout(r54ShipVisualTick,0));
 function r54HistoricalVisualTick(){
  const route=new URLSearchParams(location.search).get('screen')||'00';
  if(route==='00')r54HistoricalSceneVisual();
