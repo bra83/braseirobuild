@@ -6842,6 +6842,15 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
             const enemy=this.state.vehicles.vehicles?.[THWHEEK_ID];
             if(previous.side==='npc'&&enemy&&enemy.hullDamage<5&&combat.npcAttackResolvedRound!==combat.round)
                 throw Error('SWE02 p.12: Thwheek precisa resolver seu ataque antes de passar o turno.');
+            // Results belong to the actor who rolled them, not the next initiative slot.
+            if(previous.side==='player'){
+                const spend=combat.pendingVehicleSpend;
+                if(spend&&(Number(spend.remainingAdvantage)>0||Number(spend.remainingTriumph)>0||combat.pendingTargetCritical)){
+                    combat.log=[...(combat.log??[]),{type:'SIMBOLOS_VEICULO_ENCERRADOS',round:combat.round,actorId:previous.actorId,attackId:spend.attackId,remainingAdvantage:Number(spend.remainingAdvantage??0),remainingTriumph:Number(spend.remainingTriumph??0),pendingCritical:Boolean(combat.pendingTargetCritical)}];
+                }
+                combat.pendingVehicleSpend=null;combat.pendingTargetCritical=null;combat.lastAttack=null;
+                this.commit('VEHICLES_UPDATED',{vehicles});
+            }
             const nextIndex=initiative.index+1;
             if(nextIndex<initiative.slots.length){
                 initiative.index=nextIndex;
@@ -7672,6 +7681,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         });
     }
     activatePendingVehicleCritical({ component = null, rng = Math.random, useTriumph = false } = {}) {
+        this._assertSWE02VehicleTurn('player');
         const vehicles=clone(this.state.vehicles),pending=vehicles.combat?.pendingTargetCritical;
         if(!pending) throw new Error('Não há Critical Hit veicular disponível para ativar.');
         const spend=vehicles.combat?.pendingVehicleSpend;
@@ -7710,6 +7720,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
     }
     activatePendingVehicleQuality({ qualityKey } = {}) {
         return this.atomicAction(() => {
+        this._assertSWE02VehicleTurn('player');
         const vehicles=clone(this.state.vehicles),spend=vehicles.combat?.pendingVehicleSpend;
         if(!spend) throw new Error('Não há ataque veicular com resultados pendentes para gastar.');
         const quality=(spend.qualities??[]).find(q=>q.key===qualityKey);
