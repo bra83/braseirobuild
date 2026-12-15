@@ -59,7 +59,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return {s,vr,v,id,ms,ps,assignments:Object.fromEntries(assignments),locked:Boolean(s.combat?.active||vr.combat?.active)};
  }
  function snapshot(){
-  const g=get(),x=ctx(g);const activeId=text(x.s.player?.roster?.activeCharacterId),combat=x.vr.combat||{},ledger=combat.crewActorLedger;const canSwitch=Boolean(!x.s.combat?.active&&(!combat.active||(!combat.swe02Initiative&&!combat.publishedVehicleContext&&ledger?.round===combat.round)));const rosterIds=(x.s.player?.roster?.entries||[]).map(e=>text(e.id));return {campaignId:text(x.s.campaignId),vehicleId:text(x.id),members:x.ms,stations:x.ps,assignments:x.assignments,locked:x.locked,configured:Boolean(x.v.crewManifest?.schema===1),activeId,canSwitch,rosterIds,round:combat.active?combat.round:null,actions:Object.fromEntries(x.ms.map(m=>[m.id,m.id===activeId?Boolean(combat.actionUsed):Boolean(ledger?.actors?.[m.id]?.actionUsed)]))};
+  const g=get(),x=ctx(g);const activeId=text(x.s.player?.roster?.activeCharacterId),combat=x.vr.combat||{},ledger=combat.crewActorLedger;const canSwitch=Boolean(!x.s.combat?.active&&(!combat.active||(!combat.swe02Initiative&&!combat.publishedVehicleContext&&ledger?.round===combat.round)));const rosterIds=(x.s.player?.roster?.entries||[]).map(e=>text(e.id));return {campaignId:text(x.s.campaignId),vehicleId:text(x.id),members:x.ms,stations:x.ps,assignments:x.assignments,locked:x.locked,configured:Boolean(x.v.crewManifest?.schema===1),activeId,canSwitch,rosterIds,assisted:Boolean(combat.active&&canSwitch&&x.v.crewManifest?.schema===1),receipts:Object.fromEntries((x.s.player?.roster?.entries||[]).filter(e=>e.lastShipAction?.vehicleId===x.id).map(e=>[e.id,e.lastShipAction])),round:combat.active?combat.round:null,actions:Object.fromEntries(x.ms.map(m=>[m.id,m.id===activeId?Boolean(combat.actionUsed):Boolean(ledger?.actors?.[m.id]?.actionUsed)]))};
  }
  function assign({campaignId,vehicleId,actorId,station}={}){
   const g=get();return g.atomicAction(()=>{
@@ -81,5 +81,55 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return {vehicleId:x.id,actorId,station,assignments:copy(assignments)};
   });
  }
- return {snapshot:()=>{try{return {ok:true,data:snapshot()}}catch(e){return {ok:false,message:String(e.message||e)}}},assign:args=>{try{const data=assign(args);notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}}};
+
+ // Generic ship combat only. Proposals are deterministic, scoped to the
+ // current encounter and executed by the canonical controller, not a fake roll.
+ function planAction(actorId){
+  const g=get(),x=ctx(g),c=x.vr.combat||{},roster=x.s.player?.roster;
+  if(!c.active||x.s.combat?.active||c.swe02Initiative||c.publishedVehicleContext||c.crewActorLedger?.round!==c.round||x.v.crewManifest?.schema!==1)throw Error('Ações assistidas disponíveis apenas no combate espacial genérico com escala configurada.');
+  const entry=roster?.entries?.find(e=>e.id===actorId),original=roster?.activeCharacterId,role=x.assignments[actorId];
+  if(!entry||actorId===original||!['autonomous','audit'].includes(entry.controlMode))throw Error('Tripulante não autorizado para ação assistida.');
+  if(!x.assignments[original]||x.assignments[original]==='passenger')throw Error('O personagem ativo precisa de um posto operacional para retornar ao controle.');
+  if(!role||role==='passenger')throw Error('Tripulante sem posto operacional.');
+  if(c.crewActorLedger.actors?.[actorId]?.actionUsed)throw Error('Este tripulante já agiu neste assalto.');
+  let kind,label,weaponIndex=null;
+  if(/^weapon:\d+$/.test(role)){
+   weaponIndex=Number(role.split(':')[1]);
+   const weapon=x.v.weapons?.[weaponIndex],target=x.vr.vehicles?.[c.targetVehicleId];
+   if(!weapon||!target||c.targetVehicleId===x.id)throw Error('Arma ou alvo indisponível.');
+   if(Number(target.hullDamage??0)>Number(target.hullThreshold??Infinity))throw Error('Alvo já destruído.');
+   if(Number.isFinite(Number(weapon.runtimeState?.disabledUntilRound))&&c.round<=Number(weapon.runtimeState.disabledUntilRound))throw Error('Arma indisponível neste assalto.');
+   kind='attack';label='Disparar '+(weapon.name||'a arma do posto')+' contra '+(target.name||'o alvo')+' (proa, salvo vantagem de posição)';
+  }else if(role==='engineering'){
+   if(!(Number(x.v.systemStrain)>0))throw Error('Sem tensão de sistemas para reparar; aguarde ou escolha outra ação manualmente.');
+   kind='damage_control';label='Reduzir tensão de sistemas com Controle de Danos';
+  }else if(role==='copilot'){kind='copilot';label='Auxiliar a pilotagem';}
+  else if(role==='pilot'||role==='navigation'){kind='plot_course';label='Traçar curso para auxiliar a pilotagem';}
+  else throw Error('Não há ação assistida para este posto.');
+  return {campaignId:text(x.s.campaignId),vehicleId:text(x.id),targetId:text(c.targetVehicleId),round:c.round,revision:text(x.s.updatedAt),eventCount:x.s.events?.length??0,original,actorId,mode:entry.controlMode,role,kind,weaponIndex,label};
+ }
+ function executeAction(proposal,{approved=false}={}){
+  const g=get();
+  return g.atomicAction(()=>{
+   const plan=planAction(proposal?.actorId);
+   for(const k of ['campaignId','vehicleId','targetId','round','revision','eventCount','original','actorId','mode','role','kind','weaponIndex'])if(plan[k]!==proposal?.[k])throw Error('O contexto mudou; solicite uma nova ação.');
+   if(plan.mode==='audit'&&approved!==true)throw Error('Aprovação explícita obrigatória.');
+   g.selectPartyCharacter(plan.actorId);
+   let result;
+   if(plan.kind==='attack')result=g.resolveVehicleAttack({weaponIndex:plan.weaponIndex,facing:'proa'});
+   else if(plan.kind==='damage_control')result=g.vehicleDamageControl({mode:'system'});
+   else result=g.useVehicleCrewAction(plan.kind);
+   const check=result?.check;
+   if(!check||!g.state.vehicles?.combat?.actionUsed)throw Error('O motor não confirmou a ação.');
+   const roster=copy(g.state.player.roster),entry=roster.entries.find(e=>e.id===plan.actorId);
+   if(!entry)throw Error('Ficha do tripulante não encontrada após ação.');
+   const receipt={round:plan.round,vehicleId:plan.vehicleId,targetId:plan.targetId,actorId:plan.actorId,role:plan.role,kind:plan.kind,label:plan.label,mode:plan.mode,approved:plan.mode==='audit',check:copy(check),pendingSpend:plan.kind==='attack'?copy(result.pendingSpend??null):null,at:new Date().toISOString()};
+   entry.lastShipAction=receipt;
+   g.commit('PLAYER_ROSTER_UPDATED',{roster});
+   g.selectPartyCharacter(plan.original);
+   if(g.state.player.roster.activeCharacterId!==plan.original||!g.state.vehicles.combat.crewActorLedger?.actors?.[plan.actorId]?.actionUsed)throw Error('Falha ao restaurar controle ou persistir a ação.');
+   return copy(receipt);
+  });
+ }
+ return {planAction:id=>{try{return {ok:true,data:planAction(id)}}catch(e){return {ok:false,message:String(e.message||e)}}},executeAction:(plan,options)=>{try{const data=executeAction(plan,options);notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}},snapshot:()=>{try{return {ok:true,data:snapshot()}}catch(e){return {ok:false,message:String(e.message||e)}}},assign:args=>{try{const data=assign(args);notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}}};
 };window.BraseiroShipCrew=Object.freeze(factory(()=>{const r=window.BraseiroGameBridge?._controllerForExistingCampaign?.();if(!r?.ok)throw Error(r?.message||'Campanha indisponível.');return r.data;},()=>window.dispatchEvent(new Event('braseiro:r21-state-changed'))));window.dispatchEvent(new Event('braseiro:ship-crew-ready'));})();
