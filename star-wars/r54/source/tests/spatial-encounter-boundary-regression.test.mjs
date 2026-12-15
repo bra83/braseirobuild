@@ -12,6 +12,8 @@ function fixture(active) {
             aorBracePrepared: {actorId: 'gunner'}, guidedProjectiles: [{id: 'old_missile'}],
             guidedReactivations: [{id: 'old_reactivation'}],
             crewActorLedger: {round: 7, actors: {gunner: {actionUsed: true}}},
+            publishedVehicleContext: {id: 'old_published_context'}, swe02Initiative: {slots: [], index: 0},
+            lastScan: {targetVehicleId: 'old_target'},
             log: [{type: 'OLD_HISTORY'}]}
     }};
     const ctrl = Object.create(GameController.prototype);
@@ -29,6 +31,9 @@ function assertNoTransientCombat(combat) {
     assert.equal(combat.aorBracePrepared, null);
     assert.deepEqual(combat.guidedProjectiles, []);
     assert.deepEqual(combat.guidedReactivations, []);
+    assert.equal(combat.publishedVehicleContext, null);
+    assert.equal(combat.swe02Initiative, null);
+    assert.equal(combat.lastScan, null);
     assert.equal(combat.actionUsed, false);
     assert.equal(combat.maneuversUsed, 0);
 }
@@ -80,4 +85,13 @@ test('configured gunner cannot resolve hyperspace jump from another station', ()
     assert.throws(() => ctrl.resolveHyperspaceJump({rng: () => { rolled = true; return 0; }}), /posto necessário/);
     assert.equal(rolled, false);
     assert.equal(ctrl.state.vehicles.travel, undefined);
+});
+
+
+test('generic space encounter rejects overlap with a personal encounter without changing state', () => {
+    const {ctrl} = fixture(false);
+    ctrl.state.combat = {active: true};
+    const before = structuredClone(ctrl.state);
+    assert.throws(() => ctrl.beginVehicleCombat(), /combate pessoal/);
+    assert.deepEqual(ctrl.state, before);
 });
