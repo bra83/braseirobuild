@@ -1929,13 +1929,47 @@ function ShipPhotoCard({vehicle}) {
         (0,jsx_runtime_1.jsx)('small',{role:'status',style:{lineHeight:1.45},children:notice||'Gere no Gemini e use Compartilhar → Braseiro - Star Wars. A imagem será vinculada a esta nave.'})
     ]})})});
 }
+function ShipCrewCard(){
+    const [,refresh]=(0,react_1.useState)(0);
+    const [notice,setNotice]=(0,react_1.useState)('');
+    (0,react_1.useEffect)(()=>{
+        const update=()=>refresh(n=>n+1);
+        const events=['braseiro:ship-crew-ready','braseiro:r21-state-changed','focus'];
+        events.forEach(e=>window.addEventListener(e,update));
+        return ()=>events.forEach(e=>window.removeEventListener(e,update));
+    },[]);
+    const result=window.BraseiroShipCrew?.snapshot?.();
+    const data=result?.data;
+    const mode=m=>({player:'Eu controlo',PLAYER:'Eu controlo',autonomous:'Mestre com autonomia',audit:'Mestre com minha auditoria'})[m]||'Companheiro';
+    if(!result?.ok||!data)return (0,jsx_runtime_1.jsx)(Card,{title:'Postos da tripulação',children:result?.message||'Carregando o registro de tripulação…'});
+    const assign=(id,station)=>{
+        const r=window.BraseiroShipCrew?.assign?.({campaignId:data.campaignId,vehicleId:data.vehicleId,actorId:id,station});
+        setNotice(r?.ok?'Posto salvo na campanha.':r?.message||'Não foi possível salvar.');
+        refresh(n=>n+1);
+    };
+    const occupied=Object.keys(data.assignments).length;
+    return (0,jsx_runtime_1.jsxs)(Card,{title:'Tripulação a bordo · '+occupied+'/'+data.members.length,children:[
+        (0,jsx_runtime_1.jsx)('p',{style:{margin:'0 0 8px'},children:'Defina quem está a bordo e o posto operacional de cada personagem. Os postos vagos permanecem vazios.'}),
+        ...data.members.map(m=>(0,jsx_runtime_1.jsxs)('label',{style:{display:'grid',gap:5,padding:'10px 0',borderBottom:'1px solid #30434c'},children:[
+            (0,jsx_runtime_1.jsx)('strong',{children:m.name}),
+            (0,jsx_runtime_1.jsx)('small',{children:mode(m.mode)}),
+            (0,jsx_runtime_1.jsxs)('select',{style:{...button,width:'100%',minHeight:46},disabled:data.locked,value:data.assignments[m.id]||'',onChange:e=>assign(m.id,e.target.value),children:[
+                (0,jsx_runtime_1.jsx)('option',{value:'',children:'Fora da nave / não escalado'}),
+                ...data.stations.map(p=>(0,jsx_runtime_1.jsx)('option',{value:p.id,disabled:p.id!=='passenger'&&Object.entries(data.assignments).some(([id,s])=>id!==m.id&&s===p.id),children:p.label},p.id))
+            ]})
+        ]},m.id)),
+        (0,jsx_runtime_1.jsx)('small',{style:{display:'block',marginTop:10},children:'Postos vagos: '+(data.stations.filter(p=>p.id!=='passenger'&&!Object.values(data.assignments).includes(p.id)).map(p=>p.label).join(' · ')||'Nenhum')}),
+        (0,jsx_runtime_1.jsx)('p',{role:'status',style:{margin:'8px 0 0'},children:notice|| (data.locked?'Postos bloqueados enquanto o combate estiver ativo.':'Escala persistente; o motor de ações individuais ainda requer integração.')})
+    ]});
+}
+
 function ShipScreen(props) {
     const critical = props.screen.route === '11';
     const model = props.campaignRead;
     const vehicle = model.status === 'ready' ? model.vehicle : null;
-    return ((0, jsx_runtime_1.jsxs)("div", { style: page, children: [(0, jsx_runtime_1.jsx)(Header, { screen: props.screen, qaState: props.qaState }), (0, jsx_runtime_1.jsx)(SiblingNav, { screen: props.screen, navigate: props.navigate }), (0, jsx_runtime_1.jsx)(CampaignReadNotice, { model: model }), !critical && vehicle?.active && (0,jsx_runtime_1.jsx)(ShipPhotoCard,{vehicle}), !critical && (0,jsx_runtime_1.jsx)(StartingShipRegistration,{model}), model.status !== 'ready' ? null : !vehicle?.active ? ((0, jsx_runtime_1.jsx)(Card, { title: "Nave", tone: "soft", children: "Nenhuma nave ativa registrada." })) : critical ? ((0, jsx_runtime_1.jsx)(Card, { title: "Danos cr\u00EDticos", children: (0, jsx_runtime_1.jsx)(DisplayList, { items: vehicle.criticalHits, emptyText: "Nenhum dano cr\u00EDtico registrado." }) })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: vehicle.name ? `Resumo da nave · ${vehicle.name}` : 'Resumo da nave', children: meaningfulFields(vehicle.summary).length
+    return ((0, jsx_runtime_1.jsxs)("div", { style: page, children: [(0, jsx_runtime_1.jsx)(Header, { screen: props.screen, qaState: props.qaState }), (0, jsx_runtime_1.jsx)(SiblingNav, { screen: props.screen, navigate: props.navigate }), (0, jsx_runtime_1.jsx)(CampaignReadNotice, { model: model }), !critical && vehicle?.active && (0,jsx_runtime_1.jsx)(ShipPhotoCard,{vehicle}), !critical && vehicle?.active && (0,jsx_runtime_1.jsx)(ShipCrewCard,{}), !critical && (0,jsx_runtime_1.jsx)(StartingShipRegistration,{model}), model.status !== 'ready' ? null : !vehicle?.active ? ((0, jsx_runtime_1.jsx)(Card, { title: "Nave", tone: "soft", children: "Nenhuma nave ativa registrada." })) : critical ? ((0, jsx_runtime_1.jsx)(Card, { title: "Danos cr\u00EDticos", children: (0, jsx_runtime_1.jsx)(DisplayList, { items: vehicle.criticalHits, emptyText: "Nenhum dano cr\u00EDtico registrado." }) })) : ((0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment, { children: [(0, jsx_runtime_1.jsx)(Card, { title: vehicle.name ? `Resumo da nave · ${vehicle.name}` : 'Resumo da nave', children: meaningfulFields(vehicle.summary).length
                             ? (0, jsx_runtime_1.jsx)(DataGrid, { fields: meaningfulFields(vehicle.summary) })
-                            : (0, jsx_runtime_1.jsx)("p", { style: { margin: 0, color: '#A9B0B5' }, children: "Nenhum dado t\u00E9cnico da nave registrado." }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Armamentos", children: (0, jsx_runtime_1.jsx)(DisplayList, { items: vehicle.weapons, emptyText: "Nenhum armamento registrado." }) }), (0, jsx_runtime_1.jsx)(Card, { title: `Tripulação do grupo (${vehicle.party?.length||0})`, tone: "soft", children: (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment,{children:[(0,jsx_runtime_1.jsx)(DisplayList,{items:vehicle.party||[],emptyText:"Nenhum personagem registrado no grupo."}),(0,jsx_runtime_1.jsx)("small",{children:"Funções de operação previstas pelo modelo (não representam pessoas cadastradas):"}),(0,jsx_runtime_1.jsx)(DisplayList,{items:vehicle.crew,emptyText:"Sem funções técnicas especificadas."})]}) })] }))] }));
+                            : (0, jsx_runtime_1.jsx)("p", { style: { margin: 0, color: '#A9B0B5' }, children: "Nenhum dado t\u00E9cnico da nave registrado." }) }), (0, jsx_runtime_1.jsx)(Card, { title: "Armamentos", children: (0, jsx_runtime_1.jsx)(DisplayList, { items: vehicle.weapons, emptyText: "Nenhum armamento registrado." }) }), (0, jsx_runtime_1.jsx)(Card, { title: `Grupo cadastrado (${vehicle.party?.length||0})`, tone: "soft", children: (0, jsx_runtime_1.jsxs)(jsx_runtime_1.Fragment,{children:[(0,jsx_runtime_1.jsx)(DisplayList,{items:vehicle.party||[],emptyText:"Nenhum personagem registrado no grupo."}),(0,jsx_runtime_1.jsx)("small",{children:"Funções de operação previstas pelo modelo (não representam pessoas cadastradas):"}),(0,jsx_runtime_1.jsx)(DisplayList,{items:vehicle.crew,emptyText:"Sem funções técnicas especificadas."})]}) })] }))] }));
 }
 function RecordsScreen(props) {
     const model = props.campaignRead;
