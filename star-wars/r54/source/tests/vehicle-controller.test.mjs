@@ -31,3 +31,22 @@ test('controle de danos usa Mecânica do personagem e persiste',()=>{
   const r=game.vehicleDamageControl({rng:()=>0.2}); assert.equal(Number.isInteger(r.difficulty),true);
   const reopened=new GameController(new LocalStorageRepository(storage,'veh4')); assert.equal(reopened.activeVehicle().id,'veh_xwing_t65b');
 });
+
+test('hyperspace rejects invalid destination and active combat before rolling',()=>{
+ const game=new GameController(new LocalStorageRepository(new MemoryStorage(),'jump-boundary'));
+ game.loadStarterCharacter('zal');game.addVehicle('yt1300');
+ let rolls=0;const rng=()=>{rolls++;return .2};
+ const before=structuredClone(game.state);
+ assert.throws(()=>game.resolveHyperspaceJump({destinationLocationId:'nonexistent-jump-destination',rng}),/Destino hiperespacial/);
+ assert.equal(rolls,0);assert.deepEqual(game.state,before);
+ game.beginVehicleCombat();const encounter=structuredClone(game.state);
+ assert.throws(()=>game.resolveHyperspaceJump({rng}),/Resolva o encontro/);
+ assert.equal(rolls,0);assert.deepEqual(game.state,encounter);
+});
+test('hyperspace mishap cancels arrival on burnout; cancelled threats do not cause strain',async()=>{
+ const {resolveAstrogationNarrativeOutcome}=await import('../app/src/main/assets/vtt/js/rules/astrogation.mjs');
+ const clean=resolveAstrogationNarrativeOutcome({successes:2,advantages:4,threats:4});
+ assert.equal(clean.systemStrainSuffered,0);assert.equal(clean.jumpSuccessful,true);
+ const burnout=resolveAstrogationNarrativeOutcome({successes:3,failures:1,despairs:1,mishapRoll:80});
+ assert.equal(burnout.jumpSuccessful,false);assert.equal(burnout.hyperdriveDisabled,true);
+});

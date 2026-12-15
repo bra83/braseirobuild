@@ -6250,7 +6250,9 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         if(!vehicle) throw new Error('Selecione uma nave antes de calcular o salto.');
         if(!vehicle.hyperdrive) throw new Error('A nave ativa não possui hiperpropulsor.');
         const status=vehicles_mjs_1.vehicleStatus(vehicle);
-        if(status.hyperspaceDisabled) throw new Error('O hiperpropulsor está desativado por dano crítico.');
+        if(!status.operational||status.systemsShutdown) throw new Error('Nave indisponível para salto hiperespacial.');
+        if(status.tractorLocked) throw new Error('Raio trator ativo: liberte a nave antes do salto.');
+        if(status.hyperspaceDisabled||status.disabledComponents?.includes('hyperdrive')) throw new Error('O hiperpropulsor está desativado por dano crítico.');
         const difficulty=astrogation_mjs_1.calculateAstrogationDifficulty({
             routeType:options.routeType??'MAJOR',
             hasNavicomputer:options.hasNavicomputer??Boolean(vehicle.navComputer),
@@ -6270,8 +6272,12 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         return {vehicleId:vehicle.id,vehicleName:vehicle.name,hyperdriveClass:Number(vehicle.hyperdriveClass??1),skill,characteristicKey,positive,difficulty};
     }
     resolveHyperspaceJump(options = {}) {
+        return this.atomicAction(()=>{
+        if(this.state.combat?.active||this.state.vehicles?.combat?.active)throw Error('Resolva o encontro antes do salto hiperespacial; fuga em combate exige resolução própria.');
         this._assertConfiguredShipOperator(['pilot','copilot','navigation']);
-        let character=requireCharacter(this.state.player.character);
+        requireCharacter(this.state.player.character);
+        const destinationLocationId=String(options.destinationLocationId??'').trim()||null;
+        if(destinationLocationId&&!this.state.world?.locations?.[destinationLocationId]) throw new Error('Destino hiperespacial não existe no Mundo Vivo.');
         const plan=this.astrogationPlan(options);
         const pool={...plan.positive,...plan.difficulty.pool,boost:Number(plan.difficulty.pool.boost??0)+Number(options.boost??0),setback:Number(plan.difficulty.pool.setback??0)+Number(options.setback??0)};
         const check=narrativeDice_mjs_1.rollPool(pool,typeof options.rng==='function'?options.rng:Math.random);
@@ -6287,10 +6293,10 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         if(!vehicle) throw new Error('A nave ativa não está mais disponível.');
         vehicle.systemStrain=Math.max(0,Number(vehicle.systemStrain??0)+Number(outcome.systemStrainSuffered??0));
         vehicle.hullDamage=Math.max(0,Number(vehicle.hullDamage??0)+Number(outcome.hullTraumaSuffered??0));
-        if(outcome.hyperdriveDisabled&&!vehicle.disabledComponents.includes('hyperdrive')) vehicle.disabledComponents.push('hyperdrive');
+        if(outcome.hyperdriveDisabled){
+            vehicle.criticalHits.push({number:vehicle.criticalHits.length+1,key:'hyperdrive_nav_failure',title:'Queima do motivador do hiperpropulsor',severity:'Hard',repairDifficulty:3,repaired:false,effectExpired:false,component:null,effect:'Hiperpropulsor inoperante até reparo.',source:'ASTROGATION_MISHAP'});
+        }
         vehicles.travel=vehicles.travel??{};
-        const destinationLocationId=String(options.destinationLocationId??'').trim()||null;
-        if(destinationLocationId&&!this.state.world?.locations?.[destinationLocationId]) throw new Error('Destino hiperespacial não existe no Mundo Vivo.');
         const originLocationId=this.state.scene?.locationId??null;
         const destinationName=destinationLocationId?String(this.state.world.locations[destinationLocationId]?.name??destinationLocationId):String(options.destinationLabel??'').trim()||null;
         let timeAdvancedTicks=0;
@@ -6301,7 +6307,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
             worldResult=sandbox_mjs_1.advanceLivingWorld(this.state.world,{ticks:timeAdvancedTicks,maxEvents:Number(options.maxEvents??50)});
         }
         vehicles.travel.lastHyperspaceJump={
-            at:new Date().toISOString(),routeType:plan.difficulty.routeType,vehicleId:plan.vehicleId,check:clone(check),outcome:clone(outcome),
+            at:new Date().toISOString(),routeType:plan.difficulty.routeType,vehicleId:plan.vehicleId,operatorId:this.state.player?.roster?.activeCharacterId??this.state.player.character?.id??null,check:clone(check),outcome:clone(outcome),
             originLocationId,destinationLocationId,destinationLabel:destinationName,timeAdvancedTicks,
             arrived: Boolean(outcome.jumpSuccessful&&!outcome.offCourse&&destinationLocationId)
         };
@@ -6316,6 +6322,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         }
         if(this.state.session?.status==='ativa') this.commit('SESSION_CHECK_RESOLVED',{session:sessionFlow_mjs_1.noteSessionCheck(this.state.session)});
         return {plan,check,outcome,timeAdvancedTicks,arrivedLocationId,scene:clone(this.state.scene),world:worldResult?clone(this.state.world):null,vehicle:clone(this.state.vehicles.vehicles[plan.vehicleId])};
+        });
     }
     vehicleProfiles() {
         return vehicles_mjs_1.STARTER_VEHICLE_PROFILES;
@@ -6944,6 +6951,8 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
                 crewEntries.some(x=>typeof x?.id!=='string'||!x.id)||new Set(crewIds).size!==count||
                 initiativeIds.length!==count||initiativeIds.some(id=>!crewIds.includes(id))||!crewIds.includes(pilotCharacterId))
                 throw Error('SWE02 p.12: roster de tripulação não corresponde ao número de PCs confirmado.');
+            const crashShip=this.state.vehicles?.vehicles?.[p.shipThwheekReceipt?.playerVehicleId];
+            if(crashShip?.crewManifest?.schema===1&&crashShip.crewManifest.assignments?.[pilotCharacterId]!=='pilot')throw Error('Selecione o piloto designado da Krayt Fang para o pouso de emergência.');
             const check=this.resolveSkillCheck({skillKey:'pilotar_vehiculo_espacial',difficulty:3,rng});
             const world=clone(this.state.world),q=world.publishedAdventure;
             q.shipCrashPilotCheck={success:check.success,netSuccess:check.netSuccess,

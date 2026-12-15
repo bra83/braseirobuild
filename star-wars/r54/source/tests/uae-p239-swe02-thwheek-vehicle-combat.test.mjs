@@ -260,6 +260,16 @@ test('P239 p.12: shot-down Krayt Fang needs real Pilot and crew Resilience check
  g.advancePublishedAdventure('ship-crash-to-nabat');assert.equal(g.state.world.publishedAdventure.currentNodeId,'nabat-arrival');
  assert.equal(g.state.world.publishedAdventure.nabatReceipts.at(-1).arrivalRoute,'CRASH_CREW_RESOLVED');reopen(repo);
 });
+test('P239 crash pilot must be the designated pilot when crew stations exist',()=>{
+ const {g}=make({count:2});const [pilot,gunner]=g.state.player.roster.entries.map(e=>e.id);
+ const v=structuredClone(g.state.vehicles);v.vehicles[v.activeVehicleId].crewManifest={schema:1,assignments:{[pilot]:'pilot',[gunner]:'weapon:0'}};
+ g.commit('VEHICLES_UPDATED',{vehicles:v});begin(g);
+ for(let i=0;i<6;i++){passToNpc(g);g.resolveIncomingVehicleAttack({rng:()=>.1});if(vehicleStatus(g.activeVehicle()).hullDisabled)break;closeRound(g);}
+ g.resolveSWE02ThwheekCombat();g.advancePublishedAdventure('ship-thwheek-crash');g.selectPartyCharacter(gunner);
+ const before=structuredClone(g.state);
+ assert.throws(()=>g.resolveSWE02CrashPilot({rng:()=>.1}),/piloto designado/);assert.deepEqual(g.state,before);
+ g.selectPartyCharacter(pilot);g.resolveSWE02CrashPilot({rng:()=>.1});assert.equal(g.state.world.publishedAdventure.shipCrashPilotCheck.pilotCharacterId,pilot);
+});
 test('P239 p.12: three-person crew cannot be falsely certified by one PC',()=>{
  const {g}=make({count:3});begin(g);
  for(let i=0;i<6;i++){passToNpc(g);g.resolveIncomingVehicleAttack({rng:()=>.1});if(vehicleStatus(g.activeVehicle()).hullDisabled)break;closeRound(g);}

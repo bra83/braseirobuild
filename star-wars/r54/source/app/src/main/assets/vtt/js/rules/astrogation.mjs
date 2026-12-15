@@ -99,7 +99,7 @@ export const HYPERSPACE_MISHAP_TABLE = Object.freeze([
     offCourse: true,
     collisionRisk: true,
     pilotCheckDifficulty: 3,
-    description: 'Os sensores de corte de massa desativam o hiperpropulsor bruscamente na beira de um campo de detritos ou sombra gravitacional. Exige teste de Pilotagem (Espacial) Dificuldade Média (3) para evitar colisão catastrófica; a nave sofre 3 de Tensão e 2 de Dano no Casco.',
+    description: 'Os sensores de corte de massa desativam o hiperpropulsor bruscamente na beira de um campo de detritos ou sombra gravitacional. Exige teste de Pilotagem (Espacial) Dificuldade Difícil (3) para evitar colisão catastrófica; a nave sofre 3 de Tensão e 2 de Dano no Casco.',
     narrative: 'As sirenes de colisão gritam no cockpit: rochas espaciais e destroços giram perigosamente perto da proa da nave!'
   },
   {
@@ -307,7 +307,7 @@ export function resolveAstrogationNarrativeOutcome({
   const numTriumphs = Math.max(0, Number(triumphs) || 0);
   const numDespairs = Math.max(0, Number(despairs) || 0);
 
-  const jumpSuccessful = netSuccesses > 0;
+  let jumpSuccessful = netSuccesses > 0;
 
   let systemStrain = 0;
   let hullTrauma = 0;
@@ -317,8 +317,8 @@ export function resolveAstrogationNarrativeOutcome({
   let mishap = null;
 
   // Ameaças geram estresse nos sistemas da nave
-  if (threats >= 2) {
-    systemStrain += Math.floor(threats / 2);
+  if (netAdvantages <= -2) {
+    systemStrain += Math.floor(-netAdvantages / 2);
   }
 
   // Falha no salto
@@ -331,7 +331,7 @@ export function resolveAstrogationNarrativeOutcome({
     mishap = getHyperspaceMishap(mishapRoll, { rng });
     systemStrain += mishap.systemStrain;
     hullTrauma += mishap.hullTrauma;
-    if (mishap.hyperdriveDisabled) hyperdriveDisabled = true;
+    if (mishap.hyperdriveDisabled) { hyperdriveDisabled = true; jumpSuccessful = false; }
     if (mishap.offCourse) offCourse = true;
     if (mishap.collisionRisk) collisionRisk = true;
   }
@@ -352,7 +352,7 @@ export function resolveAstrogationNarrativeOutcome({
     if (numTriumphs > 0) {
       narrativeSummary += ` Triunfo na navegação abriu vetor ideal de aproximação com economia de tempo.`;
     }
-    if (threats > 0) {
+    if (netAdvantages < 0) {
       narrativeSummary += ` Turbulência de hiperespaço causou ${systemStrain} ponto(s) de Tensão no Sistema.`;
     }
   } else {
