@@ -1977,7 +1977,7 @@ function ShipCrewCard(){
                 (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>execute(proposal,true),children:'Aprovar e executar'}),
                 (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>{setProposal(null);setNotice('Ação recusada.');},children:'Recusar'})
             ]}),
-            data.receipts?.[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:'Última ação (assalto '+data.receipts[m.id].round+'): '+data.receipts[m.id].label+' · '+(data.receipts[m.id].check.success?'Sucesso':'Falha')+(data.receipts[m.id].pendingSpend?' · Símbolos do disparo: selecione este tripulante para resolver.':'')}),
+            data.receipts?.[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:'Última ação (assalto '+data.receipts[m.id].round+'): '+data.receipts[m.id].label+' · '+(data.receipts[m.id].check.success?'Sucesso':'Falha')+(data.pending?.[m.id]?' · Símbolos pendentes do disparo: selecione este tripulante para resolver.':'')}),
             (0,jsx_runtime_1.jsxs)('select',{style:{...button,width:'100%',minHeight:46},disabled:data.locked,value:data.assignments[m.id]||'',onChange:e=>assign(m.id,e.target.value),children:[
                 (0,jsx_runtime_1.jsx)('option',{value:'',children:'Fora da nave / não escalado'}),
                 ...data.stations.map(p=>(0,jsx_runtime_1.jsx)('option',{value:p.id,disabled:p.id!=='passenger'&&Object.entries(data.assignments).some(([id,s])=>id!==m.id&&s===p.id),children:p.label},p.id))
