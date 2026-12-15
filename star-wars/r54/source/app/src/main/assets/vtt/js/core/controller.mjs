@@ -6988,7 +6988,20 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         this.commit('VEHICLES_UPDATED', { vehicles });
         return vehicles.combat;
     }
+    _chargeConfiguredSecondPilotManeuver(vehicles, active, method, character) {
+        if (!vehicles.combat.active || active.crewManifest?.schema !== 1 || vehicles.combat.swe02Initiative || vehicles.combat.publishedVehicleContext) return null;
+        if (Number(vehicles.combat.maneuversUsed ?? 0) !== 1) return null;
+        if (Number(active.silhouette) >= 5) throw Error('Silhueta 5 ou maior: apenas uma manobra exclusiva de piloto por assalto.');
+        if (!['strain','action'].includes(method)) throw Error('Segunda manobra: escolha tensão pessoal ou converter a ação.');
+        if (!vehicles_mjs_1.canVoluntarilyInflictVehicleStrain(active)) throw Error('A nave não pode sofrer tensão de sistemas voluntariamente.');
+        if (method === 'action' && vehicles.combat.actionUsed) throw Error('A ação deste tripulante já foi usada.');
+        const next = method === 'strain' ? health_mjs_1.sufferStrain(character, 2, { voluntary: true }).character : character;
+        active.systemStrain += 2;
+        if (method === 'action') vehicles.combat.actionUsed = true;
+        return next;
+    }
     useVehiclePilotManeuver(kind, { method = 'normal', direction = 'closer' } = {}) {
+        return this.atomicAction(() => {
         this._assertSWE02VehicleTurn('player');
         this._assertConfiguredShipOperator(['pilot'],null,true);
         const vehicles = clone(this.state.vehicles);
@@ -7005,12 +7018,15 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
             throw new Error('Um Critical Hit impede manobras da nave/veículo até ser resolvido ou reparado.');
         if (criticalStatus.tractorLocked && ['accelerate','brake','advance','punch_it','stop_short'].includes(kind))
             throw new Error(`Raio trator ativo: faça um teste de Pilotagem dificuldade ${criticalStatus.tractorDifficulty} antes de mover a nave/veículo.`);
+        let pilotCharacter = this.state.player.character;
         if (vehicles.combat.active) {
             const used = Number(vehicles.combat.maneuversUsed ?? 0);
             if (used >= 2)
                 throw new Error('A nave/veículo já recebeu 2 manobras exclusivas de piloto neste assalto.');
             if (used === 1) {
-                if (method === 'strain') {
+                const configured = this._chargeConfiguredSecondPilotManeuver(vehicles, active, method, pilotCharacter);
+                if (configured) pilotCharacter = configured;
+                else if (method === 'strain') {
                     if (!vehicles_mjs_1.canVoluntarilyInflictVehicleStrain(active))
                         throw new Error('Power Fluctuations impede sofrer Tensão de sistemas voluntariamente.');
                     active.systemStrain += 2;
@@ -7052,9 +7068,12 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         vehicles.combat.log = [...(vehicles.combat.log ?? []), { type: 'MANOBRA_VEICULO', round: vehicles.combat.round, kind, vehicleId: active.id }];
         this._recordSWE02VehicleAction(vehicles,'maneuver');
         this.commit('VEHICLES_UPDATED', { vehicles });
+        if (pilotCharacter !== this.state.player.character && method === 'strain' && active.crewManifest?.schema === 1 && !vehicles.combat.swe02Initiative && !vehicles.combat.publishedVehicleContext && Number(vehicles.combat.maneuversUsed) === 2) this.commit('CHARACTER_UPDATED', { character: pilotCharacter });
         return { vehicle: result, combat: vehicles.combat, status: vehicles_mjs_1.vehicleStatus(result) };
+        });
     }
     useFullThrottle({ asManeuver = false, secondManeuverMethod = 'normal', skillKey = 'pilotar_vehiculo_espacial', rng = Math.random } = {}) {
+        return this.atomicAction(() => {
         this._assertSWE02VehicleTurn('player');
         this._assertConfiguredShipOperator(['pilot'],null,asManeuver);
         let character = requireCharacter(this.state.player.character);
@@ -7072,7 +7091,9 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
             if (used >= 2)
                 throw new Error('A nave/veículo já recebeu 2 manobras exclusivas de piloto neste assalto.');
             if (used === 1) {
-                if (secondManeuverMethod === 'strain') {
+                const configured = this._chargeConfiguredSecondPilotManeuver(vehicles, active, secondManeuverMethod, character);
+                if (configured) character = configured;
+                else if (secondManeuverMethod === 'strain') {
                     if (!vehicles_mjs_1.canVoluntarilyInflictVehicleStrain(active))
                         throw new Error('Power Fluctuations impede sofrer Tensão de sistemas voluntariamente.');
                     active.systemStrain += 2;
@@ -7101,9 +7122,10 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         vehicles.combat.log = [...(vehicles.combat.log ?? []), { type: 'ACELERACAO_MAXIMA', round: vehicles.combat.round, vehicleId: active.id, success: result.check.success, bonus: result.bonus, asManeuver }];
         this._recordSWE02VehicleAction(vehicles,asManeuver?'maneuver':'action');
         this.commit('VEHICLES_UPDATED', { vehicles });
-        if (result.personalStrainCost > 0)
+        if (result.personalStrainCost > 0 || (asManeuver && secondManeuverMethod === 'strain' && active.crewManifest?.schema === 1 && !vehicles.combat.swe02Initiative && !vehicles.combat.publishedVehicleContext && Number(vehicles.combat.maneuversUsed) === 2))
             this.commit('CHARACTER_UPDATED', { character });
         return { ...result, character, combat: vehicles.combat };
+        });
     }
     /** GM-authoritative formation membership: never fabricate an ally or distance. */
     confirmAoRFormationAlly({vehicleId,approved=false,closeToActive=false}={}){
