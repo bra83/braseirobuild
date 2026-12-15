@@ -80,7 +80,9 @@ test('configured defense uses the assigned pilot even when the gunner is selecte
 
 test('configured gunner cannot resolve hyperspace jump from another station', () => {
     const {ctrl} = fixture(false);
+    ctrl.state.player.character = {name:'Gunner'};
     ctrl.state.player.roster.activeCharacterId = 'gunner';
+    ctrl.state.player.roster.entries = [{id:'gunner',character:ctrl.state.player.character}];
     let rolled = false;
     assert.throws(() => ctrl.resolveHyperspaceJump({rng: () => { rolled = true; return 0; }}), /posto necessário/);
     assert.equal(rolled, false);
