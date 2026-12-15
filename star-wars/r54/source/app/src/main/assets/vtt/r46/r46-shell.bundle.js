@@ -1956,7 +1956,7 @@ function ShipCrewCard(){
         ...data.members.map(m=>(0,jsx_runtime_1.jsxs)('label',{style:{display:'grid',gap:5,padding:'10px 0',borderBottom:'1px solid #30434c'},children:[
             (0,jsx_runtime_1.jsx)('strong',{children:m.name}),
             (0,jsx_runtime_1.jsx)('small',{children:mode(m.mode)}),
-            data.round!==null&&data.assignments[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:(m.id===data.activeId?'ATIVO · ':'')+(data.actions[m.id]?'Ação utilizada':'Ação disponível')}),
+            data.round!==null&&data.assignments[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:(m.id===data.activeId?'ATIVO · ':'')+(!data.rosterIds.includes(m.id)?'Ações de companheiro ainda não integradas':data.actions[m.id]?'Ação utilizada':'Ação disponível')}),
             data.canSwitch&&data.rosterIds.includes(m.id)&&data.assignments[m.id]&&data.assignments[m.id]!=='passenger'&&m.id!==data.activeId&&(0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,minHeight:44},onClick:()=>selectActor(m.id),children:'Operar com '+m.name}),
 
             (0,jsx_runtime_1.jsxs)('select',{style:{...button,width:'100%',minHeight:46},disabled:data.locked,value:data.assignments[m.id]||'',onChange:e=>assign(m.id,e.target.value),children:[
