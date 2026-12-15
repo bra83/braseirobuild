@@ -1947,19 +1947,25 @@ function ShipCrewCard(){
         setNotice(r?.ok?'Posto salvo na campanha.':r?.message||'Não foi possível salvar.');
         refresh(n=>n+1);
     };
+    const selectActor=id=>{
+        try{const r=window.BraseiroGameBridge?.selectPartyCharacter?.(id);if(!r?.ok)throw Error(r?.message||'Não foi possível selecionar o tripulante.');setNotice('Tripulante ativo alterado.');window.dispatchEvent(new Event('braseiro:r21-state-changed'));refresh(n=>n+1);}catch(e){setNotice(String(e?.message||e));}
+    };
     const occupied=Object.keys(data.assignments).length;
     return (0,jsx_runtime_1.jsxs)(Card,{title:'Tripulação a bordo · '+occupied+'/'+data.members.length,children:[
         (0,jsx_runtime_1.jsx)('p',{style:{margin:'0 0 8px'},children:'Defina quem está a bordo e o posto operacional de cada personagem. Os postos vagos permanecem vazios.'}),
         ...data.members.map(m=>(0,jsx_runtime_1.jsxs)('label',{style:{display:'grid',gap:5,padding:'10px 0',borderBottom:'1px solid #30434c'},children:[
             (0,jsx_runtime_1.jsx)('strong',{children:m.name}),
             (0,jsx_runtime_1.jsx)('small',{children:mode(m.mode)}),
+            data.round!==null&&data.assignments[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:(m.id===data.activeId?'ATIVO · ':'')+(data.actions[m.id]?'Ação utilizada':'Ação disponível')}),
+            data.canSwitch&&data.rosterIds.includes(m.id)&&data.assignments[m.id]&&data.assignments[m.id]!=='passenger'&&m.id!==data.activeId&&(0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,minHeight:44},onClick:()=>selectActor(m.id),children:'Operar com '+m.name}),
+
             (0,jsx_runtime_1.jsxs)('select',{style:{...button,width:'100%',minHeight:46},disabled:data.locked,value:data.assignments[m.id]||'',onChange:e=>assign(m.id,e.target.value),children:[
                 (0,jsx_runtime_1.jsx)('option',{value:'',children:'Fora da nave / não escalado'}),
                 ...data.stations.map(p=>(0,jsx_runtime_1.jsx)('option',{value:p.id,disabled:p.id!=='passenger'&&Object.entries(data.assignments).some(([id,s])=>id!==m.id&&s===p.id),children:p.label},p.id))
             ]})
         ]},m.id)),
         (0,jsx_runtime_1.jsx)('small',{style:{display:'block',marginTop:10},children:'Postos vagos: '+(data.stations.filter(p=>p.id!=='passenger'&&!Object.values(data.assignments).includes(p.id)).map(p=>p.label).join(' · ')||'Nenhum')}),
-        (0,jsx_runtime_1.jsx)('p',{role:'status',style:{margin:'8px 0 0'},children:notice|| (data.locked?'Postos bloqueados enquanto o combate estiver ativo.':'Escala persistente; o motor de ações individuais ainda requer integração.')})
+        (0,jsx_runtime_1.jsx)('p',{role:'status',style:{margin:'8px 0 0'},children:notice|| (data.locked?'Postos bloqueados enquanto o combate estiver ativo.':'Escala salva. Em combate genérico, selecione o tripulante que vai operar a nave.')})
     ]});
 }
 
