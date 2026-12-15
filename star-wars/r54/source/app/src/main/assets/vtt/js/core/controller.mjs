@@ -6201,6 +6201,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         return {vehicleId:vehicle.id,vehicleName:vehicle.name,hyperdriveClass:Number(vehicle.hyperdriveClass??1),skill,characteristicKey,positive,difficulty};
     }
     resolveHyperspaceJump(options = {}) {
+        this._assertConfiguredShipOperator(['pilot','copilot','navigation']);
         let character=requireCharacter(this.state.player.character);
         const plan=this.astrogationPlan(options);
         const pool={...plan.positive,...plan.difficulty.pool,boost:Number(plan.difficulty.pool.boost??0)+Number(options.boost??0),setback:Number(plan.difficulty.pool.setback??0)+Number(options.setback??0)};

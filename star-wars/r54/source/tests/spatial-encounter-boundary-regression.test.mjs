@@ -71,3 +71,13 @@ test('configured defense uses the assigned pilot even when the gunner is selecte
     delete ship.crewManifest;
     assert.equal(ctrl._configuredVehicleDefenseOperator(ship, gunner), gunner);
 });
+
+
+test('configured gunner cannot resolve hyperspace jump from another station', () => {
+    const {ctrl} = fixture(false);
+    ctrl.state.player.roster.activeCharacterId = 'gunner';
+    let rolled = false;
+    assert.throws(() => ctrl.resolveHyperspaceJump({rng: () => { rolled = true; return 0; }}), /posto necessário/);
+    assert.equal(rolled, false);
+    assert.equal(ctrl.state.vehicles.travel, undefined);
+});
