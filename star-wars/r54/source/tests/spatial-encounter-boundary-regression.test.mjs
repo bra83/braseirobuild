@@ -140,3 +140,32 @@ test('tactical options never run in an official adventure encounter or inactive 
     ctrl.state.vehicles.combat.active=false;
     assert.deepEqual(ctrl.vehicleCrewTacticalOptions(),[]);
 });
+
+test('ship and sheet controls share the canonical roster mutation', async () => {
+    const {readFileSync} = await import('node:fs');
+    const {runInNewContext} = await import('node:vm');
+    const source = readFileSync(new URL('../app/src/main/assets/vtt/r46/r46-shell.bundle.js',import.meta.url),'utf8');
+    const start=source.indexOf('function savePartyControl(id,mode){');
+    const end=source.indexOf('function PartyControlSelect(',start);
+    assert.ok(start>=0&&end>start);
+    const calls=[],events=[];
+    const context={
+        PARTY_CONTROL_LABELS:{player:'Eu controlo',autonomous:'Mestre com autonomia',audit:'Mestre com minha auditoria'},
+        partyController:()=>({setPartyCharacterControl:({id,mode})=>{
+            calls.push([id,mode]);
+            if(id==='locked')throw Error('Altere o controle fora do combate.');
+            return {id,mode};
+        }}),
+        Event:class{constructor(type){this.type=type;}},
+        window:{dispatchEvent:e=>events.push(e.type)}
+    };
+    runInNewContext(source.slice(start,end),context);
+    assert.equal(context.savePartyControl('gunner','audit'),'audit');
+    assert.deepEqual(calls,[['gunner','audit']]);
+    assert.deepEqual(events,['braseiro:r21-state-changed']);
+    assert.throws(()=>context.savePartyControl('locked','player'),/fora do combate/);
+    assert.throws(()=>context.savePartyControl('gunner','invalid'),/Modo inválido/);
+    assert.equal(events.length,1);
+    assert.equal(calls.length,2);
+    assert.match(source,/savePartyControl\(m\.id,e\.target\.value\)/);
+});
