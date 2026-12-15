@@ -2092,6 +2092,19 @@ completeMerchantAcquisition(options={}){
     }
     registerPartyCharacter(options={}){const r=this._controllerForExistingCampaign();if(!r.ok)return r;
         try{return ok(clone(r.data.registerPartyCharacter(options??{})));}catch(e){return fail('PARTY_ROSTER_FAILED',messageOf(e));}}
+
+    setPartyCharacterControl(options={}){
+        const r=this._controllerForExistingCampaign();if(!r.ok)return r;
+        try{return ok(clone(r.data.setPartyCharacterControl(options??{})));}catch(e){return fail('PARTY_ROSTER_FAILED',messageOf(e));}
+    }
+    vehicleCrewTacticalOptions(){
+        const r=this._controllerForExistingCampaign();if(!r.ok)return r;
+        try{return ok(clone(r.data.vehicleCrewTacticalOptions()));}catch(e){return fail('VEHICLE_CREW_FAILED',messageOf(e));}
+    }
+    executeVehicleCrewOption(options={}){
+        const r=this._controllerForExistingCampaign();if(!r.ok)return r;
+        try{return ok(clone(r.data.executeVehicleCrewOption(options??{})));}catch(e){return fail('VEHICLE_CREW_FAILED',messageOf(e));}
+    }
     selectPartyCharacter(id){const r=this._controllerForExistingCampaign();if(!r.ok)return r;
         try{return ok(clone(r.data.selectPartyCharacter(id)));}catch(e){return fail('PARTY_ROSTER_FAILED',messageOf(e));}}
     selectSWE02TrexCarryover(options={}){const r=this._controllerForExistingCampaign();if(!r.ok)return r;
