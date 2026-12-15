@@ -42,7 +42,7 @@ test('aba Nave real renderiza cartão de foto e ações mesmo sem imagem, sem de
 test('fichas isolam retratos por campanha e personagem ativo',()=>{
  const shell=fs.readFileSync(new URL('../app/src/main/assets/vtt/r46/r46-shell.bundle.js',import.meta.url),'utf8');
  const runtime=fs.readFileSync(new URL('../app/src/main/assets/vtt/r46/final-runtime.js',import.meta.url),'utf8');
- const src=runtime.slice(runtime.indexOf('function r54CharacterPhotoContext('),runtime.indexOf('function r54CharacterPortraitSrc('));
+ const src=runtime.slice(runtime.indexOf('function r54PortraitPrompt('),runtime.indexOf('function r54CharacterPortraitSrc('));
  let active='bix';const calls=[];const entries=[{id:'bix',character:{name:'Bix'}},{id:'dante',character:{name:'Dante Rook'}},{id:'rhonak',character:{name:'Rhonak'}}];
  const win={dispatchEvent(){},BraseiroNpcTokens:{getCharacterImageStatus:(c,id)=>JSON.stringify({ok:true,hasToken:true,url:id+'.png'}),getTokenStatus:()=>JSON.stringify({ok:true,hasToken:true,url:'old.png'}),openGeminiCharacterPrompt:(c,id,p)=>{calls.push([c,id,p]);return JSON.stringify({ok:true})},pickCharacterImage:(c,id)=>{calls.push([c,id]);return JSON.stringify({ok:true})}}};
  const api=new Function('window','currentState','safeParse','localStorage','Event',src+';return window.BraseiroCharacterPhoto;')(win,()=>({campaignId:'camp',player:{roster:{activeCharacterId:active,entries}}}),(v,d)=>{try{return JSON.parse(v)}catch{return d}}, {getItem:()=>null},class {});
