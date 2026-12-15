@@ -1068,18 +1068,22 @@ export class GameController {
     vehicleCrewTacticalOptions(){
         const vr=this.state.vehicles,combat=vr?.combat,ship=vr?.vehicles?.[vr.activeVehicleId];
         const roster=this.state.player?.roster;
-        if(!combat?.active||combat.publishedVehicleContext||combat.swe02Initiative||ship?.crewManifest?.schema!==1||combat.crewActorLedger?.round!==combat.round) return [];
+        const official=combat?.publishedVehicleContext?.id===THWHEEK_CONTEXT&&combat.swe02Initiative?.round===combat.round;
+        const slot=official?combat.swe02Initiative.slots?.[combat.swe02Initiative.index]:null;
+        if(!combat?.active||this.state.combat?.active||ship?.crewManifest?.schema!==1) return [];
+        if(official){if(slot?.side!=='player'||slot.actorId!==roster?.activeCharacterId)return [];}
+        else if(combat.publishedVehicleContext||combat.swe02Initiative||combat.crewActorLedger?.round!==combat.round)return [];
         const target=vr.vehicles?.[combat.targetVehicleId];
         if(!target||vehicles_mjs_1.vehicleStatus(ship,{currentRound:combat.round}).destroyed||vehicles_mjs_1.vehicleStatus(target,{currentRound:combat.round}).destroyed) return [];
         const options=[];
         for(const entry of roster?.entries??[]){
             const mode=entry.controlMode??'player';
-            if(!['autonomous','audit'].includes(mode)) continue;
+            if(!['autonomous','audit'].includes(mode)||(official&&entry.id!==slot.actorId)) continue;
             const role=Object.prototype.hasOwnProperty.call(ship.crewManifest.assignments??{},entry.id)?ship.crewManifest.assignments[entry.id]:null;
             const selected=entry.id===roster.activeCharacterId;
             const character=selected?this.state.player.character:entry.character;
             try{assertCanPerformAction(character);}catch{continue;}
-            const ledger=selected?combat:combat.crewActorLedger.actors?.[entry.id];
+            const ledger=selected?combat:combat.crewActorLedger?.actors?.[entry.id];
             if(ledger?.actionUsed) continue;
             let action,reason,weaponIndex=null;
             if(/^weapon:\d+$/.test(role??'')){
@@ -1099,13 +1103,13 @@ export class GameController {
             }else if(role==='pilot'){
                 action='fire_discipline';reason='Coordenar os ataques da tripulação.';
             }else continue;
-            options.push({actorId:entry.id,actorName:character.name,mode,role,action,weaponIndex,reason,round:combat.round,vehicleId:ship.id,targetId:target.id});
+            options.push({actorId:entry.id,actorName:character.name,mode,role,action,weaponIndex,reason,round:combat.round,vehicleId:ship.id,targetId:target.id,...(official?{slotIndex:combat.swe02Initiative.index}:{})});
         }
         return options;
     }
-    executeVehicleCrewOption({actorId,action,round,vehicleId,targetId,approved=false,rng=Math.random}={}){
+    executeVehicleCrewOption({actorId,action,round,vehicleId,targetId,slotIndex,approved=false,rng=Math.random}={}){
         return this.atomicAction(()=>{
-            const proposal=this.vehicleCrewTacticalOptions().find(p=>p.actorId===actorId&&p.action===action&&p.round===round&&p.vehicleId===vehicleId&&p.targetId===targetId);
+            const proposal=this.vehicleCrewTacticalOptions().find(p=>p.actorId===actorId&&p.action===action&&p.round===round&&p.vehicleId===vehicleId&&p.targetId===targetId&&p.slotIndex===slotIndex);
             if(!proposal) throw Error('Proposta indisponível ou desatualizada.');
             if(proposal.mode==='audit'&&approved!==true) throw Error('A ação exige sua aprovação.');
             const priorId=this.state.player.roster.activeCharacterId;

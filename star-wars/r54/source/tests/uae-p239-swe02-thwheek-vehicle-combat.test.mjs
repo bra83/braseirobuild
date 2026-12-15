@@ -148,6 +148,33 @@ test('P239 configured crew enforces operational stations in official initiative'
  assert.equal(pilotActed,true);assert.equal(gunnerActed,true);
  assert.equal(g.state.vehicles.combat.maneuversUsed,1);
 });
+test('P239 assisted official crew acts only in its own slot with explicit audit approval',()=>{
+ const {g,repo}=make({count:2});
+ const [pilot,gunner]=g.state.player.roster.entries.map(e=>e.id);
+ const v=structuredClone(g.state.vehicles),ship=v.vehicles[v.activeVehicleId];
+ ship.crewManifest={schema:1,assignments:{[pilot]:'pilot',[gunner]:'weapon:0'}};
+ g.commit('VEHICLES_UPDATED',{vehicles:v});
+ g.setPartyCharacterControl({id:pilot,mode:'audit'});
+ g.setPartyCharacterControl({id:gunner,mode:'autonomous'});
+ begin(g);
+ const active=g.state.player.roster.activeCharacterId;
+ const opts=g.vehicleCrewTacticalOptions();
+ assert.equal(opts.length,1);assert.equal(opts[0].actorId,active);
+ assert.equal(opts[0].slotIndex,g.state.vehicles.combat.swe02Initiative.index);
+ const before=structuredClone(g.state),saves=repo.saves;
+ assert.throws(()=>g.executeVehicleCrewOption({...opts[0],slotIndex:99,approved:true}),/desatualizada/);
+ if(opts[0].mode==='audit')assert.throws(()=>g.executeVehicleCrewOption(opts[0]),/aprovação/);
+ assert.deepEqual(g.state,before);assert.equal(repo.saves,saves);
+ if(active===pilot){
+   g.executeVehicleCrewOption({...opts[0],approved:true,rng:()=>.1});
+   assert.equal(g.state.vehicles.combat.actionUsed,true);
+   assert.deepEqual(g.vehicleCrewTacticalOptions(),[]);
+ }
+ g.passSWE02VehicleTurn();
+ assert.throws(()=>g.executeVehicleCrewOption({...opts[0],approved:true}),/desatualizada/);
+ g.passSWE02VehicleTurn();
+ assert.deepEqual(g.vehicleCrewTacticalOptions(),[]);
+});
 test('P239 p.12: PCs who did not see Thwheek emerge roll Vigilance; the others roll Cool',()=>{
  const {g,repo}=make({count:2});const ids=g.state.player.roster.entries.map(x=>x.id),unaware=[ids[1]];
  begin(g,{unawareCharacterIds:unaware});const initiative=g.state.vehicles.combat.swe02Initiative;
