@@ -1932,6 +1932,7 @@ function ShipPhotoCard({vehicle}) {
 function ShipCrewCard(){
     const [,refresh]=(0,react_1.useState)(0);
     const [notice,setNotice]=(0,react_1.useState)('');
+    const [proposal,setProposal]=(0,react_1.useState)(null);
     (0,react_1.useEffect)(()=>{
         const update=()=>refresh(n=>n+1);
         const events=['braseiro:ship-crew-ready','braseiro:r21-state-changed','focus'];
@@ -1950,6 +1951,17 @@ function ShipCrewCard(){
     const selectActor=id=>{
         try{const r=window.BraseiroGameBridge?.selectPartyCharacter?.(id);if(!r?.ok)throw Error(r?.message||'Não foi possível selecionar o tripulante.');setNotice('Tripulante ativo alterado.');window.dispatchEvent(new Event('braseiro:r21-state-changed'));refresh(n=>n+1);}catch(e){setNotice(String(e?.message||e));}
     };
+    const execute=(plan,approved=false)=>{
+        const r=window.BraseiroShipCrew?.executeAction?.(plan,{approved});
+        if(r?.ok){setProposal(null);setNotice(r.data.label+' · '+(r.data.check.success?'Sucesso':'Falha')+' · Ação registrada.');}
+        else{setProposal(null);setNotice(r?.message||'Não foi possível executar a ação.');}
+        refresh(n=>n+1);
+    };
+    const prepare=id=>{
+        const r=window.BraseiroShipCrew?.planAction?.(id);
+        if(!r?.ok){setNotice(r?.message||'Não foi possível planejar.');return;}
+        if(r.data.mode==='autonomous')execute(r.data);else{setProposal(r.data);setNotice('Aguardando sua aprovação.');}
+    };
     const occupied=Object.keys(data.assignments).length;
     return (0,jsx_runtime_1.jsxs)(Card,{title:'Tripulação a bordo · '+occupied+'/'+data.members.length,children:[
         (0,jsx_runtime_1.jsx)('p',{style:{margin:'0 0 8px'},children:'Defina quem está a bordo e o posto operacional de cada personagem. Os postos vagos permanecem vazios.'}),
@@ -1959,6 +1971,13 @@ function ShipCrewCard(){
             data.round!==null&&data.assignments[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:(m.id===data.activeId?'ATIVO · ':'')+(!data.rosterIds.includes(m.id)?'Ações de companheiro ainda não integradas':data.actions[m.id]?'Ação utilizada':'Ação disponível')}),
             data.canSwitch&&data.rosterIds.includes(m.id)&&data.assignments[m.id]&&data.assignments[m.id]!=='passenger'&&m.id!==data.activeId&&(0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,minHeight:44},onClick:()=>selectActor(m.id),children:'Operar com '+m.name}),
 
+            data.assisted&&data.rosterIds.includes(m.id)&&m.id!==data.activeId&&['autonomous','audit'].includes(m.mode)&&data.assignments[m.id]&&data.assignments[m.id]!=='passenger'&&!data.actions[m.id]&&(0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,minHeight:44},disabled:!!proposal,onClick:()=>prepare(m.id),children:m.mode==='autonomous'?'Deixar agir no posto':'Solicitar ação para auditoria'}),
+            proposal?.actorId===m.id&&(0,jsx_runtime_1.jsxs)('div',{style:{display:'grid',gap:6},children:[
+                (0,jsx_runtime_1.jsx)('p',{children:proposal.label}),
+                (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>execute(proposal,true),children:'Aprovar e executar'}),
+                (0,jsx_runtime_1.jsx)('button',{type:'button',style:button,onClick:()=>{setProposal(null);setNotice('Ação recusada.');},children:'Recusar'})
+            ]}),
+            data.receipts?.[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:'Última ação (assalto '+data.receipts[m.id].round+'): '+data.receipts[m.id].label+' · '+(data.receipts[m.id].check.success?'Sucesso':'Falha')+(data.receipts[m.id].pendingSpend?' · Símbolos do disparo: selecione este tripulante para resolver.':'')}),
             (0,jsx_runtime_1.jsxs)('select',{style:{...button,width:'100%',minHeight:46},disabled:data.locked,value:data.assignments[m.id]||'',onChange:e=>assign(m.id,e.target.value),children:[
                 (0,jsx_runtime_1.jsx)('option',{value:'',children:'Fora da nave / não escalado'}),
                 ...data.stations.map(p=>(0,jsx_runtime_1.jsx)('option',{value:p.id,disabled:p.id!=='passenger'&&Object.entries(data.assignments).some(([id,s])=>id!==m.id&&s===p.id),children:p.label},p.id))
