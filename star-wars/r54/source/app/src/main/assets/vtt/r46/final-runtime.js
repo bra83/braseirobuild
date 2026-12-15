@@ -206,16 +206,7 @@ function bindPersistentNpcToken(slot,p,frame,strong,small){
   const species=p.species?`Espécie: ${p.species}. `:'';
   const rawScene=document.querySelector('.scene-header h1, .scene-concept-shell h1')?.textContent||'Cena';
   const sceneTitle=rawScene.replace(/star\s*wars|fronteira\s*do\s*imp[eé]rio|era\s*da\s*rebeli[aã]o/gi,'').trim()||'estação espacial';
-  const prompt=[
-   `Gere uma imagem: retrato oficial e concept art cinematográfico para token de personagem de ficção científica espacial (space opera retro-futurista).`,
-   `Personagem: ${npcName} (${role}).`,
-   species?`${species}`:'',
-   p.appearance?`Aparência física e vestimenta: ${p.appearance}.`:'',
-   `Enquadramento: Retrato vertical focado do peito para cima (meio-corpo), rosto nítido, centralizado e expressivo, proporção adequada para token de VTT.`,
-   `Estética e Iluminação: Concept art cinematográfico realista e detalhado em estilo space opera clássica e ópera espacial retro-industrial, roupas e equipamentos analógicos desgastados, iluminação dramática de ficção científica espacial, paleta rica com sombras marcantes.`,
-   `Fundo: Fundo neutro escuro ou ambiente sutil desfocado (bokeh suave) da cena (${sceneTitle}).`,
-   `Restrições: Apenas uma pessoa na imagem. Sem letras, sem texto escrito, sem números, sem logotipos, sem molduras ou bordas.`
-  ].filter(Boolean).join('\n\n');
+  const prompt=r54PortraitPrompt({...p,name:npcName,occupation:role},sceneTitle);
 
   let opened=false;
   if(b&&typeof b.openGeminiTokenPrompt==='function'&&p.id){
@@ -1743,6 +1734,19 @@ async function r54EnhanceItemImages(){
   const fig=document.createElement('figure');fig.className='r54-item-visual';fig.dataset.r54VisualBound=key;fig.innerHTML=`<img loading="lazy" alt="${name.replace(/["<&]/g,'')}" src="${exact}">`;host.insertBefore(fig,host.firstChild);
  }
 }
+function r54PortraitPrompt(c, scene=''){
+ const value=v=>typeof v==='string'?v.trim():typeof v==='number'?String(v):Array.isArray(v)?v.map(x=>typeof x==='object'?value(x?.name||x?.title||x?.description):value(x)).filter(Boolean).join(', '):v&&typeof v==='object'?value(v.name||v.title||v.text||v.description||v.label):'';
+ const fields=[['Nome',c.name],['Espécie',c.species||c.speciesName],['Idade',c.age||c.apparentAge],['Gênero',c.gender||c.sex],['Carreira',c.career||c.careerName||c.occupation||c.meta],['Especialização',c.specialization||c.specializationName||c.primarySpecialization||c.specializations],['Aparência',c.appearance],['Descrição',c.description||c.details],['Traços físicos',c.physicalDescription||c.physicalTraits],['Vestuário',c.clothing||c.outfit],['Personalidade',c.personality],['Motivação',c.motivation],['História',c.background||c.backstory],['Equipamento relevante',c.gear||c.equipment],['Armadura',c.armor],['Contexto',scene]].map(([k,v])=>[k,value(v).slice(0,700)]).filter(([,v])=>v).map(([k,v])=>k+': '+v);
+ const seed=Array.from(String(c.id||c.name||'personagem')).reduce((a,ch)=>(Math.imul(a,31)+ch.charCodeAt(0))>>>0,17);
+ const lighting=['luz lateral suave e fria, contraste natural','luz âmbar difusa com sombras suaves','luz de janela neutra e reflexos industriais','luz de recorte discreta com tons minerais'][seed%4];
+ const angles=['retrato frontal com atitude natural','três quartos voltado à esquerda','três quartos voltado à direita'][Math.floor(seed/4)%3];
+ return ['Crie uma fotografia cinematográfica de um personagem ORIGINAL de RPG de aventura espacial, com identidade visual individual, não uma reprodução de ator ou personagem preexistente.',
+ 'DADOS DA FICHA (prioridade absoluta):\n'+fields.join('\n'),
+ 'Direção de personagem: respeite integralmente espécie, anatomia, idade, gênero e aparência quando informados. Use profissão, história, equipamento e personalidade para individualizar expressão, postura, materiais e sinais de uso. Para características não descritas, proponha escolhas visuais plausíveis e específicas; não substitua dados existentes nem imponha cicatrizes, armaduras ou roupas padronizadas. Não transforme objetos guardados em acessórios visíveis sem motivo. Alienígenas devem manter sua anatomia própria.',
+ 'Direção fotográfica: '+angles+', '+lighting+'. Retrato vertical 3:4 do peito para cima, cabeça inteira, rosto expressivo e nítido, lente de retrato, textura física realista, grão de filme discreto, figurino prático de ficção científica retroindustrial. Fundo discreto coerente com a profissão ou cena, sem distrair. Preserve a identidade da imagem de referência quando fornecida.',
+ 'Uma única pessoa; sem texto, logotipos, marcas d’água, molduras, estética de boneco ou anatomia genérica.'].join('\n\n');
+}
+
 /* Scoped character portraits. */
 function r54CharacterPhotoContext(campaignId,id){
  const state=currentState(),roster=state?.player?.roster;
@@ -1755,7 +1759,7 @@ window.BraseiroCharacterPhoto=Object.freeze({
  act(campaignId,id,action){const ctx=r54CharacterPhotoContext(campaignId,id);if(!ctx)return {ok:false,message:'Selecione novamente a ficha desejada.'};try{const b=window.BraseiroNpcTokens,c=ctx.c;
  if(action==='edit'){if(typeof window.BraseiroEditActiveCharacter!=='function')throw Error('Editor indisponível.');window.BraseiroEditActiveCharacter(ctx.id);return {ok:true,message:'Editando '+c.name}}
  if(action==='legacy'){const old=safeParse(b?.getTokenStatus?.('hero'),{}),src=old?.hasToken?old.url:localStorage.getItem('braseiro.starwars.character.photo.v1');if(!src)throw Error('Nenhuma foto antiga disponível.');if(!window.confirm('Vincular a foto antiga compartilhada a '+c.name+'?'))return {ok:true,message:'Operação cancelada.'};localStorage.setItem(ctx.key,src);return {ok:true,message:'Retrato antigo vinculado.'}}
- const prompt=['Gere um único retrato vertical 3:4, cinematográfico, de personagem de Star Wars.','Nome: '+String(c.name||'Personagem'),'Espécie: '+String(c.species||c.speciesName||''),'Carreira: '+String(c.career||c.careerName||''),'Aparência: '+String(c.appearance||c.description||'').slice(0,500),'Cabeça inteira e ombros, sem texto, sem outras pessoas.'].join('\n');
+ const prompt=r54PortraitPrompt({...c,id:ctx.id});
  const raw=action==='generate'?b?.openGeminiCharacterPrompt?.(ctx.campaignId,ctx.id,prompt):action==='import'?b?.pickCharacterImage?.(ctx.campaignId,ctx.id):null;
  const result=safeParse(raw,{});if(!result?.ok)throw Error(result?.message||'Integração nativa indisponível.');return {...result,message:action==='import'?'Selecione uma imagem de '+c.name+'.':result.target==='gemini_app'?'Gemini aberto. Compartilhe a imagem com Braseiro.':'Gemini aberto. Cole o prompt copiado se necessário e compartilhe a imagem com Braseiro.'};
  }catch(e){return {ok:false,message:String(e?.message||e)}}}
@@ -1900,12 +1904,14 @@ function r54ShipCustom(ctx){
  }catch(_){return ''}
 }
 function r54ShipPrompt(ctx){
- const v=ctx.v,model=r54ShipProfile(v)?.title||v.profileKey||v.shortName||v.name;
- return ['Gere UMA imagem horizontal 16:9, cinematográfica, da nave espacial de uma campanha de Star Wars.',
- 'Modelo: '+String(model||'nave espacial')+'. Nome: '+String(v.name||v.shortName||model||'nave do grupo')+'.',
- 'Respeite a silhueta, propulsores e cabine característicos do modelo. Crie uma unidade própria, com pintura e marcas de uso originais.',
- 'Vista externa de três quartos, nave inteira visível, detalhes mecânicos, iluminação de hangar ou espaço profundo.',
- 'Sem pessoas, sem logotipos, sem texto, sem molduras, sem ficha técnica.'].join(' ');
+ const v=ctx.v,model=v.shortName||v.key||v.profileKey||r54ShipProfile(v)?.title||v.name;
+ const k=r54Norm(v.key||v.profileKey||v.shortName||model);
+ const geometry=/yt ?1300/.test(k)?'Cargueiro leve com casco discoide achatado, dois braços dianteiros de carga, cabine cilíndrica assimétrica deslocada para estibordo, propulsão traseira larga, torres dorsal e ventral.':/firespray/.test(k)?'Casco alongado de patrulha, cabine dianteira integrada e orientação vertical em voo, com motores e braços laterais proporcionais.':'Preserve a geometria própria do modelo identificado; se não estiver definida, use configuração funcional condizente com sua classe, sem copiar outra nave.';
+ const weapons=(v.weapons||[]).map(w=>w?.name).filter(Boolean).join('; ');
+ const traits=[v.name&&'Nome: '+v.name,model&&'Modelo: '+model,v.type&&'Classe: '+v.type,v.manufacturer&&'Fabricante: '+v.manufacturer,v.silhouette!=null&&'Silhueta RPG (escala relativa, não metros): '+v.silhouette,v.appearance&&'Aparência: '+v.appearance,v.paint&&'Pintura: '+v.paint,v.description&&'Descrição: '+v.description,weapons&&'Armamentos externos: '+weapons,v.hullDamage>0&&'Conservação: há dano de casco registrado, represente desgaste coerente, sem destruir a nave.'].filter(Boolean);
+ return ['Crie uma imagem cinematográfica horizontal 16:9 de uma unidade original de nave para RPG espacial. Não reproduza uma nave individual famosa, seus emblemas ou pintura exclusiva.',
+ traits.join('\n'),geometry,'Preserve os elementos técnicos e visuais explícitos. Escolha uma pintura própria se não houver pintura informada, com painéis, emendas, materiais e desgaste realistas. Não acrescente armamentos, motores ou módulos que contradigam a ficha.',
+ 'Vista externa de três quartos, nave inteira dentro do quadro com margem, escala legível, fundo orbital ou hangar discreto, iluminação física, detalhes mecânicos de ficção científica retroindustrial. Sem pessoas, texto, logotipos, moldura ou diagrama.'].join('\n\n');
 }
 function r54ShipFigure(heading,kind,art,custom=''){
  const parent=heading?.parentElement;if(!parent)return;
