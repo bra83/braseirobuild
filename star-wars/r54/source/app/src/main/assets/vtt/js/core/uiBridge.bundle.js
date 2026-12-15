@@ -25261,13 +25261,41 @@ class GameController {
             return { id: pcId, character: clone(character), roster: clone(this.state.player.roster) };
         });
     }
+
+    _assertConfiguredShipOperator(roles, weaponIndex=null, maneuver=false) {
+        const vr=this.state.vehicles, combat=vr?.combat, ship=vr?.vehicles?.[vr.activeVehicleId];
+        if(ship?.crewManifest?.schema!==1 || combat?.swe02Initiative) return;
+        const actorId=String(this.state.player?.roster?.activeCharacterId||this.state.player?.character?.id||'');
+        const role=Object.prototype.hasOwnProperty.call(ship.crewManifest.assignments||{},actorId)?ship.crewManifest.assignments[actorId]:null;
+        if(!role||!roles.includes(role)) throw Error('O personagem ativo não ocupa o posto necessário nesta nave.');
+        if(weaponIndex!==null&&role!=='weapon:'+Number(weaponIndex)) throw Error('Selecione a torre ocupada pelo personagem.');
+        if(maneuver) assertCanAct(this.state.player.character); else assertCanPerformAction(this.state.player.character);
+    }
+    _switchGenericShipActor(roster, entry) {
+        const vr=clone(this.state.vehicles), combat=vr.combat, ship=vr.vehicles?.[vr.activeVehicleId];
+        if(!combat?.active||combat.swe02Initiative||combat.publishedVehicleContext||ship?.crewManifest?.schema!==1||combat.crewActorLedger?.round!==combat.round)
+            throw Error('Troca de tripulante indisponível neste encontro. Inicie um novo combate com a escala configurada.');
+        const assignments=ship.crewManifest.assignments||{};
+        if(!Object.prototype.hasOwnProperty.call(assignments,entry.id)||assignments[entry.id]==='passenger') throw Error('Personagem sem posto operacional nesta nave.');
+        assertCanAct(entry.character);
+        const priorId=String(roster.activeCharacterId||'');
+        const fields=['actionUsed','pendingVehicleSpend','pendingTargetCritical','lastAttack','aorBracePrepared'];
+        const prior={};
+        for(const f of fields) prior[f]=clone(combat[f]??(f==='actionUsed'?false:null));
+        const actors=Object.fromEntries(Object.entries(combat.crewActorLedger.actors||{}).filter(([id])=>id!==priorId));
+        if(priorId) Object.defineProperty(actors,priorId,{value:prior,enumerable:true,writable:true,configurable:true});
+        const next=Object.prototype.hasOwnProperty.call(actors,entry.id)?actors[entry.id]:{};
+        for(const f of fields) combat[f]=clone(next[f]??(f==='actionUsed'?false:null));
+        combat.crewActorLedger={round:combat.round,actors};
+        this.commit('VEHICLES_UPDATED',{vehicles:vr});
+    }
     selectPartyCharacter(id,initiativeAdvanceToken=null) {
         return this.atomicAction(() => {
             const roster = clone(this.state.player.roster ?? { schema: 1, activeCharacterId: null, entries: [] });
             const entry = roster.entries.find(x => x.id === String(id));
             if (!entry)
                 throw new Error('PC não encontrado no roster; companheiros NPC não são PCs.');
-            if(entry.id!==roster.activeCharacterId&&(this.state.combat?.active||(this.state.vehicles?.combat?.active&&initiativeAdvanceToken!==SWE02_INITIATIVE_ADVANCE))) throw Error('Encerre o combate antes de trocar o personagem ativo.');
+            if(entry.id!==roster.activeCharacterId){if(this.state.combat?.active)throw Error('Encerre o combate pessoal antes de trocar o personagem ativo.');if(this.state.vehicles?.combat?.active&&initiativeAdvanceToken!==SWE02_INITIATIVE_ADVANCE)this._switchGenericShipActor(roster,entry);}
             roster.activeCharacterId = entry.id;
             this.commit('PLAYER_ROSTER_UPDATED', { roster });
             return { activeCharacterId: entry.id, character: clone(this.state.player.character) };
@@ -32239,6 +32267,7 @@ class GameController {
         const target = vehicles_mjs_1.createVehicleFromProfile(targetProfileKey, { id: `target_${targetProfileKey}` });
         vehicles.vehicles[target.id] = target;
         vehicles.combat = { ...vehicles.combat, aorFireControl: null, brilliantEvasionAttempted: false, brilliantEvasion: null, active: true, round: 1, targetVehicleId: target.id, range, actionUsed: false, maneuversUsed: 0, lastAttack: null, pendingTargetCritical: null, pendingIncomingCritical: null, npcAttackResolvedRound: null, lastIncomingAttack: null, hullDamageControlAttempts: {}, log: [...(vehicles.combat.log ?? []), { type: 'INICIO_COMBATE_VEICULO', round: 1, targetId: target.id }] };
+        vehicles.combat.crewActorLedger=active.crewManifest?.schema===1?{round:1,actors:{}}:null;
         this.commit('VEHICLES_UPDATED', { vehicles });
         return vehicles.combat;
     }
@@ -32293,6 +32322,7 @@ class GameController {
             if (ship?.roundEffects)
                 ship.roundEffects.controlledFire = false;
         }
+        if(vehicles.combat.crewActorLedger)vehicles.combat.crewActorLedger={round:vehicles.combat.round,actors:{}};
         vehicles.combat.actionUsed = false;
         vehicles.combat.maneuversUsed = 0;
         vehicles.combat.pendingTargetCritical = null;
@@ -32328,6 +32358,7 @@ class GameController {
     }
     useVehiclePilotManeuver(kind, { method = 'normal', direction = 'closer' } = {}) {
         this._assertSWE02VehicleTurn('player');
+        this._assertConfiguredShipOperator(['pilot'],null,true);
         const vehicles = clone(this.state.vehicles);
         const active = vehicles.vehicles?.[vehicles.activeVehicleId];
         if (!active)
@@ -32393,6 +32424,7 @@ class GameController {
     }
     useFullThrottle({ asManeuver = false, secondManeuverMethod = 'normal', skillKey = 'pilotar_vehiculo_espacial', rng = Math.random } = {}) {
         this._assertSWE02VehicleTurn('player');
+        this._assertConfiguredShipOperator(['pilot'],null,asManeuver);
         let character = requireCharacter(this.state.player.character);
         const vehicles = clone(this.state.vehicles);
         const active = vehicles.vehicles?.[vehicles.activeVehicleId];
@@ -32458,6 +32490,7 @@ class GameController {
     }
     gainVehicleAdvantage({ zone = 'proa', skillKey = 'pilotar_vehiculo_espacial', alliedVehicleIds = [], rng = Math.random } = {}) {
         this._assertSWE02VehicleTurn('player');
+        this._assertConfiguredShipOperator(['pilot']);
         const character = requireCharacter(this.state.player.character), vehicles = clone(this.state.vehicles);
         if (!vehicles.combat?.active)
             throw new Error('Ganhar a Vantagem exige combate veicular ativo.');
@@ -32515,6 +32548,7 @@ class GameController {
     }
     useVehicleCrewAction(kind, { skillKey = null, zone = 'proa', rng = Math.random, spendAdvantage = false, spendTriumph = false, weaponIndex = 0, gmAllowed = false } = {}) {
         this._assertSWE02VehicleTurn('player');
+        const allowedShipRoles={plot_course:['pilot','copilot','navigation'],copilot:['copilot'],boost_shields:['copilot','engineering'],fire_discipline:['pilot','copilot','navigation',...((this.activeVehicle()?.weapons||[]).map((_,i)=>'weapon:'+i))],scan_enemy:['copilot','navigation'],slice_enemy:['copilot','navigation','engineering'],spoof_missiles:['copilot','navigation','engineering'],manual_repairs:['copilot','engineering']};this._assertConfiguredShipOperator(allowedShipRoles[kind]||[]);
         const character = requireCharacter(this.state.player.character), vehicles = clone(this.state.vehicles);
         if (!vehicles.combat?.active)
             throw new Error('A ação de tripulação exige combate veicular ativo.');
@@ -32836,6 +32870,7 @@ class GameController {
     resolveVehicleAttack({ weaponIndex = 0, facing = 'proa', useExhaustPort = false, useDeadToRights = false, braceEnvironmentalSetback = 0, rng = Math.random } = {}) {
         return this.atomicAction(() => {
             this._assertSWE02VehicleTurn('player');
+        this._assertConfiguredShipOperator(['weapon:'+Number(weaponIndex)],weaponIndex);
             const character = requireCharacter(this.state.player.character);
             const vehicles = clone(this.state.vehicles);
             const declaredBraceEnvironment = Number(braceEnvironmentalSetback);
@@ -33128,6 +33163,8 @@ class GameController {
         return result;
     }
     vehicleDamageControl({ boost = 0, setback = 0, rng = Math.random, mode = 'system', gmAllowed = false } = {}) {
+        this._assertSWE02VehicleTurn('player');
+        this._assertConfiguredShipOperator(['copilot','engineering']);
         const character = requireCharacter(this.state.player.character);
         const vehicles = clone(this.state.vehicles);
         const vehicle = vehicles.vehicles?.[vehicles.activeVehicleId];
@@ -33189,6 +33226,8 @@ class GameController {
         return { vehicle: repaired, status: vehicles_mjs_1.vehicleStatus(repaired, { currentRound: vehicles.combat.round }) };
     }
     attemptRepairActiveVehicleCritical(index, { boost = 0, setback = 0, rng = Math.random, encounterEnded = !this.state.vehicles?.combat?.active } = {}) {
+        this._assertSWE02VehicleTurn('player');
+        this._assertConfiguredShipOperator(['copilot','engineering']);
         const character = requireCharacter(this.state.player.character);
         const vehicles = clone(this.state.vehicles);
         const vehicle = vehicles.vehicles?.[vehicles.activeVehicleId];
