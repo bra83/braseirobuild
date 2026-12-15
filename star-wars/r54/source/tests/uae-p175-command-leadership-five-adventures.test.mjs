@@ -9,14 +9,14 @@ const clone=structuredClone, nodes=aorTalentCatalog();
 const talent=name=>nodes.find(x=>x.originalName===name);
 const commandNames=['COORDINACIÓN TÁCTICA','COORDINACIÓN TÁCTICA MEJORADA','LÍDER EXPERTO','ATAQUE COORDINADO'];
 class Repo {constructor(){this.saved=createCampaign('P175');this.fail=false}load(){return clone(this.saved)}save(x){if(this.fail)throw Error('falha de disco P175');this.saved=clone(x)}}
-function fixture(names=commandNames){
+function fixture(names=commandNames,{personalCombat=true}={}){
  const repo=new Repo(),g=new GameController(repo);g.loadStarterCharacter('cael');
  const c=clone(g.state.player.character);c.creation={...c.creation,rulesProfile:'AOR_CORE'};
  c.talentPurchases=names.map(name=>{const n=talent(name);assert.ok(n);return {nodeId:n.id,originalName:n.originalName,name:n.name}});
  c.talents=names.map(name=>talent(name).name);c.characteristics.presencia=3;c.skills.liderazgo=3;
  g.setCharacter(c);g.setCampaignMode('AOR');g.startSession({rng:()=>0.4});
  const ally1=g.addCompanion({name:'Asha'}),ally2=g.addCompanion({name:'Dorn'});
- const combat=clone(g.state.combat);combat.active=true;combat.round=1;g.commit('COMBAT_UPDATED',{combat});
+ if(personalCombat){const combat=clone(g.state.combat);combat.active=true;combat.round=1;g.commit('COMBAT_UPDATED',{combat});}
  return {repo,g,ids:[ally1.id??g.state.group.companions[0].id,ally2.id??g.state.group.companions[1].id]};
 }
 const success=()=>0.4;
@@ -100,7 +100,7 @@ for(const {id} of publishedAdventureCatalog()){
 }
 
 test('P175 Brilliant Evasion: real opposed Piloting, once per encounter, enemy fire blocked for Agility rounds',()=>{
- const {g,repo}=fixture(['EVASIÓN IMPECABLE']);
+ const {g,repo}=fixture(['EVASIÓN IMPECABLE'],{personalCombat:false});
  const c=clone(g.state.player.character);c.characteristics.agilidad=4;c.skills.pilotar_vehiculo_espacial=4;g.setCharacter(c);
  g.addVehicle('xwing_t65b');g.beginVehicleCombat({targetProfileKey:'tie_ln',range:'Bocajarro'});
  const before=clone(g.state.vehicles.vehicles[g.state.vehicles.activeVehicleId]);
@@ -118,7 +118,7 @@ test('P175 Brilliant Evasion: real opposed Piloting, once per encounter, enemy f
  g.nextVehicleRound();const attack=g.resolveIncomingVehicleAttack({rng:success});assert.notEqual(attack.blocked,true);
 });
 test('P175 Brilliant Evasion: failure consumes action/attempt and save failure rolls back',()=>{
- const {g,repo}=fixture(['EVASIÓN IMPECABLE']);g.addVehicle('xwing_t65b');g.beginVehicleCombat({targetProfileKey:'tie_ln'});
+ const {g,repo}=fixture(['EVASIÓN IMPECABLE'],{personalCombat:false});g.addVehicle('xwing_t65b');g.beginVehicleCombat({targetProfileKey:'tie_ln'});
  const before=clone(g.state);repo.fail=true;
  assert.throws(()=>g.useAoRBrilliantEvasion({rng:success}),/disco/);assert.deepEqual(g.state,before);
  repo.fail=false;const miss=g.useAoRBrilliantEvasion({npcAgility:6,npcPiloting:5,rng:()=>0});
@@ -127,7 +127,7 @@ test('P175 Brilliant Evasion: failure consumes action/attempt and save failure r
 });
 
 test('P175 Situational Awareness: real allied Perception/Vigilance Boost near owned vehicle only',()=>{
- const {g,ids}=fixture(['CONOCIMIENTO DEL ENTORNO']);
+ const {g,ids}=fixture(['CONOCIMIENTO DEL ENTORNO'],{personalCombat:false});
  assert.throws(()=>g.resolveCompanionSkillCheck({companionId:ids[0],skillKey:'percepcion',situationalRange:'close',confirmedNearVehicle:true,rng:success}),/veículo aliado/);
  g.addVehicle('xwing_t65b');
  const near=g.resolveCompanionSkillCheck({companionId:ids[0],skillKey:'percepcion',situationalRange:'short',confirmedNearVehicle:true,rng:success});
@@ -157,7 +157,7 @@ test('P175 no free Triumph reroll: failed Triumph spend still consumes Leadershi
  assert.equal(validateState(g.state),true);
 });
 test('P175 Brilliant Evasion: forged duration, foreign target, missing attempt rejected',()=>{
- const {g}=fixture(['EVASIÓN IMPECABLE']);g.addVehicle('xwing_t65b');g.beginVehicleCombat({targetProfileKey:'tie_ln'});
+ const {g}=fixture(['EVASIÓN IMPECABLE'],{personalCombat:false});g.addVehicle('xwing_t65b');g.beginVehicleCombat({targetProfileKey:'tie_ln'});
  g.useAoRBrilliantEvasion({npcAgility:1,npcPiloting:0,rng:success});
  for(const tamper of [s=>s.vehicles.combat.brilliantEvasion.untilRound=9999,
   s=>s.vehicles.combat.brilliantEvasion.targetVehicleId='forged',
