@@ -17,7 +17,7 @@ const names={inspiring:['RETÓRICA INSPIRADORA','RETÓRICA INSPIRADORA MEJORADA'
  scathing:['LENGUA AFILADA','LENGUA AFILADA MEJORADA','LENGUA AFILADA SUPREMA'],
  solid:['DE UNA PIEZA']};
 class Repo{constructor(){this.saved=createCampaign('P168');this.fail=false;this.writes=0;}load(){return copy(this.saved)}save(s){if(this.fail)throw Error('P168 disk failure');this.saved=copy(s);this.writes++;}}
-function game({kind='scathing',improved=true,supreme=true,close=true,companionStrain=0}={}){
+function game({kind='scathing',improved=true,supreme=true,close=true,companionStrain=0,personalCombat=true}={}){
  const repo=new Repo(),g=new GameController(repo);g.loadStarterCharacter('tendaar');
  const c=copy(g.state.player.character);c.creation={...c.creation,rulesProfile:'AOR_CORE'};c.talentPurchases=[];c.talents=[];c.skills.coaccion=3;c.skills.liderazgo=3;c.characteristics.presencia=4;
  for(const [index,name] of names[kind].entries()){
@@ -28,7 +28,7 @@ function game({kind='scathing',improved=true,supreme=true,close=true,companionSt
  g.setCharacter(c);g.setCampaignMode('AOR');
  const a=createAdversary('son_barab',{range:close?'Curto':'Longo'});
  const b=createAdversary('imperial_officer',{range:'Curto'});
- g.commit('COMBAT_UPDATED',{combat:{...startCombat(g.state.combat),adversaries:[a,b]}});
+ if(personalCombat)g.commit('COMBAT_UPDATED',{combat:{...startCombat(g.state.combat),adversaries:[a,b]}});
  const companion=g.addCompanion({name:'Apoio'});
  if(companionStrain){const group=copy(g.state.group);group.companions[0].character.derived.strain.current=companionStrain;g.commit('GROUP_UPDATED',{group});}
  return {g,repo,a,b,companion};
@@ -103,7 +103,7 @@ test('P168: failed storage write rolls back check, costs, adversary/companion st
  }
 });
 test('P168: two Solid Repairs AoR nodes improve successful hull repairs but never heal on failure or forged label',()=>{
- const {g}=game();let c=copy(g.state.player.character);c.talentPurchases=[];c.talents=[];
+ const {g}=game({personalCombat:false});let c=copy(g.state.player.character);c.talentPurchases=[];c.talents=[];
  const v={id:'test',key:'xwing_t65b'}; // use a real validated ship from the runtime
  g.addVehicle('xwing_t65b');const vehicle=copy(g.activeVehicle());vehicle.hullDamage=7;
  for(const n of nodes.filter(n=>n.originalName==='DE UNA PIEZA')){
