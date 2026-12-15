@@ -95,3 +95,48 @@ test('generic space encounter rejects overlap with a personal encounter without 
     assert.throws(() => ctrl.beginVehicleCombat(), /combate pessoal/);
     assert.deepEqual(ctrl.state, before);
 });
+
+
+test('party control is explicit per character and cannot be changed during combat', () => {
+    const {ctrl} = fixture(false);
+    ctrl.atomicAction = fn => fn();
+    const roster = {activeCharacterId:'pilot',entries:[{id:'pilot',character:{name:'Old'}},{id:'gunner',character:{name:'Gunner'}}]};
+    ctrl.state.player = {roster,character:{name:'Updated'}};
+    ctrl.commit = (type,payload) => {
+        assert.equal(type,'PLAYER_ROSTER_UPDATED');
+        ctrl.state.player.roster = payload.roster;
+    };
+    assert.deepEqual(ctrl.setPartyCharacterControl({id:'gunner',mode:'audit'}),{id:'gunner',mode:'audit'});
+    assert.equal(ctrl.state.player.roster.entries[0].controlMode,undefined);
+    assert.equal(ctrl.state.player.roster.entries[1].controlMode,'audit');
+    ctrl.setPartyCharacterControl({id:'pilot',mode:'autonomous'});
+    assert.equal(ctrl.state.player.roster.entries[0].character.name,'Updated');
+    assert.throws(()=>ctrl.setPartyCharacterControl({id:'gunner',mode:'invalid'}),/Modo de controle/);
+    ctrl.state.vehicles.combat.active=true;
+    assert.throws(()=>ctrl.setPartyCharacterControl({id:'gunner',mode:'player'}),/fora do combate/);
+});
+
+test('tactical execution rejects outdated or unapproved orders before switching actors or rolling', () => {
+    const {ctrl} = fixture(true);
+    ctrl.atomicAction = fn => fn();
+    const proposal = {actorId:'gunner',action:'attack',round:7,vehicleId:'party_ship',targetId:'old_target',weaponIndex:0,mode:'audit'};
+    ctrl.vehicleCrewTacticalOptions=()=>[proposal];
+    let calls=0;
+    ctrl.selectPartyCharacter=id=>{calls++;ctrl.state.player.roster.activeCharacterId=id;};
+    ctrl.resolveVehicleAttack=({weaponIndex})=>{calls++;assert.equal(weaponIndex,0);return {hit:false};};
+    assert.throws(()=>ctrl.executeVehicleCrewOption({...proposal,round:6,approved:true}),/desatualizada/);
+    assert.throws(()=>ctrl.executeVehicleCrewOption({...proposal,approved:false}),/aprovação/);
+    assert.equal(calls,0);
+    const result=ctrl.executeVehicleCrewOption({...proposal,approved:true});
+    assert.equal(calls,2);
+    assert.equal(result.activeActorId,'gunner');
+    assert.equal(result.previousActorId,'pilot');
+    assert.equal(result.result.hit,false);
+});
+
+test('tactical options never run in an official adventure encounter or inactive combat', () => {
+    const {ctrl}=fixture(true);
+    assert.deepEqual(ctrl.vehicleCrewTacticalOptions(),[]);
+    ctrl.state.vehicles.combat.active=false;
+    assert.deepEqual(ctrl.vehicleCrewTacticalOptions(),[]);
+});
