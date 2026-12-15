@@ -25350,7 +25350,8 @@ class GameController {
                     (Number(weapon.qualities?.slowFiring)>0&&Number(runtime.lastFiredRound)+Number(weapon.qualities.slowFiring)>=combat.round)) continue;
                 action='attack';reason='Atacar o alvo com a arma do posto ocupado.';
             }else if(role==='engineering'){
-                action='spoof_missiles';reason='Usar contramedidas para proteger a nave.';
+                if(Number(ship.systemStrain)>0){action='damage_control';reason='Reduzir a tensão de sistemas com Controle de Danos.';}
+                else {action='spoof_missiles';reason='Usar contramedidas para proteger a nave.';}
             }else if(role==='navigation'){
                 action='plot_course';reason='Preparar uma rota que facilite a pilotagem.';
             }else if(role==='copilot'){
@@ -25369,7 +25370,7 @@ class GameController {
             if(proposal.mode==='audit'&&approved!==true) throw Error('A ação exige sua aprovação.');
             const priorId=this.state.player.roster.activeCharacterId;
             if(priorId!==actorId) this.selectPartyCharacter(actorId);
-            const result=proposal.action==='attack'?this.resolveVehicleAttack({weaponIndex:proposal.weaponIndex,rng}):this.useVehicleCrewAction(proposal.action,{rng});
+            const result=proposal.action==='attack'?this.resolveVehicleAttack({weaponIndex:proposal.weaponIndex,rng}):proposal.action==='damage_control'?this.vehicleDamageControl({mode:'system',rng}):this.useVehicleCrewAction(proposal.action,{rng});
             // Leave the actor selected so the player can resolve actual dice symbols.
             // Actor-specific action expenditure is retained by the existing crew ledger.
             return {proposal,result,previousActorId:priorId,activeActorId:actorId};
