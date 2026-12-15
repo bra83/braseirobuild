@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GameController } from '../app/src/main/assets/vtt/js/core/controller.mjs';
+import { applyTractorLock } from '../app/src/main/assets/vtt/js/rules/vehicles.mjs';
 import { LocalStorageRepository } from '../app/src/main/assets/vtt/js/core/storage.mjs';
 
 class MemoryStorage { constructor(){this.m=new Map()} getItem(k){return this.m.has(k)?this.m.get(k):null} setItem(k,v){this.m.set(k,String(v))} removeItem(k){this.m.delete(k)} }
@@ -35,9 +36,16 @@ test('P98 passagem Guiada resolve no fim do round e aplica dano real',()=>{
 
 test('P98 Raio Trator bloqueia movimento e fuga legítima remove o lock',()=>{
   const g=game('firespray');const attack=g.resolveVehicleAttack({weaponIndex:1,rng:()=>0.5});assert.equal(attack.targetEffect.type,'tractor');
-  const tractoredId=g.state.vehicles.combat.targetVehicleId;g.selectVehicle(tractoredId);
-  assert.throws(()=>g.useVehiclePilotManeuver('advance',{direction:'closer'}),/Raio trator ativo/i);
-  const escape=g.attemptTractorEscape({rng:()=>0.5});assert.equal(escape.check.success,true);assert.equal(g.state.vehicles.vehicles[tractoredId].tractorLocks.length,0);
+  const tractoredId=g.state.vehicles.combat.targetVehicleId;
+  assert.ok(g.state.vehicles.vehicles[tractoredId].tractorLocks.length>0);
+  const before=structuredClone(g.state);assert.throws(()=>g.selectVehicle(tractoredId),/Alvo de combate/);assert.deepEqual(g.state,before);
+  // Exercise escape on the owned ship, not by taking control of the opponent.
+  const defender=game('xwing_t65b',{key:'tractor-defender'}),own=defender.state.vehicles.activeVehicleId;
+  const vehicles=structuredClone(defender.state.vehicles);
+  vehicles.vehicles[own]=applyTractorLock(vehicles.vehicles[own],{rating:1,sourceId:vehicles.combat.targetVehicleId});
+  defender.commit('VEHICLES_UPDATED',{vehicles});
+  assert.throws(()=>defender.useVehiclePilotManeuver('advance',{direction:'closer'}),/Raio trator ativo/i);
+  const escape=defender.attemptTractorEscape({rng:()=>0.5});assert.equal(escape.check.success,true);assert.equal(defender.state.vehicles.vehicles[own].tractorLocks.length,0);
 });
 
 test('P98 Munição Limitada veicular e Cadência Lenta persistem por arma/round',()=>{
