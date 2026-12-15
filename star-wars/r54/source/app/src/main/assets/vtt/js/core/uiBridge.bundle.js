@@ -33322,6 +33322,7 @@ class GameController {
     }
     plotHyperspaceCourse({ difficulty = 1, boost = 0, setback = 0, useExpertTalent = false, rng = Math.random } = {}) {
         return this.atomicAction(() => {
+            this._assertConfiguredShipOperator(['pilot','copilot','navigation']);
             const character = requireCharacter(this.state.player.character);
             const vehicle = this.activeVehicle();
             if (!vehicle)
