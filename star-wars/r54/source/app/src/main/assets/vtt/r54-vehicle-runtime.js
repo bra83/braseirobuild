@@ -119,6 +119,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
  function runAutonomous(){
   const g=get(),x=ctx(g),original=x.s.player?.roster?.activeCharacterId;
   if(!x.vr.combat?.active||x.s.combat?.active||x.vr.combat?.publishedVehicleContext||x.vr.combat?.swe02Initiative||x.v.crewManifest?.schema!==1)throw Error('Execução conjunta disponível apenas no combate espacial genérico configurado.');
+  if(x.vr.combat.crewActorLedger?.round!==x.vr.combat.round)throw Error('Registro de ações desatualizado. Inicie um novo combate com a escala configurada.');
+  if(!original||!x.assignments[original]||x.assignments[original]==='passenger')throw Error('O personagem ativo precisa de um posto operacional para retornar ao controle.');
   const scope={campaignId:x.s.campaignId,vehicleId:x.id,round:x.vr.combat.round,targetId:x.vr.combat.targetVehicleId};
   const ids=(x.s.player?.roster?.entries||[]).filter(e=>e.id!==original&&e.controlMode==='autonomous'&&x.assignments[e.id]&&x.assignments[e.id]!=='passenger').map(e=>e.id);
   const receipts=[],skipped=[];
