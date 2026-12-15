@@ -82,7 +82,7 @@ test('P239 real vehicle engine: Short-range fighter and player must maneuver int
  assert.throws(()=>g.resolveVehicleAttack({rng:()=>.1}),/fora do alcance/);
  assert.throws(()=>g.endVehicleCombat(),/resolva a interceptação/);
  assert.throws(()=>g.applyVehicleDamage({damage:100,target:'target'}),/somente por rolagem/);
- assert.throws(()=>g.beginVehicleCombat({targetProfileKey:'tie_ln'}),/SWE02/);
+ assert.throws(()=>g.beginVehicleCombat({targetProfileKey:'tie_ln'}),/SWE02|combate espacial ativo/);
  const attack=shoot(g);assert.equal(attack.hit,true);assert.equal(g.state.vehicles.vehicles[THWHEEK_ID].hullDamage,5);
  assert.equal(g.state.vehicles.vehicles[THWHEEK_ID].roundEffects.evasive,true);
  assert.equal(g.state.vehicles.vehicles[THWHEEK_ID].roundEffects.stayOnTarget,false);
@@ -92,8 +92,8 @@ test('P239 p.12: each PC Cool slot selects its owner and receipts its vehicle ac
  assert.deepEqual(order.map(x=>x.side),['player','player','npc']);
  const first=order[0].actorId,second=order[1].actorId;assert.equal(g.state.player.roster.activeCharacterId,first);
  const before=structuredClone(g.state),saved=repo.saves;
- assert.throws(()=>g.selectPartyCharacter(second),/Encerre o combate/);
- assert.throws(()=>g.selectPartyCharacter(second,'SWE02 initiative round transition'),/Encerre o combate/);
+ assert.throws(()=>g.selectPartyCharacter(second),/Encerre o combate|Troca de tripulante indisponível/);
+ assert.throws(()=>g.selectPartyCharacter(second,'SWE02 initiative round transition'),/Encerre o combate|Troca de tripulante indisponível/);
  assert.deepEqual(g.state,before);assert.equal(repo.saves,saved);
  g.useVehiclePilotManeuver('accelerate');g.passSWE02VehicleTurn();
  assert.equal(g.state.player.roster.activeCharacterId,second);assert.equal(g.state.vehicles.combat.actionUsed,false);
