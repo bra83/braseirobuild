@@ -27,8 +27,8 @@ function fixture(){
   const second=game.registerPartyCharacter({character:character('Tess')});
   let response=['P1: Vamos examinar a nave.','P2: Precisamos falar com o piloto.'];
   let payload=null;let suggestedCheck=null;
-  const window={BraseiroGameBridge:{_controllerForExistingCampaign:()=>({ok:true,data:new GameController(repo)})}};
-  const sandbox={window,structuredClone,URL,AbortController,setTimeout,clearTimeout,fetch:async(_url,init)=>{
+  const window={dispatchEvent(){},BraseiroGameBridge:{_controllerForExistingCampaign:()=>({ok:true,data:new GameController(repo)})}};
+  const sandbox={window,Event:class{constructor(type){this.type=type;}},structuredClone,URL,AbortController,setTimeout,clearTimeout,fetch:async(_url,init)=>{
     payload=JSON.parse(init.body);
     return {ok:true,json:async()=>({proposal:{suggestedActions:response,suggestedCheck,worldOperations:[{type:'ignored'}]}})};
   }};
