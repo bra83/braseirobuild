@@ -59,7 +59,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   return {s,vr,v,id,ms,ps,assignments:Object.fromEntries(assignments),locked:Boolean(s.combat?.active||vr.combat?.active)};
  }
  function snapshot(){
-  const g=get(),x=ctx(g);return {campaignId:text(x.s.campaignId),vehicleId:text(x.id),members:x.ms,stations:x.ps,assignments:x.assignments,locked:x.locked,configured:Boolean(x.v.crewManifest?.schema===1)};
+  const g=get(),x=ctx(g);const activeId=text(x.s.player?.roster?.activeCharacterId),combat=x.vr.combat||{},ledger=combat.crewActorLedger;const canSwitch=Boolean(combat.active&&!x.s.combat?.active&&!combat.swe02Initiative&&!combat.publishedVehicleContext&&ledger?.round===combat.round);const rosterIds=(x.s.player?.roster?.entries||[]).map(e=>text(e.id));return {campaignId:text(x.s.campaignId),vehicleId:text(x.id),members:x.ms,stations:x.ps,assignments:x.assignments,locked:x.locked,configured:Boolean(x.v.crewManifest?.schema===1),activeId,canSwitch,rosterIds,round:combat.active?combat.round:null,actions:Object.fromEntries(x.ms.map(m=>[m.id,m.id===activeId?Boolean(combat.actionUsed):Boolean(ledger?.actors?.[m.id]?.actionUsed)]))};
  }
  function assign({campaignId,vehicleId,actorId,station}={}){
   const g=get();return g.atomicAction(()=>{
