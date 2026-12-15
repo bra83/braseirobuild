@@ -92,21 +92,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
   if(!x.assignments[original]||x.assignments[original]==='passenger')throw Error('O personagem ativo precisa de um posto operacional para retornar ao controle.');
   if(!role||role==='passenger')throw Error('Tripulante sem posto operacional.');
   if(c.crewActorLedger.actors?.[actorId]?.actionUsed)throw Error('Este tripulante já agiu neste assalto.');
-  let kind,label,weaponIndex=null;
-  if(/^weapon:\d+$/.test(role)){
-   weaponIndex=Number(role.split(':')[1]);
-   const weapon=x.v.weapons?.[weaponIndex],target=x.vr.vehicles?.[c.targetVehicleId];
-   if(!weapon||!target||c.targetVehicleId===x.id)throw Error('Arma ou alvo indisponível.');
-   if(Number(target.hullDamage??0)>Number(target.hullThreshold??Infinity))throw Error('Alvo já destruído.');
-   if(Number.isFinite(Number(weapon.runtimeState?.disabledUntilRound))&&c.round<=Number(weapon.runtimeState.disabledUntilRound))throw Error('Arma indisponível neste assalto.');
-   kind='attack';label='Disparar '+(weapon.name||'a arma do posto')+' contra '+(target.name||'o alvo')+' (proa, salvo vantagem de posição)';
-  }else if(role==='engineering'){
-   if(!(Number(x.v.systemStrain)>0))throw Error('Sem tensão de sistemas para reparar; aguarde ou escolha outra ação manualmente.');
-   kind='damage_control';label='Reduzir tensão de sistemas com Controle de Danos';
-  }else if(role==='copilot'){kind='copilot';label='Auxiliar a pilotagem';}
-  else if(role==='pilot'||role==='navigation'){kind='plot_course';label='Traçar curso para auxiliar a pilotagem';}
-  else throw Error('Não há ação assistida para este posto.');
-  return {campaignId:text(x.s.campaignId),vehicleId:text(x.id),targetId:text(c.targetVehicleId),round:c.round,revision:text(x.s.updatedAt),eventCount:x.s.events?.length??0,original,actorId,mode:entry.controlMode,role,kind,weaponIndex,label};
+  const option=g.vehicleCrewTacticalOptions().find(p=>p.actorId===actorId);
+  if(!option||option.role!==role||option.vehicleId!==x.id||option.targetId!==c.targetVehicleId||option.round!==c.round||option.mode!==entry.controlMode)throw Error('Nenhuma ação tática válida para este tripulante neste momento.');
+  return {campaignId:text(x.s.campaignId),vehicleId:text(x.id),targetId:text(c.targetVehicleId),round:c.round,revision:text(x.s.updatedAt),eventCount:x.s.events?.length??0,original,actorId,mode:entry.controlMode,role,kind:option.action,weaponIndex:option.weaponIndex,label:option.reason};
  }
  function executeAction(proposal,{approved=false}={}){
   const g=get();
@@ -114,11 +102,8 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    const plan=planAction(proposal?.actorId);
    for(const k of ['campaignId','vehicleId','targetId','round','revision','eventCount','original','actorId','mode','role','kind','weaponIndex'])if(plan[k]!==proposal?.[k])throw Error('O contexto mudou; solicite uma nova ação.');
    if(plan.mode==='audit'&&approved!==true)throw Error('Aprovação explícita obrigatória.');
-   g.selectPartyCharacter(plan.actorId);
-   let result;
-   if(plan.kind==='attack')result=g.resolveVehicleAttack({weaponIndex:plan.weaponIndex,facing:'proa'});
-   else if(plan.kind==='damage_control')result=g.vehicleDamageControl({mode:'system'});
-   else result=g.useVehicleCrewAction(plan.kind);
+   const execution=g.executeVehicleCrewOption({actorId:plan.actorId,action:plan.kind,round:plan.round,vehicleId:plan.vehicleId,targetId:plan.targetId,approved});
+   const result=execution?.result;
    const check=result?.check;
    if(!check||!g.state.vehicles?.combat?.actionUsed)throw Error('O motor não confirmou a ação.');
    const roster=copy(g.state.player.roster),entry=roster.entries.find(e=>e.id===plan.actorId);
@@ -131,5 +116,19 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
    return copy(receipt);
   });
  }
- return {planAction:id=>{try{return {ok:true,data:planAction(id)}}catch(e){return {ok:false,message:String(e.message||e)}}},executeAction:(plan,options)=>{try{const data=executeAction(plan,options);notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}},snapshot:()=>{try{return {ok:true,data:snapshot()}}catch(e){return {ok:false,message:String(e.message||e)}}},assign:args=>{try{const data=assign(args);notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}}};
+ function runAutonomous(){
+  const g=get(),x=ctx(g),original=x.s.player?.roster?.activeCharacterId;
+  if(!x.vr.combat?.active||x.s.combat?.active||x.vr.combat?.publishedVehicleContext||x.vr.combat?.swe02Initiative||x.v.crewManifest?.schema!==1)throw Error('Execução conjunta disponível apenas no combate espacial genérico configurado.');
+  const scope={campaignId:x.s.campaignId,vehicleId:x.id,round:x.vr.combat.round,targetId:x.vr.combat.targetVehicleId};
+  const ids=(x.s.player?.roster?.entries||[]).filter(e=>e.id!==original&&e.controlMode==='autonomous'&&x.assignments[e.id]&&x.assignments[e.id]!=='passenger').map(e=>e.id);
+  const receipts=[],skipped=[];
+  for(const id of ids){
+   const now=ctx(g),c=now.vr.combat;
+   if(now.s.campaignId!==scope.campaignId||now.id!==scope.vehicleId||!c.active||c.round!==scope.round||c.targetVehicleId!==scope.targetId||now.s.player?.roster?.activeCharacterId!==original)break;
+   try{const plan=planAction(id);if(plan.mode!=='autonomous')throw Error('Modo de controle alterado.');receipts.push(executeAction(plan));}
+   catch(e){skipped.push({actorId:id,message:String(e.message||e)});}
+  }
+  return {receipts,skipped};
+ }
+ return {runAutonomous:()=>{try{const data=runAutonomous();if(data.receipts.length)notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}},planAction:id=>{try{return {ok:true,data:planAction(id)}}catch(e){return {ok:false,message:String(e.message||e)}}},executeAction:(plan,options)=>{try{const data=executeAction(plan,options);notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}},snapshot:()=>{try{return {ok:true,data:snapshot()}}catch(e){return {ok:false,message:String(e.message||e)}}},assign:args=>{try{const data=assign(args);notify();return {ok:true,data}}catch(e){return {ok:false,message:String(e.message||e)}}}};
 };window.BraseiroShipCrew=Object.freeze(factory(()=>{const r=window.BraseiroGameBridge?._controllerForExistingCampaign?.();if(!r?.ok)throw Error(r?.message||'Campanha indisponível.');return r.data;},()=>window.dispatchEvent(new Event('braseiro:r21-state-changed'))));window.dispatchEvent(new Event('braseiro:ship-crew-ready'));})();
