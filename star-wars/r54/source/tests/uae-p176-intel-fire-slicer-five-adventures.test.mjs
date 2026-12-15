@@ -188,9 +188,11 @@ test('P176 Dead to Rights miss does not consume light Destiny',()=>{
  assert.equal(attack.hit,false);assert.equal(attack.deadToRightsUsed,false);assert.equal(attack.deadToRightsBonus,0);
  assert.equal(g.state.group.destiny.light,2);
 });
-test('P176 Fire Control expires on original ship even when active ship is switched',()=>{
+test('P176 Fire Control expires on original ship and mid-encounter registration is rejected',()=>{
  const {g}=shipFixture();const oldId=g.state.vehicles.activeVehicleId;
- g.useAoRFireControl();g.addVehicle('yt1300');
+ g.useAoRFireControl();const before=copy(g.state);
+ assert.throws(()=>g.addVehicle('yt1300'),/Encerre o combate/);
+ assert.deepEqual(g.state,before);assert.equal(g.state.vehicles.activeVehicleId,oldId);
  assert.equal(validateState(g.state),true);
  g.nextVehicleRound();
  assert.equal(g.state.vehicles.vehicles[oldId].roundEffects.controlledFire,false);
