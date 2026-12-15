@@ -6960,7 +6960,21 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         }
         vehicles.combat.aorFireControl = null;
         for(const ship of Object.values(vehicles.vehicles??{})){if(ship?.roundEffects)ship.roundEffects.controlledFire=false;}
-        if(vehicles.combat.crewActorLedger)vehicles.combat.crewActorLedger={round:vehicles.combat.round,actors:{}};
+        if (vehicles.combat.crewActorLedger) {
+            const combat = vehicles.combat, ledger = combat.crewActorLedger;
+            const activeId = String(this.state.player?.roster?.activeCharacterId ?? '');
+            const actors = Object.fromEntries(Object.entries(ledger.actors ?? {}).filter(([id]) => id !== activeId));
+            if (activeId) Object.defineProperty(actors, activeId, {value: {pendingVehicleSpend: combat.pendingVehicleSpend, pendingTargetCritical: combat.pendingTargetCritical}, enumerable: true});
+            for (const [actorId, actor] of Object.entries(actors)) {
+                const spend = actor?.pendingVehicleSpend;
+                if (spend && (Number(spend.remainingAdvantage) > 0 || Number(spend.remainingTriumph) > 0 || actor.pendingTargetCritical)) {
+                    combat.log = [...(combat.log ?? []), {type: 'SIMBOLOS_VEICULO_ENCERRADOS', round: endingRound, actorId, attackId: spend.attackId, remainingAdvantage: Number(spend.remainingAdvantage ?? 0), remainingTriumph: Number(spend.remainingTriumph ?? 0), pendingCritical: Boolean(actor.pendingTargetCritical)}];
+                }
+            }
+            combat.crewActorLedger = {round: combat.round, actors: {}};
+            combat.lastAttack = null;
+            combat.aorBracePrepared = null;
+        }
         vehicles.combat.actionUsed = false;
         vehicles.combat.maneuversUsed = 0;
         vehicles.combat.pendingTargetCritical = null;
