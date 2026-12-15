@@ -1,0 +1,55 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { GameController } from '../app/src/main/assets/vtt/js/core/controller.mjs';
+
+function fixture(active) {
+    const manifest = {schema: 1, assignments: {pilot: 'pilot', gunner: 'weapon:0', engineer: 'engineering'}};
+    const ship = {id: 'party_ship', crewManifest: manifest};
+    const state = {player: {roster: {activeCharacterId: 'pilot'}}, world: {}, vehicles: {
+        activeVehicleId: ship.id, vehicles: {[ship.id]: ship},
+        combat: {active, round: 7, targetVehicleId: 'old_target',
+            pendingVehicleSpend: {remainingAdvantage: 3}, pendingTargetCritical: {id: 'old_crit'},
+            aorBracePrepared: {actorId: 'gunner'}, guidedProjectiles: [{id: 'old_missile'}],
+            guidedReactivations: [{id: 'old_reactivation'}],
+            crewActorLedger: {round: 7, actors: {gunner: {actionUsed: true}}},
+            log: [{type: 'OLD_HISTORY'}]}
+    }};
+    const ctrl = Object.create(GameController.prototype);
+    ctrl.state = state;
+    ctrl.activeVehicle = () => ctrl.state.vehicles.vehicles[ship.id];
+    ctrl.commit = (type, payload) => {
+        assert.equal(type, 'VEHICLES_UPDATED');
+        ctrl.state.vehicles = payload.vehicles;
+    };
+    return {ctrl, manifest};
+}
+function assertNoTransientCombat(combat) {
+    assert.equal(combat.pendingVehicleSpend, null);
+    assert.equal(combat.pendingTargetCritical, null);
+    assert.equal(combat.aorBracePrepared, null);
+    assert.deepEqual(combat.guidedProjectiles, []);
+    assert.deepEqual(combat.guidedReactivations, []);
+    assert.equal(combat.actionUsed, false);
+    assert.equal(combat.maneuversUsed, 0);
+}
+test('new generic encounter cannot inherit attacks or guided projectiles from earlier combat', () => {
+    const {ctrl, manifest} = fixture(false);
+    const combat = ctrl.beginVehicleCombat();
+    assert.equal(combat.active, true);
+    assert.equal(combat.round, 1);
+    assertNoTransientCombat(combat);
+    assert.deepEqual(combat.crewActorLedger, {round: 1, actors: {}});
+    assert.deepEqual(ctrl.activeVehicle().crewManifest, manifest);
+    assert.equal(combat.log[0].type, 'OLD_HISTORY');
+});
+test('ending generic encounter clears pending attacks but preserves crew stations and history', () => {
+    const {ctrl, manifest} = fixture(true);
+    const combat = ctrl.endVehicleCombat();
+    assert.equal(combat.active, false);
+    assert.equal(combat.round, 0);
+    assert.equal(combat.targetVehicleId, null);
+    assertNoTransientCombat(combat);
+    assert.equal(combat.crewActorLedger, null);
+    assert.deepEqual(ctrl.activeVehicle().crewManifest, manifest);
+    assert.equal(combat.log[0].type, 'OLD_HISTORY');
+});
