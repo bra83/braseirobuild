@@ -6219,7 +6219,10 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
     }
     addVehicle(profileKey, { setActive = true, id = null, name = null } = {}) {
         const vehicles = clone(this.state.vehicles);
+        if (vehicles.combat?.active || this.state.combat?.active) throw new Error('Encerre o combate antes de cadastrar uma nave.');
         const vehicle = vehicles_mjs_1.createVehicleFromProfile(profileKey, { id: id ?? `veh_${profileKey}`, name });
+        if (Object.prototype.hasOwnProperty.call(vehicles.vehicles,vehicle.id)) throw new Error('Identificador de nave já cadastrado. Selecione a nave existente para preservar seu estado.');
+        if (String(vehicle.id).startsWith('target_')) throw new Error('Identificador reservado a alvos de combate.');
         vehicles.vehicles[vehicle.id] = vehicle;
         if (setActive)
             vehicles.activeVehicleId = vehicle.id;
@@ -6228,8 +6231,10 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
     }
     selectVehicle(vehicleId) {
         const vehicles = clone(this.state.vehicles);
-        if (!vehicles.vehicles?.[vehicleId])
+        if (!Object.prototype.hasOwnProperty.call(vehicles.vehicles??{},vehicleId))
             throw new Error('Nave/veículo não encontrado.');
+        if (vehicleId === vehicles.combat?.targetVehicleId || String(vehicleId).startsWith('target_') || vehicles.vehicles[vehicleId].enemy===true) throw new Error('Alvo de combate não pode ser selecionado como nave do grupo.');
+        if ((vehicles.combat?.active||this.state.combat?.active) && vehicleId!==vehicles.activeVehicleId) throw new Error('Encerre o combate antes de trocar de nave.');
         vehicles.activeVehicleId = vehicleId;
         this.commit('VEHICLES_UPDATED', { vehicles });
         return vehicles.vehicles[vehicleId];
@@ -6867,6 +6872,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         });
     }
     beginVehicleCombat({ targetProfileKey = 'tie_ln', range = 'Curto' } = {}) {
+        if (this.state.vehicles?.combat?.active) throw new Error('Já há um combate espacial ativo.');
         if(this.state.world?.publishedAdventure?.currentNodeId==='thwheek-orbit'||
            this.state.vehicles?.combat?.publishedVehicleContext?.id===THWHEEK_CONTEXT&&this.state.vehicles.combat.active)
             throw Error('SWE02: use o encontro oficial de Thwheek, não um caça genérico.');
