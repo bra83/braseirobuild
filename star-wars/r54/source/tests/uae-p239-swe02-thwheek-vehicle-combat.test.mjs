@@ -101,6 +101,25 @@ test('P239 p.12: each PC Cool slot selects its owner and receipts its vehicle ac
  assert.deepEqual(g.state.vehicles.combat.swe02Initiative.actionReceipts.map(x=>x.actorId),[first,second]);
  reopen(repo);
 });
+test('P239 official initiative never transfers pending attack symbols to another PC or NPC slot',()=>{
+ const {g,repo}=make({count:2});begin(g);
+ const order=g.state.vehicles.combat.swe02Initiative.slots;
+ assert.deepEqual(order.map(x=>x.side),['player','player','npc']);
+ const attack=shoot(g);assert.ok(attack.pendingSpend);
+ assert.ok(g.state.vehicles.combat.pendingVehicleSpend);
+ g.passSWE02VehicleTurn();
+ assert.equal(g.state.player.roster.activeCharacterId,order[1].actorId);
+ assert.equal(g.state.vehicles.combat.pendingVehicleSpend,null);
+ assert.equal(g.state.vehicles.combat.pendingTargetCritical,null);
+ assert.equal(g.state.vehicles.combat.lastAttack,null);
+ const reopened=new GameController(repo);
+ assert.equal(reopened.state.vehicles.combat.pendingVehicleSpend,null);
+ assert.throws(()=>g.activatePendingVehicleQuality({qualityKey:'linked'}),/resultados pendentes/);
+ assert.throws(()=>g.activatePendingVehicleCritical(),/Critical Hit veicular/);
+ g.passSWE02VehicleTurn();
+ assert.throws(()=>g.activatePendingVehicleQuality({qualityKey:'linked'}),/iniciativa/);
+ assert.throws(()=>g.activatePendingVehicleCritical(),/iniciativa/);
+});
 test('P239 p.12: PCs who did not see Thwheek emerge roll Vigilance; the others roll Cool',()=>{
  const {g,repo}=make({count:2});const ids=g.state.player.roster.entries.map(x=>x.id),unaware=[ids[1]];
  begin(g,{unawareCharacterIds:unaware});const initiative=g.state.vehicles.combat.swe02Initiative;
