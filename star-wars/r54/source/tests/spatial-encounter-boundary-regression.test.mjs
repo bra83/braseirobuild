@@ -53,3 +53,21 @@ test('ending generic encounter clears pending attacks but preserves crew station
     assert.deepEqual(ctrl.activeVehicle().crewManifest, manifest);
     assert.equal(combat.log[0].type, 'OLD_HISTORY');
 });
+
+test('configured defense uses the assigned pilot even when the gunner is selected', () => {
+    const {ctrl} = fixture(true);
+    const pilot = {name: 'Pilot'}, gunner = {name: 'Gunner'};
+    ctrl.state.player = {character: gunner, roster: {activeCharacterId: 'gunner', entries: [
+        {id: 'pilot', character: pilot}, {id: 'gunner', character: gunner}
+    ]}};
+    const ship = ctrl.activeVehicle();
+    assert.equal(ctrl._configuredVehicleDefenseOperator(ship, gunner), pilot);
+    assert.equal(ctrl._configuredVehicleDefenseOperator(ship, null), pilot);
+    ctrl.state.player.character = {name: 'Updated pilot'};
+    ctrl.state.player.roster.activeCharacterId = 'pilot';
+    assert.equal(ctrl._configuredVehicleDefenseOperator(ship, gunner), ctrl.state.player.character);
+    ship.crewManifest.assignments = {gunner: 'weapon:0'};
+    assert.equal(ctrl._configuredVehicleDefenseOperator(ship, gunner), null);
+    delete ship.crewManifest;
+    assert.equal(ctrl._configuredVehicleDefenseOperator(ship, gunner), gunner);
+});
