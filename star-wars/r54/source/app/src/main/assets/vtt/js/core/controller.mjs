@@ -6911,6 +6911,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         const target = vehicles_mjs_1.createVehicleFromProfile(targetProfileKey, { id: `target_${targetProfileKey}` });
         vehicles.vehicles[target.id] = target;
         vehicles.combat = { ...vehicles.combat, aorFireControl:null, brilliantEvasionAttempted:false, brilliantEvasion:null, active: true, round: 1, targetVehicleId: target.id, range, actionUsed: false, maneuversUsed: 0, lastAttack: null, pendingTargetCritical:null, pendingIncomingCritical:null, npcAttackResolvedRound:null, lastIncomingAttack:null, hullDamageControlAttempts:{}, log: [...(vehicles.combat.log ?? []), { type: 'INICIO_COMBATE_VEICULO', round: 1, targetId: target.id }] };
+        Object.assign(vehicles.combat, {pendingVehicleSpend: null, aorBracePrepared: null, guidedProjectiles: [], guidedReactivations: []});
         vehicles.combat.crewActorLedger=active.crewManifest?.schema===1?{round:1,actors:{}}:null;
         this.commit('VEHICLES_UPDATED', { vehicles });
         return vehicles.combat;
@@ -6920,6 +6921,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
             throw Error('SWE02: resolva a interceptação pelo resultado real do combate.');
         const vehicles = clone(this.state.vehicles);
         vehicles.combat = { ...vehicles.combat, aorFireControl:null, brilliantEvasionAttempted:false, brilliantEvasion:null, active: false, round: 0, targetVehicleId: null, actionUsed: false, maneuversUsed: 0, lastAttack: null, pendingTargetCritical:null, pendingIncomingCritical:null, npcAttackResolvedRound:null, lastIncomingAttack:null, hullDamageControlAttempts:{} };
+        Object.assign(vehicles.combat, {crewActorLedger: null, pendingVehicleSpend: null, aorBracePrepared: null, guidedProjectiles: [], guidedReactivations: []});
         for (const v of Object.values(vehicles.vehicles ?? {}))
             if (v?.roundEffects) {
                 const base = vehicles_mjs_1.STARTER_VEHICLE_PROFILES[v.key]?.speedMax;
