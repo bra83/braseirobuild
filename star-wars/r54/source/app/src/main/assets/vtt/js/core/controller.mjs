@@ -1017,7 +1017,7 @@ export class GameController {
 
     _assertConfiguredShipOperator(roles, weaponIndex=null, maneuver=false) {
         const vr=this.state.vehicles, combat=vr?.combat, ship=vr?.vehicles?.[vr.activeVehicleId];
-        if(ship?.crewManifest?.schema!==1 || combat?.swe02Initiative) return;
+        if(ship?.crewManifest?.schema!==1) return;
         const actorId=String(this.state.player?.roster?.activeCharacterId||this.state.player?.character?.id||'');
         const role=Object.prototype.hasOwnProperty.call(ship.crewManifest.assignments||{},actorId)?ship.crewManifest.assignments[actorId]:null;
         if(!role||!roles.includes(role)) throw Error('O personagem ativo não ocupa o posto necessário nesta nave.');
@@ -6857,7 +6857,8 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
                 const next=initiative.slots[nextIndex];
                 if(next.side==='player'){
                     this.selectPartyCharacter(next.actorId,SWE02_INITIATIVE_ADVANCE);
-                    combat.actionUsed=false;combat.maneuversUsed=0;
+                    combat.actionUsed=false;
+                    if(vehicles.vehicles?.[vehicles.activeVehicleId]?.crewManifest?.schema!==1)combat.maneuversUsed=0;
                 }
             }else{
                 // nextVehicleRound owns all round-end effects and is nested in
@@ -7090,7 +7091,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         return vehicles.combat;
     }
     _chargeConfiguredSecondPilotManeuver(vehicles, active, method, character) {
-        if (!vehicles.combat.active || active.crewManifest?.schema !== 1 || vehicles.combat.swe02Initiative || vehicles.combat.publishedVehicleContext) return null;
+        if (!vehicles.combat.active || active.crewManifest?.schema !== 1) return null;
         if (Number(vehicles.combat.maneuversUsed ?? 0) !== 1) return null;
         if (Number(active.silhouette) >= 5) throw Error('Silhueta 5 ou maior: apenas uma manobra exclusiva de piloto por assalto.');
         if (!['strain','action'].includes(method)) throw Error('Segunda manobra: escolha tensão pessoal ou converter a ação.');
@@ -7169,7 +7170,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         vehicles.combat.log = [...(vehicles.combat.log ?? []), { type: 'MANOBRA_VEICULO', round: vehicles.combat.round, kind, vehicleId: active.id }];
         this._recordSWE02VehicleAction(vehicles,'maneuver');
         this.commit('VEHICLES_UPDATED', { vehicles });
-        if (pilotCharacter !== this.state.player.character && method === 'strain' && active.crewManifest?.schema === 1 && !vehicles.combat.swe02Initiative && !vehicles.combat.publishedVehicleContext && Number(vehicles.combat.maneuversUsed) === 2) this.commit('CHARACTER_UPDATED', { character: pilotCharacter });
+        if (pilotCharacter !== this.state.player.character && method === 'strain' && active.crewManifest?.schema === 1 && Number(vehicles.combat.maneuversUsed) === 2) this.commit('CHARACTER_UPDATED', { character: pilotCharacter });
         return { vehicle: result, combat: vehicles.combat, status: vehicles_mjs_1.vehicleStatus(result) };
         });
     }
@@ -7223,7 +7224,7 @@ completeMerchantAcquisition({receiptId,approved,finalPrice=null,sourceRuleIds=['
         vehicles.combat.log = [...(vehicles.combat.log ?? []), { type: 'ACELERACAO_MAXIMA', round: vehicles.combat.round, vehicleId: active.id, success: result.check.success, bonus: result.bonus, asManeuver }];
         this._recordSWE02VehicleAction(vehicles,asManeuver?'maneuver':'action');
         this.commit('VEHICLES_UPDATED', { vehicles });
-        if (result.personalStrainCost > 0 || (asManeuver && secondManeuverMethod === 'strain' && active.crewManifest?.schema === 1 && !vehicles.combat.swe02Initiative && !vehicles.combat.publishedVehicleContext && Number(vehicles.combat.maneuversUsed) === 2))
+        if (result.personalStrainCost > 0 || (asManeuver && secondManeuverMethod === 'strain' && active.crewManifest?.schema === 1 && Number(vehicles.combat.maneuversUsed) === 2))
             this.commit('CHARACTER_UPDATED', { character });
         return { ...result, character, combat: vehicles.combat };
         });

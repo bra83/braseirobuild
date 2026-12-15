@@ -120,6 +120,34 @@ test('P239 official initiative never transfers pending attack symbols to another
  assert.throws(()=>g.activatePendingVehicleQuality({qualityKey:'linked'}),/iniciativa/);
  assert.throws(()=>g.activatePendingVehicleCritical(),/iniciativa/);
 });
+test('P239 configured crew enforces operational stations in official initiative',()=>{
+ const {g}=make({count:2});
+ const [first,second]=g.state.player.roster.entries.map(e=>e.id);
+ const v=structuredClone(g.state.vehicles),ship=v.vehicles[v.activeVehicleId];
+ ship.crewManifest={schema:1,assignments:{[first]:'pilot',[second]:'weapon:0'}};
+ g.commit('VEHICLES_UPDATED',{vehicles:v});
+ begin(g);
+ const active=()=>g.state.player.roster.activeCharacterId;
+ const slot=()=>g.state.vehicles.combat.swe02Initiative.slots[g.state.vehicles.combat.swe02Initiative.index];
+ let pilotActed=false,gunnerActed=false;
+ while(slot().side==='player'){
+   const before=structuredClone(g.state);
+   if(active()===first){
+     assert.throws(()=>g.resolveVehicleAttack({rng:()=>.1}),/posto necessário/);
+     assert.deepEqual(g.state,before);
+     g.useVehiclePilotManeuver('accelerate');
+     pilotActed=true;
+   }else{
+     assert.equal(active(),second);
+     assert.throws(()=>g.useVehiclePilotManeuver('accelerate'),/posto necessário/);
+     assert.deepEqual(g.state,before);
+     gunnerActed=true;
+   }
+   g.passSWE02VehicleTurn();
+ }
+ assert.equal(pilotActed,true);assert.equal(gunnerActed,true);
+ assert.equal(g.state.vehicles.combat.maneuversUsed,1);
+});
 test('P239 p.12: PCs who did not see Thwheek emerge roll Vigilance; the others roll Cool',()=>{
  const {g,repo}=make({count:2});const ids=g.state.player.roster.entries.map(x=>x.id),unaware=[ids[1]];
  begin(g,{unawareCharacterIds:unaware});const initiative=g.state.vehicles.combat.swe02Initiative;
