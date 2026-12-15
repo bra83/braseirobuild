@@ -35,6 +35,7 @@
   return `image-library/local/tokens/heroes/heroes_${String((hash((c?.name||'')+'|'+species)%15)+1).padStart(2,'0')}.png`;
  }
  function fixPortrait(){
+  if(window.BraseiroCharacterPhoto)return;
   if(!['06','07'].includes(route())&&!document.querySelector('.r54-character-portrait'))return;
   const st=state(),c=st?.player?.character;if(!c)return;
   let fig=document.querySelector('.r54-character-portrait');

@@ -1743,6 +1743,24 @@ async function r54EnhanceItemImages(){
   const fig=document.createElement('figure');fig.className='r54-item-visual';fig.dataset.r54VisualBound=key;fig.innerHTML=`<img loading="lazy" alt="${name.replace(/["<&]/g,'')}" src="${exact}">`;host.insertBefore(fig,host.firstChild);
  }
 }
+/* Scoped character portraits. */
+function r54CharacterPhotoContext(campaignId,id){
+ const state=currentState(),roster=state?.player?.roster;
+ if(!state||String(state.campaignId)!==String(campaignId)||String(roster?.activeCharacterId)!==String(id))return null;
+ const entry=roster.entries?.find(e=>String(e.id)===String(id));
+ return entry?.character?{campaignId:String(campaignId),id:String(id),c:entry.character,key:'braseiro.starwars.character.photo.v2:'+encodeURIComponent(String(campaignId))+':'+encodeURIComponent(String(id))}:null;
+}
+window.BraseiroCharacterPhoto=Object.freeze({
+ snapshot(campaignId,id){const ctx=r54CharacterPhotoContext(campaignId,id);if(!ctx)return {};try{const b=window.BraseiroNpcTokens,st=safeParse(b?.getCharacterImageStatus?.(ctx.campaignId,ctx.id),{}),old=safeParse(b?.getTokenStatus?.('hero'),{});return {src:st?.hasToken?st.url:localStorage.getItem(ctx.key)||'',legacy:!!(old?.hasToken||localStorage.getItem('braseiro.starwars.character.photo.v1'))}}catch(_){return {}}},
+ act(campaignId,id,action){const ctx=r54CharacterPhotoContext(campaignId,id);if(!ctx)return {ok:false,message:'Selecione novamente a ficha desejada.'};try{const b=window.BraseiroNpcTokens,c=ctx.c;
+ if(action==='edit'){if(typeof window.BraseiroEditActiveCharacter!=='function')throw Error('Editor indisponível.');window.BraseiroEditActiveCharacter(ctx.id);return {ok:true,message:'Editando '+c.name}}
+ if(action==='legacy'){const old=safeParse(b?.getTokenStatus?.('hero'),{}),src=old?.hasToken?old.url:localStorage.getItem('braseiro.starwars.character.photo.v1');if(!src)throw Error('Nenhuma foto antiga disponível.');if(!window.confirm('Vincular a foto antiga compartilhada a '+c.name+'?'))return {ok:true,message:'Operação cancelada.'};localStorage.setItem(ctx.key,src);return {ok:true,message:'Retrato antigo vinculado.'}}
+ const prompt=['Gere um único retrato vertical 3:4, cinematográfico, de personagem de Star Wars.','Nome: '+String(c.name||'Personagem'),'Espécie: '+String(c.species||c.speciesName||''),'Carreira: '+String(c.career||c.careerName||''),'Aparência: '+String(c.appearance||c.description||'').slice(0,500),'Cabeça inteira e ombros, sem texto, sem outras pessoas.'].join('\n');
+ const raw=action==='generate'?b?.openGeminiCharacterPrompt?.(ctx.campaignId,ctx.id,prompt):action==='import'?b?.pickCharacterImage?.(ctx.campaignId,ctx.id):null;
+ const result=safeParse(raw,{});if(!result?.ok)throw Error(result?.message||'Integração nativa indisponível.');return {...result,message:action==='import'?'Selecione uma imagem de '+c.name+'.':result.target==='gemini_app'?'Gemini aberto. Compartilhe a imagem com Braseiro.':'Gemini aberto. Cole o prompt copiado se necessário e compartilhe a imagem com Braseiro.'};
+ }catch(e){return {ok:false,message:String(e?.message||e)}}}
+});
+window.dispatchEvent(new Event('braseiro:character-photo-ready'));
 function r54CharacterPortraitSrc(c){
  try{
   const b=window.BraseiroNpcTokens;
@@ -1760,6 +1778,7 @@ function r54CharacterPortraitSrc(c){
  return '';
 }
 function r54CharacterPortrait(){
+ if(window.BraseiroCharacterPhoto)return;
  const route=new URLSearchParams(location.search).get('screen')||'00';if(route!=='06')return;
  const state=currentState(),c=state?.player?.character;if(!c)return;
  const src=r54CharacterPortraitSrc(c);
@@ -2084,7 +2103,7 @@ if(window.BraseiroDomScheduler)window.BraseiroDomScheduler.register('p26-runtime
    statusLine('Documentos locais',String(st.documents||0),'ok')+
    statusLine('Bridge de imagens',yes(st.images),st.images?'ok':'bad')+
    statusLine('Campanha',String(st.campaign||'sem estado').toUpperCase(),st.campaign==='erro'?'bad':'ok')+
-   '<p class="r54-p30-version">R54 P250 · Android 1.0.250 · diagnóstico calculado neste aparelho.</p>';
+   '<p class="r54-p30-version">R54 P251 · Android 1.0.251 · diagnóstico calculado neste aparelho.</p>';
   panel.querySelector('[data-p30-refresh]')?.addEventListener('click',mountDiagnostics,{once:true});
  }
  function style(){

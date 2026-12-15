@@ -106,7 +106,29 @@ final class NpcTokenBridge {
         return "ship:" + java.util.UUID.nameUUIDFromBytes((c.length() + ":" + c + v).getBytes(StandardCharsets.UTF_8));
     }
 
+    private String characterImageId(String campaignId, String characterId) {
+        String c = String.valueOf(campaignId == null ? "" : campaignId).trim();
+        String v = String.valueOf(characterId == null ? "" : characterId).trim();
+        if (c.isEmpty() || v.isEmpty() || c.length() > 256 || v.length() > 256) return null;
+        return "character:" + java.util.UUID.nameUUIDFromBytes((c.length() + ":" + c + v).getBytes(StandardCharsets.UTF_8));
+    }
     private final class Interface {
+        @JavascriptInterface
+        public String getCharacterImageStatus(String campaignId, String characterId) {
+            String id = characterImageId(campaignId, characterId);
+            return id == null ? fail("Personagem inválido.") : getTokenStatus(id);
+        }
+        @JavascriptInterface
+        public String openGeminiCharacterPrompt(String campaignId, String characterId, String prompt) {
+            String id = characterImageId(campaignId, characterId);
+            return id == null ? fail("Personagem inválido.") : openGeminiTokenPrompt(id, prompt);
+        }
+        @JavascriptInterface
+        public String pickCharacterImage(String campaignId, String characterId) {
+            String id = characterImageId(campaignId, characterId);
+            return id == null ? fail("Personagem inválido.") : pickTokenImage(id);
+        }
+
         @JavascriptInterface
         public String getShipImageStatus(String campaignId, String vehicleId) {
             String id = shipImageId(campaignId, vehicleId);

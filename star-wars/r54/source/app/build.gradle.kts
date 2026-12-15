@@ -10,8 +10,8 @@ android {
         applicationId = "com.braseiro.starwarsedge"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10250
-        versionName = "1.0.250"
+        versionCode = 10251
+        versionName = "1.0.251"
     }
 
     buildTypes {
