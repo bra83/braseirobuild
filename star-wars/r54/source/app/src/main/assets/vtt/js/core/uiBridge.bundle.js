@@ -25271,6 +25271,15 @@ class GameController {
         if(weaponIndex!==null&&role!=='weapon:'+Number(weaponIndex)) throw Error('Selecione a torre ocupada pelo personagem.');
         if(maneuver) assertCanAct(this.state.player.character); else assertCanPerformAction(this.state.player.character);
     }
+    _configuredVehicleDefenseOperator(ship, fallback) {
+        if (ship?.crewManifest?.schema !== 1) return fallback;
+        const roster = this.state.player?.roster;
+        const assignments = ship.crewManifest.assignments ?? {};
+        const pilotId = Object.keys(assignments).find(id => assignments[id] === 'pilot');
+        if (!pilotId) return null;
+        if (pilotId === roster?.activeCharacterId) return this.state.player?.character ?? null;
+        return roster?.entries?.find(entry => entry.id === pilotId)?.character ?? null;
+    }
     _switchGenericShipActor(roster, entry) {
         const vr=clone(this.state.vehicles), combat=vr.combat, ship=vr.vehicles?.[vr.activeVehicleId];
         if(!combat?.active||combat.swe02Initiative||combat.publishedVehicleContext||ship?.crewManifest?.schema!==1||combat.crewActorLedger?.round!==combat.round)
@@ -32708,6 +32717,8 @@ class GameController {
      * the player's craft for Agility rounds. NPC skill is GM-adjudicated. */
     useAoRBrilliantEvasion({ npcAgility = 3, npcPiloting = 2, skillKey = 'pilotar_vehiculo_espacial', rng = Math.random } = {}) {
         return this.atomicAction(() => {
+            this._assertSWE02VehicleTurn('player');
+            this._assertConfiguredShipOperator(['pilot']);
             const character = requireCharacter(this.state.player?.character);
             if (character.creation?.rulesProfile !== 'AOR_CORE' ||
                 !['AOR', 'MIXED'].includes(this.state.campaignMode) ||
@@ -32821,7 +32832,7 @@ class GameController {
             }
             const npc = { characteristics: { agilidad: npcAgility }, skills: { [weapon.skill]: npcGunnery } };
             const attack = vehicles_mjs_1.resolveVehicleWeaponAttack({
-                character: npc, attacker, target, targetOperator: playerPiloting ? player : null,
+                character: npc, attacker, target, targetOperator: this._configuredVehicleDefenseOperator(target, playerPiloting ? player : null),
                 facing, weaponIndex, targetRange: combat.range, rng, currentRound: combat.round
             });
             if (ammo > 0)
