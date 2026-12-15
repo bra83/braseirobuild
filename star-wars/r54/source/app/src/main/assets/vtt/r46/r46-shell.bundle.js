@@ -1955,9 +1955,16 @@ function ShipCrewCard(){
         if(!r?.ok){setNotice(r?.message||'Não foi possível planejar.');return;}
         if(r.data.mode==='autonomous')execute(r.data);else{setProposal(r.data);setNotice('Aguardando sua aprovação.');}
     };
+    const runAutonomous=()=>{
+        const r=window.BraseiroShipCrew?.runAutonomous?.();
+        if(r?.ok){const completed=r.data.receipts.map(x=>x.label+' ('+(x.check.success?'sucesso':'falha')+')');const skipped=r.data.skipped.map(x=>((data.members.find(m=>m.id===x.actorId)?.name)||x.actorId)+': '+x.message);setNotice([...completed,...skipped].join(' · ')||'Nenhum companheiro autônomo disponível.');}
+        else setNotice(r?.message||'Não foi possível executar a tripulação.');
+        refresh(n=>n+1);
+    };
     const occupied=Object.keys(data.assignments).length;
     return (0,jsx_runtime_1.jsxs)(Card,{title:'Tripulação a bordo · '+occupied+'/'+data.members.length,children:[
         (0,jsx_runtime_1.jsx)('p',{style:{margin:'0 0 8px'},children:'Defina quem está a bordo e o posto operacional de cada personagem. Os postos vagos permanecem vazios.'}),
+        data.assisted&&data.members.some(m=>m.mode==='autonomous'&&m.id!==data.activeId&&data.rosterIds.includes(m.id)&&data.assignments[m.id]&&data.assignments[m.id]!=='passenger'&&!data.actions[m.id])&&(0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,minHeight:46,width:'100%'},disabled:!!proposal,onClick:runAutonomous,children:'Executar ações dos companheiros autônomos'}),
         ...data.members.map(m=>(0,jsx_runtime_1.jsxs)('label',{style:{display:'grid',gap:5,padding:'10px 0',borderBottom:'1px solid #30434c'},children:[
             (0,jsx_runtime_1.jsx)('strong',{children:m.name}),
             (0,jsx_runtime_1.jsx)('small',{children:mode(m.mode)}),
