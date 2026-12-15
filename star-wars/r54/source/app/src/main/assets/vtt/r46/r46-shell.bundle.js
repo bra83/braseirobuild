@@ -1548,16 +1548,9 @@ function partyController(){
 }
 function savePartyControl(id,mode){
     if(!Object.prototype.hasOwnProperty.call(PARTY_CONTROL_LABELS,mode))throw Error('Modo inválido.');
-    const game=partyController();
-    if(game.state.combat?.active||game.state.vehicles?.combat?.active)throw Error('Encerre o combate antes de alterar o controle.');
-    return game.atomicAction(()=>{
-        const roster=structuredClone(game.state.player.roster);
-        const entry=roster.entries.find(e=>e.id===id);
-        if(!entry)throw Error('Personagem não encontrado.');
-        entry.controlMode=mode;
-        game.commit('PLAYER_ROSTER_UPDATED',{roster});
-        return mode;
-    });
+    const result=partyController().setPartyCharacterControl({id,mode});
+    window.dispatchEvent(new Event('braseiro:r21-state-changed'));
+    return result.mode;
 }
 function PartyControlSelect({entry,locked}){
     const [notice,setNotice]=(0,react_1.useState)('');
@@ -1968,6 +1961,7 @@ function ShipCrewCard(){
         ...data.members.map(m=>(0,jsx_runtime_1.jsxs)('label',{style:{display:'grid',gap:5,padding:'10px 0',borderBottom:'1px solid #30434c'},children:[
             (0,jsx_runtime_1.jsx)('strong',{children:m.name}),
             (0,jsx_runtime_1.jsx)('small',{children:mode(m.mode)}),
+            data.rosterIds.includes(m.id)&&(0,jsx_runtime_1.jsx)('select',{'aria-label':'Controle de '+m.name,style:{...button,width:'100%',minHeight:46},disabled:data.locked,value:PARTY_CONTROL_LABELS[m.mode]?m.mode:'player',onChange:e=>{try{savePartyControl(m.id,e.target.value);setProposal(null);setNotice('Modo de controle salvo para '+m.name+'.');}catch(error){setNotice(String(error?.message||error));}refresh(n=>n+1);},children:Object.entries(PARTY_CONTROL_LABELS).map(([key,label])=>(0,jsx_runtime_1.jsx)('option',{value:key,children:label},key))}),
             data.round!==null&&data.assignments[m.id]&&(0,jsx_runtime_1.jsx)('small',{children:(m.id===data.activeId?'ATIVO · ':'')+(!data.rosterIds.includes(m.id)?'Ações de companheiro ainda não integradas':data.actions[m.id]?'Ação utilizada':'Ação disponível')}),
             data.canSwitch&&data.rosterIds.includes(m.id)&&data.assignments[m.id]&&data.assignments[m.id]!=='passenger'&&m.id!==data.activeId&&(0,jsx_runtime_1.jsx)('button',{type:'button',style:{...button,minHeight:44},onClick:()=>selectActor(m.id),children:'Operar com '+m.name}),
 
