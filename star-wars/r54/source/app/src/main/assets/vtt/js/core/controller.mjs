@@ -1051,6 +1051,70 @@ export class GameController {
         combat.crewActorLedger={round:combat.round,actors};
         this.commit('VEHICLES_UPDATED',{vehicles:vr});
     }
+
+    setPartyCharacterControl({id,mode}={}){
+        return this.atomicAction(()=>{
+            if(!['player','autonomous','audit'].includes(mode)) throw Error('Modo de controle inválido.');
+            if(this.state.combat?.active||this.state.vehicles?.combat?.active) throw Error('Altere o controle fora do combate.');
+            const roster=clone(this.state.player.roster);
+            const entry=roster?.entries?.find(e=>e.id===id);
+            if(!entry) throw Error('Personagem não encontrado no grupo.');
+            if(roster.activeCharacterId===id) entry.character=clone(this.state.player.character);
+            entry.controlMode=mode;
+            this.commit('PLAYER_ROSTER_UPDATED',{roster});
+            return {id,mode};
+        });
+    }
+    vehicleCrewTacticalOptions(){
+        const vr=this.state.vehicles,combat=vr?.combat,ship=vr?.vehicles?.[vr.activeVehicleId];
+        const roster=this.state.player?.roster;
+        if(!combat?.active||combat.publishedVehicleContext||combat.swe02Initiative||ship?.crewManifest?.schema!==1||combat.crewActorLedger?.round!==combat.round) return [];
+        const target=vr.vehicles?.[combat.targetVehicleId];
+        if(!target||vehicles_mjs_1.vehicleStatus(ship,{currentRound:combat.round}).destroyed||vehicles_mjs_1.vehicleStatus(target,{currentRound:combat.round}).destroyed) return [];
+        const options=[];
+        for(const entry of roster?.entries??[]){
+            const mode=entry.controlMode??'player';
+            if(!['autonomous','audit'].includes(mode)) continue;
+            const role=Object.prototype.hasOwnProperty.call(ship.crewManifest.assignments??{},entry.id)?ship.crewManifest.assignments[entry.id]:null;
+            const selected=entry.id===roster.activeCharacterId;
+            const character=selected?this.state.player.character:entry.character;
+            try{assertCanPerformAction(character);}catch{continue;}
+            const ledger=selected?combat:combat.crewActorLedger.actors?.[entry.id];
+            if(ledger?.actionUsed) continue;
+            let action,reason,weaponIndex=null;
+            if(/^weapon:\d+$/.test(role??'')){
+                weaponIndex=Number(role.slice(7));
+                const weapon=ship.weapons?.[weaponIndex],runtime=weapon?.runtimeState??{};
+                if(!weapon||Number(runtime.disabledUntilRound)>=combat.round||
+                    (Number(weapon.qualities?.limitedAmmo)>0&&Number(runtime.limitedAmmoRemaining??weapon.qualities.limitedAmmo)<=0)||
+                    (Number(weapon.qualities?.slowFiring)>0&&Number(runtime.lastFiredRound)+Number(weapon.qualities.slowFiring)>=combat.round)) continue;
+                action='attack';reason='Atacar o alvo com a arma do posto ocupado.';
+            }else if(role==='engineering'){
+                action='spoof_missiles';reason='Usar contramedidas para proteger a nave.';
+            }else if(role==='navigation'){
+                action='plot_course';reason='Preparar uma rota que facilite a pilotagem.';
+            }else if(role==='copilot'){
+                action='copilot';reason='Auxiliar o piloto no próximo teste de pilotagem.';
+            }else if(role==='pilot'){
+                action='fire_discipline';reason='Coordenar os ataques da tripulação.';
+            }else continue;
+            options.push({actorId:entry.id,actorName:character.name,mode,role,action,weaponIndex,reason,round:combat.round,vehicleId:ship.id,targetId:target.id});
+        }
+        return options;
+    }
+    executeVehicleCrewOption({actorId,action,round,vehicleId,targetId,approved=false,rng=Math.random}={}){
+        return this.atomicAction(()=>{
+            const proposal=this.vehicleCrewTacticalOptions().find(p=>p.actorId===actorId&&p.action===action&&p.round===round&&p.vehicleId===vehicleId&&p.targetId===targetId);
+            if(!proposal) throw Error('Proposta indisponível ou desatualizada.');
+            if(proposal.mode==='audit'&&approved!==true) throw Error('A ação exige sua aprovação.');
+            const priorId=this.state.player.roster.activeCharacterId;
+            if(priorId!==actorId) this.selectPartyCharacter(actorId);
+            const result=proposal.action==='attack'?this.resolveVehicleAttack({weaponIndex:proposal.weaponIndex,rng}):this.useVehicleCrewAction(proposal.action,{rng});
+            // Leave the actor selected so the player can resolve actual dice symbols.
+            // Actor-specific action expenditure is retained by the existing crew ledger.
+            return {proposal,result,previousActorId:priorId,activeActorId:actorId};
+        });
+    }
     selectPartyCharacter(id,initiativeAdvanceToken=null){
         return this.atomicAction(()=>{
             const roster=clone(this.state.player.roster??{schema:1,activeCharacterId:null,entries:[]});
