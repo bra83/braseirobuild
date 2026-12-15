@@ -171,3 +171,22 @@ test('ship and sheet controls share the canonical roster mutation', async () => 
     assert.equal(calls.length,2);
     assert.match(source,/savePartyControl\(m\.id,e\.target\.value\)/);
 });
+
+test('ship runtime batches only autonomous actors and guards audited proposals', async () => {
+    const {readFileSync}=await import('node:fs');
+    const source=readFileSync(new URL('../app/src/main/assets/vtt/r54-vehicle-runtime.js',import.meta.url),'utf8');
+    function exerciseShipRuntime(source){
+ const ok=(condition,message)=>{if(!condition)throw Error(message)};
+ const entries=[['pilot','player'],['gunner','autonomous'],['engineer','autonomous'],['navigator','audit']].map(([id,controlMode])=>({id,controlMode,character:{name:id}}));
+ const ship={id:'ship',silhouette:4,crew:['copiloto'],weapons:[{name:'Laser'}],crewManifest:{schema:1,assignments:{pilot:'pilot',gunner:'weapon:0',engineer:'engineering',navigator:'navigation'}}};
+ const state={campaignId:'campaign',updatedAt:'now',events:[],player:{roster:{activeCharacterId:'pilot',entries}},vehicles:{activeVehicleId:'ship',vehicles:{ship,target:{id:'target'}},combat:{active:true,round:1,targetVehicleId:'target',actionUsed:false,crewActorLedger:{round:1,actors:{}}}}};
+ const calls=[],events=[];
+ const g={state,atomicAction(fn){const before=JSON.parse(JSON.stringify(state));try{return fn()}catch(e){Object.assign(state,before);throw e}},commit(type,payload){if(type!=='PLAYER_ROSTER_UPDATED')throw Error('Unexpected commit');state.player.roster=payload.roster;state.events.push(type)},selectPartyCharacter(id){const c=state.vehicles.combat,old=state.player.roster.activeCharacterId;c.crewActorLedger.actors[old]={actionUsed:c.actionUsed};c.actionUsed=Boolean(c.crewActorLedger.actors[id]?.actionUsed);state.player.roster.activeCharacterId=id},vehicleCrewTacticalOptions(){const c=state.vehicles.combat;return state.player.roster.entries.filter(e=>e.controlMode!=='player'&&!c.crewActorLedger.actors[e.id]?.actionUsed).map(e=>({actorId:e.id,mode:e.controlMode,role:ship.crewManifest.assignments[e.id],vehicleId:'ship',targetId:'target',round:c.round,action:e.id==='gunner'?'attack':e.id==='engineer'?'damage_control':'plot_course',weaponIndex:e.id==='gunner'?0:null,reason:'Tática '+e.id}))},executeVehicleCrewOption(p){calls.push(p);this.selectPartyCharacter(p.actorId);state.vehicles.combat.actionUsed=true;return {result:{check:{success:true},pendingSpend:null}}}};
+ const window={BraseiroGameBridge:{_controllerForExistingCampaign:()=>({ok:true,data:g}),addVehicle(){},selectVehicle(){}},dispatchEvent:e=>events.push(e.type)};
+ new Function('window','document','Event',source)(window,{readyState:'complete'},class{constructor(type){this.type=type}});
+ const api=window.BraseiroShipCrew;
+ const pending=api.planAction('navigator');ok(pending.ok,'audit proposal missing');ok(!api.executeAction(pending.data).ok,'audit was executed without approval');ok(calls.length===0,'unapproved roll');
+ const batch=api.runAutonomous();ok(batch.ok&&batch.data.receipts.length===2,'autonomous batch failed');ok(calls.map(p=>p.actorId).join(',')==='gunner,engineer','incorrect actors');ok(calls[1].action==='damage_control','repair route missing');ok(state.player.roster.activeCharacterId==='pilot','original actor not restored');ok(api.runAutonomous().data.receipts.length===0,'duplicate action');ok(!api.executeAction(pending.data,{approved:true}).ok,'stale proposal accepted');ok(api.executeAction(api.planAction('navigator').data,{approved:true}).ok,'fresh audit rejected');state.vehicles.combat.publishedVehicleContext={id:'official'};ok(!api.runAutonomous().ok,'official encounter not isolated');return '8 checks passed';
+}
+    assert.equal(exerciseShipRuntime(source),'8 checks passed');
+});
