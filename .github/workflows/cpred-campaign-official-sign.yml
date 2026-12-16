@@ -12,7 +12,7 @@ concurrency:
 jobs:
   sign:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Require permanent signing credentials
         env:
@@ -56,15 +56,15 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           mkdir -p signed
           apk="$RUNNER_TEMP/cpred-candidate.apk"
-          source_commit=fb869b4e92277eebe31ad7596d8c3f3c5b923710
-          expected_hash=9f8ca090cf690e9191914b7504c81e57cff7424e6517666d0fd1d7648e5cde80
-          curl --fail --location --retry 3 -o "$apk" 'https://github.com/bra83/hello-world/releases/download/cpred-campaign-candidate-fb869b4e9227/BRASEIRO_CYBERPUNK_RED_CAMPAIGN_DEBUG_NAO_ATUALIZA.apk'
+          source_commit=9d424de53d6beb90a8135663078ccc3995106523
+          expected_hash=c135c001f0c2f3587aa6843a29f7045b1ad94aa35ef3f14f8d76126fbb83791c
+          curl --fail --location --retry 12 --retry-all-errors --retry-delay 10 --max-time 240 -o "$apk" 'https://github.com/bra83/hello-world/releases/download/cpred-campaign-candidate-9d424de53d6b/BRASEIRO_CYBERPUNK_RED_CAMPAIGN_DEBUG_NAO_ATUALIZA.apk'
           printf '%s  %s\n' "$expected_hash" "$apk" | sha256sum -c -
           "$tools/apksigner" verify "$apk"
           "$tools/aapt" dump badging "$apk" > "$keydir/input-badging.txt"
-          grep -Fq "package: name='com.braseiro.cyberpunkred' versionCode='4184' versionName='4.1.84'" "$keydir/input-badging.txt"
+          grep -Fq "package: name='com.braseiro.cyberpunkred' versionCode='4189' versionName='4.1.89'" "$keydir/input-badging.txt"
           "$tools/zipalign" -c -v 4 "$apk"
-          out=signed/BRASEIRO_CYBERPUNK_RED_4.1.84_OFICIAL_V1_TESTE.apk
+          out=signed/BRASEIRO_CYBERPUNK_RED_4.1.89_OFICIAL_V1_TESTE.apk
           "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-key-alias "$alias" --ks-pass env:KEY_PASSWORD --key-pass env:KEY_PASSWORD --out "$out" "$apk"
           unset KEY_PASSWORD
           "$tools/apksigner" verify --verbose --print-certs "$out" | tee signed/CERTIFICADO.txt
@@ -85,23 +85,63 @@ jobs:
           PY
           (cd signed && sha256sum *.apk > SHA256SUMS.txt)
           printf 'source_commit=%s\ninput_sha256=%s\ncertificate_sha256=%s\n' "$source_commit" "$expected_hash" "$expected_cert" > signed/PROVENIENCIA.txt
+      - name: Retrieve previous verified V1 package
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -o "$RUNNER_TEMP/cpred-previous-v1.apk" 'https://github.com/bra83/braseirobuild/releases/download/cpred-4.1.84-campaign-official-v1-fb869b4e9227/BRASEIRO_CYBERPUNK_RED_4.1.84_OFICIAL_V1_TESTE.apk'
+          printf '%s  %s\n' 'b6fe41b7e2e504ede10d81dab143ddc21cc32f73af14636cd603c6f9428f1403' "$RUNNER_TEMP/cpred-previous-v1.apk" | sha256sum -c -
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          "$tools/apksigner" verify --print-certs "$RUNNER_TEMP/cpred-previous-v1.apk" > "$RUNNER_TEMP/old-cert.txt"
+          diff <(grep 'certificate SHA-256 digest:' "$RUNNER_TEMP/old-cert.txt") <(grep 'certificate SHA-256 digest:' signed/CERTIFICADO.txt)
+          "$tools/aapt" dump badging "$RUNNER_TEMP/cpred-previous-v1.apk" > "$RUNNER_TEMP/old-badging.txt"
+          grep -Fq "package: name='com.braseiro.cyberpunkred' versionCode='4184' versionName='4.1.84'" "$RUNNER_TEMP/old-badging.txt"
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Prove V1 in-place upgrade and launch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          profile: pixel_4
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: |
+            adb install "$RUNNER_TEMP/cpred-previous-v1.apk"
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.braseiro.cyberpunkred | tee signed/UPGRADE_V1.txt
+            grep -q 'Status: ok' signed/UPGRADE_V1.txt
+            adb shell am force-stop com.braseiro.cyberpunkred
+            adb shell "run-as com.braseiro.cyberpunkred sh -c 'mkdir -p files && echo CPRED_V1_UPGRADE_4184_4189 > files/upgrade-v1-proof.txt'"
+            adb install -r signed/BRASEIRO_CYBERPUNK_RED_4.1.89_OFICIAL_V1_TESTE.apk | tee -a signed/UPGRADE_V1.txt
+            adb shell dumpsys package com.braseiro.cyberpunkred | grep -E 'versionCode=4189|versionName=4.1.89' | tee -a signed/UPGRADE_V1.txt
+            grep -q 'versionCode=4189' signed/UPGRADE_V1.txt
+            grep -q 'versionName=4.1.89' signed/UPGRADE_V1.txt
+            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.braseiro.cyberpunkred | tee -a signed/UPGRADE_V1.txt
+            sleep 5
+            adb shell pidof com.braseiro.cyberpunkred
+            adb exec-out run-as com.braseiro.cyberpunkred cat files/upgrade-v1-proof.txt | tee -a signed/UPGRADE_V1.txt
+            grep -Fxq 'CPRED_V1_UPGRADE_4184_4189' signed/UPGRADE_V1.txt
+            echo 'V1_IN_PLACE_UPGRADE_PASS: private app data retained; launch; same certificate' | tee -a signed/UPGRADE_V1.txt
       - name: Retain public signed candidate
         uses: actions/upload-artifact@v4
         with:
-          name: cpred-official-v1-fb869b4e9227
+          name: cpred-official-v1-9d424de53d6b
           path: |
             signed/*.apk
             signed/CERTIFICADO.txt
             signed/SHA256SUMS.txt
             signed/PROVENIENCIA.txt
+            signed/UPGRADE_V1.txt
           if-no-files-found: error
       - name: Publish candidate only after verification
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh release create cpred-4.1.84-campaign-official-v1-fb869b4e9227 \
+          gh release create cpred-4.1.89-campaign-official-v1-9d424de53d6b \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
-            --title 'Cyberpunk RED 4.1.84 — official signing lineage v1 — test candidate' \
-            --notes 'Exact tested payload, re-signed with permanent private key. New signing lineage does not update old installations. Preserve saves. Physical campaign acceptance pending.' \
-            signed/*.apk signed/CERTIFICADO.txt signed/SHA256SUMS.txt signed/PROVENIENCIA.txt
+            --title 'Cyberpunk RED 4.1.89 — official signing lineage v1 — test candidate' \
+            --notes 'Exact tested payload, re-signed with permanent private key. Upgrade from 4.1.84 V1 tested in Android emulator. Does not update installations predating V1. Preserve saves. Physical campaign acceptance pending.' \
+            signed/*.apk signed/CERTIFICADO.txt signed/SHA256SUMS.txt signed/PROVENIENCIA.txt signed/UPGRADE_V1.txt
