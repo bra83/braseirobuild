@@ -110,7 +110,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: |
             adb install "$RUNNER_TEMP/cpred-previous-v1.apk"
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.braseiro.cyberpunkred | tee signed/UPGRADE_V1.txt
+            adb shell am start -W -n com.braseiro.cyberpunkred/.MainActivity | tee signed/UPGRADE_V1.txt
             grep -q 'Status: ok' signed/UPGRADE_V1.txt
             adb shell am force-stop com.braseiro.cyberpunkred
             adb shell "run-as com.braseiro.cyberpunkred sh -c 'mkdir -p files && echo CPRED_V1_UPGRADE_4184_4189 > files/upgrade-v1-proof.txt'"
@@ -118,7 +118,9 @@ jobs:
             adb shell dumpsys package com.braseiro.cyberpunkred | grep -E 'versionCode=4189|versionName=4.1.89' | tee -a signed/UPGRADE_V1.txt
             grep -q 'versionCode=4189' signed/UPGRADE_V1.txt
             grep -q 'versionName=4.1.89' signed/UPGRADE_V1.txt
-            adb shell am start -W -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -p com.braseiro.cyberpunkred | tee -a signed/UPGRADE_V1.txt
+            adb shell am start -W -n com.braseiro.cyberpunkred/.MainActivity | tee "$RUNNER_TEMP/cpred-new-launch.txt"
+            grep -q 'Status: ok' "$RUNNER_TEMP/cpred-new-launch.txt"
+            cat "$RUNNER_TEMP/cpred-new-launch.txt" >> signed/UPGRADE_V1.txt
             sleep 5
             adb shell pidof com.braseiro.cyberpunkred
             adb exec-out run-as com.braseiro.cyberpunkred cat files/upgrade-v1-proof.txt | tee -a signed/UPGRADE_V1.txt
