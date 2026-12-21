@@ -7799,8 +7799,30 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
         }
     }
-    private void addPendingTestCard(LinearLayout parent,final JSONObject test){LinearLayout card=card();card.setBackground(makeBg(Color.rgb(73,49,31),GOLD,12));card.addView(text("TESTE OBRIGATÓRIO — A HISTÓRIA ESTÁ PAUSADA",15,GOLD,true));String originTurn=test.optString("origin_master_turn_id","");if(originTurn.length()>0)card.addView(text("VEM DA SUA CONVERSA AZUL COM O MESTRE",10,Color.rgb(190,225,238),true));card.addView(text(testLabel(test),18,TEXT,true));if(!isMystaraWorld()){String actor=test.optString("character","");if(!actor.isEmpty())card.addView(text(actor,15,TEXT,true));String reason=test.optString("reason","");if(!reason.isEmpty())card.addView(text(reason,13,TEXT,false));JSONArray finished=test.optJSONArray("resolved_checks");if(finished!=null&&finished.length()>0){card.addView(text("TESTES JÁ CONCLUÍDOS",12,GOLD,true));for(int i=0;i<finished.length();i++){JSONObject done=finished.optJSONObject(i);if(done!=null){String skill=done.optString("skill");if(skill.isEmpty())skill=done.optString("ability");card.addView(text(done.optString("actor")+" — "+skill+": "+done.optInt("total")+" / CD "+done.optInt("dc")+" • "+("success".equals(done.optString("outcome"))?"sucesso":"falha"),13,MUTED,false));}}}}String action=test.optString("action");if(action.length()>0)card.addView(text(action,14,MUTED,false));boolean recorded=!isMystaraWorld()&&DndRollContinuation.receipt(db,test).length()>0;Button roll=button(recorded?"RETOMAR RESULTADO DA ROLAGEM":"ROLAR AGORA",GOLD);roll.setTextColor(Color.BLACK);roll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rollPendingTest(test);}});card.addView(roll);Button cancel=button("CANCELAR ESTA AÇÃO",PANEL2);cancel.setEnabled(!recorded);cancel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String origin=test.optString("origin_master_turn_id","");if(origin.length()>0)updateMasterConversationTurn(origin,"cancelled",new JSONObject());pendingTest=new JSONObject();persistStory("");showNarrator();}});card.addView(cancel);parent.addView(card);}
-    private String testLabel(JSONObject test){if(isMystaraWorld()){String type=test.optString("type","ability");if("save".equals(type))return "Jogada de Proteção — "+test.optString("save_type","Bastões, Cajados ou Feitiços")+" • 1d20 ≥ valor da ficha";if("thief_skill".equals(type))return "Habilidade de Ladrão — "+test.optString("thief_skill","Mover-se em Silêncio")+" • d100 ≤ percentual da ficha";String ability=test.optString("ability","Destreza");int mod=test.optInt("modifier",0);return "Teste de "+ability+" • 1d20 ≤ atributo"+(mod==0?"":(mod>0?" + ":" − ")+Math.abs(mod));}String ability=test.optString("ability","Atributo");String skill=test.optString("skill","");int dc=test.optInt("dc",10);String mode=test.optString("mode","Normal");return DndPendingRollRules.label(test)+" • CD "+dc+("Normal".equalsIgnoreCase(mode)?"":" • "+mode);}
+    private void addPendingTestCard(LinearLayout parent,final JSONObject test){LinearLayout card=card();card.setBackground(makeBg(Color.rgb(73,49,31),GOLD,12));card.addView(text("TESTE OBRIGATÓRIO — A HISTÓRIA ESTÁ PAUSADA",15,GOLD,true));String originTurn=test.optString("origin_master_turn_id","");if(originTurn.length()>0)card.addView(text("VEM DA SUA CONVERSA AZUL COM O MESTRE",10,Color.rgb(190,225,238),true));card.addView(text(testLabel(test),18,TEXT,true));if(!isMystaraWorld()){String actor=test.optString("character","");if(!actor.isEmpty())card.addView(text(actor,15,TEXT,true));String reason=test.optString("reason","");if(!reason.isEmpty())card.addView(text(reason,13,TEXT,false));JSONArray finished=test.optJSONArray("resolved_checks");if(finished!=null&&finished.length()>0){card.addView(text("TESTES JÁ CONCLUÍDOS",12,GOLD,true));for(int i=0;i<finished.length();i++){JSONObject done=finished.optJSONObject(i);if(done!=null){String skill=done.optString("skill");if(skill.isEmpty())skill=done.optString("ability");card.addView(text(done.optString("actor")+" — "+skill+": "+done.optInt("total")+" / CD "+done.optInt("dc")+" • "+("success".equals(done.optString("outcome"))?"sucesso":"falha"),13,MUTED,false));}}}}String action=test.optString("action");if(action.length()>0)card.addView(text(action,14,MUTED,false));boolean recorded=!isMystaraWorld()&&DndRollContinuation.receipt(db,test).length()>0;Button roll=button(recorded?"RETOMAR RESULTADO DA ROLAGEM":DndPendingNpcSave.isBound(test)?"ROLAR PELO MESTRE":"ROLAR AGORA",GOLD);roll.setTextColor(Color.BLACK);roll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rollPendingTest(test);}});card.addView(roll);Button cancel=button("CANCELAR ESTA AÇÃO",PANEL2);cancel.setEnabled(!recorded);cancel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String origin=test.optString("origin_master_turn_id","");if(origin.length()>0)updateMasterConversationTurn(origin,"cancelled",new JSONObject());pendingTest=new JSONObject();persistStory("");showNarrator();}});card.addView(cancel);parent.addView(card);}
+    private String testLabel(JSONObject test){if(isMystaraWorld()){String type=test.optString("type","ability");if("save".equals(type))return "Jogada de Proteção — "+test.optString("save_type","Bastões, Cajados ou Feitiços")+" • 1d20 ≥ valor da ficha";if("thief_skill".equals(type))return "Habilidade de Ladrão — "+test.optString("thief_skill","Mover-se em Silêncio")+" • d100 ≤ percentual da ficha";String ability=test.optString("ability","Destreza");int mod=test.optInt("modifier",0);return "Teste de "+ability+" • 1d20 ≤ atributo"+(mod==0?"":(mod>0?" + ":" − ")+Math.abs(mod));}int dc=test.optInt("dc",10);String mode=DndPendingRollRules.mode(test);return DndPendingRollRules.label(test)+" • CD "+dc+("Normal".equalsIgnoreCase(mode)?"":" • "+mode);}
+    private void bindPendingDndActor(JSONObject test)throws Exception{
+        String name=test.optString("character","").trim();
+        if(name.isEmpty())return; // legacy initial checks may ask the player to select a hero.
+        for(JSONObject candidate:safeActiveCharacters())if(candidate.optString("name").equalsIgnoreCase(name)){
+            test.put("character",candidate.optString("name"));return;
+        }
+        DndPendingNpcSave.bind(db,test);
+    }
+    private void rollPendingNpcSave(final JSONObject test)throws Exception{
+        JSONObject proof=DndPendingNpcSave.requireCurrent(db,test);
+        final JSONObject npc=new JSONObject().put("name",proof.getString("name")).put("id",0);
+        int b=proof.getInt("modifier");
+        final String formula="d20"+(b>=0?"+":"")+b,mode=DndPendingRollRules.mode(test);
+        new AlertDialog.Builder(this).setTitle("SALVAGUARDA DO NPC")
+            .setMessage(npc.optString("name")+" — "+testLabel(test)+"\nBônus da ficha: "+signedModifier(b)+"\nO Mestre rolará pelo NPC; o resultado será preservado na cena.")
+            .setNegativeButton("Cancelar",null)
+            .setPositiveButton("MESTRE ROLA",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
+                try{DndPendingNpcSave.requireCurrent(db,test);
+                    rollDiceInteractive(formula,mode,npc.optString("name"),0,new DiceUiCallback(){public void done(DiceResult r){showTestResult(test,npc,r,formula,mode);}});
+                }catch(Exception error){toast(safeUiError(error));}
+            }}).show();
+    }
     private void rollPendingTest(final JSONObject test){
         if(isMystaraWorld()){rollMystaraPendingTest(test);return;}
         if(aiBusy)return;
@@ -7810,6 +7832,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if(!DndPhysicalPosition.stillAtInterruption(stored,db.getSceneState())){toast("A posição confirmada diverge da origem deste teste. A rolagem foi preservada.");return;}
             JSONObject receipt=DndRollContinuation.receipt(db,stored);
             if(receipt.length()>0){resumeRecordedDndRoll(stored,receipt);return;}
+            if(DndPendingNpcSave.isBound(stored)){rollPendingNpcSave(stored);return;}
         }catch(Exception error){toast("Não foi possível verificar a rolagem: "+safeUiError(error));return;}
         final List<JSONObject> heroes=partyDirector.activeHeroRoster();
         if(heroes.size()==0){toast("Nenhum herói na companhia atual.");return;}
@@ -7822,7 +7845,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(requestedIndex>=0){hero.setSelection(requestedIndex);hero.setEnabled(false);}
         form.addView(cardWithLabel("PERSONAGEM",hero));
         final EditText bonus=input("Bônus total","0",false);bonus.setInputType(InputType.TYPE_CLASS_NUMBER|InputType.TYPE_NUMBER_FLAG_SIGNED);bonus.setEnabled(false);
-        final Spinner mode=spinner(new String[]{"Normal","Vantagem","Desvantagem"},normalizeRollMode(test.optString("mode","Normal")));mode.setEnabled(false);
+        final Spinner mode=spinner(new String[]{"Normal","Vantagem","Desvantagem"},DndPendingRollRules.mode(test));mode.setEnabled(false);
         form.addView(cardWithLabel("MODO",mode));form.addView(cardWithLabel("BÔNUS CALCULADO",bonus));
         final TextView calc=text("",13,MUTED,false);form.addView(calc);
         final Runnable update=new Runnable(){public void run(){JSONObject ch=heroes.get(hero.getSelectedItemPosition());int b=DndPendingRollRules.modifier(rulesEngine,ch,test,db.getSceneState());bonus.setText(String.valueOf(b));calc.setText("Calculado pela ficha: "+(b>=0?"+":"")+b+". "+DndPendingRollRules.explanation(test));}};
@@ -7869,13 +7892,40 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }catch(Exception error){toast("Não foi possível vincular a rolagem: "+safeUiError(error));}}}).show();
     }
 
-    private void showTestResult(final JSONObject rawTest,final JSONObject hero,final DiceResult result,final String formula,String mode){
-        final JSONObject test=rawTest;final int dc=test.optInt("dc",10);final boolean success=result.total>=dc;
-        String message=hero.optString("name")+" rolou "+result.detail+"\n\nTotal: "+result.total+" • CD "+dc+"\n"+(success?"SUCESSO":"FALHA");
-        new AlertDialog.Builder(this).setTitle(result.critical).setMessage(message).setNegativeButton("Descartar",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(isStrixhavenAdventure())showStrixhavenSession();else if("Mestre IA".equals(currentScreen))showNarrator();}}).setPositiveButton("APLICAR À CENA",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{
-            String action=test.optString("action");int modifier=DndPendingRollRules.modifier(rulesEngine,hero,test,db.getSceneState());String modifierSource=DndPendingRollRules.modifierSource(test);JSONObject context=rollBindingContext(test,hero,success?"success":"failure",formula,result.mode,result.natural,modifier,modifierSource);context.put("rolls_json",result.rollsJson).put("physical_faces_json",result.physicalFacesJson).put("render_mode",result.renderMode).put("physics_ms",result.physicsMs).put("physics_seed",result.physicsSeed).put("dice_theme_identity",result.themeIdentity).put("roll_integrity_signature",result.integritySignature);JSONObject receipt=DndRollContinuation.record(db,test,formula,result.detail,result.total,context);long rollId=receipt.optLong("id");String originTurn=test.optString("origin_master_turn_id","");if(originTurn.length()>0){activeMasterPromotionTurnId=originTurn;activeMasterPromotionQuestion=test.optString("origin_master_question","");activeMasterPromotionFromRoll=true;try{updateMasterConversationTurn(originTurn,"resolving_roll",new JSONObject().put("roll_id",rollId).put("roll_actor",hero.optString("name")).put("roll_formula",formula).put("roll_mode",result.mode).put("roll_natural",result.natural).put("roll_total",result.total).put("roll_outcome",success?"success":"failure").put("roll_source",result.renderMode));}catch(Exception ignored){AppLog.ignored("MasterConversation","Falha ao marcar rolagem em interpretação.",ignored);}}
-            resumeRecordedDndRoll(test,receipt);
-        }catch(Exception error){toast("Não foi possível vincular a rolagem: "+safeUiError(error));}}}).show();
+    private JSONObject recordTestResult(JSONObject test,JSONObject actor,DiceResult result,String formula)throws Exception{
+        int modifier=DndPendingRollRules.modifier(rulesEngine,actor,test,db.getSceneState());
+        JSONObject context=rollBindingContext(test,actor,result.total>=test.optInt("dc",10)?"success":"failure",formula,result.mode,result.natural,modifier,DndPendingRollRules.modifierSource(test));
+        context.put("rolls_json",result.rollsJson).put("physical_faces_json",result.physicalFacesJson).put("render_mode",result.renderMode)
+            .put("physics_ms",result.physicsMs).put("physics_seed",result.physicsSeed).put("dice_theme_identity",result.themeIdentity).put("roll_integrity_signature",result.integritySignature);
+        JSONObject receipt=DndRollContinuation.record(db,test,formula,result.detail,result.total,context);
+        String originTurn=test.optString("origin_master_turn_id","");
+        if(!originTurn.isEmpty()){
+            activeMasterPromotionTurnId=originTurn;activeMasterPromotionQuestion=test.optString("origin_master_question","");activeMasterPromotionFromRoll=true;
+            try{updateMasterConversationTurn(originTurn,"resolving_roll",new JSONObject().put("roll_id",receipt.optLong("id"))
+                .put("roll_actor",receipt.optString("actor_name")).put("roll_formula",receipt.optString("formula")).put("roll_mode",receipt.optString("roll_mode"))
+                .put("roll_natural",receipt.optInt("natural_roll")).put("roll_total",receipt.optInt("total")).put("roll_outcome",receipt.optString("outcome")).put("roll_source",receipt.optString("render_mode")));
+            }catch(Exception ignored){AppLog.ignored("MasterConversation","Falha ao marcar rolagem em interpretação.",ignored);}
+        }
+        return receipt;
+    }
+    private void showTestResult(final JSONObject test,final JSONObject hero,final DiceResult result,final String formula,String mode){
+        final int dc=test.optInt("dc",10);
+        if(DndPendingNpcSave.isBound(test)){
+            // Once the GM's die lands it is final, even when the result dialog closes.
+            try{
+                final JSONObject receipt=recordTestResult(test,hero,result,formula);
+                String message=receipt.optString("actor_name")+" rolou "+receipt.optString("detail")+"\n\nTotal: "+receipt.optInt("total")+" • CD "+dc+"\n"+("success".equals(receipt.optString("outcome"))?"NPC passou na salvaguarda":"NPC falhou na salvaguarda");
+                new AlertDialog.Builder(this).setTitle("Resultado: "+DndPendingRollRules.label(test)).setMessage(message)
+                    .setPositiveButton("CONTINUAR A CENA",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){resumeRecordedDndRoll(test,receipt);}}).show();
+            }catch(Exception error){toast("Não foi possível vincular a salvaguarda: "+safeUiError(error));}
+            return;
+        }
+        String message=hero.optString("name")+" rolou "+result.detail+"\n\nTotal: "+result.total+" • CD "+dc+"\n"+(result.total>=dc?"SUCESSO":"FALHA");
+        new AlertDialog.Builder(this).setTitle("Resultado: "+DndPendingRollRules.label(test)).setMessage(message)
+            .setNegativeButton("Descartar",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){if(isStrixhavenAdventure())showStrixhavenSession();else if("Mestre IA".equals(currentScreen))showNarrator();}})
+            .setPositiveButton("APLICAR À CENA",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){try{
+                resumeRecordedDndRoll(test,recordTestResult(test,hero,result,formula));
+            }catch(Exception error){toast("Não foi possível vincular a rolagem: "+safeUiError(error));}}}).show();
     }
 
     private void resumeRecordedDndRoll(JSONObject test,JSONObject receipt){
@@ -8910,7 +8960,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     +"Retorne SOMENTE um objeto JSON válido, com protocol_version=1 e narration em português do Brasil. "
                     +"Devolva pending_test como OBJETO (NUNCA null), contendo required=true, type='ability' para teste de atributo/perícia ou type='save' para salvaguarda (sem skill), "
                     +"ability apropriada, skill apropriada quando houver, dc NUMÉRICA de 5 a 30, "
-                    +"character somente se identificável, e reason explicando a incerteza e a CD. "
+                    +"character é o nome do herói ou NPC presente que deve rolar, e reason explica a incerteza e a CD. Não atribua o dado de um NPC a um herói. "
                     +"Dirija-se ao herói que declarou a ação pelo nome e em segunda pessoa. Se for busca sensorial, use Sabedoria (Percepção) e não troque pelo melhor bônus da equipe. "
                      +"A narração deve interromper a ação ANTES da rolagem; NÃO declare sucesso, fracasso, "
                     +"descoberta, revelação ou resultado. Não role dados. "
@@ -9472,12 +9522,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 else if(!isMystaraWorld() && DndRollContinuation.isBoundResolution(action)) {
                     JSONObject priorCheck=DndRollContinuation.pending(db);
                     JSONObject roll=DndRollContinuation.requireBoundReceipt(db,action);
+                    pt.put("character",SceneNpcRoleAliases.canonicalName(pt.optString("character"),db.getSceneState()));
                     JSONObject next=DndRollContinuation.followingCheck(pt,priorCheck,roll);
-                    boolean actorKnown=false;
-                    for(JSONObject candidate:safeActiveCharacters())if(candidate.optString("name").equalsIgnoreCase(next.optString("character"))){next.put("character",candidate.optString("name"));actorKnown=true;break;}
-                    if(!actorKnown)throw new IllegalArgumentException("O personagem do próximo teste não pertence ao grupo ativo.");
+                    bindPendingDndActor(next);
                     newPendingTest=ensurePendingTestIdentity(next,next.optString("action"));
-                } else newPendingTest=ensurePendingTestIdentity(isMystaraWorld()?pt:DndRollContinuation.cleanProposal(pt),action);
+                } else {JSONObject first=isMystaraWorld()?pt:DndRollContinuation.cleanProposal(pt);if(!isMystaraWorld())bindPendingDndActor(first);newPendingTest=ensurePendingTestIdentity(first,action);}
             }
 
             boolean narrativeResponse = "Narrador".equals(lastAiMode);
@@ -10985,7 +11034,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             p.append("MODO DE CENA: ").append(sceneMode).append(". ").append(narrationPaceInstruction()).append(" Não recapitule a campanha inteira; porém, quando surgir pela primeira vez um elemento de cenário necessário para entender a ação, contextualize-o naturalmente em vez de pressupor que o jogador já conhece o mundo. Narre o que mudou, a reação do mundo e o ponto de decisão.\n");
         }
         if(manualSummary!=null&&manualSummary.trim().length()>0)p.append("FONTES LOCAIS RECUPERADAS SEM CHAMADA EXTRA:\n").append(manualSummary).append("\nUse somente trechos pertinentes. Não invente regra, página, geografia ou lore canônico.\n");
-        if(!isMystaraWorld())p.append("TIPOS DE TESTE: use pending_test.type=ability para atributo/perícia e type=save para salvaguarda; ability é o atributo, skill vazio em salvaguarda. Identifique o herói que realmente rola, não confunda o alvo com o autor. Não atribua salvaguarda de NPC a herói. O motor local calcula o bônus e resolve o dado.\n");
+        if(!isMystaraWorld())p.append("TIPOS DE TESTE: use pending_test.type=ability para atributo/perícia e type=save para salvaguarda; ability é o atributo, skill vazio em salvaguarda. Identifique pelo nome o herói OU NPC presente que realmente rola, não confunda o alvo com o autor. Em salvaguarda de NPC, character é o próprio NPC; o motor consulta sua ficha persistente ou bestiário vinculado e rola por ele. Nunca forneça bônus, resultados ou identidades mecânicas inventadas.\n");
         if(unified)p.append("TESTES: pending_test exige risco ou incerteza e regra pertinente. Pare antes do resultado. Não execute consequência dependente. Em consulta congelada, options e mutações vazias. Em teste pendente, options vazio.\n");
         else p.append("TESTES: pending_test só existe quando rules_frame autoriza risco, oposição, custo ou incerteza. Pare antes do resultado. Não proponha mudança mecânica dependente desse teste. A ação livre é principal; options deve propor TRÊS decisões independentes, específicas da cena e jogáveis, com verbos concretos, alvos realmente presentes e ação completa para cada escolha; priorize OBSERVAR, AGIR ou CONVERSAR e EXPLORAR, INVESTIGAR ou DESPISTAR conforme os fatos; não invente NPCs, objetos, pistas ou sucesso para preencher a lista. Uma quarta opção de avançar a narrativa é oferecida pelo VTT, não pelo Gemini; proponha TRÊS decisões verdadeiramente distintas, com action_type contextual: OBSERVAR, AGIR, INVESTIGAR, EXPLORAR, CONVERSAR ou DESPISTAR (esta última só quando a cena justificar). Evite opções equivalentes e jamais invente cenas, personagens ou objetos para completar quantidade. Se não houver oportunidades, devolva options vazio. A quarta ação de AVANÇAR UMA BATIDA é responsabilidade exclusiva do host e NÃO deve ser gerada em options. O verbo 'guarda o papel' não indica a presença de um NPC guarda. Nunca invente uma pessoa, objeto ou ameaça para completar quantidade. Cada label deve começar por um verbo concreto e nomear o alvo real da ação; cada description deve explicar método, risco ou benefício em uma frase curta. As opções precisam responder ao conflito e às entidades desta cena: em uma cobrança ou contrato, por exemplo, negociar a exigência ou examinar o documento; nunca sugerir travessia, porta, rastros, som ou fumaça quando esses elementos não estiverem literalmente presentes. Proibidos títulos abstratos como ‘agir sobre a mudança’, ‘ler a situação’, ‘buscar outro ângulo’ e descrições copiadas da narração. NOVIDADE OBRIGATÓRIA: story.avoid_options contém escolhas exibidas nas cenas recentes. Não repita, não parafraseie e não preserve a mesma intenção; cada nova opção deve nascer de uma mudança concreta desta batida e mencionar alvo, pista, risco, pessoa ou local atual. Se não houver alternativa realmente nova, devolva options vazio.\n");
         p.append("MUTAÇÕES PROPOSTAS: state_updates aceita hp_set ou hp_delta, add_items, remove_items, condition_add, condition_remove, resource_changes, notes_append, reason e mechanical_basis. Toda alteração de PV, item, condição, recurso, inimigo ou combate exige mechanical_basis={source_type,evidence,rule_id?,book?,page?,excerpt?,calculation?}; para fonte manual, calculation deve conter a operação e valores reproduzíveis por rolagem local recente ou valor fixo literal da regra; sem isso o aplicativo bloqueia a parte mecânica. npc_updates nunca contém secrets; segredos permanecem no firewall local. npc_cognition_updates registra apenas emoção, suspeita, confiança, medo, urgência e próximo passo. knowledge_updates, quest_updates, faction_updates, guild_updates, clock_updates e world_events registram somente fatos concretamente alterados. guild_updates usa ações estruturadas create, update, member_add, member_reputation, rank_create, contract_create, contract_status, project_create, site_create, relation_update ou ledger; nunca trate uma guilda apenas como texto narrativo quando ela alterar membros, reputação, contratos, sedes, relações ou tesouraria. event_resolutions exige {id,transaction_id,resolution_key,status:\"resolved|cancelled\",note} exatos do evento. pending_resolutions exige {transaction_id,resolution_key,status:\"applied|cancelled\",note} para ações autônomas de facção/NPC. Toda mecânica usada para resolver uma pendência deve repetir resolution_key na alteração de ficha ou combate. map_updates altera posição/rota/revelações; tactical_updates move combatentes; journal_updates registra acontecimentos confirmados. O jogador revisará tudo antes da gravação. Não repita estado inalterado.\n");

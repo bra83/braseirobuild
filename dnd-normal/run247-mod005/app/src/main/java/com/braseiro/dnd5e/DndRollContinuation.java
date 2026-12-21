@@ -20,7 +20,13 @@ final class DndRollContinuation {
     static boolean sameCheck(JSONObject a,JSONObject b){
         if(a.optString("test_key","").isEmpty())return false;
         for(String f:BINDING)if(!a.optString(f).equals(b.optString(f)))return false;
-        return a.optInt("dc",-1)==b.optInt("dc",-2);
+        return a.optInt("dc",-1)==b.optInt("dc",-2)
+            &&DndPendingRollRules.kind(a).equals(DndPendingRollRules.kind(b))
+            &&DndPendingRollRules.abilityKey(a.optString("ability")).equals(DndPendingRollRules.abilityKey(b.optString("ability")))
+            &&fold(DndPendingRollRules.skill(a)).equals(fold(DndPendingRollRules.skill(b)))
+            &&fold(a.optString("character")).equals(fold(b.optString("character")))
+            &&DndPendingRollRules.mode(a).equals(DndPendingRollRules.mode(b))
+            &&DndPendingNpcSave.sameBinding(a,b);
     }
     static JSONObject record(AppDb db,JSONObject expected,String formula,String detail,int total,JSONObject context)throws Exception{
         final JSONObject[] row={null};
@@ -33,6 +39,7 @@ final class DndRollContinuation {
             String actor=stored.optString("character","");
             if(!actor.isEmpty()&&!actor.equalsIgnoreCase(context.optString("actor_name","")))
                 throw new IllegalStateException("A rolagem pertence ao personagem que declarou a ação.");
+            if(DndPendingNpcSave.isBound(stored))DndPendingNpcSave.validateReceipt(db,stored,formula,total,context);
             for(String f:BINDING)if(!stored.optString(f).equals(context.optString(f)))throw new IllegalStateException("Vínculo do dado inválido: "+f);
             if(!(total>=stored.optInt("dc")?"success":"failure").equals(context.optString("outcome")))throw new IllegalStateException("Resultado incompatível com a CD.");
             row[0]=db.getDiceHistoryById(db.addDiceHistoryBound(formula,detail,total,"Teste obrigatório",context));
@@ -83,7 +90,7 @@ final class DndRollContinuation {
     static JSONObject cleanProposal(JSONObject proposal)throws Exception{
         JSONObject copy=new JSONObject(proposal.toString());
         // Only the host can carry these receipts across interruptions.
-        copy.remove("resolved_checks");copy.remove("previous_roll_id");
+        copy.remove("resolved_checks");copy.remove("previous_roll_id");copy.remove(DndPendingNpcSave.FIELD);
         return copy;
     }
 
@@ -96,7 +103,7 @@ final class DndRollContinuation {
         if(!DndPendingRollRules.kind(prior).equals(DndPendingRollRules.kind(next)))return false;
         String priorSkill=fold(DndPendingRollRules.skill(prior)),nextSkill=fold(DndPendingRollRules.skill(next));
         if(!priorSkill.equals(nextSkill))return false;
-        if(priorSkill.isEmpty()&&!fold(prior.optString("ability")).equals(fold(next.optString("ability"))))return false;
+        if(priorSkill.isEmpty()&&!DndPendingRollRules.abilityKey(prior.optString("ability")).equals(DndPendingRollRules.abilityKey(next.optString("ability"))))return false;
         String oldTarget=fold(prior.optString("target")),newTarget=fold(target(next));
         return oldTarget.isEmpty()||newTarget.isEmpty()||oldTarget.equals(newTarget);
     }
@@ -124,8 +131,8 @@ final class DndRollContinuation {
             +"; source_rule_id="+test.optString("source_rule_id")+"; procedure_id="+test.optString("procedure_id")
             +"; formula="+row.optString("formula")+"; total="+row.optInt("total")+"; modifier="+row.optInt("modifier")
             +"; modifier_source="+row.optString("modifier_source")+"; roll_mode="+row.optString("roll_mode")
-            +"; natural_roll="+row.optInt("natural_roll")+"; dc="+test.optInt("dc")+"; resultado="+row.optString("outcome")
-            +". RESULTADO DE TESTE OBRIGATÓRIO: "+row.optString("actor_name")+" tentou: "+test.optString("action")
+            +"; actor_character_id="+row.optLong("actor_character_id",0)+"; natural_roll="+row.optInt("natural_roll")+"; dc="+test.optInt("dc")+"; resultado="+row.optString("outcome")
+            +". RESULTADO DE TESTE OBRIGATÓRIO: "+(DndPendingNpcSave.isBound(test)?"O NPC "+row.optString("actor_name")+" fez "+DndPendingRollRules.label(test)+" em resposta à declaração do jogador: ":row.optString("actor_name")+" tentou: ")+test.optString("action")
             +". Continue exatamente deste ponto. Em toda mechanical_basis.calculation copie exatamente todos os identificadores e valores acima; não peça o mesmo teste novamente."
             + earlierOutcomes(test);
     }

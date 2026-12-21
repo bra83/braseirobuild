@@ -146,6 +146,6 @@ public final class DiceRollSpec {
     private static void check(int v,int sides){if(v<1||v>sides)throw new IllegalArgumentException("Face física inválida: "+v+" em d"+sides+".");}
     private static void checkZeroToNine(int v){if(v<0||v>9)throw new IllegalArgumentException("Face física inválida no d10 percentile: "+v+".");}
     private static String critical(int natural){if(natural==20)return "20 natural.";if(natural==1)return "1 natural.";return "Rolagem concluída.";}
-    public static String normalizeMode(String raw){String s=raw==null?"":raw.toLowerCase(Locale.US);if(s.contains("desvantagem"))return "Desvantagem";if(s.contains("vantagem"))return "Vantagem";return "Normal";}
+    public static String normalizeMode(String raw){String s=raw==null?"":raw.toLowerCase(Locale.US);if(s.contains("desvantagem")||s.contains("disadvantage"))return "Desvantagem";if(s.contains("vantagem")||s.contains("advantage"))return "Vantagem";return "Normal";}
     public static final class Result {public final int total,natural;public final String detail,critical;Result(int total,int natural,String detail,String critical){this.total=total;this.natural=natural;this.detail=detail;this.critical=critical;}}
 }
