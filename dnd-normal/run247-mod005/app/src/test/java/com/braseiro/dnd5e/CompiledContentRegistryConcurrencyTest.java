@@ -1,8 +1,5 @@
 package com.braseiro.dnd5e;
 
-import java.lang.management.ManagementFactory;
-import java.lang.management.MonitorInfo;
-import java.lang.management.ThreadInfo;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
@@ -22,6 +19,11 @@ public class CompiledContentRegistryConcurrencyTest {
         JSONObject before=AuthorizedMechanicalEvidenceRegistry.snapshot();
         CountDownLatch entering=new CountDownLatch(1);
         AtomicReference<Throwable> error=new AtomicReference<>();
+        CountDownLatch evidenceMonitorFree=new CountDownLatch(1);
+        Thread probe=new Thread(() -> {
+            synchronized(AuthorizedMechanicalEvidenceRegistry.class) { evidenceMonitorFree.countDown(); }
+        },"evidence-monitor-probe");
+        probe.setDaemon(true);
         Thread worker=new Thread(() -> {
             entering.countDown();
             try { assertTrue(AuthorizedMechanicalEvidenceRegistry.registerReviewed(evidence).optBoolean("registered")); }
@@ -36,13 +38,12 @@ public class CompiledContentRegistryConcurrencyTest {
                 while(worker.getState()!=Thread.State.BLOCKED && worker.isAlive() && System.nanoTime()<deadline)
                     Thread.sleep(5);
                 assertEquals("Registration must share the mechanics lock",Thread.State.BLOCKED,worker.getState());
-                ThreadInfo[] infos=ManagementFactory.getThreadMXBean().getThreadInfo(new long[]{worker.getId()},true,false);
-                assertNotNull(infos[0]);
-                assertEquals(Thread.currentThread().getId(),infos[0].getLockOwnerId());
-                for(MonitorInfo held:infos[0].getLockedMonitors()) {
-                    assertNotEquals("Evidence must not retain its own monitor while waiting for mechanics",
-                        System.identityHashCode(AuthorizedMechanicalEvidenceRegistry.class),held.getIdentityHashCode());
-                }
+                // The historical lock inversion held the evidence class monitor
+                // while waiting for mechanics. Probe the monitor from another
+                // thread, without java.lang.management (not on Android's compile path).
+                probe.start();
+                assertTrue("Evidence registration must not hold its separate monitor while waiting for mechanics",
+                    evidenceMonitorFree.await(2,TimeUnit.SECONDS));
                 // With the shared monitor this is reentrant, not the second edge of a deadlock.
                 assertFalse(AuthorizedMechanicalEvidenceRegistry.verify("subclass","Circle of Stars",basis));
             }
@@ -51,6 +52,7 @@ public class CompiledContentRegistryConcurrencyTest {
             if(error.get()!=null)throw new AssertionError(error.get());
         } finally {
             worker.join(3000);
+            probe.join(3000);
             if(!worker.isAlive())assertEquals(0,AuthorizedMechanicalEvidenceRegistry.restoreReplacing(before).optInt("blocked_records",-1));
         }
     }
