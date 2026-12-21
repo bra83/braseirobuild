@@ -203,8 +203,14 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)"
           AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
-          mkdir -p smoke
+          # Both tooling generations must read/write the same dedicated AVD directory.
+          export ANDROID_USER_HOME="$RUNNER_TEMP/dndqa-android-user"
+          export ANDROID_EMULATOR_HOME="$ANDROID_USER_HOME"
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/dndqa-avds"
+          unset ANDROID_SDK_HOME
+          mkdir -p smoke "$ANDROID_USER_HOME" "$ANDROID_AVD_HOME"
           ADB="$ANDROID_HOME/platform-tools/adb"
+          EMULATOR="$ANDROID_HOME/emulator/emulator"
           EMULATOR_PID=""
           phase() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a smoke/phases.txt; }
           cleanup() {
@@ -220,21 +226,47 @@ jobs:
           trap cleanup EXIT
           phase 'Install emulator and Android 35 image (maximum 10 minutes)'
           timeout --signal=TERM --kill-after=20s 10m "$SDKMANAGER" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' 2>&1 | tee smoke/sdk-install.log
-          phase 'Create AVD'
-          echo no | timeout --signal=TERM --kill-after=10s 75s "$AVDMANAGER" create avd --force -n dndqa -k 'system-images;android-35;google_apis;x86_64'
+          phase 'Create and validate AVD'
+          AVD_DIR="$ANDROID_AVD_HOME/dndqa.avd"
+          AVD_INI="$ANDROID_AVD_HOME/dndqa.ini"
+          echo no | timeout --signal=TERM --kill-after=10s 75s "$AVDMANAGER" create avd --force -n dndqa -p "$AVD_DIR" -k 'system-images;android-35;google_apis;x86_64'
+          test -s "$AVD_DIR/config.ini"
+          # Some avdmanager versions place the descriptor under their user home
+          # even when an explicit AVD storage path is supplied. Repair only the
+          # descriptor, never fabricate a virtual device or skip validation.
+          if [ ! -s "$AVD_INI" ] || ! grep -Fxq "path=$AVD_DIR" "$AVD_INI"; then
+            printf 'avd.ini.encoding=UTF-8\npath=%s\ntarget=android-35\n' "$AVD_DIR" > "$AVD_INI"
+          fi
+          {
+            printf 'ANDROID_AVD_HOME=%s\nANDROID_USER_HOME=%s\n' "$ANDROID_AVD_HOME" "$ANDROID_USER_HOME"
+            ls -la "$ANDROID_AVD_HOME"
+            cat "$AVD_INI"
+            grep -E '^(image.sysdir.1|abi.type|hw.cpu.arch)=' "$AVD_DIR/config.ini" || true
+          } | tee smoke/avd-location.txt
+          timeout --signal=TERM --kill-after=5s 30s "$EMULATOR" -list-avds | tee smoke/avds.txt
+          grep -Fxq dndqa smoke/avds.txt
           phase 'Start emulator'
-          "$ANDROID_HOME/emulator/emulator" -avd dndqa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >smoke/emulator.log 2>&1 &
+          timeout --signal=TERM --kill-after=5s 30s "$ADB" start-server
+          export ANDROID_SERIAL=emulator-5554
+          "$EMULATOR" -avd dndqa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >smoke/emulator.log 2>&1 &
           EMULATOR_PID=$!
-          timeout --signal=TERM --kill-after=10s 180s "$ADB" wait-for-device
-          phase 'Await Android boot (maximum 6 minutes)'
-          deadline=$((SECONDS + 360))
+          phase 'Await Android boot (maximum 7 minutes)'
+          deadline=$((SECONDS + 420))
           booted=0
           while [ "$SECONDS" -lt "$deadline" ]; do
-            kill -0 "$EMULATOR_PID" || { phase 'Emulator exited before boot'; exit 1; }
-            if [ "$(timeout --kill-after=2s 12s "$ADB" shell getprop sys.boot_completed | tr -d '\r' || true)" = 1 ]; then booted=1; break; fi
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              phase 'Emulator exited before boot'
+              cat smoke/emulator.log
+              exit 1
+            fi
+            if [ "$(timeout --kill-after=2s 12s "$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then booted=1; break; fi
             sleep 3
           done
-          test "$booted" = 1
+          if [ "$booted" != 1 ]; then
+            timeout --kill-after=2s 12s "$ADB" devices -l >&2 || true
+            tail -n 80 smoke/emulator.log >&2 || true
+            exit 1
+          fi
           adb_cmd() { timeout --signal=TERM --kill-after=5s 45s "$ADB" "$@"; }
           adb_cmd shell input keyevent 82
           APK="$(find candidate -name '*.apk' -type f | head -1)"
