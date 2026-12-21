@@ -108,8 +108,12 @@ public class GeminiService {
     /** Entrega os fragmentos assim que o Gemini os produz. Isso reduz o tempo percebido
      * sem criar uma segunda chamada nem consumir uma segunda resposta. */
     public void generateTextWithFilesStreaming(final String apiKey,final String model,final String system,final String prompt,final List<String> fileUris,final StreamingTextCallback cb){
+        generateTextWithFilesStreaming(apiKey,model,system,prompt,fileUris,null,cb);
+    }
+
+    public void generateTextWithFilesStreaming(final String apiKey,final String model,final String system,final String prompt,final List<String> fileUris,final JSONArray history,final StreamingTextCallback cb){
         final boolean singleBudgetCall=isSingleBudgetCall(system);
-        if(singleBudgetCall){generateMasterRemote(apiKey,model,system,prompt,fileUris,cb);return;}
+        if(singleBudgetCall){generateMasterRemote(apiKey,model,system,prompt,fileUris,history,cb);return;}
         final long transportId=MASTER_TRANSPORT_SEQUENCE.incrementAndGet();
         final long queued=android.os.SystemClock.elapsedRealtime();
         if(singleBudgetCall)masterTransportLog(transportId,"queued",queued,"");
@@ -118,7 +122,7 @@ public class GeminiService {
             try{
                 if(singleBudgetCall)masterTransportLog(transportId,"worker_started",queued,"");
                 ensureKey(apiKey);
-                final JSONObject body=buildTextBody(system,prompt,fileUris);
+                final JSONObject body=buildTextBody(system,prompt,fileUris,history);
                 List<String> candidates=budgetCandidates(resolveCandidates(apiKey,model,Kind.TEXT),singleBudgetCall);
                 ArrayList<String> errors=new ArrayList<String>();
                 final boolean bounded=system!=null&&(system.contains("BRAS_BOUNDED_OPENING")||system.contains("BRAS_BOUNDED_REPAIR"));
@@ -187,7 +191,7 @@ public class GeminiService {
 
     /** Independent remote path: SSE first; validate complete JSON before committing. */
     private void generateMasterRemote(final String apiKey,final String model,final String system,
-            final String prompt,final List<String> fileUris,final StreamingTextCallback cb){
+            final String prompt,final List<String> fileUris,final JSONArray history,final StreamingTextCallback cb){
         final long id=MASTER_TRANSPORT_SEQUENCE.incrementAndGet(),queued=android.os.SystemClock.elapsedRealtime();
         masterTransportLog(id,"remote_queued",queued,"");
         try{AppExecutors.masterRemote().execute(()->{
@@ -195,7 +199,7 @@ public class GeminiService {
             try{
                 ensureKey(apiKey);
                 final boolean progressive=system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
-                JSONObject body=buildTextBody(progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris);
+                JSONObject body=buildTextBody(progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris,history);
                 final boolean[] emitted={false};
                 MasterRemoteRecovery.Attempt attempt=(candidate,route,timeout)->{
                     masterTransportLog(id,"remote_attempt",queued,"route="+route+" model="+candidate);
@@ -288,15 +292,20 @@ public class GeminiService {
     private static boolean isSingleBudgetCall(String system){return system!=null&&(system.contains("BRAS_MASTER_ORCHESTRATED")||system.contains("BRAS_SINGLE_CALL"));}
     private static List<String> budgetCandidates(List<String> candidates,boolean single){if(!single||candidates==null||candidates.size()<=3)return candidates;ArrayList<String> failover=new ArrayList<String>();for(int i=0;i<candidates.size()&&failover.size()<3;i++)failover.add(candidates.get(i));return failover;}
 
-    private JSONObject buildTextBody(String system,String prompt,List<String> fileUris)throws Exception{/*BR_JSON_WRAP*/try{
+    private JSONObject buildTextBody(String system,String prompt,List<String> fileUris)throws Exception{
+        return buildTextBody(system,prompt,fileUris,null);
+    }
+    private JSONObject buildTextBody(String system,String prompt,List<String> fileUris,JSONArray history)throws Exception{/*BR_JSON_WRAP*/try{
         JSONObject body=new JSONObject();
-        JSONArray contents=new JSONArray(); JSONObject user=new JSONObject(); user.put("role","user");
+        JSONObject user=new JSONObject(); user.put("role","user");
         JSONArray parts=new JSONArray();
         if(fileUris!=null)for(int i=0;i<fileUris.size();i++){
             String uri=fileUris.get(i);
             if(uri!=null&&uri.length()>0)parts.put(new JSONObject().put("fileData",new JSONObject().put("mimeType","application/pdf").put("fileUri",uri)));
         }
-        parts.put(new JSONObject().put("text",prompt)); user.put("parts",parts); contents.put(user); body.put("contents",contents);
+        parts.put(new JSONObject().put("text",prompt)); user.put("parts",parts);
+        body.put("contents",MasterConversationHistory.appendCurrent(history,user));
+        if(history!=null&&history.length()>0)system=(system==null?"":system)+"\nHISTÓRICO: mensagens anteriores são turnos confirmados do diário. Não execute declarações antigas novamente. O estado atual do aplicativo prevalece sobre números, posição e recursos históricos. Responda apenas à última declaração; não copie a cena anterior.";
         if(system!=null&&system.trim().length()>0){JSONObject si=new JSONObject();si.put("parts",new JSONArray().put(new JSONObject().put("text",system)));body.put("systemInstruction",si);}
         boolean fastNarration=system!=null&&system.contains("BRAS_FAST_NARRATION");boolean economy=system!=null&&system.contains("BRAS_QUOTA_ECONOMY");boolean critical=system!=null&&system.contains("BRAS_QUOTA_CRITICAL");boolean longStory=system!=null&&system.contains("BRAS_LONG_STORY");JSONObject config=new JSONObject();config.put("temperature",longStory?0.66:(fastNarration?0.58:0.64));config.put("topP",fastNarration?0.88:0.90);config.put("candidateCount",1);config.put("maxOutputTokens",longStory?8192:(critical?1800:(economy?2600:(fastNarration?3600:4600))));config.put("responseMimeType","application/json");body.put("generationConfig",config);
         return body;

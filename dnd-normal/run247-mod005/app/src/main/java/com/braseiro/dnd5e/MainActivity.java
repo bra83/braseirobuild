@@ -1822,8 +1822,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             narrativeBox.addView(text("ESCLARECIMENTO NESTA CENA",11,GOLD,true));
             narrativeBox.addView(text(fictionAnswer,13,Color.rgb(235,225,199),false));
         }
+        addMasterTableOverview(narrativeBox);
+        addMasterTableChoices(narrativeBox,visibleOptions,hasBlockingMasterTest());
         narrativeScroll.addView(narrativeBox);drawer.addView(narrativeScroll,new LinearLayout.LayoutParams(-1,0,1));
-        // A lista suspensa deixa todas as escolhas acessíveis sem cobrir a narração.
+        // Keep the compact shortcut when the player is reading the expanded narrative.
         if(visibleOptions.length()>0){
             boolean mustRoll=hasBlockingMasterTest();
             addSceneActionDropdown(drawer, visibleOptions, mustRoll, false);
@@ -6756,7 +6758,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             response.addView(text(fictionAnswer,14,TEXT,false));
         }
         b.addView(response);
-        addMasterSupportCard(b);
+        if(!isMystaraWorld())addMasterTableOverview(b);
+        else addMasterSupportCard(b);
         boolean hasPendingTest=hasBlockingMasterTest();if(hasPendingTest)addPendingTestCard(b,pendingTest);
         // Compatibilidade: SceneOptionDiversifier.diversify continua sendo a primeira etapa dentro de ensureAlways.
         // A tela apenas exibe as escolhas; loadStoryState e handleAiResponse ja as reconciliam.
@@ -6764,7 +6767,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         optionsContainer=card();
         JSONArray displayOptions=StoryMomentumAction.ensureVisible(SceneSessionContinuity.filterOptions(currentOptions,selectedSceneActor()),lastNarration);
         if(displayOptions.length()==0)optionsContainer.addView(text(lastNarration.length()==0?"Inicie a aventura pela aba Aventura.":"Nenhuma ação contextual disponível nesta cena.",13,MUTED,false));
-        else addSceneActionDropdown(optionsContainer,displayOptions,hasPendingTest,false);
+        else if(isMystaraWorld())addSceneActionDropdown(optionsContainer,displayOptions,hasPendingTest,false);
+        else addMasterTableChoices(optionsContainer,displayOptions,hasPendingTest);
         if(hasPendingTest)optionsContainer.addView(text("Resolva primeiro o teste pendente.",11,MUTED,false));
         b.addView(optionsContainer);
         LinearLayout command=card();command.addView(text("AÇÃO OU CONVERSA COM O MESTRE",13,GOLD,true));final List<JSONObject> commandHeroes=safeActiveCharacters();String[] commandNames=new String[Math.max(1,commandHeroes.size()+1)];commandNames[0]="Ação geral do grupo";for(int ci=0;ci<commandHeroes.size();ci++)commandNames[ci+1]=commandHeroes.get(ci).optString("name");final Spinner actingHero=spinner(commandNames,selectedSceneActor().isEmpty()?commandNames[0]:selectedSceneActor());actingHero.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener(){
@@ -6792,6 +6796,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         commandButtons.addView(dictate,new LinearLayout.LayoutParams(dp(95),dp(50)));
         commandButtons.addView(queueAction,new LinearLayout.LayoutParams(0,dp(50),1));
         commandButtons.addView(send,new LinearLayout.LayoutParams(0,dp(50),1));command.addView(commandButtons);b.addView(command);
+        if(!isMystaraWorld())addMasterSupportCard(b);
         addSceneImageCard(b);
         b.addView(text("A narração e a paisagem sonora só começam quando você toca em PLAY. Pode repetir quantas vezes quiser.",12,MUTED,false));LinearLayout audioRow=new LinearLayout(this);audioRow.setOrientation(LinearLayout.HORIZONTAL);Button speak=smallButton("PLAY\nCHARON + ÁUDIO",GREEN),nativeSpeak=smallButton("PLAY\nANDROID + ÁUDIO",PANEL2),journal=smallButton("DIÁRIO",PANEL2);speak.setContentDescription("Iniciar ou repetir a narração com Charon, música, ambiência e efeitos");nativeSpeak.setContentDescription("Iniciar ou repetir a narração com a voz do Android, música, ambiência e efeitos");audioRow.addView(speak,new LinearLayout.LayoutParams(0,dp(54),1));audioRow.addView(nativeSpeak,new LinearLayout.LayoutParams(0,dp(54),1));audioRow.addView(journal,new LinearLayout.LayoutParams(0,dp(54),1));b.addView(audioRow);
         LinearLayout imageRow=new LinearLayout(this);imageRow.setOrientation(LinearLayout.HORIZONTAL);Button gemBtn=smallButton("GERAR NO GEMINI",GREEN),image=smallButton("TENTAR INTERNA",PANEL2),copy=smallButton("EDITAR PROMPT",PANEL2);imageRow.addView(gemBtn,new LinearLayout.LayoutParams(0,dp(50),1));imageRow.addView(image,new LinearLayout.LayoutParams(0,dp(50),1));imageRow.addView(copy,new LinearLayout.LayoutParams(0,dp(50),1));b.addView(imageRow);
@@ -7599,6 +7604,44 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
      * and the collapsed/expanded Strixhaven drawer. The popup contains a vertically
      * scrollable list with complete diegetic actions, and never executes on opening.
      */
+    /** Canonical table overview, independent of prose and TTS. Reads existing character rows only. */
+    private void addMasterTableOverview(LinearLayout parent){
+        List<JSONObject> heroes=safeActiveCharacters();
+        if(heroes.isEmpty())return;
+        LinearLayout summary=card();
+        summary.addView(text("COMPANHIA — ESTADO REGISTRADO",13,GOLD,true));
+        for(JSONObject hero:heroes){
+            if(hero==null)continue;
+            String mode=CompanionAgencyEngine.mode(db.getCharacterControl(hero.optLong("id",0)).optString("control_mode","manual"));
+            summary.addView(text(hero.optString("name","Personagem"),14,GOLD,true));
+            summary.addView(text(MasterTableSummary.line(hero,mode),12,TEXT,false));
+        }
+        parent.addView(summary);
+    }
+
+    /** Show every already validated choice with its reason; dispatch the original action object. */
+    private void addMasterTableChoices(LinearLayout parent,JSONArray actions,boolean mustRoll){
+        JSONArray visible=SceneSessionContinuity.filterOptions(actions,selectedSceneActor());
+        if(visible==null||visible.length()==0)return;
+        parent.addView(text("O QUE VOCÊS FAZEM?",13,GOLD,true));
+        for(int i=0;i<visible.length();i++){
+            final JSONObject option=visible.optJSONObject(i);
+            if(option==null||option.optString("action","").trim().isEmpty())continue;
+            String label=option.optString("label","Ação");
+            String detail=option.optString("description","").trim();
+            String action=option.optString("action","");
+            Button choice=smallButton(label,GOLD);choice.setAllCaps(false);choice.setTextColor(Color.BLACK);
+            boolean blocked=aiBusy||mustRoll||(StoryMomentumAction.isRequest(action)&&safeCombatState().optInt("running",0)==1);
+            choice.setEnabled(!blocked);
+            choice.setContentDescription(label+". "+action+(detail.isEmpty()?"":". "+detail));
+            choice.setOnClickListener(v->{if(!aiBusy&&!hasBlockingMasterTest())handleOption(option);});
+            parent.addView(choice,new LinearLayout.LayoutParams(-1,-2));
+            if(!detail.isEmpty()&&!detail.equals(action))parent.addView(text(detail,12,TEXT,false));
+            else if(!action.equals(label))parent.addView(text(action,12,TEXT,false));
+        }
+        parent.addView(text("Você também pode declarar qualquer outra ação.",11,MUTED,false));
+    }
+
     private void addSceneActionDropdown(LinearLayout parent, final JSONArray actions,
                                         boolean mustRoll, boolean compact){
         if(actions==null||actions.length()==0)return;
@@ -8645,6 +8688,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         if(masterOrchestrator!=null)masterOrchestrator.setActivePlanForValidation(activeMasterPlan);
         final String effectiveUserText=activeMasterPlan==null?userText:activeMasterPlan.userPrompt;
+        final JSONArray tableHistory=activeMasterPlan==null?new JSONArray():activeMasterPlan.conversationHistory;
         final String model=prefs.getString("text_model","gemini-3.5-flash-lite").trim();pendingAiModel=model;
         final long preparationPipeline=aiPipelineGeneration;
         if(openingRequest)adventureStartupCoordinator.phase(AdventureStartupCoordinator.Phase.NARRATIVE,"Montando prompt e escrevendo a primeira cena");
@@ -8736,7 +8780,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         &&(pendingTest==null||pendingTest.length()==0)
                         &&db.getCombatState().optInt("running",0)==0)
                         beginProgressiveVoice(requestId);
-                    gemini.generateTextWithFilesStreaming(key,model,transportSystem,effectiveUserText,noRemoteFiles,new GeminiService.StreamingTextCallback(){
+                    gemini.generateTextWithFilesStreaming(key,model,transportSystem,effectiveUserText,noRemoteFiles,tableHistory,new GeminiService.StreamingTextCallback(){
                         public void onPartial(String rawPartial){remoteMasterProgress(requestId,rawPartial);streamNarrationPartial(requestId,rawPartial);}
                         public void onSuccess(final String text){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;prefs.edit().putString("gemini_connection_state","online").putLong("gemini_last_ok_at",System.currentTimeMillis()).remove("gemini_last_error").apply();acceptOrRepairNarration(mode,userText,text,sys,key,model,requestId,0);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){
@@ -10860,7 +10904,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String buildFastNarratorPrompt(String userText,String manualSummary){
         JSONObject c=db.getCampaign();StringBuilder p=new StringBuilder();String sceneMode=currentMasterSceneMode();boolean opening=isOpeningNarrationRequest(userText);boolean economy=masterOrchestrator!=null&&masterOrchestrator.economyMode();String storyOccasion=storyPresentationOccasion(userText);boolean fullPresentation=isFullStoryPresentation(storyOccasion);
         boolean unified=!isMystaraWorld()&&!opening&&activeMasterPlan!=null;
-        p.append(masterOrchestrator==null?"BRAS_QUOTA_NORMAL":masterOrchestrator.marker()).append(fullPresentation?" BRAS_LONG_STORY":"").append(" BRAS_MASTER_COGNITIVE_340 BRAS_SINGLE_CALL. Você é o Mestre do Braseiro. O aplicativo local já planejou causalidade, regras, passagem do tempo, memória, conhecimento, autonomia dos NPCs, fila da companhia e persistência. Você interpreta a intenção e transforma o plano em ficção natural. Não refaça cálculos locais e nunca peça chamada de reparo. ");
+        p.append(masterOrchestrator==null?"BRAS_QUOTA_NORMAL":masterOrchestrator.marker()).append(fullPresentation?" BRAS_LONG_STORY":"").append(" BRAS_MASTER_COGNITIVE_340 BRAS_SINGLE_CALL. Você é o Mestre ativo do Braseiro: conduza a ficção, interprete personagens, arbitre as oportunidades e reaja à declaração mais recente. O aplicativo local fornece fatos confirmados e valida regras, passagem do tempo, recursos, posição, conhecimento, autonomia e persistência. O plano local não é um roteiro; escolha a resposta narrativa concreta dentro de seus limites. Não refaça cálculos locais e nunca peça chamada de reparo. ");
         if(isMystaraWorld())p.append("Sistema: D&D Rules Cyclopedia/BECMI; nunca use mecânicas de D&D 5e. ");else p.append("Sistema: ").append(c.optString("rules_profile",DndRulesEngine.PROFILE_2024)).append(". ").append(rulesEngine.rulesGuard(c.optString("rules_profile",DndRulesEngine.PROFILE_2024))).append(' ');
         if(!unified){
         JSONObject liveParty=partyDirector==null?new JSONObject():partyDirector.compactStateForPrompt(economy?2600:3800);
@@ -10929,7 +10973,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String buildSystemPrompt(String mode,String userText,String manualSummary){
         if("Narrador".equals(mode)){
             if(LiveMasterAcceptance.isOpening(userText)&&!isMystaraWorld()&&!isStrixhavenAdventure()){
-                try{JSONObject principal=new BraseiroAdventureStore(db).principalNarrativeSource();if(principal.length()>0)return LiveMasterOpeningPolicy.prompt(principal,db.getSceneState(),safeActiveCharacters(),manualSummary,userText)+SceneWeatherContinuity.instruction(db.getSceneState());}
+                try{JSONObject principal=new BraseiroAdventureStore(db).principalNarrativeSource();if(principal.length()>0)return LiveMasterOpeningPolicy.prompt(principal,db.getSceneState(),safeActiveCharacters(),manualSummary,userText)+SceneWeatherContinuity.instruction(db.getSceneState())+CompanionAgencyEngine.instruction(db,safeActiveCharacters(),false);}
                 catch(Exception failure){throw new IllegalStateException("A abertura não pôde carregar a aventura principal.",failure);}
             }
             return buildFastNarratorPrompt(userText,manualSummary);
