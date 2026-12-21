@@ -1,5 +1,6 @@
 package com.braseiro.dnd5e;
 import org.json.JSONObject;
+import org.json.JSONArray;
 
 /** Persisted pending check and bound die are one resumable interruption.
  * Uses existing BACKUP21 storyState and diceHistory, no schema migration. */
@@ -39,6 +40,81 @@ final class DndRollContinuation {
         });
         return row[0];
     }
+
+    static boolean requiresCheck(JSONObject proposal){
+        return proposal!=null&&proposal.length()>0&&proposal.optBoolean("required",true);
+    }
+
+    /** Build a new interruption from the verified prior receipt, not from the
+     * provider's echo of the mechanical transcript. There is still only one
+     * outstanding die; different checks in the same declaration run serially.
+     */
+    static JSONObject followingCheck(JSONObject proposal,JSONObject previous,JSONObject receipt)throws Exception{
+        if(!requiresCheck(proposal)||previous==null||receipt==null||receipt.optLong("id",0)<=0
+                ||previous.optString("test_key").isEmpty()
+                ||!previous.optString("test_key").equals(receipt.optString("test_key")))
+            throw new IllegalArgumentException("O teste seguinte não possui uma rolagem anterior vinculada.");
+        JSONObject next=cleanProposal(proposal);
+        next.remove("test_key");
+        String actor=next.optString("character","").trim();
+        if(actor.isEmpty())throw new IllegalArgumentException("O Mestre precisa identificar quem fará o próximo teste.");
+        String target=target(next);
+        if(target.isEmpty())throw new IllegalArgumentException("O Mestre precisa identificar o alvo ou objetivo do próximo teste.");
+        JSONArray history=previous.optJSONArray("resolved_checks");
+        history=history==null?new JSONArray():new JSONArray(history.toString());
+        JSONObject finished=new JSONObject().put("actor",receipt.optString("actor_name",previous.optString("character")))
+                .put("type",previous.optString("type","ability")).put("ability",previous.optString("ability"))
+                .put("skill",previous.optString("skill")).put("target",target(previous))
+                .put("total",receipt.optInt("total")).put("dc",previous.optInt("dc"))
+                .put("outcome",receipt.optString("outcome"));
+        history.put(finished);
+        for(int i=0;i<history.length();i++){
+            JSONObject former=history.optJSONObject(i);
+            if(former==null)continue;
+            if(sameIntent(former,next))
+                throw new IllegalArgumentException("Este teste já foi resolvido nesta declaração. O Mestre deve interpretar a rolagem existente, não pedi-la de novo.");
+        }
+        if(previous.has("origin_master_turn_id"))next.put("origin_master_turn_id",previous.optString("origin_master_turn_id"));
+        if(previous.has("origin_master_question"))next.put("origin_master_question",previous.optString("origin_master_question"));
+        return next.put("action",previous.optString("action"))
+                .put("resolved_checks",history).put("previous_roll_id",receipt.getLong("id"));
+    }
+
+    static JSONObject cleanProposal(JSONObject proposal)throws Exception{
+        JSONObject copy=new JSONObject(proposal.toString());
+        // Only the host can carry these receipts across interruptions.
+        copy.remove("resolved_checks");copy.remove("previous_roll_id");
+        return copy;
+    }
+
+    private static String target(JSONObject check){
+        return check.optString("target",check.optString("target_name","")).trim();
+    }
+    private static String fold(String value){return FictionTurnIntent.fold(value);}
+    private static boolean sameIntent(JSONObject prior,JSONObject next){
+        if(!fold(prior.optString("actor")).equals(fold(next.optString("character"))))return false;
+        if(!fold(prior.optString("type","ability")).equals(fold(next.optString("type","ability"))))return false;
+        String priorSkill=fold(prior.optString("skill")),nextSkill=fold(next.optString("skill"));
+        if(!priorSkill.equals(nextSkill))return false;
+        if(priorSkill.isEmpty()&&!fold(prior.optString("ability")).equals(fold(next.optString("ability"))))return false;
+        String oldTarget=fold(prior.optString("target")),newTarget=fold(target(next));
+        return oldTarget.isEmpty()||newTarget.isEmpty()||oldTarget.equals(newTarget);
+    }
+
+    private static String earlierOutcomes(JSONObject check){
+        JSONArray history=check.optJSONArray("resolved_checks");
+        if(history==null||history.length()==0)return "";
+        StringBuilder b=new StringBuilder("\nTESTES ANTERIORES DA MESMA DECLARAÇÃO (já resolvidos; não refaça nem aplique novamente seus efeitos):");
+        for(int i=0;i<history.length();i++){
+            JSONObject h=history.optJSONObject(i);
+            if(h!=null)b.append("\n- ").append(h.optString("actor")).append(": ")
+                .append(h.optString("skill").isEmpty()?h.optString("ability"):h.optString("skill")).append(" — ").append(h.optString("target"))
+                .append("; total ").append(h.optInt("total")).append(", CD ").append(h.optInt("dc"))
+                .append("; ").append("success".equals(h.optString("outcome"))?"sucesso":"falha");
+        }
+        return b.toString();
+    }
+
     static String resolution(JSONObject test,JSONObject row){
         if(row==null||row.length()==0||row.optLong("id",0)<=0||!test.optString("test_key").equals(row.optString("test_key")))throw new IllegalArgumentException("Rolagem sem vínculo.");
         return "MECANICA_LOCAL_VERIFICADA: actor="+row.optString("actor_name")+"; roll_id="+row.optLong("id")+"; master_turn_id="+test.optString("origin_master_turn_id")
@@ -50,7 +126,8 @@ final class DndRollContinuation {
             +"; modifier_source="+row.optString("modifier_source")+"; roll_mode="+row.optString("roll_mode")
             +"; natural_roll="+row.optInt("natural_roll")+"; dc="+test.optInt("dc")+"; resultado="+row.optString("outcome")
             +". RESULTADO DE TESTE OBRIGATÓRIO: "+row.optString("actor_name")+" tentou: "+test.optString("action")
-            +". Continue exatamente deste ponto. Em toda mechanical_basis.calculation copie exatamente todos os identificadores e valores acima; não peça o mesmo teste novamente.";
+            +". Continue exatamente deste ponto. Em toda mechanical_basis.calculation copie exatamente todos os identificadores e valores acima; não peça o mesmo teste novamente."
+            + earlierOutcomes(test);
     }
 
     /** Only the persisted host check and die can authorize continuation.

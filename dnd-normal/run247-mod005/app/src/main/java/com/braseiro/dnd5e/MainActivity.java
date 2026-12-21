@@ -7795,7 +7795,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
         }
     }
-    private void addPendingTestCard(LinearLayout parent,final JSONObject test){LinearLayout card=card();card.setBackground(makeBg(Color.rgb(73,49,31),GOLD,12));card.addView(text("TESTE OBRIGATÓRIO — A HISTÓRIA ESTÁ PAUSADA",15,GOLD,true));String originTurn=test.optString("origin_master_turn_id","");if(originTurn.length()>0)card.addView(text("VEM DA SUA CONVERSA AZUL COM O MESTRE",10,Color.rgb(190,225,238),true));card.addView(text(testLabel(test),18,TEXT,true));String action=test.optString("action");if(action.length()>0)card.addView(text(action,14,MUTED,false));boolean recorded=!isMystaraWorld()&&DndRollContinuation.receipt(db,test).length()>0;Button roll=button(recorded?"RETOMAR RESULTADO DA ROLAGEM":"ROLAR AGORA",GOLD);roll.setTextColor(Color.BLACK);roll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rollPendingTest(test);}});card.addView(roll);Button cancel=button("CANCELAR ESTA AÇÃO",PANEL2);cancel.setEnabled(!recorded);cancel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String origin=test.optString("origin_master_turn_id","");if(origin.length()>0)updateMasterConversationTurn(origin,"cancelled",new JSONObject());pendingTest=new JSONObject();persistStory("");showNarrator();}});card.addView(cancel);parent.addView(card);}
+    private void addPendingTestCard(LinearLayout parent,final JSONObject test){LinearLayout card=card();card.setBackground(makeBg(Color.rgb(73,49,31),GOLD,12));card.addView(text("TESTE OBRIGATÓRIO — A HISTÓRIA ESTÁ PAUSADA",15,GOLD,true));String originTurn=test.optString("origin_master_turn_id","");if(originTurn.length()>0)card.addView(text("VEM DA SUA CONVERSA AZUL COM O MESTRE",10,Color.rgb(190,225,238),true));card.addView(text(testLabel(test),18,TEXT,true));if(!isMystaraWorld()){String actor=test.optString("character","");if(!actor.isEmpty())card.addView(text(actor,15,TEXT,true));String reason=test.optString("reason","");if(!reason.isEmpty())card.addView(text(reason,13,TEXT,false));JSONArray finished=test.optJSONArray("resolved_checks");if(finished!=null&&finished.length()>0){card.addView(text("TESTES JÁ CONCLUÍDOS",12,GOLD,true));for(int i=0;i<finished.length();i++){JSONObject done=finished.optJSONObject(i);if(done!=null){String skill=done.optString("skill");if(skill.isEmpty())skill=done.optString("ability");card.addView(text(done.optString("actor")+" — "+skill+": "+done.optInt("total")+" / CD "+done.optInt("dc")+" • "+("success".equals(done.optString("outcome"))?"sucesso":"falha"),13,MUTED,false));}}}}String action=test.optString("action");if(action.length()>0)card.addView(text(action,14,MUTED,false));boolean recorded=!isMystaraWorld()&&DndRollContinuation.receipt(db,test).length()>0;Button roll=button(recorded?"RETOMAR RESULTADO DA ROLAGEM":"ROLAR AGORA",GOLD);roll.setTextColor(Color.BLACK);roll.setOnClickListener(new View.OnClickListener(){public void onClick(View v){rollPendingTest(test);}});card.addView(roll);Button cancel=button("CANCELAR ESTA AÇÃO",PANEL2);cancel.setEnabled(!recorded);cancel.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String origin=test.optString("origin_master_turn_id","");if(origin.length()>0)updateMasterConversationTurn(origin,"cancelled",new JSONObject());pendingTest=new JSONObject();persistStory("");showNarrator();}});card.addView(cancel);parent.addView(card);}
     private String testLabel(JSONObject test){if(isMystaraWorld()){String type=test.optString("type","ability");if("save".equals(type))return "Jogada de Proteção — "+test.optString("save_type","Bastões, Cajados ou Feitiços")+" • 1d20 ≥ valor da ficha";if("thief_skill".equals(type))return "Habilidade de Ladrão — "+test.optString("thief_skill","Mover-se em Silêncio")+" • d100 ≤ percentual da ficha";String ability=test.optString("ability","Destreza");int mod=test.optInt("modifier",0);return "Teste de "+ability+" • 1d20 ≤ atributo"+(mod==0?"":(mod>0?" + ":" − ")+Math.abs(mod));}String ability=test.optString("ability","Atributo");String skill=test.optString("skill","");int dc=test.optInt("dc",10);String mode=test.optString("mode","Normal");return ability+(skill.length()>0?" ("+skill+")":"")+" • CD "+dc+("Normal".equalsIgnoreCase(mode)?"":" • "+mode);}
     private void rollPendingTest(final JSONObject test){
         if(isMystaraWorld()){rollMystaraPendingTest(test);return;}
@@ -7892,7 +7892,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if(!isMystaraWorld())DndPhysicalPosition.bindInterruption(test,db.getSceneState(),safeAction);
             String scene=stableFingerprint(db.getActiveMapProfile()+"|"+db.getSceneState().toString()+"|"+lastNarration);
             String actionSignature=stableFingerprint(db.getActiveMapProfile()+"|"+safeAction.trim().toLowerCase(Locale.ROOT));
-            String testKey=test.optString("test_key","");if(testKey.trim().length()==0)testKey=stableFingerprint(scene+"|"+actionSignature+"|"+testLabel(test)+"|"+ruleId);
+            String testKey=test.optString("test_key","");if(testKey.trim().length()==0)testKey=stableFingerprint(scene+"|"+actionSignature+"|"+testLabel(test)+"|"+ruleId+"|"+test.optString("character")+"|"+test.optString("target",test.optString("target_name"))+"|"+test.optLong("previous_roll_id",0));
             String campaign=stableFingerprint(db.getActiveMapProfile()+"|"+db.getCampaign().toString());String target=stableFingerprint(db.getActiveMapProfile()+"|"+test.optString("target",test.optString("target_name","scene")));String consequence=stableFingerprint("consequence|"+campaign+"|"+testKey);
             test.put("test_key",testKey).put("action_signature",actionSignature).put("scene_fingerprint",scene).put("source_rule_id",ruleId).put("campaign_fingerprint",campaign).put("target_signature",target).put("consequence_key",consequence).put("created_at",System.currentTimeMillis());
             return test;
@@ -9454,14 +9454,23 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 newAudioPlan = env.optJSONObject("audio_plan");
                 if (newAudioPlan == null) newAudioPlan = new JSONObject();
                 JSONObject pt = masterEnvelopeValid ? env.optJSONObject("pending_test") : null;
-                if (pt != null && pt.optBoolean("required", true) && activeMasterPromotionTurnId.length() > 0) {
+                if (DndRollContinuation.requiresCheck(pt) && activeMasterPromotionTurnId.length() > 0) {
                     try {
                         pt.put("origin_master_turn_id", activeMasterPromotionTurnId).put("origin_master_question", activeMasterPromotionQuestion);
                     } catch (Exception ignored) {
                         AppLog.ignored("MasterConversation", "Falha ao vincular teste à consulta azul.", ignored);
                     }
                 }
-                newPendingTest = pt != null && pt.optBoolean("required", true) ? ensurePendingTestIdentity(pt, action) : new JSONObject();
+                if (!DndRollContinuation.requiresCheck(pt)) newPendingTest=new JSONObject();
+                else if(!isMystaraWorld() && DndRollContinuation.isBoundResolution(action)) {
+                    JSONObject priorCheck=DndRollContinuation.pending(db);
+                    JSONObject roll=DndRollContinuation.requireBoundReceipt(db,action);
+                    JSONObject next=DndRollContinuation.followingCheck(pt,priorCheck,roll);
+                    boolean actorKnown=false;
+                    for(JSONObject candidate:safeActiveCharacters())if(candidate.optString("name").equalsIgnoreCase(next.optString("character"))){next.put("character",candidate.optString("name"));actorKnown=true;break;}
+                    if(!actorKnown)throw new IllegalArgumentException("O personagem do próximo teste não pertence ao grupo ativo.");
+                    newPendingTest=ensurePendingTestIdentity(next,next.optString("action"));
+                } else newPendingTest=ensurePendingTestIdentity(isMystaraWorld()?pt:DndRollContinuation.cleanProposal(pt),action);
             }
 
             boolean narrativeResponse = "Narrador".equals(lastAiMode);
