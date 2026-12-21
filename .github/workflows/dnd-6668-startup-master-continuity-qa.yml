@@ -9,13 +9,14 @@ on:
   workflow_dispatch:
 concurrency:
   group: dnd-narrative-qa-${{ github.ref }}
-  cancel-in-progress: false
+  # A newer commit supersedes obsolete candidates; no old emulator may block the latest QA.
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   build-and-regression:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 85
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +36,7 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
-          "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+          timeout --signal=TERM --kill-after=20s 8m "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
       - name: Prepare Robolectric Android 35 runtime
         shell: bash
         run: |
@@ -133,7 +134,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew :app:assembleDebug --no-daemon --console=plain
+          timeout --signal=TERM --kill-after=30s 15m ./gradlew :app:assembleDebug --no-daemon --console=plain
           test -s app/build/outputs/apk/debug/app-debug.apk
           VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties)"
           VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties)"
@@ -175,13 +176,14 @@ jobs:
         with:
           name: BRASEIRO_DND_NARRATIVE_REBUILD_CANDIDATE
           path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
+          compression-level: 0
           retention-days: 14
           if-no-files-found: error
 
   android-emulator-smoke:
     needs: build-and-regression
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 28
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -201,43 +203,70 @@ jobs:
           export ANDROID_SDK_ROOT="$ANDROID_HOME"
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -1)"
           AVDMANAGER="$(dirname "$SDKMANAGER")/avdmanager"
-          "$SDKMANAGER" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64'
-          echo no | "$AVDMANAGER" create avd --force -n dndqa -k 'system-images;android-35;google_apis;x86_64'
           mkdir -p smoke
+          ADB="$ANDROID_HOME/platform-tools/adb"
+          EMULATOR_PID=""
+          phase() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*" | tee -a smoke/phases.txt; }
+          cleanup() {
+            status=$?
+            set +e
+            phase "Cleanup (exit $status)"
+            if [ -n "$EMULATOR_PID" ]; then
+              timeout --kill-after=5s 25s "$ADB" logcat -d > smoke/logcat.txt 2>&1
+              timeout --kill-after=5s 15s "$ADB" emu kill
+              kill "$EMULATOR_PID" 2>/dev/null
+            fi
+          }
+          trap cleanup EXIT
+          phase 'Install emulator and Android 35 image (maximum 10 minutes)'
+          timeout --signal=TERM --kill-after=20s 10m "$SDKMANAGER" 'platform-tools' 'emulator' 'system-images;android-35;google_apis;x86_64' 2>&1 | tee smoke/sdk-install.log
+          phase 'Create AVD'
+          echo no | timeout --signal=TERM --kill-after=10s 75s "$AVDMANAGER" create avd --force -n dndqa -k 'system-images;android-35;google_apis;x86_64'
+          phase 'Start emulator'
           "$ANDROID_HOME/emulator/emulator" -avd dndqa -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >smoke/emulator.log 2>&1 &
           EMULATOR_PID=$!
-          ADB="$ANDROID_HOME/platform-tools/adb"
-          trap '"$ADB" logcat -d > smoke/logcat.txt || true; "$ADB" emu kill || true; kill "$EMULATOR_PID" 2>/dev/null || true' EXIT
-          timeout 300 "$ADB" wait-for-device
-          for i in $(seq 1 120); do
-            if [ "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; then break; fi
+          timeout --signal=TERM --kill-after=10s 180s "$ADB" wait-for-device
+          phase 'Await Android boot (maximum 6 minutes)'
+          deadline=$((SECONDS + 360))
+          booted=0
+          while [ "$SECONDS" -lt "$deadline" ]; do
+            kill -0 "$EMULATOR_PID" || { phase 'Emulator exited before boot'; exit 1; }
+            if [ "$(timeout --kill-after=2s 12s "$ADB" shell getprop sys.boot_completed | tr -d '\r' || true)" = 1 ]; then booted=1; break; fi
             sleep 3
           done
-          test "$("$ADB" shell getprop sys.boot_completed | tr -d '\r')" = 1
-          "$ADB" shell input keyevent 82
+          test "$booted" = 1
+          adb_cmd() { timeout --signal=TERM --kill-after=5s 45s "$ADB" "$@"; }
+          adb_cmd shell input keyevent 82
           APK="$(find candidate -name '*.apk' -type f | head -1)"
           test -s "$APK"
-          "$ADB" install -r "$APK"
-          "$ADB" logcat -c
+          phase 'Install candidate APK (maximum 3 minutes)'
+          timeout --signal=TERM --kill-after=10s 180s "$ADB" install -r "$APK" | tee smoke/install.txt
+          grep -Fx 'Success' smoke/install.txt
+          adb_cmd logcat -c
           PACKAGE=com.braseiro.dnd5e
-          ACTIVITY="$("$ADB" shell cmd package resolve-activity --brief "$PACKAGE" | tr -d '\r' | tail -1)"
+          ACTIVITY="$(adb_cmd shell cmd package resolve-activity --brief "$PACKAGE" | tr -d '\r' | tail -1)"
           [[ "$ACTIVITY" == "$PACKAGE/"* ]]
           launch() {
-            timeout 90 "$ADB" shell am start -W -n "$ACTIVITY" | tee -a smoke/launch.txt
+            timeout --signal=TERM --kill-after=10s 90s "$ADB" shell am start -W -n "$ACTIVITY" | tee -a smoke/launch.txt
             sleep 15
-            "$ADB" shell pidof "$PACKAGE" | grep -E '[0-9]+'
+            adb_cmd shell pidof "$PACKAGE" | grep -E '[0-9]+'
           }
+          phase 'Launch'
           launch
-          "$ADB" shell input keyevent HOME
+          phase 'Return from background'
+          adb_cmd shell input keyevent HOME
           sleep 3
           launch
-          "$ADB" shell am force-stop "$PACKAGE"
+          phase 'Relaunch after force-stop'
+          adb_cmd shell am force-stop "$PACKAGE"
           launch
-          "$ADB" shell dumpsys activity activities > smoke/activity.txt
-          "$ADB" exec-out screencap -p > smoke/screen.png
-          "$ADB" logcat -d -b crash > smoke/crash.txt
+          adb_cmd shell dumpsys activity activities > smoke/activity.txt
+          adb_cmd exec-out screencap -p > smoke/screen.png
+          adb_cmd logcat -d -b crash > smoke/crash.txt
           if grep -F "Process: $PACKAGE," smoke/crash.txt; then exit 1; fi
-          if "$ADB" logcat -d -b system | grep -F "ANR in $PACKAGE" > smoke/anr.txt; then exit 1; fi
+          adb_cmd logcat -d -b system > smoke/system.txt
+          if grep -F "ANR in $PACKAGE" smoke/system.txt > smoke/anr.txt; then exit 1; fi
+          phase 'Device checks passed'
           echo 'Android 35: instalação, abertura, retorno do segundo plano e reinício após force-stop verificados.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload device smoke evidence
         if: always()
@@ -252,5 +281,6 @@ jobs:
         with:
           name: BRASEIRO_DND_NARRATIVE_REBUILD_INTERNAL_QA
           path: candidate/*.apk
+          compression-level: 0
           if-no-files-found: error
           retention-days: 14
