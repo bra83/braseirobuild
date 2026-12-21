@@ -81,7 +81,7 @@ public final class MasterSupportPanelEngine {
 
     private static String rulesExplanation(JSONObject env,JSONObject retrieval,JSONObject pending,boolean mystara,int evidence,boolean allowed){
         JSONObject test=pending!=null&&pending.length()>0?pending:env.optJSONObject("pending_test");
-        if(test!=null&&test.optBoolean("required",true)){
+        if(DndRollContinuation.requiresCheck(test)){
             String label=mystara?mystaraTestLabel(test):dndTestLabel(test);
             JSONObject support=test.optJSONObject("rule_support");
             String source=support==null?"":sourceLine(support.optString("book"),support.optInt("page",0));
@@ -111,17 +111,28 @@ public final class MasterSupportPanelEngine {
             if(candidates.isEmpty()){candidates.add(pair("Percepção","observar melhor o que já está ao alcance"));candidates.add(pair("Intuição","avaliar comportamento quando houver interação social"));}
 
             ArrayList<String> used=new ArrayList<String>();
-            for(String[] c:candidates){if(out.length()>=4||used.contains(c[0]))continue;used.add(c[0]);JSONObject suggestion=new JSONObject().put("skill",mystara?mystaraEquivalent(c[0]):c[0]).put("why",c[1]).put("optional",true).put("automatic_roll",false);String best=bestHeroFor(c[0],heroes);if(best.length()>0)suggestion.put("best_character",best);out.put(suggestion);}
+            for(String[] c:candidates){if(out.length()>=4||used.contains(c[0]))continue;used.add(c[0]);JSONObject suggestion=new JSONObject().put("skill",mystara?mystaraEquivalent(c[0]):c[0]).put("why",c[1]).put("optional",true).put("automatic_roll",false);String best=bestHeroFor(c[0],heroes,scene,mystara);if(best.length()>0)suggestion.put("best_character",best);out.put(suggestion);}
         }catch(Exception ignored){AppLog.ignored("MasterSupportPanelEngine","Falha ao sugerir perícias.",ignored);}
         return out;
     }
 
-    private static String bestHeroFor(String skill,List<JSONObject> heroes){
+    private static String bestHeroFor(String skill,List<JSONObject> heroes,JSONObject scene,boolean mystara){
         if(heroes==null||heroes.isEmpty())return "";String best="";int bestBonus=-999;
-        for(JSONObject h:heroes){int bonus=skillBonus(h,skill);if(bonus>bestBonus){bestBonus=bonus;best=h.optString("name","Herói")+" "+(bonus>=0?"+":"")+bonus;}}
+        for(JSONObject h:heroes){if(h==null||(h.has("hp")&&h.optInt("hp")<=0))continue;int bonus=mystara?skillBonus(h,skill):canonicalSkillBonus(h,skill,scene);if(bonus>bestBonus){bestBonus=bonus;best=h.optString("name","Herói")+" "+(bonus>=0?"+":"")+bonus;}}
         return best;
     }
 
+    // Use exactly the host calculation used when the pending check is rolled,
+    // including proficiency/expertise, exhaustion and scene-bound cookbook effects.
+    static int canonicalSkillBonus(JSONObject hero,String skill,JSONObject scene){
+        String s=plain(skill),ability;
+        if(has(s,"atletismo"))ability="Força";
+        else if(has(s,"acrobacia","furtividade","prestidigitacao"))ability="Destreza";
+        else if(has(s,"arcanismo","historia","investigacao","natureza","religiao"))ability="Inteligência";
+        else if(has(s,"adestrar","intuicao","medicina","percepcao","sobrevivencia"))ability="Sabedoria";
+        else ability="Carisma";
+        return new DndRulesEngine().d20CheckBonus(hero,ability,skill)+WilemCookbookEffectRules.skillBonus(hero,ability,skill,scene);
+    }
     private static int skillBonus(JSONObject hero,String skill){
         try{
             JSONObject sheet=parseObject(hero.optString("sheet_json","{}"));String skills=sheet.optString("skills",hero.optString("proficiencies",""));String target=plain(skill);for(String part:skills.split("[•\\n]")){String p=plain(part);if(!p.startsWith(target))continue;java.util.regex.Matcher m=java.util.regex.Pattern.compile("([+-]?\\d+)").matcher(part);if(m.find())return Integer.parseInt(m.group(1));}

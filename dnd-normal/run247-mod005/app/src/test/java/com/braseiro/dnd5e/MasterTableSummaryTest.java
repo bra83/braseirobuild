@@ -33,4 +33,15 @@ public class MasterTableSummaryTest {
         String output=MasterTableSummary.line(new JSONObject().put("name","Personagem"),"manual");
         assertEquals("Você",output);
     }
+    @Test public void summaryShowsRecordedAbilitiesSpellsAndLegacyEquipment()throws Exception{
+        JSONObject sheet=new JSONObject().put("skills","Arcanismo; Investigação").put("spells",new JSONArray().put("Raio de Gelo").put("Escudo"));
+        JSONObject hero=new JSONObject().put("name","Kvothe").put("int_score",17).put("str",8).put("equipment","Cajado; Grimório").put("sheet_json",sheet.toString());
+        String line=MasterTableSummary.line(hero,"manual");
+        assertTrue(line.contains("INT 17"));
+        assertTrue(line.contains("FOR 8"));
+        assertTrue(line.contains("Arcanismo; Investigação"));
+        assertTrue(line.contains("Raio de Gelo, Escudo"));
+        assertTrue(line.contains("Cajado; Grimório"));
+        assertFalse(line.contains("SAB 10"));
+    }
 }

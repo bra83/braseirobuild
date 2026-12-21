@@ -7617,6 +7617,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             summary.addView(text(MasterTableSummary.line(hero,mode),12,TEXT,false));
         }
         parent.addView(summary);
+        Button opinions=smallButton("O que os companheiros acham?",PANEL2);
+        opinions.setAllCaps(false);opinions.setEnabled(!aiBusy);
+        opinions.setOnClickListener(v->requestCompanionIdeas());
+        parent.addView(opinions);
     }
 
     /** Show every already validated choice with its reason; dispatch the original action object. */
@@ -9476,6 +9480,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             boolean narrativeResponse = "Narrador".equals(lastAiMode);
             JSONObject projectedScene = projectSceneForSuggestions(env, newCast);
             JSONArray optionHeroes=new JSONArray();for(JSONObject hero:safeActiveCharacters())optionHeroes.put(new JSONObject().put("name",hero.optString("name","")));projectedScene.put("_option_party_roster",optionHeroes);
+            if(!isMystaraWorld()&&!nonAdvancing&&masterEnvelopeValid&&narrativeResponse&&!DndRollContinuation.requiresCheck(newPendingTest)){
+                try{
+                    List<JSONObject> tableHeroes=safeActiveCharacters();
+                    JSONArray tableNames=ScenePhysicalCast.heroes(tableHeroes);
+                    JSONObject physical=ScenePhysicalCast.resolve(projectedScene,ScenePhysicalCast.saved(db.getPartyState()),tableNames,action,calculatedNarration);
+                    String withOpinions=CompanionTableDialogue.append(calculatedNarration,env.optJSONArray("companion_opinions"),tableHeroes,partyDirector.controlContract().optJSONArray("heroes"),physical.optJSONArray("heroes"));
+                    if(!hasInternalNarrationLeak(withOpinions)&&CampaignContinuityGate.contradiction(db.listJournal(),withOpinions).isEmpty())calculatedNarration=withOpinions;
+                }catch(Exception opinionsError){AppLog.w("MasterCompanions","Opiniões não anexadas; cena preservada.",opinionsError);}
+            }
             // A perceptive answer must NOT replace the scene or rebind choices.
             newOptions = nonAdvancing?previousOptions:(narrativeResponse ? SceneOptionDiversifier.ensureAlways(choiceSplit.options, optionHistory, calculatedNarration, action, projectedScene, db.getMasterRuntimeState().optInt("beat_no", 0) + 1) : new JSONArray());
             if(!SceneChoiceCommitGate.canCommit(narrativeResponse,nonAdvancing,

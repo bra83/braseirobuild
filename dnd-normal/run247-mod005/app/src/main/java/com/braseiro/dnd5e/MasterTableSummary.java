@@ -24,6 +24,13 @@ final class MasterTableSummary {
         if (hero.has("ac")) facts.add("CA " + hero.optInt("ac"));
         if (sheet.has("temp_hp") && sheet.optInt("temp_hp") > 0) facts.add("PV temporários " + sheet.optInt("temp_hp"));
         StringBuilder out = new StringBuilder(join(facts, " • "));
+        List<String> attributes=new ArrayList<>();
+        String[] keys={"str","dex","con","int_score","wis","cha"}, labels={"FOR","DES","CON","INT","SAB","CAR"};
+        for(int i=0;i<keys.length;i++){
+            String key=keys[i];if(hero.has(key)&&!hero.isNull(key))attributes.add(labels[i]+" "+hero.optInt(key));
+            else if(sheet.has(key)&&!sheet.isNull(key))attributes.add(labels[i]+" "+sheet.optInt(key));
+        }
+        if(!attributes.isEmpty())out.append("\n").append(join(attributes," • "));
         List<String> resources = new ArrayList<>();
         JSONArray current = sheet.optJSONArray("spell_slots_current"), max = sheet.optJSONArray("spell_slots_max");
         if (current != null && max != null) for (int i=0; i<Math.min(current.length(), max.length()); i++) {
@@ -62,9 +69,38 @@ final class MasterTableSummary {
             else other++;
         }
         if(!items.isEmpty()) out.append("\nInventário: ").append(join(items, ", ")).append(other>0?" (+ "+other+" tipos na ficha)":"");
+        if(ledger==null){
+            String equipment=recordedText(hero,sheet,"equipment");
+            if(!equipment.isEmpty())out.append("\nEquipamento registrado: ").append(equipment);
+        }
+        String prof=recordedText(hero,sheet,"proficiencies");String skills=recordedText(sheet,hero,"skills");
+        if(!skills.isEmpty())out.append("\nPerícias: ").append(skills);
+        else if(!prof.isEmpty())out.append("\nProficiências: ").append(prof);
+        String spells=recordedText(hero,sheet,"spells");
+        if(!spells.isEmpty())out.append("\nMagias registradas: ").append(spells);
         String conditions=hero.optString("conditions",sheet.optString("conditions","")).trim();
         if(!conditions.isEmpty() && !"[]".equals(conditions) && !"{}".equals(conditions)) out.append("\nCondições: ").append(conditions);
         return out.toString();
+    }
+    private static String recordedText(JSONObject first,JSONObject second,String field){
+        String value=first.optString(field,"").trim();
+        if(value.isEmpty()||"[]".equals(value)||"{}".equals(value)||"null".equals(value))value=second.optString(field,"").trim();
+        if(value.isEmpty()||"[]".equals(value)||"{}".equals(value)||"null".equals(value))return "";
+        if(value.startsWith("["))try{
+            JSONArray entries=new JSONArray(value);
+            List<String> names=new ArrayList<>();
+            for(int i=0;i<entries.length();i++){
+                Object item=entries.opt(i);
+                String name=item instanceof JSONObject?((JSONObject)item).optString("name",((JSONObject)item).optString("label","")):(item instanceof String?(String)item:"");
+                if(!name.trim().isEmpty())names.add(name.trim());
+            }
+            value=join(names,", ");
+        }catch(Exception ignored){}
+        if(value.startsWith("{")||value.startsWith("["))return "";
+        value=value.replaceAll("\\s+"," ");
+        // Summary only; never claim this is the complete spell or proficiency list.
+        if(value.length()>380)value=value.substring(0,380).trim()+"… (ver ficha)";
+        return value;
     }
     private static String join(List<String> parts,String separator) {
         StringBuilder b=new StringBuilder();

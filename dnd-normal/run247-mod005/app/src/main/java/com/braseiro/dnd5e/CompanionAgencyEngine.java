@@ -51,6 +51,16 @@ public final class CompanionAgencyEngine {
         b.append("Em combate somente o combatente do turno pode iniciar ação. Sem rolagem automática quando a mesa exige rolagem manual.\n");
         if(adviceOnly)b.append("CONSULTA NÃO AVANÇANTE: apenas opiniões e hipóteses sem alterar tempo, mundo ou recursos; não execute nenhuma proposta nem cause eventos novos.\n");
         b.append("ELENCO CONTROLÁVEL E FATOS PERCEBIDOS (não inclui segredos do Mestre):\n");
+        boolean normal="dnd".equalsIgnoreCase(db.getActiveMapProfile());
+        JSONArray present=new JSONArray();
+        if(normal)try{
+            JSONObject story=db.getStoryState();
+            JSONObject physical=ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
+                ScenePhysicalCast.heroes(heroes),story.optString("last_action"),story.optString("last_narration"));
+            present=physical.optJSONArray("heroes");
+            if(present==null)present=new JSONArray();
+        }catch(Exception ignored){}
+        if(normal)b.append("PRESENÇA FÍSICA NO INÍCIO DA BATIDA (não confundir com elenco ativo): ").append(present).append("\n");
         JSONArray known=new JSONArray();
         List<JSONObject> facts=db.listKnowledgeFacts(60);
         for(JSONObject hero:heroes){
@@ -61,6 +71,8 @@ public final class CompanionAgencyEngine {
               .append(" | objetivo=").append(shorten(ctl.optString("personal_goal",""),180))
               .append(" | tendências=").append(shorten(ctl.optString("arc_notes",""),200))
               .append(" | limites=").append(shorten(ctl.optString("tactics_json","{}"),220)).append("\n");
+            if(normal)
+                b.append("   Ficha registrada: ").append(shorten(MasterTableSummary.line(hero,normalized),1000)).append("\n");
             if("manual".equals(normalized))continue;
             for(JSONObject fact:facts){
                 String visibility=fact.optString("visibility", "").toLowerCase(Locale.ROOT);

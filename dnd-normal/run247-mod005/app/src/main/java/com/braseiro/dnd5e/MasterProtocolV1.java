@@ -22,7 +22,7 @@ public final class MasterProtocolV1 {
     ));
     private static final Set<String> SAFE_TOP_LEVEL = new HashSet<>(Arrays.asList(
             "protocol_version", "narration", "visual_prompt", "options", "pending_test",
-            "audio_plan", "narrative_state", "master_support", "sources", "rules_verified", "warnings", "narrative_quality_repair", "narrative_quality_repair_failed", "quality_recovered_locally", "scene_state", "combat",
+            "audio_plan", "narrative_state", "master_support", "companion_opinions", "sources", "rules_verified", "warnings", "narrative_quality_repair", "narrative_quality_repair_failed", "quality_recovered_locally", "scene_state", "combat",
             "state_updates", "npc_updates", "npc_cognition_updates", "knowledge_updates",
             "quest_updates", "faction_updates", "guild_updates", "clock_updates", "world_events",
             "event_resolutions", "pending_resolutions", "map_updates", "tactical_updates",
@@ -95,5 +95,6 @@ public final class MasterProtocolV1 {
         env.put("scene_state", new JSONObject());
         env.put("combat", new JSONObject().put("action", "none"));
         env.put("pending_test", JSONObject.NULL);
+        env.put("companion_opinions", new JSONArray());
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
 }

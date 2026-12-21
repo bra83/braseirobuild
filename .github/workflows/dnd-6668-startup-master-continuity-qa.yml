@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 concurrency:
   group: dnd-narrative-qa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
