@@ -70,7 +70,7 @@ public final class DndRulesEngine {
     public int savingThrowBonus(JSONObject hero,String ability){
         JSONObject h=hero==null?new JSONObject():hero;JSONObject sheet=embeddedSheet(h);int bonus=modifier(abilityScore(h,ability));
         String saves=h.optString("saving_throws",h.optString("saves",h.optString("proficiencies","")));if(saves.trim().length()==0)saves=sheet.optString("saving_throws",sheet.optString("saves",sheet.optString("proficiencies","")));
-        if(hasProficiency(saves,ability))bonus+=proficiencyBonus(h.optInt("level",sheet.optInt("level",1)));
+        if(hasSaveProficiency(saves,ability))bonus+=proficiencyBonus(h.optInt("level",sheet.optInt("level",1)));
         return bonus-exhaustionD20Penalty(h);
     }
 
@@ -290,6 +290,18 @@ public final class DndRulesEngine {
     private JSONObject embeddedSheet(JSONObject hero){try{String raw=hero==null?"":hero.optString("sheet_json","").trim();if(raw.startsWith("{"))return new JSONObject(raw);}catch(Exception ignored){AppLog.ignored("DndRulesEngine","Ficha estruturada inválida ao ler estado mecânico.",ignored);}return new JSONObject();}
     private String heroRulesProfile(JSONObject hero,JSONObject sheet){String p=hero==null?"":hero.optString("rules_source","").trim();if(p.length()==0&&sheet!=null)p=sheet.optString("rules_source",sheet.optString("rules_profile","")).trim();return canonicalProfile(p.length()==0?PROFILE_2014:p);}
     private int exhaustionLevel(JSONObject hero,JSONObject sheet){int value=hero==null?0:hero.optInt("exhaustion",-1);if(value<0&&sheet!=null)value=sheet.optInt("exhaustion",0);return clamp(value,0,6);}
+
+    private boolean hasSaveProficiency(String list,String ability){
+        String requested=norm(ability);
+        String[][] aliases={{"str","strength","forca"},{"dex","dexterity","destreza"},
+            {"con","constitution","constituicao"},{"int","intelligence","inteligencia"},
+            {"wis","wisdom","sabedoria"},{"cha","charisma","carisma"}};
+        for(String[] group:aliases){
+            boolean match=false;for(String name:group)if(name.equals(requested))match=true;
+            if(match){for(String name:group)if(hasProficiency(list,name))return true;return false;}
+        }
+        return hasProficiency(list,ability);
+    }
 
     private boolean hasProficiency(String list,String skill){
         if(list==null||skill==null||skill.trim().isEmpty())return false;String needle=norm(skill);

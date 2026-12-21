@@ -63,8 +63,8 @@ final class DndRollContinuation {
         JSONArray history=previous.optJSONArray("resolved_checks");
         history=history==null?new JSONArray():new JSONArray(history.toString());
         JSONObject finished=new JSONObject().put("actor",receipt.optString("actor_name",previous.optString("character")))
-                .put("type",previous.optString("type","ability")).put("ability",previous.optString("ability"))
-                .put("skill",previous.optString("skill")).put("target",target(previous))
+                .put("type",DndPendingRollRules.kind(previous)).put("ability",previous.optString("ability"))
+                .put("skill",DndPendingRollRules.skill(previous)).put("target",target(previous))
                 .put("total",receipt.optInt("total")).put("dc",previous.optInt("dc"))
                 .put("outcome",receipt.optString("outcome"));
         history.put(finished);
@@ -93,8 +93,8 @@ final class DndRollContinuation {
     private static String fold(String value){return FictionTurnIntent.fold(value);}
     private static boolean sameIntent(JSONObject prior,JSONObject next){
         if(!fold(prior.optString("actor")).equals(fold(next.optString("character"))))return false;
-        if(!fold(prior.optString("type","ability")).equals(fold(next.optString("type","ability"))))return false;
-        String priorSkill=fold(prior.optString("skill")),nextSkill=fold(next.optString("skill"));
+        if(!DndPendingRollRules.kind(prior).equals(DndPendingRollRules.kind(next)))return false;
+        String priorSkill=fold(DndPendingRollRules.skill(prior)),nextSkill=fold(DndPendingRollRules.skill(next));
         if(!priorSkill.equals(nextSkill))return false;
         if(priorSkill.isEmpty()&&!fold(prior.optString("ability")).equals(fold(next.optString("ability"))))return false;
         String oldTarget=fold(prior.optString("target")),newTarget=fold(target(next));

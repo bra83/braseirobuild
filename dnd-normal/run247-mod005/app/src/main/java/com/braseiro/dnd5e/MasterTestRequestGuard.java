@@ -36,7 +36,7 @@ public final class MasterTestRequestGuard {
         if(test==null||!test.optBoolean("required",true))return false;
         if(!test.has("dc")||test.isNull("dc")||test.optInt("dc",0)<5||test.optInt("dc",0)>30)return false;
         String kind=test.optString("type","ability");
-        if(("ability".equalsIgnoreCase(kind)||kind.trim().isEmpty())
+        if(("ability".equalsIgnoreCase(kind)||kind.trim().isEmpty()||DndPendingRollRules.isSave(test))
                 &&test.optString("ability","").trim().isEmpty())return false;
         return !DndActionCheckPolicy.unresolvedOutcomeClaimed(envelope.optString("narration",""));
     }
