@@ -25,9 +25,9 @@ final class MasterTableSummary {
         if (sheet.has("temp_hp") && sheet.optInt("temp_hp") > 0) facts.add("PV temporários " + sheet.optInt("temp_hp"));
         StringBuilder out = new StringBuilder(join(facts, " • "));
         List<String> attributes=new ArrayList<>();
-        String[] keys={"str","dex","con","int_score","wis","cha"}, labels={"FOR","DES","CON","INT","SAB","CAR"};
-        for(int i=0;i<keys.length;i++){
-            String key=keys[i];if(hero.has(key)&&!hero.isNull(key))attributes.add(labels[i]+" "+hero.optInt(key));
+        String[] attributeKeys={"str","dex","con","int_score","wis","cha"}, labels={"FOR","DES","CON","INT","SAB","CAR"};
+        for(int i=0;i<attributeKeys.length;i++){
+            String key=attributeKeys[i];if(hero.has(key)&&!hero.isNull(key))attributes.add(labels[i]+" "+hero.optInt(key));
             else if(sheet.has(key)&&!sheet.isNull(key))attributes.add(labels[i]+" "+sheet.optInt(key));
         }
         if(!attributes.isEmpty())out.append("\n").append(join(attributes," • "));
