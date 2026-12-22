@@ -54,6 +54,7 @@ public final class NarrativeTurnKernelTest {
             new JSONObject().put("time_after","Noite"),new JSONObject(),java.util.Collections.emptyList());
         assertTrue(p.contains("Corredor, diante da porta do quarto"));assertTrue(p.contains("Garoa"));
         assertTrue(p.contains("segunda pessoa"));assertTrue(p.contains("três decisões"));
+        assertTrue(p.contains("companion_opinions.actions"));assertTrue(p.contains("não inventa outras alternativas"));
         assertFalse(p.contains("500 a 900 palavras"));
     }
 

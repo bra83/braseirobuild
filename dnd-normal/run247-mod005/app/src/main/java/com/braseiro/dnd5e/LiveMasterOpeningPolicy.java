@@ -30,7 +30,7 @@ final class LiveMasterOpeningPolicy {
             +"CENA CONFIRMADA:\n"+scene.toString()+"\nHERÓIS ATIVOS:\n"+roster.toString()+"\n"
             +"REGRAS RECUPERADAS (apenas pertinentes à abertura):\n"+(rules==null?"":rules)+"\n"
             +"Retorne SOMENTE JSON completo. protocol_version=1, narration primeiro; visual_prompt descreve apenas elementos visíveis. "
-            +"options: três ações distintas, cada uma com label, description, action e action_type, ancoradas no que realmente aconteceu. O host acrescenta a iniciativa do mundo. "
+            +"options: até três ações distintas do grupo, cada uma com label, description, action e action_type, ancoradas no que realmente aconteceu. Não invente opções se não houver oportunidade. O host acrescenta apenas a espera voluntária. "
             +TableNarrativeDirector.instruction(true,false)+CompanionTableDialogue.instruction()+" "
             +"scene_state: location e hex_id confirmados, objective e present_npcs com name, role, visual_description e present=true para cada NPC visível. "
             +"npc_updates: apenas personagens presentes, com name, role, present=true e visual_description, sem segredos. Figurantes anônimos só em present_npcs. "
