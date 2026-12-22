@@ -162,7 +162,10 @@ public final class WorldStateEngine {
 
     public synchronized boolean commit(final JSONObject report){/*BR_JSON_WRAP*/try{
         if(report==null)return false;
-        if(!report.optBoolean("preview_only",false)||report.optBoolean("committed",false))return false;
+        if(!report.optBoolean("preview_only",false)||report.optBoolean("committed",false)){
+            report.put("commit_error",commitRejectionMessage(report.optBoolean("committed",false)?"world_tick_already_committed":"world_tick_not_preview"));
+            return false;
+        }
         final String expected=report.optString("world_tick_fingerprint","").trim();
         final String expectedClocks=report.optString("world_clocks_fingerprint","").trim();
         final String expectedPayload=report.optString("world_tick_payload_fingerprint","").trim();
@@ -223,7 +226,7 @@ public final class WorldStateEngine {
                 if(events!=null&&!eventConsequences.applyTriggered(events))report.put("event_consequences_pending",true);
 
                 JSONObject simulation=report.optJSONObject("living_world_simulation");
-                if(simulation!=null&&!livingSimulation.commit(simulation))throw new Exception("A simulação do Mundo Vivo não pôde ser confirmada.");
+                if(simulation!=null&&!livingSimulation.commit(simulation))throw new Exception("A simulação do Mundo Vivo não pôde ser confirmada: "+simulation.optString("commit_error","prévia ausente ou já aplicada"));
 
                 // Only canonical elapsed game time may offer an optional encounter.
                 // Created within the same SQL transaction as day/time and world effects.

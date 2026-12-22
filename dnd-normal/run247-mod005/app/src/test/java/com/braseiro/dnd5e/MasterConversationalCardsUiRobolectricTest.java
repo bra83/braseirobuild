@@ -57,6 +57,7 @@ public final class MasterConversationalCardsUiRobolectricTest {
             Method render=method("addMasterTableOverview",LinearLayout.class);
             render.invoke(a,root);
             String compact=texts(root);assertTrue(compact,compact.contains("Auri")&&compact.contains("Wilem"));
+            assertFalse(compact,compact.toLowerCase(java.util.Locale.ROOT).contains("o que os companheiros acham"));
             assertFalse(compact,compact.contains("PV 24/24"));assertFalse(compact,compact.contains("SAB 17"));
             Button selector=find(root,"Só nomes ▾");assertNotNull(selector);
             String sheet=db.getCharacter(id).toString();

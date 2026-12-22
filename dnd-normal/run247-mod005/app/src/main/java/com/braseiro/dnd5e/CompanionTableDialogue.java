@@ -20,15 +20,19 @@ final class CompanionTableDialogue {
         return q.matches("o que (?:os |meus )?companheiros(?: presentes)? (?:acham|sugerem(?: fazer)?)[?.]*");
     }
     static String instruction(){
-        return "Em cada ponto de decisão relevante, faça a mesa conversar espontaneamente antes da pergunta final: "
-            +"um ou mais companheiros NÃO manuais fisicamente presentes oferecem uma contribuição concreta quando tiverem algo relevante. Não espere o jogador pedir opiniões. Não obrigue todos a falar ou repetir sugestões. Use companion_opinions:[{character_id:ID,speech:'fala em primeira pessoa, o que percebeu, proposta concreta e risco',reference_kind:'none|spell|item|feature',reference_name:'nome registrado, se houver'}]. "
-            +"São opiniões, NÃO ações realizadas: nenhuma rolagem, magia, deslocamento, recurso gasto ou novo fato oculto. "
-            +"Use só a ficha, recursos disponíveis e conhecimento acessível a esse personagem. Se sugerir magia, item ou característica específica, declare reference_kind e reference_name; não diga que a ação já foi realizada. Não repita na narration a fala enviada neste campo. "
-            +"Cada fala tem voz pessoal, refere-se a um detalhe observável da cena e oferece uma alternativa realizável em primeira pessoa. Evite relatório de ficha, probabilidades genéricas ou discurso sobre o motor. "
-            +"Não use companion_proposals para mera sugestão verbal; esse campo é somente para uma iniciativa material que exige autorização agora. Se o jogador ordenar expressamente a ação que acabou de ouvir, trate a ordem inequívoca como declaração do jogador e arbitre pelas regras, sem pedir a mesma decisão de novo. "
-            +"Se não houver interlocutor elegível ou houver teste pendente, companion_opinions=[].";
+        return "ESTILO DE MESA PRESENCIAL: faça a conversa acontecer na própria narração, sem solicitação, botão ou relatório de opiniões. "
+            +"Na abertura, nova situação, descoberta, complicação ou decisão relevante, cada companheiro elegível com contribuição útil deve participar com voz própria. Diferencie o que cada um nota pelos sentidos, perícias passivas e conhecimentos realmente acessíveis; depois deixe cada um oferecer uma ação concreta, diferente das demais, e sua razão, condição ou risco. Não faça todos repetirem uma única ideia. Permita discordância moral, cautela, humor e conversa entre eles quando coerentes com suas personalidades registradas. "
+            +"O Mestre fala com vocês, identifica quem percebe cada fato, responde em ordem aos jogadores e termina perguntando o que decidem. Não reimprima fichas, inventário ou regras no texto; informe somente mudanças confirmadas e significativas. "
+            +"Use companion_opinions:[{character_id:ID,speech:'fala direta em primeira pessoa',reference_kind:'none|spell|item|feature',reference_name:'nome ou chave exata da ficha registrada'}]. Não repita essas falas na narration. São contribuições verbais, não ações executadas: nenhuma rolagem, magia, deslocamento, gasto ou aquisição por este campo. "
+            +"Use somente companheiros não manuais fisicamente presentes, fatos observáveis, recursos disponíveis e conhecimento individual. Não torne descoberta de subgrupo pública antes de ser comunicada. Se sugerir magia, item ou característica, declare reference_kind e reference_name exatos; não invente capacidades. "
+            +"Quando o jogador autorizar expressamente uma proposta anterior (por exemplo, ordenar a um companheiro que faça o que sugeriu), identifique a ação inequívoca no diálogo anterior e trate como declaração do jogador: consulte regras, solicite o dado quando necessário, resolva o resultado verificado, informe alterações confirmadas; não transforme aprovação em outra rodada de sugestões. Se a referência for ambígua, esclareça sem executar. "
+            +"Use companion_proposals apenas para iniciativa material nova de companheiro com curadoria que carece de aprovação; não para fala, nem para re-pedir a decisão já autorizada. "
+            +"Se houver dado pendente, outros companheiros presentes podem reagir verbalmente enquanto aguardam, sem resolver a ação pendente, revelar seu resultado, iniciar outra mecânica ou mudar o foco da rolagem. Mantenha o pedido de dado como última instrução e não abra uma nova rodada de escolhas. Em batidas triviais ou cenas sem companheiro elegível, companion_opinions=[].";
     }
     static String append(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present){
+        return append(narration,proposals,heroes,controls,present,false);
+    }
+    static String append(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present,boolean awaitingRoll){
         if(narration==null) narration="";
         if(proposals==null||heroes==null||controls==null||present==null)return narration;
         StringBuilder lines=new StringBuilder();
@@ -57,6 +61,12 @@ final class CompanionTableDialogue {
         // accidental action after the invitation. It may follow a paragraph.
         String text=narration.trim();int split=text.lastIndexOf('\n');
         String tail=split>=0?text.substring(split+1).trim():text;
+        if(awaitingRoll){
+            // Keep the existing physical roll request as the final paragraph.
+            // No new generic decision prompt while a mechanical result is unresolved.
+            String before=split>=0?text.substring(0,split).trim():"";
+            return (before.isEmpty()?"":before+"\n\n")+lines+(tail.isEmpty()?"":"\n\n"+tail);
+        }
         if(tail.length()<160&&tail.endsWith("?")&&SceneSessionContinuity.fold(tail).matches("^(?:o que|qual|quais|como|quem|voc[eê]s?|e agora).*")){
             String before=split>=0?text.substring(0,split).trim():"";
             return (before.isEmpty()?"":before+"\n\n")+lines+"\n\n"+tail;

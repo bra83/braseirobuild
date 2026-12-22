@@ -43,6 +43,11 @@ public final class WorldTickFingerprint {
             return copy;
         }
         if(value instanceof JSONArray){JSONArray source=(JSONArray)value,copy=new JSONArray();for(int i=0;i<source.length();i++)copy.put(sealValue(source.opt(i)));return copy;}
+        // Android JSONObject writes integral doubles (9.0) as integers (9).
+        // The scene transaction copies the envelope through JSON before applying it.
+        // Seal numerical values, not their Java representation; never round time.
+        // Keep this normalization local to the world seal, not other stored hashes.
+        if(value instanceof Number)return new java.math.BigDecimal(value.toString()).stripTrailingZeros();
         return value;
     }
     private static String hash(String raw){

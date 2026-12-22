@@ -7066,7 +7066,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void sendMasterSideQuestion(String rawQuestion){
         String question=rawQuestion==null?"":rawQuestion.trim();if(question.length()==0){toast("Escreva uma pergunta ao Mestre.");return;}if(aiBusy){toast("Aguarde a resposta atual.");return;}
         if(MasterConsultationPresentation.internal(question)){toast("Essa solicitação antiga continha instruções internas. Faça uma nova pergunta.");return;}
-        if(!isMystaraWorld()&&CompanionTableDialogue.isRequest(question)){requestCompanionIdeas();return;}
+        if(!isMystaraWorld()&&CompanionTableDialogue.isRequest(question)){sendAi("Narrador",question,"PLAYER_ACTION");return;}
         if(CampaignContinuityGate.historicalQuestion(question)){
             sendAuditedContinuityQuestion(question);return;
         }
@@ -7657,10 +7657,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 render.run();dialog.dismiss();
             }).setNegativeButton("Cancelar",null).show());
         parent.addView(summary);
-        Button opinions=smallButton("O que os companheiros acham?",PANEL2);
-        opinions.setAllCaps(false);opinions.setEnabled(!aiBusy);
-        opinions.setOnClickListener(v->requestCompanionIdeas());
-        parent.addView(opinions);
     }
 
     /** Show every already validated choice with its reason; dispatch the original action object. */
@@ -9590,7 +9586,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     AppLog.w("MasterCompanions","Consulta diegética preservada sem efeitos.",failure);
                 }
             }
-            if(!isMystaraWorld()&&!nonAdvancing&&masterEnvelopeValid&&narrativeResponse&&!DndRollContinuation.requiresCheck(newPendingTest)){
+            if(!isMystaraWorld()&&!nonAdvancing&&masterEnvelopeValid&&narrativeResponse){
                 try{
                     List<JSONObject> tableHeroes=safeActiveCharacters();
                     JSONArray tableNames=ScenePhysicalCast.heroes(tableHeroes);
@@ -9605,7 +9601,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             if(SceneSessionContinuity.containsName(before,present.optString(i,"")))verified.put(present.opt(i));
                         present=verified;
                     }
-                    String withOpinions=CompanionTableDialogue.append(calculatedNarration,env.optJSONArray("companion_opinions"),tableHeroes,partyDirector.controlContract().optJSONArray("heroes"),present);
+                    String withOpinions=CompanionTableDialogue.append(calculatedNarration,env.optJSONArray("companion_opinions"),tableHeroes,partyDirector.controlContract().optJSONArray("heroes"),present,DndRollContinuation.requiresCheck(newPendingTest));
                     if(!hasInternalNarrationLeak(withOpinions)&&CampaignContinuityGate.contradiction(db.listJournal(),withOpinions).isEmpty())calculatedNarration=withOpinions;
                 }catch(Exception opinionsError){AppLog.w("MasterCompanions","Opiniões não anexadas; cena preservada.",opinionsError);}
             }
@@ -12347,20 +12343,12 @@ currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
     private String firstLooseArray(String raw){JSONArray values=parseLooseArray(raw);return values.length()==0?"":values.optString(0);}
     private String looseArrayLines(String raw){JSONArray values=parseLooseArray(raw);StringBuilder out=new StringBuilder();for(int i=0;i<values.length();i++){if(out.length()>0)out.append('\n');out.append(values.optString(i));}return out.toString();}
 
-    private void requestCompanionIdeas(){
-        if(aiBusy){toast("O Gemini está trabalhando; tente novamente depois.");return;}
-        if(isMystaraWorld()){sendMasterSideQuestion("O que os companheiros presentes acham?");return;}
-        if(!"Mestre IA".equals(currentScreen))navigate("Mestre IA");
-        sendAi("Narrador",CompanionTableDialogue.REQUEST,"PLAYER_ACTION");
-    }
     private void showPartyDirector(){
         ScrollView s=page("Companhia","Controle todos os protagonistas, declarações simultâneas, formação, conhecimento, missões e mundo persistente sem gastar chamadas do Gemini.");LinearLayout b=body(s);
         JSONObject party=db.getPartyState();List<JSONObject> heroes=partyDirector.activeHeroRoster();
         LinearLayout overview=card();overview.addView(text("DIRETOR DA COMPANHIA",18,GOLD,true));overview.addView(text(heroes.size()+" herói(s) em jogo • "+db.countPartyActions("queued")+" ação(ões) aguardando resolução\n"+(masterOrchestrator==null?"":masterOrchestrator.quotaStatus()),13,TEXT,false));
         Button addAction=button("+ DECLARAR AÇÃO DE UM HERÓI",GREEN);addAction.setOnClickListener(new View.OnClickListener(){public void onClick(View v){partyActionDialog();}});overview.addView(addAction);
         Button resolve=button("RESOLVER AÇÕES DA COMPANHIA EM UMA ÚNICA CENA",GOLD);resolve.setTextColor(Color.BLACK);resolve.setEnabled(db.countPartyActions("queued")>0);resolve.setOnClickListener(new View.OnClickListener(){public void onClick(View v){navigate("Mestre IA");sendAi("Narrador","Resolva agora as declarações simultâneas registradas para a companhia.");}});overview.addView(resolve);
-        Button companionIdeas=button("O QUE OS COMPANHEIROS ACHAM?",PANEL2);
-        companionIdeas.setOnClickListener(new View.OnClickListener(){public void onClick(View v){requestCompanionIdeas();}});overview.addView(companionIdeas);
         Button cognitiveAudit=button("AUDITAR NÚCLEO DO MESTRE",PANEL2);cognitiveAudit.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMasterCognitiveAudit();}});overview.addView(cognitiveAudit);
         final JSONObject lastApplied=stateTransactionManager==null?new JSONObject():stateTransactionManager.lastApplied();final String rollbackSnapshot=stateTransactionManager==null?"":stateTransactionManager.rollbackSnapshotName(lastApplied);if(lastApplied.length()>0&&rollbackSnapshot.length()>0){Button undo=button("DESFAZER ÚLTIMA RESOLUÇÃO CONFIRMADA",RED);undo.setOnClickListener(new View.OnClickListener(){public void onClick(View v){undoLastMasterResolution(lastApplied,rollbackSnapshot);}});overview.addView(undo);}
         b.addView(overview);

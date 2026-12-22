@@ -47,7 +47,7 @@ public final class CompanionAgencyEngine {
         StringBuilder b=new StringBuilder("\nRUN189 — COMPANHEIROS COM AGÊNCIA, sem override das regras compiladas.\n");
         b.append("Não narre nem escolha fala intencional ou ação por personagem EU CONTROLO. Silêncio não é autorização.\n");
         b.append("Companheiro autônomo só age por percepção acessível, interpretação falível, motivo individual e oportunidade ficcional. Não invente percepções sensoriais, magias, recursos ou segredos. Não force ação a cada batida; preserve o protagonismo do jogador.\n");
-        b.append("COMPANHEIRO COM CURADORIA: jamais narre a ação como concluída, gaste recurso, mova no mapa, role ou crie efeito. Apresente proposta com razão percebida no campo companion_proposals. Uma proposta é intenção, não fato. Sua resolução aguarda autorização e validação mecânica separadas.\n");
+        b.append("COMPANHEIRO COM CURADORIA: iniciativa material NÃO autorizada jamais é ação concluída, gasto, movimento ou efeito. Sugestão verbal é companion_opinions; iniciativa material nova que pede autorização é companion_proposals. Uma proposta é intenção, não fato. Ordem explícita do jogador referente à proposta inequívoca é a autorização daquela ação, não autorização ampla; aplique somente pela validação mecânica normal e dado exigido.\n");
         b.append("Em combate somente o combatente do turno pode iniciar ação. Sem rolagem automática quando a mesa exige rolagem manual.\n");
         if(adviceOnly)b.append("CONSULTA NÃO AVANÇANTE: apenas opiniões e hipóteses sem alterar tempo, mundo ou recursos; não execute nenhuma proposta nem cause eventos novos.\n");
         b.append("ELENCO CONTROLÁVEL E FATOS PERCEBIDOS (não inclui segredos do Mestre):\n");
@@ -94,7 +94,7 @@ public final class CompanionAgencyEngine {
             }
         }
         b.append("Relatos conhecidos (podem ser falsos; não validar ocultamente): ").append(known.toString()).append("\n");
-        b.append("Se houver iniciativa material de personagem curated, inclua campo adicional JSON: companion_proposals:[{character_id:ID,action:'',reason_observed:'',cost_risk:''}]. Não inclua essas ações em state_updates, combat.updates, deslocamentos ou eventos como efeitos já ocorridos. Para diálogo/observação gratuita sem custos, pode narrar com discrição.\n");
+        b.append("Se houver iniciativa material NOVA e ainda NÃO autorizada de personagem curated, inclua campo adicional JSON: companion_proposals:[{character_id:ID,action:'',reason_observed:'',cost_risk:''}]. Não inclua essas ações em state_updates, combat.updates, deslocamentos ou eventos como efeitos já ocorridos. Para diálogo/observação gratuita sem custos, pode narrar com discrição.\n");
         return b.toString();
     }
     private static String shorten(String s,int size){String t=(s==null?"":s).replaceAll("[\\r\\n]+"," ").trim();return t.length()>size?t.substring(0,size):t;}

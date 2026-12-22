@@ -66,6 +66,18 @@ public class CompanionTableDialogueTest {
         assertEquals(NARRATION,CompanionTableDialogue.append(NARRATION,null,party(),controls(),new JSONArray().put("Auri")));
         assertEquals(NARRATION,CompanionTableDialogue.append(NARRATION,new JSONArray().put("not an opinion"),party(),controls(),new JSONArray().put("Auri")));
     }
+    @Test public void companionReactionDuringPendingRollDoesNotOpenNewDecision()throws Exception{
+        String narration="Auri examina a inscrição.\n\nAuri, role Natureza.";
+        String result=CompanionTableDialogue.append(narration,new JSONArray().put(opinion(3,"Vou aguardar aqui, atento à entrada.")),party(),controls(),new JSONArray().put("Auri").put("Wilem"),true);
+        assertTrue(result,result.contains("Wilem: — Vou aguardar"));
+        assertTrue(result,result.endsWith("Auri, role Natureza."));
+        assertFalse(result,result.contains("O que vocês fazem?"));
+    }
+    @Test public void namedOrderUsesActionRouteButQuestionsRemainDialogue()throws Exception{
+        assertEquals(FictionTurnIntent.Kind.CHARACTER_ACTION,FictionTurnIntent.classify("Kvothe: Auri, faça o q disse.",new JSONObject(),"PLAYER_ACTION",party()));
+        assertEquals(FictionTurnIntent.Kind.CHARACTER_SPEECH,FictionTurnIntent.classify("Auri, o que você acha?",new JSONObject(),"PLAYER_ACTION",party()));
+        assertEquals(FictionTurnIntent.Kind.CHARACTER_ACTION,FictionTurnIntent.classify("Auri, examine a pedra.",new JSONObject(),"PLAYER_ACTION",party()));
+    }
     @Test public void filtersExplicitMissingResourcesAndCompletedActions()throws Exception{
         JSONObject druid=h(2,"Auri",25).put("spells","Bom Fruto; Fogo Feérico")
             .put("sheet_json",new JSONObject().put("inventory_ledger",new JSONArray().put(new JSONObject().put("name","Poção").put("quantity",0))).toString());

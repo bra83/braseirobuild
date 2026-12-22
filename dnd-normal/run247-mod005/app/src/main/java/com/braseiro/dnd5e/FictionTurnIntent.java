@@ -80,6 +80,12 @@ public final class FictionTurnIntent {
             if(hero==null)continue;
             String name=fold(hero.optString("name",""));
             if(name.isEmpty())continue;
+            // A direct instruction to a hero is a player declaration, not merely NPC chatter.
+            // This routes the request to adjudication; it never grants a roll or resource.
+            if(q.startsWith(name+" ")&&!clean.contains("?")){
+                String order=q.substring(name.length()).trim();
+                if(order.matches("^(?:faca|pode fazer|va em frente|tente|execute|use|conjure|lance|transforme se|procure|investigue|examine|ataque|proteja|vigie|ajude|siga|entre|suba|desca|abra|pegue|avance|recue|volte|espere|fique)\\b.*"))return Kind.CHARACTER_ACTION;
+            }
             if(q.startsWith(name+" ")&&(clean.contains("?")||clean.matches("(?iu)^"+java.util.regex.Pattern.quote(hero.optString("name").trim())+"\\s*,.*")))return Kind.CHARACTER_SPEECH;
             if(q.matches("^(?:eu )?(?:pergunto|questiono|digo|falo|converso|respondo|indago|perguntar|questionar|falar|dizer) (?:a |ao |para |com )?"+java.util.regex.Pattern.quote(name)+"\\b.*"))return Kind.CHARACTER_SPEECH;
         }
