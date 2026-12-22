@@ -204,6 +204,7 @@ public final class BraseiroNarrativeDirector {
             String[] arrays={"state_updates","npc_updates","npc_cognition_updates","knowledge_updates","quest_updates","faction_updates","guild_updates","clock_updates","world_events","event_resolutions","pending_resolutions","map_updates","tactical_updates","journal_updates"};
             for(String key:arrays)envelope.put(key,new JSONArray());
             envelope.put("pending_test",JSONObject.NULL);
+            envelope.put("companion_proposals",new JSONArray());
             envelope.put("options",new JSONArray());
             envelope.put("scene_state",new JSONObject());
             envelope.put("combat",new JSONObject().put("action","none").put("enemies",new JSONArray()).put("updates",new JSONArray()).put("reason","consulta não diegética"));

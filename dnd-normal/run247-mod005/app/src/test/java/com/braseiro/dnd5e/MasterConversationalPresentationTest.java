@@ -62,14 +62,21 @@ public class MasterConversationalPresentationTest {
         assertTrue(dialogue.startsWith("Auri: — Eu posso examinar"));
         assertFalse(dialogue.contains("Wilem:"));assertTrue(dialogue.endsWith("O que vocês fazem?"));
     }
+    @Test public void protocolVersionPreservesStructuredSpeech()throws Exception{
+        JSONObject response=new JSONObject().put("protocol_version",1).put("narration","Vocês aguardam.")
+            .put("companion_opinions",new JSONArray().put(new JSONObject().put("character_id",2).put("speech","Eu sugiro observar antes de agir.")));
+        assertEquals(1,MasterProtocolV1.enforce(response).getJSONArray("companion_opinions").length());
+    }
     @Test public void frozenCompanionRequestCannotCarryWorldUpdates()throws Exception{
         JSONObject envelope=new JSONObject().put("narration","Eles discutem.")
             .put("state_updates",new JSONArray().put(new JSONObject().put("hp",0)))
             .put("scene_state",new JSONObject().put("clock_hour",12))
+            .put("companion_proposals",new JSONArray().put(new JSONObject().put("character_id",2).put("action","Avançar")))
             .put("companion_opinions",new JSONArray().put(new JSONObject().put("character_id",2).put("speech","Eu sugiro observar antes de agir.")));
         JSONObject safe=BraseiroNarrativeDirector.freezeEnvelope(envelope,CompanionTableDialogue.REQUEST,"PLAYER_ACTION");
         assertEquals(0,safe.getJSONArray("state_updates").length());
         assertEquals(0,safe.getJSONObject("scene_state").length());
+        assertEquals(0,safe.getJSONArray("companion_proposals").length());
         assertEquals(1,safe.getJSONArray("companion_opinions").length());
         assertTrue(safe.optBoolean("_non_advancing"));
     }
