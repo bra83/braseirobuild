@@ -59,6 +59,32 @@ final class PartyTurnBatch {
             if(SceneSessionContinuity.containsName(local,e.getKey()))return e.getKey()+": "+e.getValue();
         return "";
     }
+    /** Split provider prose by explicit character vocatives, including local
+     * characters sharing one room. A group paragraph is not permission to
+     * attribute another hero's success to the character awaiting a die. */
+    static Map<String,String> perspectives(String batch,String narration){
+        LinkedHashMap<String,StringBuilder> passages=new LinkedHashMap<>();
+        for(String name:parse(batch).keySet())passages.put(name,new StringBuilder());
+        String speaker="";
+        for(String line:(narration==null?"":narration).split("\\r?\\n")){
+            String n=SceneSessionContinuity.fold(line);
+            if(n.isEmpty())continue;
+            if(n.startsWith("enquanto isso")){
+                speaker="";
+                for(String name:passages.keySet())if(SceneSessionContinuity.mentions(line,name)){speaker=name;break;}
+            }else{
+                for(String name:passages.keySet()){
+                    String f=SceneSessionContinuity.identity(name);
+                    if(n.equals(f)||n.startsWith(f+" ")){speaker=name;break;}
+                }
+                if(n.startsWith("o que voces fazem")||n.startsWith("voces "))speaker="";
+            }
+            if(passages.containsKey(speaker))passages.get(speaker).append(line).append('\n');
+        }
+        Map<String,String> result=new LinkedHashMap<>();
+        for(Map.Entry<String,StringBuilder> e:passages.entrySet())result.put(e.getKey(),e.getValue().toString());
+        return result;
+    }
     static boolean includesPerception(String input){
         for(String action:parse(input).values())if(DndActionCheckPolicy.activePerceptionSearch(action))return true;
         return false;

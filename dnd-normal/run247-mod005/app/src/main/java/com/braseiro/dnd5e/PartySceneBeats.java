@@ -113,30 +113,71 @@ final class PartySceneBeats {
             if(id<=0||name.isEmpty()||!ids.add(id))continue;
             boolean local=SceneSessionContinuity.containsName(here,name);
             String location=where(physical,name);
-            JSONArray actions=new JSONArray();
+            JSONArray actions=new JSONArray(),details=new JSONArray();
             JSONObject p=opinion(suggestions,id);
-            if(p!=null&&(local?"local":"parallel").equals(p.optString("scope","local"))
-                    &&(p.optString("location","").trim().isEmpty()||same(location,p.optString("location")))){
-                String view=section(narration,name,local);
+            String view=section(narration,name,local);
+            boolean matching=p!=null&&(local?"local":"parallel").equals(p.optString("scope","local"))
+                    &&(p.optString("location","").trim().isEmpty()||same(location,p.optString("location")));
+            if(matching){
                 JSONArray candidates=p.optJSONArray("actions");
                 if(candidates==null||candidates.length()==0)candidates=new JSONArray().put(p);
                 Set<String> used=new HashSet<>();
                 for(int j=0;j<candidates.length()&&actions.length()<3;j++){
                     JSONObject entry=candidates.optJSONObject(j);
+                    if(entry==null&&candidates.opt(j) instanceof String)
+                        entry=new JSONObject().put("action",candidates.optString(j));
                     if(entry==null)continue;
                     String a=entry.optString("action","").trim();
-                    if(!safe(a)||!CompanionTableDialogue.referenceAllowed(h,entry)||!used.add(SceneSessionContinuity.fold(a)))continue;
+                    if(!safe(a)||!CompanionTableDialogue.referenceAllowed(h,entry)||CompanionCapabilities.exhaustedResourceMentioned(h,a)||!used.add(SceneSessionContinuity.fold(a)))continue;
                     if(!local&&mentionsOtherGroup(a,here))continue;
                     if(!view.isEmpty()&&!SceneActionEvidence.physicallyGrounded(view,a))continue;
                     if(!local&&view.isEmpty()&&location.isEmpty())continue;
                     actions.put(a);
+                    JSONObject detail=new JSONObject().put("action",a);
+                    for(String field:new String[]{"reference_kind","reference_name","reason","cost_risk"}){
+                        String v=entry.optString(field,"").trim();
+                        if(v.isEmpty()&&"reason".equals(field))v=entry.optString("reason_observed","").trim();
+                        if(clean(v,240)&&(!(!local&&mentionsOtherGroup(v,here))))detail.put(field,v);
+                    }
+                    details.put(detail);
+                }
+            }
+            // Compatibility with a Gemini response where the companion
+            // actually spoke a proposal but omitted its structured action.
+            // This is verbatim provider content, not a native invented idea.
+            if(actions.length()==0&&(p==null||matching)&&(!local?(!view.isEmpty()&&!location.isEmpty()):true)){
+                String speech=matching?p.optString("speech","").trim():"";
+                if(!isSuggestion(speech))speech=spokenSuggestion(view,name);
+                if(isSuggestion(speech)&&safe(speech)&&!CompanionCapabilities.exhaustedResourceMentioned(h,speech)&&(!(!local&&mentionsOtherGroup(speech,here)))
+                        &&(p==null||CompanionTableDialogue.referenceAllowed(h,p))){
+                    String declaration="Tento executar a proposta: "+speech.replace('?','.');
+                    if(safe(declaration)&&SceneActionEvidence.physicallyGrounded(view,declaration)){
+                        JSONObject detail=new JSONObject().put("action",declaration).put("label",speech);
+                        if(p!=null)for(String key:new String[]{"reference_kind","reference_name"}){
+                            String v=p.optString(key,"");if(clean(v,140))detail.put(key,v);
+                        }
+                        actions.put(declaration);details.put(detail);
+                    }
                 }
             }
             rows.put(new JSONObject().put("character_id",id).put("name",name).put("local",local)
                 .put("location",location).put("activity",activities==null?"":activities.optString(name,""))
-                .put("actions",actions).put("action",actions.optString(0,"")));
+                .put("actions",actions).put("suggestions",details).put("action",actions.optString(0,"")));
         }
         return rows;
+    }
+    static boolean isSuggestion(String speech){
+        if(speech==null||speech.length()>250)return false;
+        String s=SceneSessionContinuity.fold(speech);
+        return s.matches(".*\\b(?:posso|poderia|sugiro|proponho|que tal|se quiserem posso|tenho uma ideia)\\b.*")
+            &&CompanionTableDialogue.advisoryOnly(speech);
+    }
+    static String spokenSuggestion(String view,String name){
+        if(view==null||name==null||name.isEmpty())return "";
+        Pattern quote=Pattern.compile("(?im)^\\s*"+Pattern.quote(name)+"\\s*:\\s*[—–-]\\s*([^\\r\\n]{8,250})\\s*$");
+        Matcher m=quote.matcher(view);
+        while(m.find())if(isSuggestion(m.group(1)))return m.group(1).trim();
+        return "";
     }
     static boolean mentionsOtherGroup(String text,JSONArray other){
         if(other!=null)for(int i=0;i<other.length();i++)if(SceneSessionContinuity.mentions(text,ScenePresencePolicy.name(other.opt(i))))return true;

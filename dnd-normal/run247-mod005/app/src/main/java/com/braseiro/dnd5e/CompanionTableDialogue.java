@@ -23,10 +23,10 @@ final class CompanionTableDialogue {
         return "MESA VIVA: cada companheiro interpretado pelo Mestre tem voz e iniciativa própria, conforme seu modo de controle. "
             +"A narração contém a conversa e as perspectivas dos subgrupos; não espere um botão de consulta. "
             +"companion_opinions é o resumo estruturado que acompanha a ficção, com character_id, scope, location, activity, speech, action e actions. "
-            +"Para manual, speech vazio e apenas alternativas editáveis. Para curadoria, iniciativa material nova aguarda aprovação em companion_proposals; autorização inequívoca do jogador é declaração executável conforme as regras. "
+            +"Para manual, speech vazio, mas alternativas da própria ficha são exibidas como sugestões não canônicas de jogo. Para curadoria, a proposta falada e a escolha em companion_opinions.actions ficam na cena; só a seleção ou autorização inequívoca do jogador permite tentar. Não envie companion_proposals no fluxo normal de narração. "
             +"Para um teste pendente, mantenha o pedido de dado por último, sem antecipar consequências dependentes; preserve todas as declarações ainda em resolução. "
             +"Não reproduza fala já incluída na narração nem compartilhe descobertas entre subgrupos separados. Use referências exatas das fichas para magias, itens e características. "
-            +"Ações individuais devem nascer da situação atual, nunca de um modelo fixo de classe.";
+            +"Ações individuais devem nascer da situação atual, nunca de um modelo fixo de classe. O companheiro não precisa esperar uma consulta: quando identifica uma possibilidade concreta, sugere espontaneamente como contribuir com os poderes, perícias e itens que tem de fato, explicando o objetivo e o custo ou risco. A fala é sugestão, não resultado.";
     }
     static String append(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present){
         return append(narration,proposals,heroes,controls,present,false);
@@ -54,9 +54,9 @@ final class CompanionTableDialogue {
             if(original.length()<12||original.length()>600||original.contains("{")||original.contains("}")||original.contains("```"))continue;
             String speech=GeneratedTextSanitizer.narrative(original).replaceAll("[\\r\\n]+"," ").trim();
             if(speech.length()<12||speech.length()>600||MasterConsultationPresentation.internal(speech)||speech.matches("(?i).*(mechanical_basis|pending_test|state_updates|game_bus|control_contract|protocol_version).*"))continue;
-            if(!advisoryOnly(speech)||!referenceAllowed(hero,proposal))continue;
+            if(!advisoryOnly(speech)||!referenceAllowed(hero,proposal)||CompanionCapabilities.exhaustedResourceMentioned(hero,speech))continue;
             if(remote&&PartySceneBeats.mentionsOtherGroup(speech,present))continue;
-            if(alreadySpoke(narration,name,speech)||(remote&&!PartySceneBeats.section(narration,name,false).isEmpty())){seen.add(id);continue;}
+            if(alreadySpoke(narration,name,speech)){seen.add(id);continue;}
             if(remote){
                 String location=away.optString(name,"").trim();
                 if(location.length()>100||location.contains("\n")||MasterConsultationPresentation.internal(location))location="";
@@ -93,44 +93,7 @@ final class CompanionTableDialogue {
         // This is defense in depth, not a natural-language mechanics engine.
         return !n.matches(".*\\b(?:conjurei|lancei|gastei|rolei|causei|me transformei|peguei|recolhi|atravessei|entrei|ataquei|matei|derrotei|curei|usei)\\b.*");
     }
-    static boolean referenceAllowed(JSONObject hero,JSONObject proposal){
-        String kind=proposal.optString("reference_kind","none"),name=proposal.optString("reference_name","").trim();
-        if(("none".equals(kind)||kind.isEmpty())&&name.isEmpty())return true;
-        if(name.isEmpty())return false;
-        JSONObject sheet=hero.optJSONObject("sheet_json");
-        if(sheet==null)try{sheet=new JSONObject(hero.optString("sheet_json","{}"));}catch(Exception ignored){sheet=new JSONObject();}
-        if("spell".equals(kind)){
-            return SceneSessionContinuity.mentions(hero.optString("spells",""),name)
-                ||SceneSessionContinuity.mentions(sheet.optString("spells",""),name)
-                ||SceneSessionContinuity.mentions(sheet.optString("prepared_spells",""),name);
-        }
-        if("item".equals(kind)){
-            JSONArray ledger=sheet.optJSONArray("inventory_ledger");
-            if(ledger==null)return SceneSessionContinuity.mentions(hero.optString("equipment",""),name)
-                ||SceneSessionContinuity.mentions(sheet.optString("equipment",""),name);
-            for(int i=0;i<ledger.length();i++){
-                JSONObject item=ledger.optJSONObject(i);
-                if(item!=null&&item.optInt("quantity",0)>0&&SceneSessionContinuity.identity(name).equals(SceneSessionContinuity.identity(item.optString("name"))))return true;
-            }
-            return false;
-        }
-        if("feature".equals(kind)){
-            for(String bucket:new String[]{"class_resources","subclass_resources","species_resources","feat_resources","volo_feat_resources"}){
-                JSONObject res=sheet.optJSONObject(bucket);
-                if(res==null)continue;
-                java.util.Iterator<String> keys=res.keys();
-                while(keys.hasNext()){
-                    String key=keys.next();JSONObject entry=res.optJSONObject(key);
-                    if(entry!=null&&(SceneSessionContinuity.identity(name).equals(SceneSessionContinuity.identity(key))
-                        ||SceneSessionContinuity.identity(name).equals(SceneSessionContinuity.identity(entry.optString("label")))))
-                        return entry.has("current")&&entry.optInt("current",0)>0;
-                }
-            }
-            for(String field:new String[]{"features","class_features","subclass_features","species_features","feats"})
-                if(SceneSessionContinuity.mentions(sheet.optString(field,""),name))return true;
-        }
-        return false;
-    }
+    static boolean referenceAllowed(JSONObject hero,JSONObject proposal){return CompanionCapabilities.referenceAllowed(hero,proposal);}
     private static JSONObject hero(List<JSONObject> heroes,long id){
         for(JSONObject h:heroes)if(h!=null&&h.optLong("id",0)==id)return h;
         return null;
@@ -147,7 +110,8 @@ final class CompanionTableDialogue {
     }
     private static boolean alreadySpoke(String narration,String name,String speech){
         if(SceneSessionContinuity.fold(narration).contains(SceneSessionContinuity.fold(speech)))return true;
-        String speaker=Pattern.quote(name);
-        return Pattern.compile("(?im)^\\s*"+speaker+"\\s*:\\s*[-—–]").matcher(narration).find();
+        // A character may have spoken already about a different subject.
+        // Never suppress a newly suggested plan just because the name appeared.
+        return false;
     }
 }

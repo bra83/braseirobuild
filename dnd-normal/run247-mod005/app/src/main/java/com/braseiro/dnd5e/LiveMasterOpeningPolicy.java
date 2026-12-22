@@ -28,6 +28,7 @@ final class LiveMasterOpeningPolicy {
             +LiveMasterAcceptance.canonicalInstruction(scene,action)+"\n"
             +"AVENTURA PRINCIPAL PRIVADA:\n"+source.toString()+"\n"
             +"CENA CONFIRMADA:\n"+scene.toString()+"\nHERÓIS ATIVOS:\n"+roster.toString()+"\n"
+            +CompanionCapabilities.prompt(heroes)
             +"REGRAS RECUPERADAS (apenas pertinentes à abertura):\n"+(rules==null?"":rules)+"\n"
             +"Retorne SOMENTE JSON completo. protocol_version=1, narration primeiro; visual_prompt descreve apenas elementos visíveis. "
             +"options: até três ações distintas do grupo, cada uma com label, description, action e action_type, ancoradas no que realmente aconteceu. Não invente opções se não houver oportunidade. O host acrescenta apenas a espera voluntária. "

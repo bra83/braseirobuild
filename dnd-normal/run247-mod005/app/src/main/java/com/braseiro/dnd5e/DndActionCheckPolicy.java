@@ -37,6 +37,7 @@ public final class DndActionCheckPolicy {
 
     /** Deliberate sensory search for a possible hidden presence. */
     public static boolean activePerceptionSearch(String action){
+        if(PartyTurnBatch.isBatch(action))return false; // no single global actor for a batch
         String n=fold(action);
         if(n.isEmpty()||resolvedRoll(n)||isQuestion(n))return false;
         if(n.matches("^(?:consulta auxiliar|mestre|qual|como funciona|se|pergunto|eu pergunto|questiono|falo|digo)\\b.*"))return false;
@@ -111,6 +112,7 @@ public final class DndActionCheckPolicy {
     }
     public static boolean missingRequiredResolution(String action,JSONObject envelope,boolean rollRecorded){
         if(rollRecorded||resolvedRoll(fold(action)))return false;
+        if(PartyTurnBatch.isBatch(action))return missingBatchResolution(action,envelope);
         JSONObject pending=envelope==null?null:envelope.optJSONObject("pending_test");
         // A pending roll authorizes asking for the die, not narrating its
         // result. Check the narration even when the model supplied a
@@ -124,6 +126,39 @@ public final class DndActionCheckPolicy {
         if(explicitTest(action)||activePerceptionSearch(action))return true;
         if(!consequentialChallenge(action,null))return false;
         return unresolvedOutcomeClaimed(envelope==null?"":envelope.optString("narration",""));
+    }
+
+    private static boolean missingBatchResolution(String action,JSONObject env){
+        java.util.Map<String,String> declarations=PartyTurnBatch.parse(action);
+        String prose=env==null?"":env.optString("narration","");
+        java.util.Map<String,String> views=PartyTurnBatch.perspectives(action,prose);
+        JSONObject pending=env==null?null:env.optJSONObject("pending_test");
+        boolean hasPending=pending!=null&&pending.optBoolean("required",true)&&pending.length()>0;
+        String pendingName=hasPending?pending.optString("character",pending.optString("character_name","")):"";
+        boolean anyMandatory=false,anyAssigned=false;
+        for(java.util.Map.Entry<String,String> e:declarations.entrySet()){
+            String who=e.getKey(),decl=e.getValue();
+            boolean sensory=activePerceptionSearch(decl),mandatory=explicitTest(decl)||sensory;
+            anyMandatory|=mandatory;
+            boolean affected=mandatory||consequentialChallenge(decl,null);
+            String view=views.get(who);
+            if(view!=null&&!view.trim().isEmpty())anyAssigned=true;
+            if(!affected)continue;
+            if(mandatory&&!hasPending)return true;
+            // The pending die can belong to another declared character.
+            // A statement about this hero's unresolved attempt is still
+            // prohibited, while a different hero's harmless success is not.
+            String local=fold(view).replaceAll("\\b"+java.util.regex.Pattern.quote(fold(who))+"\\b","voce");
+            if(unresolvedOutcomeClaimed(local)||(sensory&&perceptionOutcomeClaimed(local)))return true;
+        }
+        if(hasPending&&anyMandatory){
+            boolean belongs=false;
+            for(String name:declarations.keySet())if(SceneSessionContinuity.identity(name).equals(SceneSessionContinuity.identity(pendingName)))belongs=true;
+            if(!belongs)return true;
+        }
+        // No character attribution: cannot safely certify a claimed outcome
+        // for a mandatory check. Do not fail an otherwise valid concise request for dice.
+        return anyMandatory&&!anyAssigned&&(unresolvedOutcomeClaimed(prose)||perceptionOutcomeClaimed(prose));
     }
 
     public static String suggestedSkill(String action){

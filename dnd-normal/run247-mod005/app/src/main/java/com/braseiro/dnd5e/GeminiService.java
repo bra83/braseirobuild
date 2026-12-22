@@ -198,7 +198,8 @@ public class GeminiService {
             MasterRemoteRecovery.Result result=null;String failure=null;
             try{
                 ensureKey(apiKey);
-                final boolean progressive=system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
+                final boolean batch=(system!=null&&system.contains("BRAS_PARALLEL_TURN"))||PartyTurnBatch.isBatch(prompt);
+                final boolean progressive=!batch&&system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
                 JSONObject body=buildTextBody(progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris,history);
                 final boolean[] emitted={false};
                 MasterRemoteRecovery.Attempt attempt=(candidate,route,timeout)->{
@@ -207,7 +208,7 @@ public class GeminiService {
                     catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0])throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
                 };
                 List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);
-                result=progressive?MasterRemoteRecovery.run(models,attempt):MasterRemoteRecovery.runLegacy(models,attempt);
+                result=batch?MasterRemoteRecovery.runBatch(models,attempt):progressive?MasterRemoteRecovery.run(models,attempt):MasterRemoteRecovery.runLegacy(models,attempt);
                 rememberWorkingModel("last_text_model_ok",result.model);
             }catch(Exception error){failure=FictionTurnTrace.redact(clean(error));}
             if(result!=null){masterTransportLog(id,"remote_complete",queued,"model="+result.model);cb.onSuccess(result.text);}

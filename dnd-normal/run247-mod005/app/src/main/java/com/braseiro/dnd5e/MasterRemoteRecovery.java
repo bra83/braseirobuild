@@ -50,6 +50,31 @@ final class MasterRemoteRecovery {
         }
         throw new Failure(0,"Nenhuma rota remota concluiu a resposta: "+String.join(" | ",errors));
     }
+    /** Concurrent declarations use buffered SSE: no draft leaves the
+     * transport until a complete envelope is available. One bounded recovery
+     * is allowed; the same original declarations and host turn ID are reused. */
+    static Result runBatch(List<String> models,Attempt attempt)throws Exception{
+        if(models==null||models.isEmpty())throw new Failure(0,"Nenhum modelo configurado.");
+        String model=models.get(0);
+        try{
+            String text=attempt.request(model,Route.STREAM,110000);
+            if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new Failure(0,"envelope SSE incompleto");
+            return new Result(model,text);
+        }catch(Exception first){
+            int code=status(first);
+            if(code==401||code==403||code==400)throw first;
+            boolean reserve=(code==429||code==503||code==404)&&models.size()>1;
+            if((code==429||code==404)&&!reserve)throw first;
+            String retryModel=reserve?models.get(1):model;
+            try{
+                String text=attempt.request(retryModel,Route.DIRECT,100000);
+                if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new Failure(0,"envelope direto incompleto");
+                return new Result(retryModel,text);
+            }catch(Exception second){
+                throw new Failure(status(second),"Rodada simultânea preservada: "+describe(first)+" | recuperação: "+describe(second));
+            }
+        }
+    }
     static Result runLegacy(List<String> models,Attempt attempt) throws Exception {
         ArrayList<String> errors=new ArrayList<>();
         for(int i=0;i<models.size()&&i<2;i++){

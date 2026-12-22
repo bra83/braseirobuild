@@ -7676,7 +7676,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             JSONArray rows=PartySceneBeats.build(heroes,physical,null,story);
             if(rows.length()==0)return;
             parent.addView(text("AÇÕES SIMULTÂNEAS",15,GOLD,true));
-            parent.addView(text("Selecione quem age, escolha ou escreva a ação de cada um e resolva em conjunto.",12,MUTED,false));
+            parent.addView(text("Escolha as ideias dos personagens ou declare outra ação. Você pode combinar várias e resolver tudo junto.",12,MUTED,false));
             final boolean editable=!mustRoll&&!aiBusy&&provisionalNarrativeTransactionId<=0;
             final ArrayList<CheckBox> selected=new ArrayList<>();
             final ArrayList<EditText> declarations=new ArrayList<>();
@@ -7697,13 +7697,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final String name=row.optString("name");
                 final boolean local=row.optBoolean("local",true);
                 final String at=row.optString("location","").trim();
-                JSONArray suggestions=new JSONArray();
+                JSONArray suggestions=new JSONArray(),proposalDetails=new JSONArray();
                 String activity=row.optString("activity","");
                 if(stored!=null)for(int j=0;j<stored.length();j++){
                     JSONObject candidate=stored.optJSONObject(j);
                     if(candidate!=null&&candidate.optLong("character_id")==id&&name.equals(candidate.optString("name"))
                             &&local==candidate.optBoolean("local")&&SceneSessionContinuity.fold(at).equals(SceneSessionContinuity.fold(candidate.optString("location","")))){
                         JSONArray supplied=candidate.optJSONArray("actions");if(supplied!=null)suggestions=supplied;
+                        JSONArray details=candidate.optJSONArray("suggestions");if(details!=null)proposalDetails=details;
                         if(activity.isEmpty())activity=candidate.optString("activity","");
                         break;
                     }
@@ -7717,13 +7718,31 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final EditText actionInput=input("Escreva a ação de "+name,"",true);
                 actionInput.setMinLines(2);actionInput.setVisibility(View.GONE);actionInput.setEnabled(editable);
                 selected.add(pick);declarations.add(actionInput);names.add(name);
+                String control=CompanionAgencyEngine.mode(db.getCharacterControl(id).optString("control_mode","manual"));
                 for(int j=0;j<suggestions.length();j++){
                     String proposed=suggestions.optString(j,"").trim();if(!PartySceneBeats.safe(proposed))continue;
+                    JSONObject detail=proposalDetails.optJSONObject(j);
+                    if(detail!=null&&!proposed.equals(detail.optString("action")))detail=null;
+                    final JSONObject capability=detail;
+                    if(capability!=null&&!CompanionTableDialogue.referenceAllowed(db.getCharacter(id),capability))continue;
                     final String draft=proposed;
-                    Button choice=smallButton(draft,PANEL2);choice.setAllCaps(false);choice.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                    String caption=detail==null?draft:detail.optString("label",draft);
+                    Button choice=smallButton(("manual".equals(control)?"Escolher: ":"Sugestão de "+name+": ")+caption,PANEL2);
+                    choice.setAllCaps(false);choice.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
                     choice.setEnabled(editable);
-                    choice.setOnClickListener(v->{pick.setChecked(true);actionInput.setText(draft);actionInput.setSelection(actionInput.length());refresh.run();});
+                    choice.setOnClickListener(v->{
+                        if(capability!=null&&!CompanionTableDialogue.referenceAllowed(db.getCharacter(id),capability)){toast("O recurso ou habilidade não está mais disponível.");return;}
+                        pick.setChecked(true);actionInput.setText(draft);actionInput.setSelection(actionInput.length());refresh.run();
+                    });
                     group.addView(choice,new LinearLayout.LayoutParams(-1,-2));
+                    if(detail!=null){
+                        StringBuilder explanation=new StringBuilder();
+                        String ref=detail.optString("reference_name",""),reason=detail.optString("reason",""),risk=detail.optString("cost_risk","");
+                        if(!ref.isEmpty())explanation.append(ref);
+                        if(!reason.isEmpty())explanation.append(explanation.length()==0?"":" · ").append(reason);
+                        if(!risk.isEmpty())explanation.append(explanation.length()==0?"":"\n").append("Custo/risco: ").append(risk);
+                        if(explanation.length()>0)group.addView(text(explanation.toString(),12,MUTED,false));
+                    }
                 }
                 group.addView(actionInput,new LinearLayout.LayoutParams(-1,-2));
                 pick.setOnCheckedChangeListener((button,checked)->{actionInput.setVisibility(checked?View.VISIBLE:View.GONE);refresh.run();});
@@ -8957,8 +8976,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     updateAdventureStartupMessage(writingStatus);updateNarratorBusyUi();
                     final ArrayList<String> noRemoteFiles=new ArrayList<String>();
                     armRemoteMasterDeadline(requestId,mode,userText,inputChannel);
-                    final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":" BRAS_PROGRESSIVE_MASTER")+"\n"+sys):sys;
-                    if("Narrador".equals(mode)&&!isMystaraWorld()&&!masterSideQueryActive&&"PLAYER_ACTION".equals(inputChannel)
+                    final boolean simultaneousTurn="Narrador".equals(mode)&&!isMystaraWorld()&&PartyTurnBatch.isBatch(userText);
+                    final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":simultaneousTurn?" BRAS_PARALLEL_TURN":" BRAS_PROGRESSIVE_MASTER")+"\n"+sys):sys;
+                    if(simultaneousTurn)setStatus("Resolvendo as ações em conjunto; aguardando a resposta completa do Mestre…");
+                    if("Narrador".equals(mode)&&!isMystaraWorld()&&!simultaneousTurn&&!masterSideQueryActive&&"PLAYER_ACTION".equals(inputChannel)
                         &&skippedSearch&&!activeTurnNonAdvancing(userText)&&!DndActionCheckPolicy.explicitTest(userText)
                         &&!DndActionCheckPolicy.consequentialChallenge(userText,null)
                         &&(pendingTest==null||pendingTest.length()==0)
@@ -9003,7 +9024,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         ui.postDelayed(new Runnable(){public void run(){
             if(id!=aiRequestGeneration||remoteMasterRequest!=id||!aiBusy)return;
             long now=android.os.SystemClock.elapsedRealtime();
-            if(!RemoteMasterTransportPolicy.expired(started,remoteMasterLastProgress,now)){ui.postDelayed(this,15000L);return;}
+            if(!RemoteMasterTransportPolicy.expired(started,remoteMasterLastProgress,now,PartyTurnBatch.isBatch(action))){ui.postDelayed(this,15000L);return;}
             remoteMasterRequest=-1L;++aiRequestGeneration;
             AppExecutors.masterPreparationTimedOut(AppExecutors.masterRemote());
             markGeminiRequestFailed(mode,action,channel,"Gemini não concluiu a resposta dentro do limite de comunicação. A ação e as regras recuperadas continuam salvas; nenhum Mestre offline foi ativado.");
@@ -9130,7 +9151,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             return;
         }
         final boolean preparedPendingRoll="Narrador".equals(mode)
-            &&MasterTestRequestGuard.isPreparedPendingCheck(parseAiEnvelope(raw));
+            &&MasterTestRequestGuard.isPreparedPendingCheck(parseAiEnvelope(raw),originalUserText);
         // Repetição literal não deve gerar OUTRA chamada paga de revisão:
         // o editor de estilo não consegue produzir um resultado novo sem
         // autorizar mudança factual. Preserve a cena e devolva controle.
@@ -9407,7 +9428,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
             // Final admission also protects manual offline and any bypass of the remote editor.
             if(!masterSideQueryActive&&"Narrador".equals(lastAiMode)&&!activeTurnNonAdvancing(action)
-                    &&!MasterTestRequestGuard.isPreparedPendingCheck(rawAgencyEnvelope)){
+                    &&!MasterTestRequestGuard.isPreparedPendingCheck(rawAgencyEnvelope,action)){
                 final String rejection=LiveMasterAcceptance.problem(rawAgencyEnvelope.optString("narration",""),rawAgencyEnvelope,db.getSceneState(),action);
                 if(!rejection.isEmpty()){
                     ui.post(new Runnable(){public void run(){if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";

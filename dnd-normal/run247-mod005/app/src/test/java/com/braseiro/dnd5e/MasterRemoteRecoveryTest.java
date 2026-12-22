@@ -75,6 +75,27 @@ public class MasterRemoteRecoveryTest {
         MasterRemoteRecovery.runLegacy(MODELS,(m,r,t)->{calls.add(m+"/"+r);return OK;});
         assertEquals(Arrays.asList("primary/DIRECT"),calls);
     }
+    @Test public void simultaneousRoundRecoversIncompleteStreamWithoutPublishingItsDraft()throws Exception{
+        List<String> calls=new ArrayList<>();int[] total={0};
+        MasterRemoteRecovery.Result result=MasterRemoteRecovery.runBatch(MODELS,(m,r,t)->{
+            calls.add(m+"/"+r);total[0]+=t;
+            if(r==MasterRemoteRecovery.Route.STREAM)throw new java.io.EOFException("SSE cortado após texto");
+            return OK;
+        });
+        assertEquals(Arrays.asList("primary/STREAM","primary/DIRECT"),calls);
+        assertEquals(OK,result.text);assertTrue(total[0]<240000);
+        assertFalse(RemoteMasterTransportPolicy.expired(0,0,210000,true));
+    }
+    @Test public void simultaneousRoundDoesNotRetryAuthenticationOrSpendQuotaOnSameUnavailableModel()throws Exception{
+        List<String> calls=new ArrayList<>();
+        try{MasterRemoteRecovery.runBatch(MODELS,(m,r,t)->{calls.add(m);throw new MasterRemoteRecovery.Failure(401,"auth");});fail();}
+        catch(MasterRemoteRecovery.Failure e){assertEquals(401,e.status);}
+        assertEquals(Arrays.asList("primary"),calls);calls.clear();
+        MasterRemoteRecovery.Result recovered=MasterRemoteRecovery.runBatch(MODELS,(m,r,t)->{
+            calls.add(m+"/"+r);if("primary".equals(m))throw new MasterRemoteRecovery.Failure(429,"quota");return OK;
+        });
+        assertEquals(Arrays.asList("primary/STREAM","lite/DIRECT"),calls);assertEquals(OK,recovered.text);
+    }
     @Test public void isolatedRemoteExecutor(){
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.masterText());
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.io());

@@ -25,12 +25,13 @@ public final class MasterTestRequestGuard {
      * to roll a die or commit world state on the player's behalf.
      */
     public static boolean requiresRemoteCorrection(String action,JSONObject envelope){
-        return (isExplicitTestDeclaration(action)||DndActionCheckPolicy.activePerceptionSearch(action))&&(!isPreparedPendingCheck(envelope)||DndActionCheckPolicy.missingRequiredResolution(action,envelope,false));
+        return (isExplicitTestDeclaration(action)||DndActionCheckPolicy.activePerceptionSearch(action))&&(!isPreparedPendingCheck(envelope,action)||DndActionCheckPolicy.missingRequiredResolution(action,envelope,false));
     }
 
     /** A short narration is correct when the output merely asks the player to roll.
      *  It must not be rejected by the prose-length or repetition gates. */
-    public static boolean isPreparedPendingCheck(JSONObject envelope){
+    public static boolean isPreparedPendingCheck(JSONObject envelope){return isPreparedPendingCheck(envelope,null);}
+    public static boolean isPreparedPendingCheck(JSONObject envelope,String action){
         if(envelope==null||envelope.optInt("protocol_version",0)!=MasterProtocolV1.VERSION)return false;
         JSONObject test=envelope.optJSONObject("pending_test");
         if(test==null||!test.optBoolean("required",true))return false;
@@ -38,7 +39,7 @@ public final class MasterTestRequestGuard {
         String kind=test.optString("type","ability");
         if(("ability".equalsIgnoreCase(kind)||kind.trim().isEmpty()||DndPendingRollRules.isSave(test))
                 &&test.optString("ability","").trim().isEmpty())return false;
-        return !DndActionCheckPolicy.unresolvedOutcomeClaimed(envelope.optString("narration",""));
+        return PartyTurnBatch.isBatch(action)?!DndActionCheckPolicy.missingRequiredResolution(action,envelope,false):!DndActionCheckPolicy.unresolvedOutcomeClaimed(envelope.optString("narration",""));
     }
 
     static boolean isExplicitTestDeclaration(String action){

@@ -44,14 +44,16 @@ public final class CompanionAgencyEngine {
         return false;
     }
     public static String instruction(AppDb db, List<JSONObject> heroes, boolean adviceOnly){
+        boolean normal="dnd".equalsIgnoreCase(db.getActiveMapProfile());
         StringBuilder b=new StringBuilder("\nRUN189 — COMPANHEIROS COM AGÊNCIA, sem override das regras compiladas.\n");
         b.append("Não narre nem escolha fala intencional ou ação por personagem EU CONTROLO. Silêncio não é autorização.\n");
         b.append("Companheiro autônomo só age por percepção acessível, interpretação falível, motivo individual e oportunidade ficcional. Não invente percepções sensoriais, magias, recursos ou segredos. Não force ação a cada batida; preserve o protagonismo do jogador.\n");
-        b.append("COMPANHEIRO COM CURADORIA: iniciativa material NÃO autorizada jamais é ação concluída, gasto, movimento ou efeito. Sugestão verbal é companion_opinions; iniciativa material nova que pede autorização é companion_proposals. Uma proposta é intenção, não fato. Ordem explícita do jogador referente à proposta inequívoca é a autorização daquela ação, não autorização ampla; aplique somente pela validação mecânica normal e dado exigido.\n");
+        b.append("COMPANHEIRO COM CURADORIA: iniciativa material NÃO autorizada jamais é ação concluída, gasto, movimento ou efeito. Uma proposta é intenção, não fato. Ordem explícita do jogador referente à proposta inequívoca é a autorização daquela ação, não autorização ampla; aplique somente pela validação mecânica normal e dado exigido.\n");
+        if(normal)b.append("MESA D&D: uma ideia do personagem NÃO é uma mutação. Use companion_opinions.speech para a sugestão falada e companion_opinions.actions para as propostas selecionáveis, inclusive uso proposto de poderes e recursos limitados. Não envie companion_proposals neste fluxo de narração: as escolhas aguardam clique ou ordem do jogador na própria cena.\n");
+        else b.append("Sugestão verbal é companion_opinions; iniciativa material nova que pede autorização é companion_proposals.\n");
         b.append("Em combate somente o combatente do turno pode iniciar ação. Sem rolagem automática quando a mesa exige rolagem manual.\n");
         if(adviceOnly)b.append("CONSULTA NÃO AVANÇANTE: apenas opiniões e hipóteses sem alterar tempo, mundo ou recursos; não execute nenhuma proposta nem cause eventos novos.\n");
         b.append("ELENCO CONTROLÁVEL E FATOS PERCEBIDOS (não inclui segredos do Mestre):\n");
-        boolean normal="dnd".equalsIgnoreCase(db.getActiveMapProfile());
         JSONArray present=new JSONArray();
         if(normal)try{
             JSONObject story=db.getStoryState();
@@ -95,7 +97,8 @@ public final class CompanionAgencyEngine {
             }
         }
         b.append("Relatos conhecidos (podem ser falsos; não validar ocultamente): ").append(known.toString()).append("\n");
-        b.append("Se houver iniciativa material NOVA e ainda NÃO autorizada de personagem curated, inclua campo adicional JSON: companion_proposals:[{character_id:ID,action:'',reason_observed:'',cost_risk:''}]. Não inclua essas ações em state_updates, combat.updates, deslocamentos ou eventos como efeitos já ocorridos. Para diálogo/observação gratuita sem custos, pode narrar com discrição.\n");
+        if(normal)b.append("Para cada herói ativo, considere o catálogo de capacidades e a oportunidade da própria cena. Gere propostas em companion_opinions.actions, com action, reason, cost_risk, reference_kind e reference_name; companheiros interpretados pelo Mestre verbalizam a melhor proposta em speech. Não inclua proposta não autorizada em state_updates, combat.updates, deslocamentos ou eventos.\n");
+        else b.append("Se houver iniciativa material NOVA e ainda NÃO autorizada de personagem curated, inclua campo adicional JSON: companion_proposals:[{character_id:ID,action:'',reason_observed:'',cost_risk:''}]. Não inclua essas ações em state_updates, combat.updates, deslocamentos ou eventos como efeitos já ocorridos. Para diálogo/observação gratuita sem custos, pode narrar com discrição.\n");
         return b.toString();
     }
     private static String shorten(String s,int size){String t=(s==null?"":s).replaceAll("[\\r\\n]+"," ").trim();return t.length()>size?t.substring(0,size):t;}
