@@ -16,13 +16,13 @@ final class PartyTurnBatch {
         StringBuilder b=new StringBuilder(START).append('\n');
         int n=0;
         for(Map.Entry<String,String> e:declarations.entrySet()){
-            String name=oneLine(e.getKey()),action=oneLine(e.getValue());
+            String name=oneLine(e.getKey()),action=PartyActionOwnership.stripOwnPrefix(oneLine(e.getValue()),name);
             if(name.isEmpty()||name.contains(":")||action.isEmpty()||action.length()>1200)
                 throw new IllegalArgumentException("Informe uma ação válida para "+name+".");
             if(++n>20)throw new IllegalArgumentException("Até 20 personagens por declaração.");
             b.append(n).append(". ").append(name).append(": ").append(action).append('\n');
         }
-        if(n==1){Map.Entry<String,String> only=declarations.entrySet().iterator().next();return oneLine(only.getKey())+": "+oneLine(only.getValue());}
+        if(n==1){Map.Entry<String,String> only=declarations.entrySet().iterator().next();return oneLine(only.getKey())+": "+PartyActionOwnership.stripOwnPrefix(oneLine(only.getValue()),oneLine(only.getKey()));}
         return b.append(END).toString();
     }
     private static String oneLine(String s){return s==null?"":s.replaceAll("[\\r\\n]+"," ").trim();}

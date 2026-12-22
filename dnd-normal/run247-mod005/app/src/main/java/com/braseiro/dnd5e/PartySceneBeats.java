@@ -122,12 +122,14 @@ final class PartySceneBeats {
                 JSONArray candidates=p.optJSONArray("actions");
                 if(candidates==null||candidates.length()==0)candidates=new JSONArray().put(p);
                 Set<String> used=new HashSet<>();
-                for(int j=0;j<candidates.length()&&actions.length()<3;j++){
+                for(int j=0;j<candidates.length()&&actions.length()<PartyActionOwnership.MAX_CHOICES;j++){
                     JSONObject entry=candidates.optJSONObject(j);
                     if(entry==null&&candidates.opt(j) instanceof String)
                         entry=new JSONObject().put("action",candidates.optString(j));
                     if(entry==null)continue;
-                    String a=entry.optString("action","").trim();
+                    String a=PartyActionOwnership.actionFor(entry.optString("action",""),name,party);
+                    String activity=activities==null?"":activities.optString(name,"");
+                    if(!PartyActionOwnership.continuationAllowed(a,activity)||SceneSessionContinuity.selfConversation(new JSONObject().put("action",a),name))continue;
                     if(!safe(a)||!CompanionTableDialogue.referenceAllowed(h,entry)||CompanionCapabilities.exhaustedResourceMentioned(h,a)||!used.add(SceneSessionContinuity.fold(a)))continue;
                     if(!local&&mentionsOtherGroup(a,here))continue;
                     if(!view.isEmpty()&&!SceneActionEvidence.physicallyGrounded(view,a))continue;
@@ -165,6 +167,61 @@ final class PartySceneBeats {
                 .put("actions",actions).put("suggestions",details).put("action",actions.optString(0,"")));
         }
         return rows;
+    }
+    /** Rebuild the visible per-hero list from the exact scene ticket. This
+     * also repairs v6.7.13 rows without rewriting the campaign or assigning
+     * an unowned foreground suggestion to the selected portrait. */
+    static JSONArray displayRows(List<JSONObject> party,JSONObject physical,JSONArray options,String narration)throws Exception{
+        JSONArray rows=build(party,physical,null,narration),stored=saved(options,narration);
+        JSONArray here=physical.optJSONArray("heroes");
+        for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.getJSONObject(i),old=opinion(stored,row.optLong("character_id"));
+            if(old==null||!same(row.optString("name"),old.optString("name"))||!same(row.optString("location"),old.optString("location"))
+                    ||row.optBoolean("local")!=old.optBoolean("local"))continue;
+            JSONArray actions=old.optJSONArray("actions"),details=old.optJSONArray("suggestions");
+            if(row.optString("activity").isEmpty())row.put("activity",old.optString("activity"));
+            if(actions==null)continue;
+            row.put("actions",new JSONArray()).put("suggestions",new JSONArray()).put("action","");
+            for(int j=0;j<actions.length();j++){
+                JSONObject detail=details==null?null:details.optJSONObject(j);
+                String raw=actions.optString(j,"");
+                if(detail==null||!raw.equals(detail.optString("action")))detail=new JSONObject().put("action",raw);
+                addDisplayed(row,detail,party,here,narration);
+            }
+        }
+        if(options!=null)for(int i=0;i<options.length();i++){
+            JSONObject option=options.optJSONObject(i);
+            if(option==null||!option.optBoolean(PROVIDER,false)||!SceneActionEvidence.ticketMatches(option,narration)
+                    ||StoryMomentumAction.isRequest(option.optString("action")))continue;
+            JSONObject target=PartyActionOwnership.owner(option,rows,party);
+            if(target==null)continue; // No guessing based on the selected avatar.
+            JSONObject detail=new JSONObject().put("action",option.optString("action"))
+                .put("label",option.optString("label")).put("reason",option.optString("description"));
+            addDisplayed(target,detail,party,here,narration);
+        }
+        return rows;
+    }
+    private static void addDisplayed(JSONObject row,JSONObject detail,List<JSONObject> party,JSONArray here,String narration)throws Exception{
+        JSONArray actions=row.getJSONArray("actions"),details=row.getJSONArray("suggestions");
+        if(actions.length()>=PartyActionOwnership.MAX_CHOICES)return;
+        String name=row.optString("name"),activity=row.optString("activity");
+        String a=PartyActionOwnership.actionFor(detail.optString("action"),name,party);
+        String label=PartyActionOwnership.actionFor(detail.optString("label",a),name,party);
+        if(!safe(a)||label.isEmpty()||!PartyActionOwnership.continuationAllowed(a,activity)
+                ||!PartyActionOwnership.continuationAllowed(label,activity)
+                ||SceneSessionContinuity.selfConversation(new JSONObject().put("action",a),name))return;
+        JSONObject hero=null;
+        for(JSONObject h:party)if(h!=null&&h.optLong("id")==row.optLong("character_id")){hero=h;break;}
+        if(hero==null||!CompanionTableDialogue.referenceAllowed(hero,detail)||CompanionCapabilities.exhaustedResourceMentioned(hero,a))return;
+        boolean local=row.optBoolean("local");
+        String view=section(narration,name,local);
+        if(!local&&(mentionsOtherGroup(a,here)||mentionsOtherGroup(label,here)))return;
+        if(!view.isEmpty()&&!SceneActionEvidence.physicallyGrounded(view,a))return;
+        for(int i=0;i<actions.length();i++)if(same(actions.optString(i),a))return;
+        JSONObject normalized=new JSONObject(detail.toString()).put("action",a);
+        if(detail.has("label"))normalized.put("label",label);
+        actions.put(a);details.put(normalized);
+        row.put("action",actions.optString(0,""));
     }
     static boolean isSuggestion(String speech){
         if(speech==null||speech.length()>250)return false;
@@ -216,7 +273,7 @@ final class PartySceneBeats {
             String a=o.optString("action","");
             if(StoryMomentumAction.isRequest(a)){
                 try{out.put(new JSONObject(o.toString()).put("label","Deixar a situação evoluir").put("description",""));}catch(Exception ignored){}
-            }else if(o.optBoolean(PROVIDER,false))out.put(o);
+            }else if(o.optBoolean(PROVIDER,false)&&PartyActionOwnership.group(o,party))out.put(o);
         }
         return out;
     }

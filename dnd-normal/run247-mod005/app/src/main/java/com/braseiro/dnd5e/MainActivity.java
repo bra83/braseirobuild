@@ -7672,8 +7672,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             JSONObject state=db.getStoryState();
             JSONObject physical=ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
                 ScenePhysicalCast.heroes(heroes),state.optString("last_action",""),state.optString("last_narration",""));
-            JSONArray stored=PartySceneBeats.saved(currentOptions,story);
-            JSONArray rows=PartySceneBeats.build(heroes,physical,null,story);
+            JSONArray rows=PartySceneBeats.displayRows(heroes,physical,currentOptions,story);
             if(rows.length()==0)return;
             parent.addView(text("AÇÕES SIMULTÂNEAS",15,GOLD,true));
             parent.addView(text("Escolha as ideias dos personagens ou declare outra ação. Você pode combinar várias e resolver tudo junto.",12,MUTED,false));
@@ -7697,18 +7696,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final String name=row.optString("name");
                 final boolean local=row.optBoolean("local",true);
                 final String at=row.optString("location","").trim();
-                JSONArray suggestions=new JSONArray(),proposalDetails=new JSONArray();
+                JSONArray suggestions=row.getJSONArray("actions"),proposalDetails=row.getJSONArray("suggestions");
                 String activity=row.optString("activity","");
-                if(stored!=null)for(int j=0;j<stored.length();j++){
-                    JSONObject candidate=stored.optJSONObject(j);
-                    if(candidate!=null&&candidate.optLong("character_id")==id&&name.equals(candidate.optString("name"))
-                            &&local==candidate.optBoolean("local")&&SceneSessionContinuity.fold(at).equals(SceneSessionContinuity.fold(candidate.optString("location","")))){
-                        JSONArray supplied=candidate.optJSONArray("actions");if(supplied!=null)suggestions=supplied;
-                        JSONArray details=candidate.optJSONArray("suggestions");if(details!=null)proposalDetails=details;
-                        if(activity.isEmpty())activity=candidate.optString("activity","");
-                        break;
-                    }
-                }
                 LinearLayout group=new LinearLayout(this);group.setOrientation(LinearLayout.VERTICAL);
                 CheckBox pick=new CheckBox(this);
                 pick.setText(name);pick.setTextColor(GOLD);pick.setTextSize(16);pick.setEnabled(editable);
@@ -7718,7 +7707,6 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 final EditText actionInput=input("Escreva a ação de "+name,"",true);
                 actionInput.setMinLines(2);actionInput.setVisibility(View.GONE);actionInput.setEnabled(editable);
                 selected.add(pick);declarations.add(actionInput);names.add(name);
-                String control=CompanionAgencyEngine.mode(db.getCharacterControl(id).optString("control_mode","manual"));
                 for(int j=0;j<suggestions.length();j++){
                     String proposed=suggestions.optString(j,"").trim();if(!PartySceneBeats.safe(proposed))continue;
                     JSONObject detail=proposalDetails.optJSONObject(j);
@@ -7726,12 +7714,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     final JSONObject capability=detail;
                     if(capability!=null&&!CompanionTableDialogue.referenceAllowed(db.getCharacter(id),capability))continue;
                     final String draft=proposed;
-                    String caption=detail==null?draft:detail.optString("label",draft);
-                    Button choice=smallButton(("manual".equals(control)?"Escolher: ":"Sugestão de "+name+": ")+caption,PANEL2);
+                    String caption=PartyActionOwnership.stripOwnPrefix(detail==null?draft:detail.optString("label",draft),name);
+                    Button choice=smallButton(caption,PANEL2);
                     choice.setAllCaps(false);choice.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
                     choice.setEnabled(editable);
                     choice.setOnClickListener(v->{
                         if(capability!=null&&!CompanionTableDialogue.referenceAllowed(db.getCharacter(id),capability)){toast("O recurso ou habilidade não está mais disponível.");return;}
+                        if(!story.equals(lastNarration)||revision!=db.getStoryState().optLong("updated_at",0)){toast("A cena mudou. Revise as novas opções.");return;}
                         pick.setChecked(true);actionInput.setText(draft);actionInput.setSelection(actionInput.length());refresh.run();
                     });
                     group.addView(choice,new LinearLayout.LayoutParams(-1,-2));
@@ -7757,7 +7746,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(aiBusy||hasBlockingMasterTest()||provisionalNarrativeTransactionId>0||safeCombatState().optInt("running",0)==1)return;
                 if(!story.equals(lastNarration)||revision!=db.getStoryState().optLong("updated_at",0)){toast("A cena mudou. Revise as ações na nova situação.");showNarrator();return;}
                 java.util.LinkedHashMap<String,String> batch=new java.util.LinkedHashMap<>();
-                for(int i=0;i<selected.size();i++)if(selected.get(i).isChecked())batch.put(names.get(i),declarations.get(i).getText().toString());
+                for(int i=0;i<selected.size();i++)if(selected.get(i).isChecked()){
+                    String who=names.get(i),draft=PartyActionOwnership.actionFor(declarations.get(i).getText().toString(),who,heroes);
+                    if(draft.isEmpty()){toast("A ação deve pertencer a "+who+".");return;}
+                    batch.put(who,draft);
+                }
                 try{sendAi("Narrador",PartyTurnBatch.build(batch),"PLAYER_ACTION");}
                 catch(IllegalArgumentException invalid){toast(invalid.getMessage());}
             });
@@ -7770,9 +7763,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         List<JSONObject> roster=safeActiveCharacters();
         addIndividualDeclarations(parent,roster,mustRoll);
         if(mustRoll)return;
-        JSONArray visible=PartySceneBeats.visibleSceneChoices(SceneSessionContinuity.filterOptions(actions,selectedSceneActor()),roster);
+        JSONArray visible=PartySceneBeats.visibleSceneChoices(actions,roster);
         if(visible.length()==0)return;
-        parent.addView(text("OUTRAS POSSIBILIDADES",13,GOLD,true));
+        parent.addView(text("DECISÕES DO GRUPO",13,GOLD,true));
         for(int i=0;i<visible.length();i++){
             final JSONObject option=visible.optJSONObject(i);
             if(option==null||option.optString("action","").trim().isEmpty())continue;
@@ -7791,8 +7784,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         parent.addView(text("Você também pode declarar qualquer outra ação.",11,MUTED,false));
     }
 
-    private void addSceneActionDropdown(LinearLayout parent, final JSONArray actions,
+    private void addSceneActionDropdown(LinearLayout parent, final JSONArray sourceActions,
                                         boolean mustRoll, boolean compact){
+        final JSONArray actions=isMystaraWorld()?sourceActions:PartySceneBeats.visibleSceneChoices(sourceActions,safeActiveCharacters());
         if(actions==null||actions.length()==0)return;
         Button trigger=smallButton("✦ AÇÕES SUGERIDAS ("+actions.length()+") ▾",GOLD);
         trigger.setAllCaps(false);
@@ -7818,7 +7812,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void showSceneActionDropdown(View anchor,JSONArray choices){
-        choices=SceneSessionContinuity.filterOptions(choices,selectedSceneActor());
+        choices=isMystaraWorld()?SceneSessionContinuity.filterOptions(choices,selectedSceneActor()):PartySceneBeats.visibleSceneChoices(choices,safeActiveCharacters());
         if(aiBusy||choices.length()==0)return;
         if(hasBlockingMasterTest()){
             showBlockingMasterTest();return;
@@ -7915,6 +7909,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         // Suggested actions are untrusted PLAYER intents. Their optional
         // test metadata must never create a pending roll; only the Core and
         // validated master adjudication may do that on the normal action path.
+        if(!isMystaraWorld()){
+            if(!StoryMomentumAction.isRequest(action)&&!PartyActionOwnership.group(option,safeActiveCharacters())){
+                toast("Escolha a ação no cartão do personagem que a executará.");return;
+            }
+            // A collective declaration is never prefixed with the selected hero.
+            sendAi("Narrador",action,"PLAYER_ACTION");return;
+        }
         String actor=selectedSceneActor();
         if(SceneSessionContinuity.selfConversation(option,actor)){
             toast("Escolha outro interlocutor: você controla "+actor+".");return;
@@ -8509,7 +8510,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
      * text reward. The same physical die and world stock used in Caldeirão
      * are used here. Travel is resolved first by the normal scene engine. */
     private boolean routeWilemNarrativeForage(String mode,String action,String channel){
-        if(isMystaraWorld()||!"Narrador".equals(mode)||!"PLAYER_ACTION".equals(channel)||action==null)return false;
+        if(isMystaraWorld()||!"Narrador".equals(mode)||!"PLAYER_ACTION".equals(channel)||action==null||PartyActionOwnership.collectiveText(action))return false;
         String actor=WilemNarrativeForage.explicitActor(action,ScenePhysicalCast.heroes(safeActiveCharacters()),selectedSceneActor());
         if(!WilemNarrativeForage.request(action,actor)||WilemNarrativeForage.travelFirst(action))return false;
         if(hasFailedGeminiRequest()){showReleasePendingMasterActionDialog();return true;}

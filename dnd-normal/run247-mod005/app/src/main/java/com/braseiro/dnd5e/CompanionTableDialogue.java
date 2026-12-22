@@ -22,7 +22,7 @@ final class CompanionTableDialogue {
     static String instruction(){
         return "MESA VIVA: cada companheiro interpretado pelo Mestre tem voz e iniciativa própria, conforme seu modo de controle. "
             +"A narração contém a conversa e as perspectivas dos subgrupos; não espere um botão de consulta. "
-            +"companion_opinions é o resumo estruturado que acompanha a ficção, com character_id, scope, location, activity, speech, action e actions. "
+            +"companion_opinions é o resumo estruturado que acompanha a ficção, com character_id, scope, location, activity, speech e actions (quatro a seis alternativas individuais viáveis; não preencher com redundâncias). Cada ação pertence exclusivamente ao character_id da entrada e não deve repetir o nome como prefixo. Só sugira continuar uma conversa ao herói que de fato a está mantendo. "
             +"Para manual, speech vazio, mas alternativas da própria ficha são exibidas como sugestões não canônicas de jogo. Para curadoria, a proposta falada e a escolha em companion_opinions.actions ficam na cena; só a seleção ou autorização inequívoca do jogador permite tentar. Não envie companion_proposals no fluxo normal de narração. "
             +"Para um teste pendente, mantenha o pedido de dado por último, sem antecipar consequências dependentes; preserve todas as declarações ainda em resolução. "
             +"Não reproduza fala já incluída na narração nem compartilhe descobertas entre subgrupos separados. Use referências exatas das fichas para magias, itens e características. "
