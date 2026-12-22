@@ -11,16 +11,26 @@ import org.json.JSONObject;
  * change control mode or establish physical presence through this channel. */
 final class CompanionTableDialogue {
     private CompanionTableDialogue(){}
+    static final String REQUEST="O que os companheiros presentes sugerem fazer?";
+    static boolean isRequest(String raw){
+        String input=raw==null?"":raw.trim();
+        int colon=input.indexOf(':');
+        if(colon>0&&colon<60)input=input.substring(colon+1).trim();
+        String q=SceneSessionContinuity.fold(input).trim();
+        return q.matches("o que (?:os |meus )?companheiros(?: presentes)? (?:acham|sugerem(?: fazer)?)[?.]*");
+    }
     static String instruction(){
-        return "Quando a cena comportar decisões, dê voz individual aos companheiros NÃO manuais presentes, "
-            +"sem os obrigar a falar. Use companion_opinions:[{character_id:ID,speech:'fala em primeira pessoa, o que percebeu, proposta concreta e risco',reference_kind:'none|spell|item|feature',reference_name:'nome registrado, se houver'}]. "
+        return "Em cada ponto de decisão relevante, faça a mesa conversar espontaneamente antes da pergunta final: "
+            +"um ou mais companheiros NÃO manuais fisicamente presentes oferecem uma contribuição concreta quando tiverem algo relevante. Não espere o jogador pedir opiniões. Não obrigue todos a falar ou repetir sugestões. Use companion_opinions:[{character_id:ID,speech:'fala em primeira pessoa, o que percebeu, proposta concreta e risco',reference_kind:'none|spell|item|feature',reference_name:'nome registrado, se houver'}]. "
             +"São opiniões, NÃO ações realizadas: nenhuma rolagem, magia, deslocamento, recurso gasto ou novo fato oculto. "
             +"Use só a ficha, recursos disponíveis e conhecimento acessível a esse personagem. Se sugerir magia, item ou característica específica, declare reference_kind e reference_name; não diga que a ação já foi realizada. Não repita na narration a fala enviada neste campo. "
-            +"Não use companion_proposals para uma mera opinião; esse campo é somente para uma iniciativa material que exige autorização agora. "
+            +"Cada fala tem voz pessoal, refere-se a um detalhe observável da cena e oferece uma alternativa realizável em primeira pessoa. Evite relatório de ficha, probabilidades genéricas ou discurso sobre o motor. "
+            +"Não use companion_proposals para mera sugestão verbal; esse campo é somente para uma iniciativa material que exige autorização agora. Se o jogador ordenar expressamente a ação que acabou de ouvir, trate a ordem inequívoca como declaração do jogador e arbitre pelas regras, sem pedir a mesma decisão de novo. "
             +"Se não houver interlocutor elegível ou houver teste pendente, companion_opinions=[].";
     }
     static String append(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present){
-        if(narration==null||narration.trim().isEmpty()||proposals==null||heroes==null||controls==null||present==null)return narration;
+        if(narration==null) narration="";
+        if(proposals==null||heroes==null||controls==null||present==null)return narration;
         StringBuilder lines=new StringBuilder();
         Set<Long> seen=new HashSet<>();
         for(int i=0;i<proposals.length();i++){
@@ -35,7 +45,7 @@ final class CompanionTableDialogue {
             String original=proposal.optString("speech","").trim();
             if(original.length()<12||original.length()>600||original.contains("{")||original.contains("}")||original.contains("```"))continue;
             String speech=GeneratedTextSanitizer.narrative(original).replaceAll("[\\r\\n]+"," ").trim();
-            if(speech.length()<12||speech.length()>600||speech.matches("(?i).*(mechanical_basis|pending_test|state_updates|game_bus|control_contract|protocol_version).*"))continue;
+            if(speech.length()<12||speech.length()>600||MasterConsultationPresentation.internal(speech)||speech.matches("(?i).*(mechanical_basis|pending_test|state_updates|game_bus|control_contract|protocol_version).*"))continue;
             if(!advisoryOnly(speech)||!referenceAllowed(hero,proposal))continue;
             if(alreadySpoke(narration,name,speech)){seen.add(id);continue;}
             if(lines.length()>0)lines.append("\n\n");
@@ -51,7 +61,7 @@ final class CompanionTableDialogue {
             String before=split>=0?text.substring(0,split).trim():"";
             return (before.isEmpty()?"":before+"\n\n")+lines+"\n\n"+tail;
         }
-        return text+"\n\n"+lines+"\n\nO que vocês fazem?";
+        return (text.isEmpty()?"":text+"\n\n")+lines+"\n\nO que vocês fazem?";
     }
     private static boolean advisoryOnly(String text){
         String n=SceneSessionContinuity.fold(text);
@@ -101,7 +111,7 @@ final class CompanionTableDialogue {
         for(JSONObject h:heroes)if(h!=null&&h.optLong("id",0)==id)return h;
         return null;
     }
-    private static boolean nonManual(JSONArray controls,long id){
+    static boolean nonManual(JSONArray controls,long id){
         for(int i=0;i<controls.length();i++){
             JSONObject ctl=controls.optJSONObject(i);
             if(ctl!=null&&ctl.optLong("character_id",0)==id){

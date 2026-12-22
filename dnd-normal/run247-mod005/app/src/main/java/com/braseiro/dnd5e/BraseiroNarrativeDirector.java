@@ -86,7 +86,7 @@ public final class BraseiroNarrativeDirector {
         return classify(raw);
     }
     public static boolean isNonAdvancing(String raw){return isNonAdvancing(classify(raw));}
-    public static boolean isNonAdvancing(String raw,String inputChannel){return "GM_HELP".equals(inputChannel)||(!"PLAYER_ACTION".equals(inputChannel)&&isNonAdvancing(classify(raw)));}
+    public static boolean isNonAdvancing(String raw,String inputChannel){return "GM_HELP".equals(inputChannel)||("PLAYER_ACTION".equals(inputChannel)&&CompanionTableDialogue.isRequest(raw))||(!"PLAYER_ACTION".equals(inputChannel)&&isNonAdvancing(classify(raw)));}
     public static boolean isNonAdvancing(Intent intent){return intent==Intent.RULE_QUERY||intent==Intent.NARRATIVE_CONTEXT_QUERY||intent==Intent.RECAP_QUERY||intent==Intent.SPATIAL_CLARIFICATION||intent==Intent.PLANNING;}
     public static boolean isContextLike(Intent intent){return intent==Intent.NARRATIVE_CONTEXT_QUERY||intent==Intent.RECAP_QUERY||intent==Intent.SPATIAL_CLARIFICATION||intent==Intent.PLANNING;}
     public static boolean isAdvancing(Intent intent){return intent==Intent.DIEGETIC_ACTION||intent==Intent.DIEGETIC_SPEECH||intent==Intent.CONTINUE||intent==Intent.UNKNOWN;}

@@ -60,7 +60,15 @@ public final class CompanionAgencyEngine {
             present=physical.optJSONArray("heroes");
             if(present==null)present=new JSONArray();
         }catch(Exception ignored){}
-        if(normal)b.append("PRESENÇA FÍSICA NO INÍCIO DA BATIDA (não confundir com elenco ativo): ").append(present).append("\n");
+        if(normal){
+            b.append("PRESENÇA FÍSICA NO INÍCIO DA BATIDA (não confundir com elenco ativo): ").append(present).append("\n");
+            JSONArray eligible=new JSONArray();
+            for(JSONObject hero:heroes)if(hero!=null&&hero.optInt("hp",0)>0&&hero.optInt("active",1)==1
+                &&SceneSessionContinuity.containsName(present,hero.optString("name",""))
+                &&!"manual".equals(mode(db.getCharacterControl(hero.optLong("id",0)).optString("control_mode","manual"))))
+                eligible.put(hero.optLong("id",0));
+            b.append("INTERLOCUTORES ELEGÍVEIS NESTE INSTANTE (IDs, não invente fala de outros): ").append(eligible).append("\n");
+        }
         JSONArray known=new JSONArray();
         List<JSONObject> facts=db.listKnowledgeFacts(60);
         for(JSONObject hero:heroes){

@@ -57,6 +57,20 @@ public final class KnowledgeFirewall {
             String safe=redactLeakedSentences(narration,blocked,warnings);
             if(!safe.equals(narration))envelope.put("narration",safe);
 
+            JSONArray opinions=envelope.optJSONArray("companion_opinions");
+            if(opinions!=null){
+                JSONArray cleanOpinions=new JSONArray();
+                for(int i=0;i<opinions.length();i++){
+                    JSONObject opinion=opinions.optJSONObject(i);if(opinion==null)continue;
+                    String speech=opinion.optString("speech","");
+                    int before=warnings.length();
+                    redactLeakedSentences(speech,blocked,warnings);
+                    // Do not convert an occult clue into a character's voice.
+                    if(warnings.length()==before)cleanOpinions.put(opinion);
+                }
+                envelope.put("companion_opinions",cleanOpinions);
+            }
+
             JSONArray npcUpdates=envelope.optJSONArray("npc_updates");
             if(npcUpdates!=null)for(int i=0;i<npcUpdates.length();i++){
                 JSONObject npc=npcUpdates.optJSONObject(i);if(npc==null)continue;
@@ -76,6 +90,7 @@ public final class KnowledgeFirewall {
                 // a narração é neutralizada para impedir vazamento de segredo.
                 envelope.put("narration","A cena não pôde ser validada com segurança. Nenhuma consequência foi aplicada.");
                 envelope.put("options",new JSONArray());
+                envelope.put("companion_opinions",new JSONArray());
                 envelope.put("knowledge_updates",new JSONArray());
                 envelope.put("npc_updates",new JSONArray());
                 envelope.put("npc_cognition_updates",new JSONArray());

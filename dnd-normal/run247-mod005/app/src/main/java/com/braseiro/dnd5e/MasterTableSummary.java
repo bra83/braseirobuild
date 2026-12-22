@@ -9,6 +9,16 @@ import java.util.List;
 /** Read-only character overview for the table. Never infer missing balances or spend resources. */
 final class MasterTableSummary {
     private MasterTableSummary() {}
+    static final String[] DISPLAY_LABELS={"Só nomes","Resumo","Detalhado"};
+    static int displayMode(int stored){return stored>=0&&stored<DISPLAY_LABELS.length?stored:0;}
+    static String displayDetails(JSONObject hero,String control,int stored){
+        int mode=displayMode(stored);
+        if(mode==0||hero==null)return "";
+        String full=line(hero,control);
+        if(mode==2)return full;
+        int newline=full.indexOf('\n');
+        return newline<0?full:full.substring(0,newline);
+    }
     static String line(JSONObject hero, String control) {
         if (hero == null) return "";
         JSONObject sheet = hero.optJSONObject("sheet_json");
