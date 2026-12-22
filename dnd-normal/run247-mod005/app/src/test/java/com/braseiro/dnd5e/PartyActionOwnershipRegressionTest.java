@@ -47,6 +47,7 @@ public class PartyActionOwnershipRegressionTest {
         assertEquals(1,PartySceneBeats.opinion(rows,3).getJSONArray("actions").length());
         assertEquals("Aproximar-me de Kote para iniciar uma conversa.",PartySceneBeats.opinion(rows,3).getJSONArray("actions").getString(0));
         assertEquals("Continuar a conversa com Kote.",PartySceneBeats.opinion(rows,2).getJSONArray("actions").getString(0));
+        assertFalse(PartyActionOwnership.continuationAllowed("Continuar conversando com Kote.","Observa Simmon conversar com Kote."));
     }
     @Test public void oldUnownedConversationCanOnlyBeRecoveredByItsUniqueActor()throws Exception{
         JSONArray source=new JSONArray().put(new JSONObject().put("label","Continuar a conversa com Kote").put("action","Continuo a conversa com Kote."))
