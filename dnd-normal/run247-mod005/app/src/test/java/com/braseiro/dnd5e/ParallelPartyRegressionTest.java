@@ -66,6 +66,11 @@ public class ParallelPartyRegressionTest {
             .put(new JSONObject().put("label","Explorar o balcão").put("action","Aproximo-me do balcão."));
         assertEquals(0,PartySceneBeats.visibleSceneChoices(cards,roster()).length());
         JSONArray vetted=PartySceneBeats.providerChoices(new JSONArray().put(new JSONObject().put("label","Aproximar do balcão").put("action","Aproximo-me do balcão.")),"O balcão está diante de vocês.",true);
-        assertEquals(2,PartySceneBeats.visibleSceneChoices(vetted,roster()).length());
+        assertEquals(1,PartySceneBeats.visibleSceneChoices(vetted,roster()).length());
+        // Only an explicitly collective declaration is safe in the general menu.
+        JSONArray collective=PartySceneBeats.providerChoices(new JSONArray().put(new JSONObject()
+            .put("scope","group").put("label","Aproximarem-se juntos").put("action","O grupo se aproxima do balcão.")),
+            "O balcão está diante de vocês.",true);
+        assertEquals(2,PartySceneBeats.visibleSceneChoices(collective,roster()).length());
     }
 }

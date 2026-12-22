@@ -13,11 +13,11 @@ import org.robolectric.annotation.Config;
 import java.lang.reflect.Method;
 import static org.junit.Assert.*;
 
-/** The actual MainActivity menu must expose 4 when replaying the A57's one-card save. */
+/** The actual MainActivity menu must never assign recovered unowned choices to the selected hero. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35)
 public final class SceneActualActionMenuUiRobolectricTest {
-    @Test public void onDeviceOldOneChoiceSaveDrawsFourItemNativeTrigger() throws Exception {
+    @Test public void onDeviceOldOneChoiceSaveShowsOnlyOwnedCollectiveActions() throws Exception {
         String narration=SceneScreenshotFourActionsRegressionTest.LIVE_SCENE;
         JSONArray saved=new JSONArray().put(StoryMomentumAction.option(narration));
         JSONArray visible=StoryMomentumAction.ensureVisible(saved,narration);
@@ -37,10 +37,19 @@ public final class SceneActualActionMenuUiRobolectricTest {
             assertTrue("A clickable Android Button must be rendered",child instanceof Button);
             Button trigger=(Button)child;
             assertTrue("Must be enabled while no roll is pending",trigger.isEnabled());
-            assertEquals("✦ AÇÕES SUGERIDAS (4) ▾",trigger.getText().toString());
-            assertTrue(trigger.getContentDescription().toString().contains("4 escolhas"));
+            assertEquals("✦ AÇÕES SUGERIDAS (1) ▾",trigger.getText().toString());
+            assertTrue(trigger.getContentDescription().toString().contains("1 escolhas"));
+            // The legacy four choices are still recovered for compatibility,
+            // but only a verified group option is allowed onto the global button.
+            JSONArray collective=PartySceneBeats.providerChoices(new JSONArray().put(new JSONObject()
+                .put("scope","group").put("label","Esperar juntos").put("action","O grupo decide aguardar.")),
+                narration,true);
+            drawer.removeAllViews();
+            add.invoke(activity,drawer,collective,false,false);
+            assertEquals(1,drawer.getChildCount());
+            assertEquals("✦ AÇÕES SUGERIDAS (2) ▾",((Button)drawer.getChildAt(0)).getText().toString());
 
-            // All four native vector icons, used inside the actual dropdown.
+            // Preserve the original vector resources for grouped/individual choices.
             for(int icon:new int[]{R.drawable.br_scene_eye,R.drawable.br_scene_talk,
                     R.drawable.br_scene_people,R.drawable.br_scene_clock})
                 assertNotNull("Missing native vector resource "+icon,activity.getDrawable(icon));
