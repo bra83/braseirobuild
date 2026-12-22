@@ -34,6 +34,16 @@ public class TableNarrativeTurnRegressionTest {
         assertEquals(PartyTurnBatch.parse(raw),PartyTurnBatch.parse(resume));
         assertEquals(NarrativeTurnKernel.shortActionHours("Converso com Kote."),NarrativeTurnKernel.shortActionHours(raw),0.000001d);
     }
+    @Test public void conditionalQuestionInOneDeclarationDoesNotFreezeTheRest()throws Exception{
+        LinkedHashMap<String,String> m=new LinkedHashMap<>();m.put("Auri","Está chovendo? Se estiver, fico sob o beiral.");m.put("Wilem","Examino a estrada.");
+        String raw=PartyTurnBatch.build(m);
+        assertEquals(FictionTurnIntent.Kind.CHARACTER_ACTION,FictionTurnIntent.classify(raw,scene("Salão"),"PLAYER_ACTION",party()));
+        JSONObject c=FictionTurnIntent.contract(raw,scene("Salão"),"PLAYER_ACTION",party());
+        assertFalse(c.getBoolean("non_advancing"));assertTrue(c.getBoolean("shared_interval"));
+        assertEquals(2,c.getJSONArray("simultaneous_declarations").length());
+        assertTrue(FictionTurnDirective.forTurn(raw,scene("Salão"),"PLAYER_ACTION",party()).contains("AÇÕES SIMULTÂNEAS"));
+        assertEquals(FictionTurnIntent.Kind.RULES_HELP,FictionTurnIntent.classify(raw,scene("Salão"),"GM_HELP",party()));
+    }
     @Test public void independentMovementUpdatesOnlyItsOwnSubgroup()throws Exception{
         String narration="Kvothe, você conversa com Kote no Salão.\n\nEnquanto isso · Auri · Jardim\nAuri, você chega ao Jardim e vê uma fonte de pedra.\n\nEnquanto isso · Wilem · Estrada\nWilem, você observa as marcas na Estrada.\n\nO que vocês fazem?";
         JSONArray opinions=new JSONArray()

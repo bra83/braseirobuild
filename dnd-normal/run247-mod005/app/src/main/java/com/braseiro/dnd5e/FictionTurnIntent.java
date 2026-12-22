@@ -20,6 +20,7 @@ public final class FictionTurnIntent {
     public enum Condition { NONE, TRUE, FALSE, UNKNOWN }
 
     public static Kind classify(String raw) {
+        if(PartyTurnBatch.isBatch(raw))return Kind.CHARACTER_ACTION;
         String s=fold(raw);
         if(s.isEmpty())return Kind.CHARACTER_ACTION;
         if(CompanionTableDialogue.isRequest(raw))return Kind.FICTION_OBSERVATION;
@@ -97,6 +98,7 @@ public final class FictionTurnIntent {
     /** Main composer: direct address of a present NPC is dialogue, not observation. */
     public static Kind classify(String raw,JSONObject scene,String channel){
         if("GM_HELP".equals(channel))return Kind.RULES_HELP;
+        if(PartyTurnBatch.isBatch(raw))return Kind.CHARACTER_ACTION;
         Kind base=classify(raw);
         if(base==Kind.RULES_HELP||base==Kind.CHARACTER_SPEECH)return base;
         String q=fold(raw);
@@ -191,7 +193,9 @@ public final class FictionTurnIntent {
         JSONObject result=new JSONObject();
         try{
             Kind kind=classify(raw,scene,inputChannel,heroes);
-            JSONObject referent=resolveReferent(raw,scene);
+            boolean batch="PLAYER_ACTION".equals(inputChannel)&&PartyTurnBatch.isBatch(raw);
+            JSONObject referent=batch?new JSONObject():resolveReferent(raw,scene);
+            if(batch){JSONArray declarations=new JSONArray();for(java.util.Map.Entry<String,String> e:PartyTurnBatch.parse(raw).entrySet())declarations.put(new JSONObject().put("character",e.getKey()).put("action",e.getValue()));result.put("simultaneous_declarations",declarations).put("shared_interval",true);}
             if(kind==Kind.FICTION_OBSERVATION&&referent.optBoolean("ambiguous",false))
                 kind=Kind.AMBIGUOUS_REFERENCE;
             Condition condition=kind==Kind.MIXED_CONDITIONAL?condition(raw,scene):Condition.NONE;

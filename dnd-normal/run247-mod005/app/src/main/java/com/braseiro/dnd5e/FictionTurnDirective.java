@@ -20,6 +20,8 @@ public final class FictionTurnDirective {
             "O banco de dados de NPCs não prova conhecimento do protagonista. "+
             "Não invente armas, uniforme, identidade, porta, mapa, teste, sucesso ou segredo. "+
             "Não decida falas, emoções ou intenções do protagonista. ";
+        if("PLAYER_ACTION".equals(channel)&&PartyTurnBatch.isBatch(playerText))return rule+
+            "AÇÕES SIMULTÂNEAS: cada declaração tem agente e contexto próprios. Uma pergunta, condição ou diálogo de um personagem não congela nem classifica as declarações dos outros. Resolva condições e dependências dentro de cada declaração, no mesmo intervalo compartilhado, e continue as consequências independentes. Não confunda uma fala de um herói com ordem de todos. Determine testes separadamente e mantenha a rodada original até sua conclusão.";
         switch(kind){
         case RULES_HELP:
             return rule+"PERGUNTA NORMATIVA NO CAMPO PRINCIPAL: responda à regra com "+
