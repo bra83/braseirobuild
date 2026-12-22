@@ -61,11 +61,43 @@ final class ScenePhysicalCast {
         String a=SceneSessionContinuity.fold(action);
         return a.matches(".*\\b(?:reencontro|reunir|reuno|reencontrar|reunimos|juntar|junto)\\b.*\\b(?:todos|grupo|companhia|outros|companheiros)\\b.*");
     }
+    static String foreground(String narration){
+        String raw=narration==null?"":narration;
+        int cut=raw.indexOf("\nEnquanto isso · ");
+        return cut<0?raw:raw.substring(0,cut).trim();
+    }
+    static boolean returnToGroup(String action,String narration,JSONArray party,String actor){
+        if(reunion(action))return true;
+        String t=SceneSessionContinuity.fold(foreground(narration));
+        String a=SceneSessionContinuity.fold(action);
+        if(!a.matches(".*\\b(?:volto|voltar|retorno|retornar|regresso|regressar|entro|entrar|reencontro|reunir)\\b.*")
+            &&!t.matches(".*\\b(?:cruza de volta|volta a|retorna a|reencontra|se reune)\\b.*"))return false;
+        if(t.matches(".*\\b(?:ainda nao chegou|antes de entrar|tenta voltar|longe da pousada|ausente|nao esta|nao estao|lembra de)\\b.*"))return false;
+        if(!t.matches(".*\\b(?:cruza|entra|retorna|chega|encontra|reencontra|ve|reune|esta de volta)\\b.*"))return false;
+        if(t.matches(".*\\b(?:reencontra|encontra|se reune com) (?:os |seus |a |o )?(?:companheiros|grupo|demais|outros|companhia)\\b.*"))return true;
+        int others=0;
+        for(int i=0;i<party.length();i++){
+            String name=ScenePresencePolicy.name(party.opt(i));
+            if(SceneSessionContinuity.identity(name).equals(SceneSessionContinuity.identity(actor)))continue;
+            if(!SceneSessionContinuity.mentions(t,name))return false;
+            others++;
+        }
+        return others>0&&t.matches(".*\\b(?:erguem|ergue|ajusta|sentados|olham|acena|recebem|aguardam|conversavam|cumprimentam)\\b.*");
+    }
     static JSONObject resolve(JSONObject scene,JSONObject prior,JSONArray party,String action,String narration)throws Exception{
+        String full=narration;
+        narration=foreground(narration);
         String actor=actor(action,narration,party);
+        boolean reunited=returnToGroup(action,narration,party,actor);
         boolean opening=LiveMasterAcceptance.isOpening(action);
-        boolean solo=!opening&&!reunion(action)&&soloExcursion(action,narration,scene,actor);
-        boolean focused=solo||(!opening&&!reunion(action)&&prior!=null&&prior.optBoolean("focused",false));
+        boolean solo=!opening&&!reunited&&soloExcursion(action,narration,scene,actor);
+        // Switch perspective without moving an offstage hero into the previous party.
+        JSONArray priorMembers=prior==null?null:prior.optJSONArray("heroes");
+        JSONObject places=prior==null?null:prior.optJSONObject("away_locations");
+        boolean switched=!opening&&!reunited&&prior!=null&&prior.optBoolean("focused",false)
+            &&!actor.isEmpty()&&priorMembers!=null&&!SceneSessionContinuity.containsName(priorMembers,actor);
+        String switchPlace=switched&&places!=null?places.optString(actor,""):"";
+        boolean focused=solo||(!opening&&!reunited&&prior!=null&&prior.optBoolean("focused",false));
         JSONArray present=new JSONArray();
         if(!focused){for(int i=0;i<party.length();i++)present.put(party.opt(i));}
         else {
@@ -74,14 +106,25 @@ final class ScenePhysicalCast {
             for(int i=0;i<party.length();i++){
                 String n=ScenePresencePolicy.name(party.opt(i));
                 if(SceneSessionContinuity.identity(n).equals(SceneSessionContinuity.identity(actor))
-                    ||onstage(narration,n)||(!solo&&sameLocation(prior,scene)&&SceneSessionContinuity.containsName(previous,n)))present.put(n);
+                    ||onstage(narration,n)||(!solo&&!switched&&sameLocation(prior,scene)&&SceneSessionContinuity.containsName(previous,n))
+                    ||(switched&&!solo&&!switchPlace.isEmpty()&&switchPlace.equals(places.optString(n,""))))present.put(n);
             }
             if(present.length()==0){focused=false;for(int i=0;i<party.length();i++)present.put(party.opt(i));}
         }
         JSONArray npcs=filterNpcs(ScenePresencePolicy.roster(scene),party,focused,narration,prior,scene);
-        return new JSONObject().put("focused",focused).put("actor",actor)
+        JSONObject away=new JSONObject();
+        JSONObject known=prior==null?null:prior.optJSONObject("away_locations");
+        for(int i=0;i<party.length();i++){
+            String name=ScenePresencePolicy.name(party.opt(i));
+            if(SceneSessionContinuity.containsName(present,name))continue;
+            String at=known==null?"":known.optString(name,"");
+            if(prior!=null&&SceneSessionContinuity.containsName(prior.optJSONArray("heroes"),name))
+                at=prior.optString("location","");
+            if(!at.isEmpty())away.put(name,at);
+        }
+        return new JSONObject().put("focused",focused).put("actor",actor).put("away_locations",away)
             .put("location",scene.optString("location")).put("hex_id",scene.optString("hex_id"))
-            .put("heroes",present).put("npcs",npcs).put("story_hash",SceneActionEvidence.hash(narration==null?"":narration));
+            .put("heroes",present).put("npcs",npcs).put("story_hash",SceneActionEvidence.hash(full==null?"":full));
     }
     static JSONArray filterNpcs(JSONArray source,JSONArray party,boolean focused,String narration,JSONObject prior,JSONObject scene){
         JSONArray result=new JSONArray();
@@ -93,7 +136,11 @@ final class ScenePhysicalCast {
         return result;
     }
     static JSONObject forDisplay(JSONObject scene,JSONObject record,JSONArray party,String action,String narration)throws Exception{
-        if(sameLocation(record,scene)&&record.optString("story_hash").equals(SceneActionEvidence.hash(narration==null?"":narration)))return record;
-        return resolve(scene,null,party,action,narration);
+        if(sameLocation(record,scene)&&record.optString("story_hash").equals(SceneActionEvidence.hash(narration==null?"":narration))){
+            if(record.optBoolean("focused",false)&&returnToGroup(action,narration,party,record.optString("actor","")))
+                return resolve(scene,record,party,action,narration);
+            return record;
+        }
+        return resolve(scene,sameLocation(record,scene)?record:null,party,action,narration);
     }
 }

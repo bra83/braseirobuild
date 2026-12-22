@@ -6765,7 +6765,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         // Nao salvar historia nem consultar multiplas tabelas ao recriar os controles do Mestre.
         optionsContainer=card();
         JSONArray displayOptions=StoryMomentumAction.ensureVisible(SceneSessionContinuity.filterOptions(currentOptions,selectedSceneActor()),lastNarration);
-        if(displayOptions.length()==0)optionsContainer.addView(text(lastNarration.length()==0?"Inicie a aventura pela aba Aventura.":"Nenhuma ação contextual disponível nesta cena.",13,MUTED,false));
+        if(displayOptions.length()==0&&!isMystaraWorld()&&lastNarration.length()>0)addMasterTableChoices(optionsContainer,displayOptions,hasPendingTest);
+        else if(displayOptions.length()==0)optionsContainer.addView(text(lastNarration.length()==0?"Inicie a aventura pela aba Aventura.":"Nenhuma ação contextual disponível nesta cena.",13,MUTED,false));
         else if(isMystaraWorld())addSceneActionDropdown(optionsContainer,displayOptions,hasPendingTest,false);
         else addMasterTableChoices(optionsContainer,displayOptions,hasPendingTest);
         if(hasPendingTest)optionsContainer.addView(text("Resolva primeiro o teste pendente.",11,MUTED,false));
@@ -7659,11 +7660,61 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         parent.addView(summary);
     }
 
+    private void addIndividualDeclarations(LinearLayout parent,List<JSONObject> heroes,boolean mustRoll){
+        if(heroes.isEmpty()||lastNarration==null||lastNarration.trim().isEmpty()||safeCombatState().optInt("running",0)==1)return;
+        try{
+            final String story=lastNarration;
+            JSONObject state=db.getStoryState();
+            JSONObject physical=ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
+                ScenePhysicalCast.heroes(heroes),state.optString("last_action",""),state.optString("last_narration",""));
+            JSONArray stored=PartySceneBeats.saved(currentOptions,story);
+            JSONArray defaults=PartySceneBeats.build(heroes,physical,null,story);
+            if(defaults.length()==0)return;
+            parent.addView(text("O QUE CADA UM PODE FAZER?",13,GOLD,true));
+            for(int i=0;i<defaults.length();i++){
+                JSONObject row=defaults.getJSONObject(i);
+                final long id=row.optLong("character_id");
+                final String name=row.optString("name");
+                if(stored!=null)for(int j=0;j<stored.length();j++){
+                    JSONObject candidate=stored.optJSONObject(j);
+                    if(candidate!=null&&candidate.optLong("character_id")==id&&name.equals(candidate.optString("name"))
+                            &&PartySceneBeats.safe(candidate.optString("action",""))){row=candidate;break;}
+                }
+                final String draft=row.optString("action");
+                String at=row.optString("location","").trim();
+                boolean local=row.optBoolean("local",true);
+                String label=local?name:name+" · "+(at.isEmpty()?"Em paralelo":"Em paralelo · "+at);
+                parent.addView(text(label,14,GOLD,true));
+                Button choose=smallButton(draft,PANEL2);choose.setAllCaps(false);
+                choose.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                choose.setEnabled(!mustRoll&&!aiBusy&&provisionalNarrativeTransactionId<=0);
+                choose.setOnClickListener(v->{
+                    if(aiBusy||hasBlockingMasterTest()||!story.equals(lastNarration))return;
+                    EditText inputAction=input("Ação de "+name,draft,true);
+                    new AlertDialog.Builder(this).setTitle(name).setView(inputAction).setNegativeButton("Cancelar",null)
+                        .setNeutralButton("Adicionar à fila",(d,w)->{
+                            String a=inputAction.getText().toString().trim();
+                            if(a.isEmpty()||aiBusy||!story.equals(lastNarration)||hasBlockingMasterTest())return;
+                            partyDirector.queueAction(id,a);showNarrator();
+                        }).setPositiveButton("Declarar ação",(d,w)->{
+                            String a=inputAction.getText().toString().trim();
+                            if(a.isEmpty()||aiBusy||!story.equals(lastNarration)||hasBlockingMasterTest())return;
+                            sendAi("Narrador",name+": "+a,"PLAYER_ACTION");
+                        }).show();
+                });
+                parent.addView(choose,new LinearLayout.LayoutParams(-1,-2));
+            }
+        }catch(Exception error){AppLog.w("PartyScene","Falha nas declarações individuais.",error);}
+    }
+
     /** Show every already validated choice with its reason; dispatch the original action object. */
     private void addMasterTableChoices(LinearLayout parent,JSONArray actions,boolean mustRoll){
-        JSONArray visible=SceneSessionContinuity.filterOptions(actions,selectedSceneActor());
-        if(visible==null||visible.length()==0)return;
-        parent.addView(text("O QUE VOCÊS FAZEM?",13,GOLD,true));
+        List<JSONObject> roster=safeActiveCharacters();
+        addIndividualDeclarations(parent,roster,mustRoll);
+        if(mustRoll)return;
+        JSONArray visible=PartySceneBeats.visibleSceneChoices(SceneSessionContinuity.filterOptions(actions,selectedSceneActor()),roster);
+        if(visible.length()==0)return;
+        parent.addView(text("OUTRAS POSSIBILIDADES",13,GOLD,true));
         for(int i=0;i<visible.length();i++){
             final JSONObject option=visible.optJSONObject(i);
             if(option==null||option.optString("action","").trim().isEmpty())continue;
@@ -7671,13 +7722,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             String detail=option.optString("description","").trim();
             String action=option.optString("action","");
             Button choice=smallButton(label,GOLD);choice.setAllCaps(false);choice.setTextColor(Color.BLACK);
-            boolean blocked=aiBusy||mustRoll||(StoryMomentumAction.isRequest(action)&&safeCombatState().optInt("running",0)==1);
+            boolean blocked=aiBusy||mustRoll||provisionalNarrativeTransactionId>0||(StoryMomentumAction.isRequest(action)&&safeCombatState().optInt("running",0)==1);
             choice.setEnabled(!blocked);
             choice.setContentDescription(label+". "+action+(detail.isEmpty()?"":". "+detail));
             choice.setOnClickListener(v->{if(!aiBusy&&!hasBlockingMasterTest())handleOption(option);});
             parent.addView(choice,new LinearLayout.LayoutParams(-1,-2));
             if(!detail.isEmpty()&&!detail.equals(action))parent.addView(text(detail,12,TEXT,false));
-            else if(!action.equals(label))parent.addView(text(action,12,TEXT,false));
+            else if(!action.equals(label)&&!StoryMomentumAction.isRequest(action))parent.addView(text(action,12,TEXT,false));
         }
         parent.addView(text("Você também pode declarar qualquer outra ação.",11,MUTED,false));
     }
@@ -8357,7 +8408,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         panel.addView(text("MESTRE: GEMINI POR PADRÃO",12,GOLD,true));
         if(aiBusy){panel.addView(text("O Mestre está preparando a resposta atual. Nenhuma ação foi confirmada ainda.",12,MUTED,false));}
         else if(hasFailedGeminiRequest()){
-            panel.addView(text(prefs.getBoolean(RETRY_PREFIX+"context_failure",false)?"Preparação do Mestre interrompida. A ação foi preservada sem avançar a cena.":(prefs.getBoolean(RETRY_PREFIX+"api_failure",true)?"O Gemini falhou. A ação continua pendente e NÃO foi resolvida pelo Mestre offline.":"O Mestre gerou uma proposta inválida de teste. A ação continua pendente, sem rolagem e sem avançar a cena."),11,RED,false));
+            panel.addView(text(prefs.getBoolean(RETRY_PREFIX+"context_failure",false)?"Preparação do Mestre interrompida. A ação foi preservada sem avançar a cena.":(prefs.getBoolean(RETRY_PREFIX+"api_failure",true)?"O Gemini falhou. A ação continua pendente e NÃO foi resolvida pelo Mestre offline.":"A resposta não foi confirmada. Sua ação continua salva."),11,RED,false));
             Button retry=button(prefs.getBoolean(RETRY_PREFIX+"context_failure",false)?
                 "TENTAR NOVAMENTE":"TENTAR NOVAMENTE (GEMINI)",GREEN);
             panel.addView(text(prefs.getString(RETRY_PREFIX+"error","Motivo não registrado"),12,TEXT,false));
@@ -9586,6 +9637,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     AppLog.w("MasterCompanions","Consulta diegética preservada sem efeitos.",failure);
                 }
             }
+            JSONArray individualActions=null;
             if(!isMystaraWorld()&&!nonAdvancing&&masterEnvelopeValid&&narrativeResponse){
                 try{
                     List<JSONObject> tableHeroes=safeActiveCharacters();
@@ -9593,20 +9645,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     JSONObject priorPhysical=ScenePhysicalCast.saved(db.getPartyState());
                     JSONObject physical=ScenePhysicalCast.resolve(projectedScene,priorPhysical,tableNames,action,calculatedNarration);
                     JSONArray present=physical.optJSONArray("heroes");
-                    // The new speech field never establishes that a separated hero rejoined.
-                    // A confirmed reunion or subsequent accepted scene may establish new presence.
-                    if(priorPhysical!=null&&priorPhysical.optBoolean("focused",false)&&!ScenePhysicalCast.reunion(action)){
-                        JSONArray verified=new JSONArray(),before=priorPhysical.optJSONArray("heroes");
-                        if(present!=null)for(int i=0;i<present.length();i++)
-                            if(SceneSessionContinuity.containsName(before,present.optString(i,"")))verified.put(present.opt(i));
-                        present=verified;
-                    }
-                    String withOpinions=CompanionTableDialogue.append(calculatedNarration,env.optJSONArray("companion_opinions"),tableHeroes,partyDirector.controlContract().optJSONArray("heroes"),present,DndRollContinuation.requiresCheck(newPendingTest));
-                    if(!hasInternalNarrationLeak(withOpinions)&&CampaignContinuityGate.contradiction(db.listJournal(),withOpinions).isEmpty())calculatedNarration=withOpinions;
+                    JSONObject away=physical.optJSONObject("away_locations");
+                    JSONArray proposals=env.optJSONArray("companion_opinions");
+                    String withOpinions=CompanionTableDialogue.compose(calculatedNarration,proposals,tableHeroes,
+                        partyDirector.controlContract().optJSONArray("heroes"),present,DndRollContinuation.requiresCheck(newPendingTest),away);
+                    if(!hasInternalNarrationLeak(withOpinions)&&CampaignContinuityGate.contradiction(db.listJournal(),withOpinions).isEmpty())
+                        calculatedNarration=withOpinions;
+                    else proposals=null;
+                    individualActions=PartySceneBeats.build(tableHeroes,physical,proposals,calculatedNarration);
                 }catch(Exception opinionsError){AppLog.w("MasterCompanions","Opiniões não anexadas; cena preservada.",opinionsError);}
             }
             // A perceptive answer must NOT replace the scene or rebind choices.
             newOptions = nonAdvancing?previousOptions:(narrativeResponse ? SceneOptionDiversifier.ensureAlways(choiceSplit.options, optionHistory, calculatedNarration, action, projectedScene, db.getMasterRuntimeState().optInt("beat_no", 0) + 1) : new JSONArray());
+            if(individualActions!=null&&individualActions.length()>0)
+                PartySceneBeats.attach(newOptions,individualActions,calculatedNarration);
             if(!SceneChoiceCommitGate.canCommit(narrativeResponse,nonAdvancing,
                     newPendingTest!=null&&newPendingTest.length()>0,newOptions.length())){
                 final int offered=newOptions.length();
@@ -9910,7 +9962,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         remoteMasterRequest=-1L;aiBusy=false;streamingNarration="";updateNarratorBusyUi();
         if(!payload.masterEnvelopeValid){
             // Preserve the original action and the completed rule checkpoint on rejection.
-            setStatus("A resposta não passou na arbitragem. A cena anterior permanece canônica.");
+            JSONObject report=payload.env==null?null:payload.env.optJSONObject("_master_validation");
+            String reason="A proposta não passou na validação. A cena anterior foi mantida.";
+            if(report!=null){
+                String block=report.optString("mechanical_adjudication_block","");
+                if("rule_or_dc_unavailable".equals(block))reason="Faltou a regra ou a dificuldade necessária para o teste.";
+                else if("unresolved_check_outcome".equals(block))reason="O Mestre antecipou um resultado antes da rolagem.";
+                else if(report.has("turn_repetition_problem"))reason="O Mestre repetiu a cena sem resolver a ação.";
+                else if(report.has("barbara_code"))reason="A resposta não respeitou as regras narrativas da mesa.";
+                else if(report.has("world_onboarding_problem"))reason="A abertura não correspondeu à aventura selecionada.";
+            }
+            if(hasFailedGeminiRequest())prefs.edit().putBoolean(RETRY_PREFIX+"context_failure",false)
+                .putBoolean(RETRY_PREFIX+"api_failure",false).putString(RETRY_PREFIX+"error",reason).apply();
+            setStatus(reason);
             if(isStrixhavenAdventure())showStrixhavenSession();
             else if("Mestre IA".equals(currentScreen))showNarrator();
             return;
@@ -10133,7 +10197,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void applyMasterConsequencesSafely(final long transactionId,final JSONObject envelope){
         if(!consequenceApplyRunning.compareAndSet(false,true)){toast("A aplicação das consequências já está em andamento.");return;}
-        try{applyMasterConsequences(transactionId,copyJsonObject(envelope));}
+        try{
+            screenCache.clear();screenCacheTime.clear();
+            if(mapView!=null)mapView.trimTileCache();
+            applyMasterConsequences(transactionId,envelope);
+        }
         finally{consequenceApplyRunning.set(false);}
     }
 
@@ -10284,6 +10352,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 run187CommittedEnvelope[0]=prepared;
             }});
         }catch(Throwable error){
+            boolean memoryFailure=error instanceof OutOfMemoryError||error.getCause() instanceof OutOfMemoryError;
+            if(memoryFailure){
+                activeMasterPlan=null;
+                if(masterOrchestrator!=null)masterOrchestrator.setActivePlanForValidation(null);
+                screenCache.clear();screenCacheTime.clear();
+                if(mapView!=null)mapView.trimTileCache();
+            }
             AppLog.e("TransactionApply","Falha ao aplicar consequências; a transação SQLite foi encerrada sem commit.",error);
             if(sceneCommitId.length()>0)db.noteSceneCommitFailure(sceneCommitId,safeMessage(error));
             if(masterOrchestrator!=null)masterOrchestrator.markConsequencesRolledBack(activeMasterPlan,envelope);
@@ -10292,13 +10367,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             catch(Throwable healthError){AppLog.e("TransactionApply","Não foi possível confirmar a saúde do banco após rollback.",healthError);}
             if(databaseHealthyAfterRollback){
                 recovery=" A transação local foi revertida atomicamente e o banco permaneceu íntegro; nenhum snapshot precisou ser importado.";
+            }else if(memoryFailure){
+                recovery=" A verificação não pôde terminar. Reinicie o app e confira Segurança antes de repetir a ação. Nenhum snapshot foi importado.";
             }else if(rollback!=null&&safety!=null){
                 try{String restored=safety.restoreSnapshot(rollback.getName());JSONObject afterRestore=db.healthCheck();if(!afterRestore.optBoolean("healthy",false))throw new IllegalStateException("O snapshot foi restaurado, mas o banco não confirmou integridade.");recovery=" O banco precisou do snapshot preventivo e foi restaurado com sucesso: "+restored+".";databaseHealthyAfterRollback=true;}
                 catch(Exception restoreError){AppLog.e("TransactionApply","A restauração do snapshot também falhou.",restoreError);recovery=" O banco não confirmou integridade e a recuperação automática falhou. Abra Segurança antes de continuar.";}
             }else recovery=" O banco não confirmou integridade. Abra Segurança antes de continuar.";
             if(stateTransactionManager!=null&&transactionId>0){try{stateTransactionManager.failed(transactionId,String.valueOf(error.getMessage()));}catch(Exception ignored){AppLog.ignored("MainActivity","Falha ao registrar a transação como falha.",ignored);}}
+            if(provisionalNarrativeTransactionId==transactionId&&transactionId>0){
+                prefs.edit().remove("last_state_update_summary")
+                    .putString(RETRY_PREFIX+"archived_action",preparedActionForNarrative(envelope)).apply();
+                restoreProvisionalNarration(transactionId);
+            }
             setStatus((databaseHealthyAfterRollback?"Nenhuma consequência foi mantida; a campanha permaneceu íntegra.":"Nenhuma consequência foi mantida após a falha.")+recovery);
-            if(canShowDialog())new AlertDialog.Builder(this).setTitle("Consequências não aplicadas").setMessage("O aplicativo não confirmou as mudanças da cena.\n\n"+safeMessage(error)+recovery).setPositiveButton("Fechar",null).show();
+            if(canShowDialog())new AlertDialog.Builder(this).setTitle("Consequências não aplicadas").setMessage("O aplicativo não confirmou as mudanças da cena.\n\n"+(memoryFailure?"Faltou memória ao confirmar a cena. A prévia foi descartada.":safeMessage(error))+recovery).setPositiveButton("Fechar",null).show();
             else toast(databaseHealthyAfterRollback?"Consequências não aplicadas. A campanha foi preservada.":"Consequências não aplicadas. Verifique Segurança.");
             return;
         }
@@ -11709,7 +11791,9 @@ private void speakGemini(String text){
             prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).apply();
         }if(lastNarration.length()>0&&pendingTest.length()==0&&"Narrador".equals(lastAiMode)){JSONArray history=SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory());JSONObject projected=projectSceneForSuggestions(new JSONObject(),currentSceneCastPreview);// Preserve choices on restore. Revalidate evidence and tickets, never
 // invent new ones merely because fewer than four cards were saved.
+JSONArray savedPartyActions=PartySceneBeats.saved(storedOptions,lastNarration);
 currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
+if(savedPartyActions!=null)try{PartySceneBeats.attach(currentOptions,savedPartyActions,lastNarration);}catch(Exception ignored){}
 }if((!lastNarration.equals(stored)||!currentOptions.toString().equals(st.optString("options_json","[]")))&&stored.trim().length()>0)db.saveStoryState(st.optInt("started",0)>0,lastNarration,lastVisualPrompt,currentOptions.toString(),st.optString("pending_test_json",""),lastPrompt);}
     private void persistStory(String action){db.saveStoryState(lastNarration.length()>0,lastNarration,lastVisualPrompt,currentOptions==null?"[]":currentOptions.toString(),pendingTest==null||pendingTest.length()==0?"":pendingTest.toString(),action==null?"":action);}
 

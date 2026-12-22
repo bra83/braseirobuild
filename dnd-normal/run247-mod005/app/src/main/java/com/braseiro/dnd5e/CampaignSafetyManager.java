@@ -90,23 +90,11 @@ public final class CampaignSafetyManager {
     public synchronized File createSnapshot(String reason) throws Exception {/*BR_JSON_WRAP*/try{
         JSONObject backup = db.exportAll();
         validateBackup(backup);
-        String payload = backup.toString();
-        JSONObject envelope = new JSONObject();
-        envelope.put("format", "braseiro-safe-snapshot");
-        envelope.put("format_version", 1);
-        envelope.put("app_version", BuildConfig.VERSION_NAME);
-        envelope.put("created_at", System.currentTimeMillis());
-        envelope.put("reason", reason == null ? "Snapshot manual" : reason);
-        envelope.put("payload_sha256", sha256(payload.getBytes("UTF-8")));
-        // O texto exato também é guardado: assim o checksum não depende da
-        // ordem em que JSONObject reexpõe as chaves em versões diferentes.
-        envelope.put("payload", payload);
-        envelope.put("backup", backup);
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
         String world = "mystara".equals(backup.optString("worldProfile")) ? "mystara" : "dnd";
         File target = new File(snapshotsDir, "snapshot_" + world + "_" + stamp + ".json");
-        atomicWrite(target, envelope.toString());
-        readAndValidate(target);
+        CampaignSnapshotStream.save(target,backup,reason);
+        rememberVerified(target);
         prune();
         return target;
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
@@ -119,13 +107,7 @@ public final class CampaignSafetyManager {
 
     private void writeJournalBackup(File target,JSONObject backup,String reason)throws Exception{
         validateBackup(backup);
-        String payload=backup.toString();
-        JSONObject env=new JSONObject().put("format","braseiro-safe-snapshot").put("format_version",1)
-            .put("app_version",BuildConfig.VERSION_NAME).put("created_at",System.currentTimeMillis())
-            .put("reason",reason).put("payload_sha256",sha256(payload.getBytes("UTF-8")))
-            .put("payload",payload).put("backup",backup);
-        atomicWrite(target,env.toString());
-        readAndValidate(target);
+        CampaignSnapshotStream.save(target,backup,reason);
     }
 
     /** Call on a worker only; skip if a newer scene has already been saved. */
@@ -285,20 +267,24 @@ public final class CampaignSafetyManager {
     }
 
     private JSONObject readAndValidate(File file) throws Exception {/*BR_JSON_WRAP*/try{
-        String raw = read(file);
-        JSONObject env = new JSONObject(raw);
-        if (!"braseiro-safe-snapshot".equals(env.optString("format")))
-            throw new Exception("Formato de snapshot incompatível.");
-        JSONObject backup = env.optJSONObject("backup");
-        if (backup == null) throw new Exception("Snapshot sem conteúdo.");
-        String payload = env.optString("payload", "");
-        if (payload.length() == 0) payload = backup.toString();
-        String actual = sha256(payload.getBytes("UTF-8"));
-        if (!actual.equals(env.optString("payload_sha256")))
-            throw new Exception("Checksum do snapshot não confere.");
-        JSONObject parsed = new JSONObject(payload);
-        validateBackup(parsed);
-        env.put("backup", parsed);
+        JSONObject env=CampaignSnapshotStream.read(file);
+        if(!"braseiro-safe-snapshot".equals(env.optString("format")))throw new Exception("Formato de snapshot incompatível.");
+        JSONObject backup=env.optJSONObject("backup");
+        int version=env.optInt("format_version",1);
+        if(version==2){
+            if(backup==null||!backup.has(Backup21IntegrityEnvelope.KEY)
+                ||!CampaignSnapshotStream.digest(backup,false).equals(env.optString("payload_sha256")))
+                throw new Exception("Checksum do snapshot não confere.");
+        }else if(version==1){
+            String payload=env.optString("payload","");
+            if(payload.isEmpty()&&backup!=null)payload=backup.toString();
+            if(payload.isEmpty()||!sha256(payload.getBytes("UTF-8")).equals(env.optString("payload_sha256")))
+                throw new Exception("Checksum do snapshot não confere.");
+            env.remove("payload");
+            backup=new JSONObject(payload);
+            env.put("backup",backup);
+        }else throw new Exception("Versão do snapshot incompatível.");
+        validateBackup(backup);
         return env;
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
 
@@ -341,17 +327,26 @@ public final class CampaignSafetyManager {
         return "mystara".equals(value)?"mystara":"dnd";
     }
 
+    private final java.util.Map<String,byte[]> verifiedFiles=new java.util.HashMap<>();
+    private void rememberVerified(File file)throws Exception{
+        verifiedFiles.put(file.getAbsolutePath(),CampaignSnapshotStream.diskDigest(file));
+    }
     private void prune() {
         File[] files = snapshotFiles();
-        int valid = 0;
-        for (File file : files) {
-            try {
-                readAndValidate(file);
-                valid++;
-                if (valid > MAX_SNAPSHOTS && !file.delete()) appendDiagnostic("Não foi possível remover snapshot excedente: "+file.getName());
-            } catch (Exception e) {
-                File quarantine = new File(file.getParentFile(), file.getName() + ".corrompido");
-                if(!file.renameTo(quarantine))appendDiagnostic("Não foi possível isolar snapshot corrompido: "+file.getName());
+        if(files.length<=MAX_SNAPSHOTS)return;
+        int valid=0;
+        for(File file:files){
+            try{
+                String key=file.getAbsolutePath();
+                byte[] previous=verifiedFiles.get(key);
+                if(previous==null||!MessageDigest.isEqual(previous,CampaignSnapshotStream.diskDigest(file))){
+                    readAndValidate(file);
+                    rememberVerified(file);
+                }
+                if(++valid>MAX_SNAPSHOTS&&file.delete())verifiedFiles.remove(key);
+            }catch(Exception e){
+                // Keep originals when validation could not complete, including temporary storage errors.
+                appendDiagnostic("Snapshot mantido para revisão: "+file.getName()+": "+safe(e));
             }
         }
     }

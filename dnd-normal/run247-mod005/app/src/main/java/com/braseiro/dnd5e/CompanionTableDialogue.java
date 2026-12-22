@@ -21,21 +21,25 @@ final class CompanionTableDialogue {
     }
     static String instruction(){
         return "ESTILO DE MESA PRESENCIAL: faça a conversa acontecer na própria narração, sem solicitação, botão ou relatório de opiniões. "
-            +"Na abertura, nova situação, descoberta, complicação ou decisão relevante, cada companheiro elegível com contribuição útil deve participar com voz própria. Diferencie o que cada um nota pelos sentidos, perícias passivas e conhecimentos realmente acessíveis; depois deixe cada um oferecer uma ação concreta, diferente das demais, e sua razão, condição ou risco. Não faça todos repetirem uma única ideia. Permita discordância moral, cautela, humor e conversa entre eles quando coerentes com suas personalidades registradas. "
+            +"Na abertura, nova situação, descoberta, complicação ou decisão relevante, cubra TODOS os personagens ativos, inclusive quem ficou em outro local. Abra pelo resultado da ação, depois alterne subgrupos simultâneos; cada um reage, mantém uma tarefa ou propõe seu próximo passo. Dê voz própria aos interpretados pelo Mestre. Diferencie o que cada um nota pelos sentidos, perícias passivas e conhecimentos realmente acessíveis; depois deixe cada um oferecer uma ação concreta, diferente das demais, e sua razão, condição ou risco. Não faça todos repetirem uma única ideia. Permita discordância moral, cautela, humor e conversa entre eles quando coerentes com suas personalidades registradas. "
             +"O Mestre fala com vocês, identifica quem percebe cada fato, responde em ordem aos jogadores e termina perguntando o que decidem. Não reimprima fichas, inventário ou regras no texto; informe somente mudanças confirmadas e significativas. "
-            +"Use companion_opinions:[{character_id:ID,speech:'fala direta em primeira pessoa',reference_kind:'none|spell|item|feature',reference_name:'nome ou chave exata da ficha registrada'}]. Não repita essas falas na narration. São contribuições verbais, não ações executadas: nenhuma rolagem, magia, deslocamento, gasto ou aquisição por este campo. "
-            +"Use somente companheiros não manuais fisicamente presentes, fatos observáveis, recursos disponíveis e conhecimento individual. Não torne descoberta de subgrupo pública antes de ser comunicada. Se sugerir magia, item ou característica, declare reference_kind e reference_name exatos; não invente capacidades. "
+            +"Devolva uma entrada por herói ativo em companion_opinions:[{character_id:ID,scope:'local|parallel',speech:'fala ou intenção em primeira pessoa',action:'tentativa em primeira pessoa para o jogador escolher',reference_kind:'none|spell|item|feature',reference_name:'nome exato da ficha'}]. Para EU CONTROLO inclua só action como possibilidade, speech vazio. Não decida pelo jogador. Evite variações de observar/falar com um mesmo alvo. "
+            +"Na narration descreva a cena principal e seus presentes, com percepções individuais. Para quem ficou em outro lugar use scope parallel e sua própria perspectiva em speech e action, sem repetir na narration. Mostre o que faria ali, nunca uma reação a algo que não viu. Se estiver sozinho, pode propor em vez de falar. Não reúna o grupo, mova tokens nem transmita conhecimento entre subgrupos sem encontro ou comunicação. "
+            +"São propostas, sem resultado mecânico antecipado. Use apenas recursos disponíveis e conhecidos. Declare reference_kind e reference_name para magia, item ou característica. Cada action deve ser curta, concreta, ligada à situação individual, sem custo automático nem sucesso presumido. "
             +"Quando o jogador autorizar expressamente uma proposta anterior (por exemplo, ordenar a um companheiro que faça o que sugeriu), identifique a ação inequívoca no diálogo anterior e trate como declaração do jogador: consulte regras, solicite o dado quando necessário, resolva o resultado verificado, informe alterações confirmadas; não transforme aprovação em outra rodada de sugestões. Se a referência for ambígua, esclareça sem executar. "
             +"Use companion_proposals apenas para iniciativa material nova de companheiro com curadoria que carece de aprovação; não para fala, nem para re-pedir a decisão já autorizada. "
-            +"Se houver dado pendente, outros companheiros presentes podem reagir verbalmente enquanto aguardam, sem resolver a ação pendente, revelar seu resultado, iniciar outra mecânica ou mudar o foco da rolagem. Mantenha o pedido de dado como última instrução e não abra uma nova rodada de escolhas. Em batidas triviais ou cenas sem companheiro elegível, companion_opinions=[].";
+            +"Se houver dado pendente, outros companheiros presentes podem reagir verbalmente enquanto aguardam, sem resolver a ação pendente, revelar seu resultado, iniciar outra mecânica ou mudar o foco da rolagem. Mantenha o pedido de dado como última instrução e não abra uma nova rodada de escolhas. Mantenha o acompanhamento dos outros subgrupos inclusive durante um teste, sem antecipar o resultado.";
     }
     static String append(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present){
         return append(narration,proposals,heroes,controls,present,false);
     }
     static String append(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present,boolean awaitingRoll){
+        return compose(narration,proposals,heroes,controls,present,awaitingRoll,null);
+    }
+    static String compose(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present,boolean awaitingRoll,JSONObject away){
         if(narration==null) narration="";
         if(proposals==null||heroes==null||controls==null||present==null)return narration;
-        StringBuilder lines=new StringBuilder();
+        StringBuilder lines=new StringBuilder(),parallel=new StringBuilder();
         Set<Long> seen=new HashSet<>();
         for(int i=0;i<proposals.length();i++){
             JSONObject proposal=proposals.optJSONObject(i);
@@ -45,17 +49,29 @@ final class CompanionTableDialogue {
             JSONObject hero=hero(heroes,id);
             if(hero==null||hero.optInt("active",1)!=1||hero.optInt("hp",0)<=0)continue;
             String name=hero.optString("name","").trim();
-            if(name.isEmpty()||!SceneSessionContinuity.containsName(present,name)||!nonManual(controls,id))continue;
+            boolean here=SceneSessionContinuity.containsName(present,name);
+            boolean remote="parallel".equals(proposal.optString("scope","local"));
+            if(name.isEmpty()||!nonManual(controls,id)||(!here&&(!remote||away==null))||(here&&remote))continue;
             String original=proposal.optString("speech","").trim();
             if(original.length()<12||original.length()>600||original.contains("{")||original.contains("}")||original.contains("```"))continue;
             String speech=GeneratedTextSanitizer.narrative(original).replaceAll("[\\r\\n]+"," ").trim();
             if(speech.length()<12||speech.length()>600||MasterConsultationPresentation.internal(speech)||speech.matches("(?i).*(mechanical_basis|pending_test|state_updates|game_bus|control_contract|protocol_version).*"))continue;
             if(!advisoryOnly(speech)||!referenceAllowed(hero,proposal))continue;
+            if(remote&&PartySceneBeats.mentionsOtherGroup(speech,present))continue;
             if(alreadySpoke(narration,name,speech)){seen.add(id);continue;}
-            if(lines.length()>0)lines.append("\n\n");
-            lines.append(name).append(": — ").append(speech);
+            if(remote){
+                String location=away.optString(name,"").trim();
+                if(location.length()>100||location.contains("\n")||MasterConsultationPresentation.internal(location))location="";
+                parallel.append("\n\nEnquanto isso · ").append(name);
+                if(!location.isEmpty())parallel.append(" · ").append(location);
+                parallel.append("\n— ").append(speech);
+            }else{
+                if(lines.length()>0)lines.append("\n\n");
+                lines.append(name).append(": — ").append(speech);
+            }
             seen.add(id);
         }
+        if(parallel.length()>0)lines.append(lines.length()==0?parallel.toString().trim():parallel.toString());
         if(lines.length()==0)return narration;
         // Keep the Master's decision question as the final utterance, not an
         // accidental action after the invitation. It may follow a paragraph.
@@ -73,13 +89,13 @@ final class CompanionTableDialogue {
         }
         return (text.isEmpty()?"":text+"\n\n")+lines+"\n\nO que vocês fazem?";
     }
-    private static boolean advisoryOnly(String text){
+    static boolean advisoryOnly(String text){
         String n=SceneSessionContinuity.fold(text);
         // Reject obvious completed-action/receipt claims in an advisory field.
         // This is defense in depth, not a natural-language mechanics engine.
         return !n.matches(".*\\b(?:conjurei|lancei|gastei|rolei|causei|me transformei|peguei|recolhi|atravessei|entrei|ataquei|matei|derrotei|curei|usei)\\b.*");
     }
-    private static boolean referenceAllowed(JSONObject hero,JSONObject proposal){
+    static boolean referenceAllowed(JSONObject hero,JSONObject proposal){
         String kind=proposal.optString("reference_kind","none"),name=proposal.optString("reference_name","").trim();
         if(("none".equals(kind)||kind.isEmpty())&&name.isEmpty())return true;
         if(name.isEmpty())return false;

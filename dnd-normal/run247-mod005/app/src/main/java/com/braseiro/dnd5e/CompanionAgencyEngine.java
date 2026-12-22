@@ -58,16 +58,17 @@ public final class CompanionAgencyEngine {
             JSONObject physical=ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
                 ScenePhysicalCast.heroes(heroes),story.optString("last_action"),story.optString("last_narration"));
             present=physical.optJSONArray("heroes");
+            if(!adviceOnly)b.append("Última posição confirmada dos subgrupos fora do foco (não é presença local): ").append(physical.optString("away_locations","{}")).append("\n");
             if(present==null)present=new JSONArray();
         }catch(Exception ignored){}
         if(normal){
             b.append("PRESENÇA FÍSICA NO INÍCIO DA BATIDA (não confundir com elenco ativo): ").append(present).append("\n");
             JSONArray eligible=new JSONArray();
             for(JSONObject hero:heroes)if(hero!=null&&hero.optInt("hp",0)>0&&hero.optInt("active",1)==1
-                &&SceneSessionContinuity.containsName(present,hero.optString("name",""))
+                &&(!adviceOnly||SceneSessionContinuity.containsName(present,hero.optString("name","")))
                 &&!"manual".equals(mode(db.getCharacterControl(hero.optLong("id",0)).optString("control_mode","manual"))))
                 eligible.put(hero.optLong("id",0));
-            b.append("INTERLOCUTORES ELEGÍVEIS NESTE INSTANTE (IDs, não invente fala de outros): ").append(eligible).append("\n");
+            b.append("PERSONAGENS INTERPRETADOS PELO MESTRE (IDs; fora do foco, use somente cena paralela): ").append(eligible).append("\n");
         }
         JSONArray known=new JSONArray();
         List<JSONObject> facts=db.listKnowledgeFacts(60);

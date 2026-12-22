@@ -65,6 +65,7 @@ public final class KnowledgeFirewall {
                     String speech=opinion.optString("speech","");
                     int before=warnings.length();
                     redactLeakedSentences(speech,blocked,warnings);
+                    redactLeakedSentences(opinion.optString("action",""),blocked,warnings);
                     // Do not convert an occult clue into a character's voice.
                     if(warnings.length()==before)cleanOpinions.put(opinion);
                 }

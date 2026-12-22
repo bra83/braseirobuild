@@ -17,9 +17,7 @@ public final class Backup21IntegrityEnvelope {
         // Hash the same JSON-parsed value that check() will verify. SQLite/Android
         // JSON objects can carry Number implementations whose toString() changes
         // after a serialization round-trip (for example integral Doubles).
-        JSONObject canonicalInput=new JSONObject(root.toString());
-        canonicalInput.remove(KEY);
-        root.put(KEY,CanonicalJson.sha256(canonicalInput));
+        root.put(KEY,CampaignSnapshotStream.digest(root,true));
         return root;
     }
     public static String check(JSONObject root){
@@ -31,8 +29,7 @@ public final class Backup21IntegrityEnvelope {
         String required=required(root);
         if(!required.isEmpty())return required;
         try {
-            JSONObject without=new JSONObject(root.toString());without.remove(KEY);
-            return present.equals(CanonicalJson.sha256(without))?"":"integrity_digest_mismatch";
+            return present.equals(CampaignSnapshotStream.digest(root,true))?"":"integrity_digest_mismatch";
         } catch(Exception e){return "integrity_digest_validation_failed";}
     }
     private static String required(final JSONObject backup){
