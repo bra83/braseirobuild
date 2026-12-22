@@ -204,7 +204,6 @@ public final class MasterOrchestrator {
         // not merely as capability flags in the JSON state snapshot.
         if(narrative)prompt=FictionTurnDirective.forTurn(rawAction,db.getSceneState(),inputChannel)+"\n\n"+HumanMasterNarrativeProfile.systemInstruction()+"\n\n"
                 +HumanMasterNarrativeProfile.turnInstruction(action,!nonAdvancing)+"\n\n"+prompt;
-        prompt=TableNarrativeDirector.context(db,party.activeHeroRoster())+"\n"+prompt;
             if(strixhavenActive)prompt=strixhavenProfile.masterInstruction()+"\n\n"+prompt;
         if(narrative&&!strixhavenActive){
             JSONObject local=root.optJSONObject("canonical_position");
@@ -234,6 +233,7 @@ public final class MasterOrchestrator {
             prompt=NarrativeTurnKernel.prompt(action,rawAction,authoritative,inputChannel,nonAdvancing,false,strixhavenActive,tick,environmental,party.activeHeroRoster());
             if(strixhavenActive)prompt=strixhavenProfile.masterInstruction()+"\n\n"+prompt;
         }
+        prompt=TableNarrativeDirector.context(db,party.activeHeroRoster())+"\n"+prompt;
         Plan prepared=new Plan(prompt,context,tick,cognitive,npcTick,environmental,effectiveRuleRetrieval,groundingEnvelope,queued,quota.economyMode(),narrative,nonAdvancing,(explicitHelp?"GM_HELP":(explicitAction?"PLAYER_ACTION":routedIntent.name())),actionHash,stateHash,cacheKey,contextReady,contextError,barbaraOccasion,barbaraLocation,barbaraImprint,inputChannel,discoveryDecision,frozenActionIds);
         prepared.declaredAction=action;prepared.hostCheck=hostCheck;prepared.conversationHistory=conversationHistory;
         AppLog.i("MasterPrepPerf","PLAN_READY_MS="+((System.nanoTime()-preparationNanos)/1000000L));
