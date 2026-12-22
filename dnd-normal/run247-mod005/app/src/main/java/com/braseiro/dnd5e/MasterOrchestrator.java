@@ -108,7 +108,8 @@ public final class MasterOrchestrator {
         final boolean strixhavenActive=strixhavenProfile!=null&&strixhavenProfile.isActive();
         if(!strixhavenActive)try{AtlasScenePositionReconciler.reconcilePersistedScene(db,"preflight do Mestre");}catch(Exception failure){AppLog.e("MasterOrchestrator","Falha ao reconciliar Atlas antes do planejamento.",failure);}
         final String effectiveMapContext=strixhavenActive?strixhavenProfile.narrativeMapContext():mapContext;
-        boolean narrative="Narrador".equals(mode);boolean explicitAction="PLAYER_ACTION".equals(inputChannel);boolean explicitHelp="GM_HELP".equals(inputChannel);BraseiroNarrativeDirector.Intent routedIntent=BraseiroNarrativeDirector.classify(rawAction);FictionTurnIntent.Kind fictionKind=FictionTurnIntent.classify(rawAction,db.getSceneState(),inputChannel,party.activeHeroRoster());DndTurnEngine.Request turn=DndTurnEngine.route(rawAction,inputChannel,db.getSceneState(),party.activeHeroRoster());boolean nonAdvancing=narrative&&("mystara".equalsIgnoreCase(db.getActiveMapProfile())?(explicitHelp||FictionTurnIntent.freezesWorld(fictionKind,rawAction,db.getSceneState())):turn.frozen);boolean queued=narrative&&!nonAdvancing&&!StoryMomentumAction.isRequest(rawAction)&&party.hasQueuedActions();JSONArray frozenActionIds=queued?party.queuedActionIds():new JSONArray();String action=queued?party.buildActionBatch(rawAction):(rawAction==null?"":rawAction.trim());// The first scene is a read-only presentation, NOT a world tick or NPC
+        boolean narrative="Narrador".equals(mode);boolean explicitAction="PLAYER_ACTION".equals(inputChannel);boolean explicitHelp="GM_HELP".equals(inputChannel);BraseiroNarrativeDirector.Intent routedIntent=BraseiroNarrativeDirector.classify(rawAction);FictionTurnIntent.Kind fictionKind=FictionTurnIntent.classify(rawAction,db.getSceneState(),inputChannel,party.activeHeroRoster());DndTurnEngine.Request turn=DndTurnEngine.route(rawAction,inputChannel,db.getSceneState(),party.activeHeroRoster());boolean nonAdvancing=narrative&&("mystara".equalsIgnoreCase(db.getActiveMapProfile())?(explicitHelp||FictionTurnIntent.freezesWorld(fictionKind,rawAction,db.getSceneState())):turn.frozen);boolean queued=narrative&&!nonAdvancing&&!StoryMomentumAction.isRequest(rawAction)&&!PartyTurnBatch.isBatch(rawAction)&&!DndRollContinuation.isBoundResolution(rawAction)&&party.hasQueuedActions()
+            &&(rawAction==null||rawAction.trim().isEmpty()||SceneSessionContinuity.fold(rawAction).contains("declaracoes simultaneas registradas"));JSONArray frozenActionIds=queued?party.queuedActionIds():new JSONArray();String action=queued?party.buildActionBatch(rawAction):(rawAction==null?"":rawAction.trim());// The first scene is a read-only presentation, NOT a world tick or NPC
         // offscreen turn. Existing facts are read from game_bus and SQLite.
         final boolean rebuiltNarration=narrative&&!"mystara".equalsIgnoreCase(db.getActiveMapProfile());
         JSONArray conversationHistory=new JSONArray();
@@ -117,7 +118,7 @@ public final class MasterOrchestrator {
             catch(Exception failure){AppLog.w("MasterOrchestrator","Histórico conversacional indisponível; estado confirmado preservado.",failure);}
         }
         JSONObject hostCheck=new JSONObject();
-        if(rebuiltNarration&&!nonAdvancing&&!cleanOpening&&!queued&&turn.route==DndTurnEngine.Route.SEARCH)
+        if(rebuiltNarration&&!nonAdvancing&&!cleanOpening&&!queued&&!PartyTurnBatch.isBatch(action)&&turn.route==DndTurnEngine.Route.SEARCH)
             try{hostCheck=DndTurnEngine.planCheck(turn,db.getSceneState(),DndTurnEngine.actor(rawAction,party.activeHeroRoster(),db));}catch(Exception e){throw new IllegalStateException("Falha ao planejar busca ativa",e);}
         final boolean interrupted=hostCheck.length()>0;
         JSONObject tick=narrative&&!nonAdvancing&&!cleanOpening&&!interrupted?(rebuiltNarration?world.previewNarrativeTurn(action):world.preview(action)):new JSONObject();
@@ -203,7 +204,8 @@ public final class MasterOrchestrator {
         // not merely as capability flags in the JSON state snapshot.
         if(narrative)prompt=FictionTurnDirective.forTurn(rawAction,db.getSceneState(),inputChannel)+"\n\n"+HumanMasterNarrativeProfile.systemInstruction()+"\n\n"
                 +HumanMasterNarrativeProfile.turnInstruction(action,!nonAdvancing)+"\n\n"+prompt;
-        if(strixhavenActive)prompt=strixhavenProfile.masterInstruction()+"\n\n"+prompt;
+        prompt=TableNarrativeDirector.context(db,party.activeHeroRoster())+"\n"+prompt;
+            if(strixhavenActive)prompt=strixhavenProfile.masterInstruction()+"\n\n"+prompt;
         if(narrative&&!strixhavenActive){
             JSONObject local=root.optJSONObject("canonical_position");
             if(local!=null&&NewarreAndWaystoneEngine.HEX_ID.equalsIgnoreCase(local.optString("hex_id","")))

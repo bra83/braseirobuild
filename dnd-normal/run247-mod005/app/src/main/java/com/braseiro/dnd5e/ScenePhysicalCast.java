@@ -72,7 +72,7 @@ final class ScenePhysicalCast {
         String a=SceneSessionContinuity.fold(action);
         if(!a.matches(".*\\b(?:volto|voltar|retorno|retornar|regresso|regressar|entro|entrar|reencontro|reunir)\\b.*")
             &&!t.matches(".*\\b(?:cruza de volta|volta a|retorna a|reencontra|se reune)\\b.*"))return false;
-        if(t.matches(".*\\b(?:ainda nao chegou|antes de entrar|tenta voltar|longe da pousada|ausente|nao esta|nao estao|lembra de)\\b.*"))return false;
+        if(t.matches(".*\\b(?:ainda nao chegou|em direcao|a caminho de|antes de entrar|tenta voltar|longe da pousada|ausente|nao esta|nao estao|lembra de)\\b.*"))return false;
         if(!t.matches(".*\\b(?:cruza|entra|retorna|chega|encontra|reencontra|ve|reune|esta de volta)\\b.*"))return false;
         if(t.matches(".*\\b(?:reencontra|encontra|se reune com) (?:os |seus |a |o )?(?:companheiros|grupo|demais|outros|companhia)\\b.*"))return true;
         int others=0;
@@ -90,7 +90,10 @@ final class ScenePhysicalCast {
         String actor=actor(action,narration,party);
         boolean reunited=returnToGroup(action,narration,party,actor);
         boolean opening=LiveMasterAcceptance.isOpening(action);
-        boolean solo=!opening&&!reunited&&soloExcursion(action,narration,scene,actor);
+        boolean solo=!opening&&!reunited&&(soloExcursion(action,narration,scene,actor)
+            ||(prior!=null&&!actor.isEmpty()&&!PartyTurnBatch.isBatch(action)&&!sameLocation(prior,scene)
+                &&NarrativeTurnKernel.localMovement(action)
+                &&!SceneSessionContinuity.fold(action).matches(".*\\b(?:vamos|seguimos|todos juntos|com todos|com o grupo|com os outros|com a companhia)\\b.*")));
         // Switch perspective without moving an offstage hero into the previous party.
         JSONArray priorMembers=prior==null?null:prior.optJSONArray("heroes");
         JSONObject places=prior==null?null:prior.optJSONObject("away_locations");
@@ -137,7 +140,7 @@ final class ScenePhysicalCast {
     }
     static JSONObject forDisplay(JSONObject scene,JSONObject record,JSONArray party,String action,String narration)throws Exception{
         if(sameLocation(record,scene)&&record.optString("story_hash").equals(SceneActionEvidence.hash(narration==null?"":narration))){
-            if(record.optBoolean("focused",false)&&returnToGroup(action,narration,party,record.optString("actor","")))
+            if(!record.optBoolean("parallel_context_v2",false)&&record.optBoolean("focused",false)&&returnToGroup(action,narration,party,record.optString("actor","")))
                 return resolve(scene,record,party,action,narration);
             return record;
         }

@@ -40,25 +40,30 @@ public final class WorldStateEngine {
     private JSONObject previewInternal(String playerAction,double confirmedHours,boolean resourcesAlreadyHandled){return previewInternal(playerAction,confirmedHours,resourcesAlreadyHandled,false);}
     private JSONObject previewInternal(String playerAction,double confirmedHours,boolean resourcesAlreadyHandled,boolean narrativeKernel){/*BR_JSON_WRAP*/try{
         JSONObject report=new JSONObject();try{
-            boolean spoken=narrativeKernel&&FictionTurnIntent.classify(playerAction,db.getSceneState(),"PLAYER_ACTION")==FictionTurnIntent.Kind.CHARACTER_SPEECH;
-            boolean nonAdvancingInquiry=!spoken&&SandboxActionDuration.isInquiry(playerAction);
+            boolean simultaneous=narrativeKernel&&PartyTurnBatch.isBatch(playerAction);
+            boolean spoken=narrativeKernel&&!simultaneous&&FictionTurnIntent.classify(playerAction,db.getSceneState(),"PLAYER_ACTION")==FictionTurnIntent.Kind.CHARACTER_SPEECH;
+            boolean nonAdvancingInquiry=!simultaneous&&!spoken&&SandboxActionDuration.isInquiry(playerAction);
             // A combat round cannot be transformed into hours of rest or
             // recover resources by submitting a narrative rest command.
             if(!nonAdvancingInquiry&&db.getCombatState().optInt("running",0)==1
                     &&(isLongRest(playerAction)||isShortRest(playerAction)))
                 return report.put("error","Descanso não permitido durante combate ativo.");
-            boolean vagueSleep=narrativeKernel&&NarrativeTurnKernel.vagueSleep(playerAction);
-            int requestedHours=nonAdvancingInquiry||vagueSleep||spoken?0:inferHours(playerAction);
+            boolean vagueSleep=narrativeKernel&&!simultaneous&&NarrativeTurnKernel.vagueSleep(playerAction);
+            int requestedHours=simultaneous||nonAdvancingInquiry||vagueSleep||spoken?0:inferHours(playerAction);
             JSONObject scene=db.getSceneState();
             int currentDay=Math.max(1,scene.optInt("day_number",1));
             double currentHour=normalizeHour(scene.optDouble("clock_hour",hourFromLabel(scene.optString("time_of_day",""))));
             String previewFingerprint=worldTickFingerprint(scene);
             String clocksFingerprint=WorldClockSnapshotGuard.digest(db.listWorldClocks(true,1000));
-            JSONObject travelPreview=travelRules.previewNarrativeAction(playerAction,requestedHours);
+            JSONObject travelPreview=simultaneous?new JSONObject().put("mechanics_apply",false).put("travel_detected",false):travelRules.previewNarrativeAction(playerAction,requestedHours);
             SandboxActionDuration.Estimate sandbox=SandboxActionDuration.estimate(playerAction);
             double elapsedHours=requestedHours;
             String durationSource=requestedHours>0?"explicit_or_rest":"unresolved";
-            if(travelPreview.optBoolean("requires_map_segment",false)){
+            if(simultaneous){
+                // Shared short interval; an individual rest or travel declaration must
+                // never trigger party-wide recovery, supplies or a route advancement.
+                elapsedHours=NarrativeTurnKernel.shortActionHours(playerAction);durationSource="simultaneous_scene";
+            }else if(travelPreview.optBoolean("requires_map_segment",false)){
                 elapsedHours=0d;durationSource="map_segment_required";
             }else if(travelPreview.optBoolean("mechanics_apply",false)){
                 elapsedHours=Math.max(0d,travelPreview.optDouble("elapsed_hours",travelPreview.optDouble("movement_hours",requestedHours)));
@@ -86,8 +91,8 @@ public final class WorldStateEngine {
             if(Math.abs(total-boundary)<1e-9d)total=boundary;
             int projectedDay=currentDay+(int)Math.floor(total/24d);
             double projectedHour=normalizeHour(total);
-            boolean validLongRest=!nonAdvancingInquiry&&!vagueSleep&&SandboxRestPolicy.validLong(isLongRest(playerAction),elapsedHours);
-            boolean validShortRest=!nonAdvancingInquiry&&SandboxRestPolicy.validShort(isShortRest(playerAction),elapsedHours,validLongRest);
+            boolean validLongRest=!simultaneous&&!nonAdvancingInquiry&&!vagueSleep&&SandboxRestPolicy.validLong(isLongRest(playerAction),elapsedHours);
+            boolean validShortRest=!simultaneous&&!nonAdvancingInquiry&&SandboxRestPolicy.validShort(isShortRest(playerAction),elapsedHours,validLongRest);
             report.put("world_tick_fingerprint",previewFingerprint).put("world_clocks_fingerprint",clocksFingerprint)
                     .put("hours_requested",resourcesAlreadyHandled?confirmedHours:requestedHours).put("hours_advanced",elapsedHours)
                     .put("external_travel_resources_handled",resourcesAlreadyHandled)

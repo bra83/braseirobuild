@@ -46,6 +46,7 @@ final class DndTurnEngine {
         // verifier remains authoritative for its IDs and recorded die.
         if(a.startsWith("MECANICA_LOCAL_VERIFICADA:")&&a.contains("roll_id="))
             return new Request(a,c,Route.ROLL,false);
+        if(PartyTurnBatch.isBatch(a))return new Request(a,c,Route.ACTION,false);
         FictionTurnIntent.Kind kind=FictionTurnIntent.classify(a,scene,c,heroes);
         if(kind==FictionTurnIntent.Kind.CHARACTER_SPEECH)return new Request(a,c,Route.DIALOGUE,false);
         if(DndActionCheckPolicy.activePerceptionSearch(a))
@@ -54,13 +55,13 @@ final class DndTurnEngine {
         return new Request(a,c,freeze?Route.OBSERVATION:Route.ACTION,freeze);
     }
     static RuleRetrievalPolicy.Decision rules(Request req,String mode,String policyText,boolean combat){
-        if(req.route==Route.SEARCH)
+        if(req.route==Route.SEARCH||PartyTurnBatch.includesPerception(policyText))
             return new RuleRetrievalPolicy.Decision(true,true,RuleRetrievalPolicy.CACHE_SCENE,
                 "skill:perception:host_search","Busca ativa: consultar procedimento de Sabedoria (Percepção) antes da adjudicação local.");
         return RuleRetrievalPolicy.decide(mode,req.channel,policyText,req.route==Route.OPENING,combat);
     }
     static String searchText(Request req,String policyText){
-        return req.route==Route.SEARCH?
+        return (req.route==Route.SEARCH||PartyTurnBatch.includesPerception(policyText))?
             "Teste de Sabedoria (Percepção); ação Procurar (Search); Wisdom Perception ability check; dificuldade CD; ouvir ou notar presença oculta. "+policyText:policyText;
     }
     static String turnId(String priorId,boolean retrySame){

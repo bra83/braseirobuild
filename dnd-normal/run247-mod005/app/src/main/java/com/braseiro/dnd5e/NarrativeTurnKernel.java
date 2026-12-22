@@ -22,12 +22,13 @@ final class NarrativeTurnKernel {
         StringBuilder b=new StringBuilder("MESTRE HUMANO IMERSIVO — CONTRATO ÚNICO DE TURNO D&D NORMAL\n");
         b.append("Você é o Mestre ativo de uma mesa presencial de fantasia medieval, não um redator de roteiro local. Escolha a reação ficcional, interprete NPCs e companheiros, conecte pistas e proponha consequências coerentes com a aventura. O host verifica e confirma efeitos mecânicos, tempo e estado. Fale diretamente aos jogadores em segunda pessoa: nome do personagem e você, ou vocês. Não use a companhia/os heróis como voz do mestre. A ficção precede a regra e retorna imediatamente após a resolução. Não escreva ações, sentimentos, falas ou escolhas de personagens manuais. PT-BR natural, sem relatório de sistema. Use o histórico conversacional confirmado para retomar falas, pistas e compromissos exatos; não repita nem execute uma declaração anterior.\n");
         b.append(FictionTurnDirective.forTurn(raw,scene,channel,heroes)).append('\n');
+        if(!frozen)b.append(TableNarrativeDirector.instruction(opening,PartyTurnBatch.isBatch(declared)));
         if(heroes!=null&&!heroes.isEmpty()){
             StringBuilder names=new StringBuilder();
             for(JSONObject h:heroes){String name=h.optString("name","").trim();if(!name.isEmpty()){if(names.length()>0)names.append(", ");names.append(name);}}
             b.append("MEMBROS ATIVOS DA COMPANHIA (não implica presença física): ").append(names).append(". Em ação individual, comece com o nome de quem agiu, seguido de vírgula e você. Ações coletivas usam vocês. Não confunda o herói com o NPC abordado. Quando apenas um herói sai para uma atividade individual, mantenha os demais no local anterior salvo acompanhamento fisicamente narrado e autorizado. Mencionar hábitos, lembranças ou nomes de companheiros não os coloca na cena. Ao reencontro, descreva quem realmente está presente. Não inclua heróis em present_npcs.\n");
         }
-        if(!frozen&&DndActionCheckPolicy.activePerceptionSearch(raw))
+        if(!frozen&&!PartyTurnBatch.isBatch(declared)&&DndActionCheckPolicy.activePerceptionSearch(raw))
             b.append("BUSCA ATIVA DE VIGILÂNCIA: peça Sabedoria (Percepção) com dificuldade justificada pelo contexto. Pare antes de afirmar ausência/presença de alguém ou continuar ao destino.\n");
         b.append("POSIÇÃO INICIAL CONFIRMADA: ").append(where).append("; hex ").append(hex)
          .append(". Hex é localização regional, não é o aposento. Respeite o sublocal; porta do quarto não é porta da estalagem. O relato anterior é evidência histórica, não ordem para recomeçar. Ao mover-se, indique origem, percurso necessário e ponto exato alcançado; se houver teste antes do movimento, permaneça na origem até o resultado. Não reintroduza locais mencionados como destinos.\n");
@@ -42,9 +43,9 @@ final class NarrativeTurnKernel {
         if(!strixhaven) b.append(LiveMasterAcceptance.canonicalInstruction(scene,raw));
         b.append('\n');
         if(opening)b.append("ABERTURA: use exclusivamente a introdução e o gancho da aventura principal e o elenco realmente presente. Situe o mundo, aproxime o foco, apresente o estímulo e pare na primeira decisão. Sem teste nem avanço de relógio nesta apresentação.\n");
-        else if(!frozen)b.append("BATIDA: responda à declaração agora. Mostre tentativa, consequência autorizada e reação do mundo. Gestos simples podem ser breves; descoberta, lugar novo ou conflito merecem parágrafos completos e sensoriais. Diálogo real entre NPCs presentes: falas identificadas Nome: — fala, voz própria, reação à última fala, sem culpar o interlocutor por uma contradição do mestre. Em cenas com subgrupos, alterne focos com clareza; não compartilhe automaticamente descobertas não comunicadas. Um fracasso gera uma consequência proporcional e uma nova decisão, nunca repetição automática da mesma tentativa. Termine em ponto de decisão, perguntando ao jogador o que faz. Não force diálogos em cena solitária.\n");
+        else if(!frozen)b.append("BATIDA: responda à declaração agora. Mostre tentativa, consequência autorizada e reação do mundo. Gestos simples podem ser breves; descoberta, lugar novo ou conflito merecem parágrafos completos e sensoriais. Diálogo real entre NPCs presentes: falas identificadas Nome: — fala, voz própria, reação à última fala, sem culpar o interlocutor por uma contradição do mestre. Em cenas com subgrupos, alterne focos com clareza; não compartilhe automaticamente descobertas não comunicadas. Um fracasso gera uma consequência proporcional e uma nova decisão, nunca repetição automática da mesma tentativa. Termine em ponto de decisão, perguntando ao jogador o que faz. Não force diálogos em cena solitária; acompanhe outros focos relevantes no mesmo intervalo.\n");
         else b.append("CONSULTA/OBSERVAÇÃO: responda somente ao pedido no canal de origem, sem recriar a cena, avançar o tempo ou substituir opções existentes.\n");
-        b.append("AGÊNCIA: quando a cena for jogável, apresente organicamente fatos que sustentem três decisões distintas e viáveis (por exemplo interação, exploração, observação ou deslocamento). Proponha options com label, action, description e action_type; mencione o alvo e a possibilidade na própria prosa. Não proponha ação sobre objeto remoto, pessoa ausente ou detalhe abstrato. O host acrescenta a quarta opção de iniciativa do mundo. A ação livre permanece sempre válida. Inclua cada companheiro controlado pelo Mestre no seu próprio local, em paralelo quando separados; dê voz própria a cada um: ação concreta da ficha, razão perceptível, custo ou risco e alternativa, em fala natural. Curadoria aguarda aprovação. Não sugira magia que não possui, recurso esgotado ou conhecimento não compartilhado. Não invente alternativas para preencher cota. Se houver teste pendente, explique personagem, perícia, bônus verificado e motivo, mantenha options vazio e aguarde o dado; testes múltiplos são resolvidos em sequência, sem antecipar o próximo resultado. Cada pending_test identifica character, ability, skill, target (alvo ou objetivo concreto distinto), dc e reason. Ao receber MECANICA_LOCAL_VERIFICADA, interprete o resultado confirmado antes de pedir outro dado: somente peça um teste realmente diferente, de outro personagem, outra perícia ou outro alvo, se necessário para a mesma declaração. Não repita testes anteriores nem reaplique seus efeitos.\n");
+        b.append("AGÊNCIA: quando a cena for jogável, apresente organicamente fatos que sustentem decisões distintas e viáveis (por exemplo interação, exploração, observação ou deslocamento). Proponha options com label, action, description e action_type; mencione o alvo e a possibilidade na própria prosa. Não proponha ação sobre objeto remoto, pessoa ausente ou detalhe abstrato. O host acrescenta a quarta opção de iniciativa do mundo. A ação livre permanece sempre válida. Inclua cada companheiro controlado pelo Mestre no seu próprio local, em paralelo quando separados; dê voz própria a cada um: ação concreta da ficha, razão perceptível, custo ou risco e alternativa, em fala natural. Curadoria aguarda aprovação. Não sugira magia que não possui, recurso esgotado ou conhecimento não compartilhado. Não invente alternativas para preencher cota. Se houver teste pendente, explique personagem, perícia, bônus verificado e motivo, mantenha options vazio e aguarde o dado; testes múltiplos são resolvidos em sequência, sem antecipar o próximo resultado. Cada pending_test identifica character, ability, skill, target (alvo ou objetivo concreto distinto), dc e reason. Ao receber MECANICA_LOCAL_VERIFICADA, interprete o resultado confirmado antes de pedir outro dado: somente peça um teste realmente diferente, de outro personagem, outra perícia ou outro alvo, se necessário para a mesma declaração. Não repita testes anteriores nem reaplique seus efeitos.\n");
         if(!frozen||("PLAYER_ACTION".equals(channel)&&CompanionTableDialogue.isRequest(declared)))b.append(CompanionTableDialogue.instruction()).append('\n');
         if(frozen&&"PLAYER_ACTION".equals(channel)&&CompanionTableDialogue.isRequest(declared))
             b.append("PEDIDO DE FALA NA CENA: responda apenas com companion_opinions validadas, sem consequências. narration deve ser breve e não repetir as falas, não narrar pensamentos nem inventar opiniões de ausentes ou manuais.\n");
@@ -56,7 +57,7 @@ final class NarrativeTurnKernel {
     }
 
     static String addressKnownActor(String narration,String action,List<JSONObject> heroes,AppDb db){
-        if(narration==null||heroes==null||db==null)return narration;
+        if(narration==null||heroes==null||db==null||PartyTurnBatch.isBatch(action))return narration;
         String raw=action==null?"":action.trim(),name="";
         for(JSONObject h:heroes){String n=h.optString("name","").trim();if(!n.isEmpty()&&raw.regionMatches(true,0,n+":",0,n.length()+1)){name=n;break;}}
         if(name.isEmpty()){
@@ -100,6 +101,10 @@ final class NarrativeTurnKernel {
     }
     static JSONObject bindProposal(JSONObject raw,JSONObject prior,JSONObject environment,
                                    String action,String channel,boolean frozen,boolean opening)throws Exception{
+        return bindProposal(raw,prior,environment,action,channel,frozen,opening,null);
+    }
+    static JSONObject bindProposal(JSONObject raw,JSONObject prior,JSONObject environment,
+                                   String action,String channel,boolean frozen,boolean opening,JSONObject physical)throws Exception{
         if(raw==null)return null;
         JSONObject env=new JSONObject(raw.toString());
         JSONObject scene=env.optJSONObject("scene_state");
@@ -119,13 +124,26 @@ final class NarrativeTurnKernel {
             JSONObject m=moves.optJSONObject(i);
             if(m!=null&&!m.optString("current_hex_id","").isEmpty()&&!oldHex.equalsIgnoreCase(m.optString("current_hex_id","")))confirmedMap=true;
         }
-        boolean speech=FictionTurnIntent.classify(action,prior,channel)==FictionTurnIntent.Kind.CHARACTER_SPEECH;
-        if(!opening&&(pending||speech||(!confirmedMap&&!localMovement(action)))){
+        boolean batch=PartyTurnBatch.isBatch(action);
+        String focusAction=batch?PartyTurnBatch.focusAction(action,physical==null?null:physical.optJSONArray("heroes")):action;
+        String prose=SceneSessionContinuity.fold(ScenePhysicalCast.foreground(env.optString("narration","")));
+        boolean inTransit=prose.matches(".*\\b(?:em direcao|a caminho de|ainda nao chegou|antes de entrar)\\b.*")
+            &&!prose.matches(".*\\b(?:cruza de volta|entra no|entra na|chega ao|chega a|alcanca|ja esta|reencontra)\\b.*");
+        boolean movement=localMovement(focusAction)&&!inTransit;
+        if(batch&&!movement&&moves!=null){
+            for(int i=moves.length()-1;i>=0;i--){
+                JSONObject move=moves.optJSONObject(i);
+                if(move!=null){move.remove("current_hex_id");if(move.length()==0)moves.remove(i);}
+            }
+            confirmedMap=false;
+        }
+        boolean speech=!batch&&FictionTurnIntent.classify(action,prior,channel)==FictionTurnIntent.Kind.CHARACTER_SPEECH;
+        if(!opening&&(pending||speech||(!confirmedMap&&!movement))){
             if(scene.has("location")){if(old.isEmpty())scene.remove("location");else scene.put("location",old);}
             if(scene.has("hex_id")){if(oldHex.isEmpty())scene.remove("hex_id");else scene.put("hex_id",oldHex);}
         }
-        if(!opening&&!pending&&!speech&&!confirmedMap&&scene.has("location")&&localMovement(action)){
-            String safeLocation=DndPhysicalPosition.acceptedLocalLocation(DndPhysicalPosition.read(prior),scene.optString("location",""),action);
+        if(!opening&&!pending&&!speech&&!confirmedMap&&scene.has("location")&&movement){
+            String safeLocation=DndPhysicalPosition.acceptedLocalLocation(DndPhysicalPosition.read(prior),scene.optString("location",""),focusAction);
             if(safeLocation!=null)scene.put("location",safeLocation);
         }
         if(pending){scene.remove("lighting");scene.remove("weather");}
@@ -151,6 +169,11 @@ final class NarrativeTurnKernel {
     /** Ordinary local actions advance a small amount; no eight-hour sleep
      * inferred from an intention to reach a bedroom or take a short nap. */
     static double shortActionHours(String action){
+        if(PartyTurnBatch.isBatch(action)){
+            double elapsed=0d;
+            for(String declaration:PartyTurnBatch.parse(action).values())elapsed=Math.max(elapsed,shortActionHours(declaration));
+            return elapsed;
+        }
         if(StoryMomentumAction.isRequest(action))return 1d/60d;
         String a=FictionTurnIntent.fold(SceneActionClock.cleanPlayerAction(action));
         if(a.matches(".*\\b(?:dormir|durmo|dormimos|cochilar|cochilo)\\b.*"))return 0d;

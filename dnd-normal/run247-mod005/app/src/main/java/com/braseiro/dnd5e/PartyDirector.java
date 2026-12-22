@@ -163,7 +163,7 @@ public final class PartyDirector {
         StringBuilder b=new StringBuilder("DECLARAÇÕES SIMULTÂNEAS DA COMPANHIA:\n");
         for(int i=0;i<actions.length()&&i<20;i++){JSONObject a=actions.optJSONObject(i);if(a==null)continue;String declared=a.optString("action_text");if(declared.length()>900)declared=declared.substring(0,900);b.append(i+1).append(". ").append(a.optString("character_name")).append(": ").append(declared).append("\n");}
         if(fallback!=null&&fallback.trim().length()>0)b.append("ORIENTAÇÃO GERAL DO JOGADOR: ").append(fallback.trim()).append("\n");
-        b.append("Resolva as ações na ordem causal correta. Ações compatíveis podem ocorrer juntas; ações dependentes aguardam o resultado anterior. Não decida novas ações importantes pelos heróis.");
+        b.append("Resolva as ações independentes no mesmo intervalo; somente dependências causais aguardam um resultado. Preserve a declaração inteira durante testes. Não decida novas ações importantes pelos heróis.");
         return b.toString();
     }
 

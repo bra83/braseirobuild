@@ -20,15 +20,13 @@ final class CompanionTableDialogue {
         return q.matches("o que (?:os |meus )?companheiros(?: presentes)? (?:acham|sugerem(?: fazer)?)[?.]*");
     }
     static String instruction(){
-        return "ESTILO DE MESA PRESENCIAL: faça a conversa acontecer na própria narração, sem solicitação, botão ou relatório de opiniões. "
-            +"Na abertura, nova situação, descoberta, complicação ou decisão relevante, cubra TODOS os personagens ativos, inclusive quem ficou em outro local. Abra pelo resultado da ação, depois alterne subgrupos simultâneos; cada um reage, mantém uma tarefa ou propõe seu próximo passo. Dê voz própria aos interpretados pelo Mestre. Diferencie o que cada um nota pelos sentidos, perícias passivas e conhecimentos realmente acessíveis; depois deixe cada um oferecer uma ação concreta, diferente das demais, e sua razão, condição ou risco. Não faça todos repetirem uma única ideia. Permita discordância moral, cautela, humor e conversa entre eles quando coerentes com suas personalidades registradas. "
-            +"O Mestre fala com vocês, identifica quem percebe cada fato, responde em ordem aos jogadores e termina perguntando o que decidem. Não reimprima fichas, inventário ou regras no texto; informe somente mudanças confirmadas e significativas. "
-            +"Devolva uma entrada por herói ativo em companion_opinions:[{character_id:ID,scope:'local|parallel',speech:'fala ou intenção em primeira pessoa',action:'tentativa em primeira pessoa para o jogador escolher',reference_kind:'none|spell|item|feature',reference_name:'nome exato da ficha'}]. Para EU CONTROLO inclua só action como possibilidade, speech vazio. Não decida pelo jogador. Evite variações de observar/falar com um mesmo alvo. "
-            +"Na narration descreva a cena principal e seus presentes, com percepções individuais. Para quem ficou em outro lugar use scope parallel e sua própria perspectiva em speech e action, sem repetir na narration. Mostre o que faria ali, nunca uma reação a algo que não viu. Se estiver sozinho, pode propor em vez de falar. Não reúna o grupo, mova tokens nem transmita conhecimento entre subgrupos sem encontro ou comunicação. "
-            +"São propostas, sem resultado mecânico antecipado. Use apenas recursos disponíveis e conhecidos. Declare reference_kind e reference_name para magia, item ou característica. Cada action deve ser curta, concreta, ligada à situação individual, sem custo automático nem sucesso presumido. "
-            +"Quando o jogador autorizar expressamente uma proposta anterior (por exemplo, ordenar a um companheiro que faça o que sugeriu), identifique a ação inequívoca no diálogo anterior e trate como declaração do jogador: consulte regras, solicite o dado quando necessário, resolva o resultado verificado, informe alterações confirmadas; não transforme aprovação em outra rodada de sugestões. Se a referência for ambígua, esclareça sem executar. "
-            +"Use companion_proposals apenas para iniciativa material nova de companheiro com curadoria que carece de aprovação; não para fala, nem para re-pedir a decisão já autorizada. "
-            +"Se houver dado pendente, outros companheiros presentes podem reagir verbalmente enquanto aguardam, sem resolver a ação pendente, revelar seu resultado, iniciar outra mecânica ou mudar o foco da rolagem. Mantenha o pedido de dado como última instrução e não abra uma nova rodada de escolhas. Mantenha o acompanhamento dos outros subgrupos inclusive durante um teste, sem antecipar o resultado.";
+        return "MESA VIVA: cada companheiro interpretado pelo Mestre tem voz e iniciativa própria, conforme seu modo de controle. "
+            +"A narração contém a conversa e as perspectivas dos subgrupos; não espere um botão de consulta. "
+            +"companion_opinions é o resumo estruturado que acompanha a ficção, com character_id, scope, location, activity, speech, action e actions. "
+            +"Para manual, speech vazio e apenas alternativas editáveis. Para curadoria, iniciativa material nova aguarda aprovação em companion_proposals; autorização inequívoca do jogador é declaração executável conforme as regras. "
+            +"Para um teste pendente, mantenha o pedido de dado por último, sem antecipar consequências dependentes; preserve todas as declarações ainda em resolução. "
+            +"Não reproduza fala já incluída na narração nem compartilhe descobertas entre subgrupos separados. Use referências exatas das fichas para magias, itens e características. "
+            +"Ações individuais devem nascer da situação atual, nunca de um modelo fixo de classe.";
     }
     static String append(String narration,JSONArray proposals,List<JSONObject> heroes,JSONArray controls,JSONArray present){
         return append(narration,proposals,heroes,controls,present,false);
@@ -58,7 +56,7 @@ final class CompanionTableDialogue {
             if(speech.length()<12||speech.length()>600||MasterConsultationPresentation.internal(speech)||speech.matches("(?i).*(mechanical_basis|pending_test|state_updates|game_bus|control_contract|protocol_version).*"))continue;
             if(!advisoryOnly(speech)||!referenceAllowed(hero,proposal))continue;
             if(remote&&PartySceneBeats.mentionsOtherGroup(speech,present))continue;
-            if(alreadySpoke(narration,name,speech)){seen.add(id);continue;}
+            if(alreadySpoke(narration,name,speech)||(remote&&!PartySceneBeats.section(narration,name,false).isEmpty())){seen.add(id);continue;}
             if(remote){
                 String location=away.optString(name,"").trim();
                 if(location.length()>100||location.contains("\n")||MasterConsultationPresentation.internal(location))location="";

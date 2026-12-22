@@ -66,6 +66,13 @@ public final class KnowledgeFirewall {
                     int before=warnings.length();
                     redactLeakedSentences(speech,blocked,warnings);
                     redactLeakedSentences(opinion.optString("action",""),blocked,warnings);
+                    redactLeakedSentences(opinion.optString("activity",""),blocked,warnings);
+                    redactLeakedSentences(opinion.optString("location",""),blocked,warnings);
+                    JSONArray alternatives=opinion.optJSONArray("actions");
+                    if(alternatives!=null)for(int j=0;j<alternatives.length();j++){
+                        JSONObject alternative=alternatives.optJSONObject(j);
+                        if(alternative!=null)redactLeakedSentences(alternative.optString("action",""),blocked,warnings);
+                    }
                     // Do not convert an occult clue into a character's voice.
                     if(warnings.length()==before)cleanOpinions.put(opinion);
                 }

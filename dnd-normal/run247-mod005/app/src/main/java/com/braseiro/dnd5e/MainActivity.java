@@ -1782,7 +1782,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private LinearLayout buildStrixhavenNarrationDrawer(final StrixhavenAdventureProfile profile){
         strixhavenSpeechComposer=null;
-        final JSONArray visibleOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
+        final JSONArray visibleOptions=PartySceneBeats.providerChoices(currentOptions,lastNarration,false);
         LinearLayout drawer=new LinearLayout(this);drawer.setOrientation(LinearLayout.VERTICAL);drawer.setPadding(dp(10),dp(5),dp(10),dp(8));drawer.setBackground(makeBg(Color.argb(246,49,35,24),GOLD,14));
 
         LinearLayout gripRow=new LinearLayout(this);gripRow.setOrientation(LinearLayout.HORIZONTAL);gripRow.setGravity(Gravity.CENTER_VERTICAL);
@@ -6764,7 +6764,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         // A tela apenas exibe as escolhas; loadStoryState e handleAiResponse ja as reconciliam.
         // Nao salvar historia nem consultar multiplas tabelas ao recriar os controles do Mestre.
         optionsContainer=card();
-        JSONArray displayOptions=StoryMomentumAction.ensureVisible(SceneSessionContinuity.filterOptions(currentOptions,selectedSceneActor()),lastNarration);
+        JSONArray displayOptions=isMystaraWorld()?StoryMomentumAction.ensureVisible(SceneSessionContinuity.filterOptions(currentOptions,selectedSceneActor()),lastNarration):PartySceneBeats.providerChoices(currentOptions,lastNarration,false);
         if(displayOptions.length()==0&&!isMystaraWorld()&&lastNarration.length()>0)addMasterTableChoices(optionsContainer,displayOptions,hasPendingTest);
         else if(displayOptions.length()==0)optionsContainer.addView(text(lastNarration.length()==0?"Inicie a aventura pela aba Aventura.":"Nenhuma ação contextual disponível nesta cena.",13,MUTED,false));
         else if(isMystaraWorld())addSceneActionDropdown(optionsContainer,displayOptions,hasPendingTest,false);
@@ -6791,7 +6791,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 }},260L);
             }
         });
-        LinearLayout commandButtons=new LinearLayout(this);commandButtons.setOrientation(LinearLayout.HORIZONTAL);final Button queueAction=smallButton("ADICIONAR À FILA",PANEL2),send=smallButton(aiBusy?"AGUARDE...":"RESOLVER AGORA",GOLD);send.setTextColor(Color.BLACK);final Runnable refreshComposer=new Runnable(){public void run(){boolean help=masterComposerMode[0];narratorInput.setHint(help?"Pergunte ao Mestre: o que vejo? Consigo subir? O que meu personagem sabe?":"Descreva a ação. Você pode enviar agora ou colocar na fila para declarar os outros heróis.");narratorInput.setBackground(makeBg(help?Color.rgb(19,49,73):INPUT_BG,help?composerBlue:INPUT_STROKE,isMystaraWorld()?2:8));narratorInput.setHintTextColor(help?Color.rgb(190,225,238):HINT);actingHero.setEnabled(!help);queueAction.setEnabled(!aiBusy&&!help&&!commandHeroes.isEmpty());boolean enabled=!aiBusy&&(help||pendingTest==null||pendingTest.length()==0||!pendingTest.optBoolean("required",true));narratorInput.setEnabled(enabled);send.setEnabled(enabled);send.setText(help?(aiBusy?"AGUARDE...":"PERGUNTAR AO MESTRE"):(aiBusy?"AGUARDE...":"RESOLVER AGORA"));send.setBackground(makeBg(help?composerBlue:GOLD,help?composerBlue:GOLD,8));send.setTextColor(help?Color.rgb(8,24,36):Color.BLACK);actionModeButton.setAlpha(help?0.55f:1f);masterModeButton.setAlpha(help?1f:0.72f);}};actionModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=false;refreshComposer.run();}});masterModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=true;refreshComposer.run();}});refreshComposer.run();queueAction.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();int pos=actingHero.getSelectedItemPosition();if(q.length()==0){toast("Descreva uma ação.");return;}if(pos<=0||pos>commandHeroes.size()){toast("Escolha um herói para colocar a ação na fila.");return;}JSONObject h=commandHeroes.get(pos-1);partyDirector.queueAction(h.optLong("id"),q);narratorInput.setText("");toast("Ação de "+h.optString("name")+" adicionada. Declare outro herói ou resolva a fila.");showNarrator();}});send.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();if(masterComposerMode[0]){if(q.length()==0){toast("Escreva uma pergunta ao Mestre.");return;}sendMasterSideQuestion(q);return;}if(q.length()==0&&db.countPartyActions("queued")==0){toast("Descreva uma ação ou adicione declarações à fila.");return;}if(q.length()>0&&actingHero.getSelectedItemPosition()>0&&actingHero.getSelectedItemPosition()<=commandHeroes.size()){JSONObject h=commandHeroes.get(actingHero.getSelectedItemPosition()-1);q=h.optString("name")+": "+q;}String chosenMode=narratorMode.getSelectedItem().toString();prefs.edit().putString("ai_mode",chosenMode).apply();if("Regras RAW/RAI".equals(chosenMode)){sendMasterSideQuestion("Consulte os manuais e explique: "+q);return;}sendAi(chosenMode,q);}});final Button dictate=smallButton("🎙 DITAR",PANEL2);
+        LinearLayout commandButtons=new LinearLayout(this);commandButtons.setOrientation(LinearLayout.HORIZONTAL);final Button queueAction=smallButton("ADICIONAR À FILA",PANEL2),send=smallButton(aiBusy?"AGUARDE...":"RESOLVER AGORA",GOLD);send.setTextColor(Color.BLACK);final Runnable refreshComposer=new Runnable(){public void run(){boolean help=masterComposerMode[0];narratorInput.setHint(help?"Pergunte ao Mestre: o que vejo? Consigo subir? O que meu personagem sabe?":"Descreva a ação. Você pode enviar agora ou colocar na fila para declarar os outros heróis.");narratorInput.setBackground(makeBg(help?Color.rgb(19,49,73):INPUT_BG,help?composerBlue:INPUT_STROKE,isMystaraWorld()?2:8));narratorInput.setHintTextColor(help?Color.rgb(190,225,238):HINT);actingHero.setEnabled(!help);queueAction.setEnabled(!aiBusy&&!help&&!commandHeroes.isEmpty());boolean enabled=!aiBusy&&(help||pendingTest==null||pendingTest.length()==0||!pendingTest.optBoolean("required",true));narratorInput.setEnabled(enabled);send.setEnabled(enabled);send.setText(help?(aiBusy?"AGUARDE...":"PERGUNTAR AO MESTRE"):(aiBusy?"AGUARDE...":"RESOLVER AGORA"));send.setBackground(makeBg(help?composerBlue:GOLD,help?composerBlue:GOLD,8));send.setTextColor(help?Color.rgb(8,24,36):Color.BLACK);actionModeButton.setAlpha(help?0.55f:1f);masterModeButton.setAlpha(help?1f:0.72f);}};actionModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=false;refreshComposer.run();}});masterModeButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){masterComposerMode[0]=true;refreshComposer.run();}});refreshComposer.run();queueAction.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();int pos=actingHero.getSelectedItemPosition();if(q.length()==0){toast("Descreva uma ação.");return;}if(pos<=0||pos>commandHeroes.size()){toast("Escolha um herói para colocar a ação na fila.");return;}JSONObject h=commandHeroes.get(pos-1);partyDirector.queueAction(h.optLong("id"),q);narratorInput.setText("");toast("Ação de "+h.optString("name")+" adicionada. Declare outro herói ou resolva a fila.");showNarrator();}});send.setOnClickListener(new View.OnClickListener(){public void onClick(View v){String q=narratorInput.getText().toString().trim();if(masterComposerMode[0]){if(q.length()==0){toast("Escreva uma pergunta ao Mestre.");return;}sendMasterSideQuestion(q);return;}if(q.length()==0&&db.countPartyActions("queued")==0){toast("Descreva uma ação ou adicione declarações à fila.");return;}if(q.length()>0&&actingHero.getSelectedItemPosition()>0&&actingHero.getSelectedItemPosition()<=commandHeroes.size()){JSONObject h=commandHeroes.get(actingHero.getSelectedItemPosition()-1);q=h.optString("name")+": "+q;}String chosenMode=narratorMode.getSelectedItem().toString();prefs.edit().putString("ai_mode",chosenMode).apply();if("Regras RAW/RAI".equals(chosenMode)){sendMasterSideQuestion("Consulte os manuais e explique: "+q);return;}if("Narrador".equals(chosenMode)&&partyDirector.hasQueuedActions())q="Resolva agora as declarações simultâneas registradas para a companhia. "+q;sendAi(chosenMode,q);}});final Button dictate=smallButton("🎙 DITAR",PANEL2);
         dictate.setContentDescription("Ditar ação ou pergunta em português usando reconhecimento de voz");
         dictate.setOnClickListener(new View.OnClickListener(){public void onClick(View v){startNarratorDictation();}});
         commandButtons.addView(dictate,new LinearLayout.LayoutParams(dp(95),dp(50)));
@@ -7500,10 +7500,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void persistScenePhysicalCast(String action,String narration)throws Exception{
+        persistScenePhysicalCast(action,narration,null);
+    }
+    private void persistScenePhysicalCast(String action,String narration,JSONObject envelope)throws Exception{
         if(isMystaraWorld()||partyDirector==null)return;
         JSONObject scene=db.getSceneState(),party=db.getPartyState();
         JSONArray heroes=ScenePhysicalCast.heroes(partyDirector.activeHeroRoster());
-        JSONObject record=ScenePhysicalCast.resolve(scene,ScenePhysicalCast.saved(party),heroes,action,narration);
+        JSONObject record=envelope==null?ScenePhysicalCast.resolve(scene,ScenePhysicalCast.saved(party),heroes,action,narration)
+            :PartySceneBeats.physical(scene,ScenePhysicalCast.saved(party),partyDirector.activeHeroRoster(),action,narration,envelope.optJSONArray("companion_opinions"),NarrativeTurnKernel.pending(envelope));
         JSONObject settings=new JSONObject(party.optString("session_preferences_json","{}"));
         settings.put(ScenePhysicalCast.KEY,record);
         party.put("session_preferences_json",settings.toString());
@@ -7664,47 +7668,82 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(heroes.isEmpty()||lastNarration==null||lastNarration.trim().isEmpty()||safeCombatState().optInt("running",0)==1)return;
         try{
             final String story=lastNarration;
+            final long revision=db.getStoryState().optLong("updated_at",0);
             JSONObject state=db.getStoryState();
             JSONObject physical=ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
                 ScenePhysicalCast.heroes(heroes),state.optString("last_action",""),state.optString("last_narration",""));
             JSONArray stored=PartySceneBeats.saved(currentOptions,story);
-            JSONArray defaults=PartySceneBeats.build(heroes,physical,null,story);
-            if(defaults.length()==0)return;
-            parent.addView(text("O QUE CADA UM PODE FAZER?",13,GOLD,true));
-            for(int i=0;i<defaults.length();i++){
-                JSONObject row=defaults.getJSONObject(i);
+            JSONArray rows=PartySceneBeats.build(heroes,physical,null,story);
+            if(rows.length()==0)return;
+            parent.addView(text("AÇÕES SIMULTÂNEAS",15,GOLD,true));
+            parent.addView(text("Selecione quem age, escolha ou escreva a ação de cada um e resolva em conjunto.",12,MUTED,false));
+            final boolean editable=!mustRoll&&!aiBusy&&provisionalNarrativeTransactionId<=0;
+            final ArrayList<CheckBox> selected=new ArrayList<>();
+            final ArrayList<EditText> declarations=new ArrayList<>();
+            final ArrayList<String> names=new ArrayList<>();
+            final Button resolve=smallButton("RESOLVER AÇÕES SELECIONADAS",GOLD);resolve.setTextColor(Color.BLACK);
+            resolve.setEnabled(false);
+            final Runnable refresh=()->{
+                int count=0;boolean complete=true;
+                for(int i=0;i<selected.size();i++)if(selected.get(i).isChecked()){
+                    count++;if(declarations.get(i).getText().toString().trim().isEmpty())complete=false;
+                }
+                resolve.setText(count==0?"RESOLVER AÇÕES SELECIONADAS":"RESOLVER "+count+(count==1?" AÇÃO":" AÇÕES EM CONJUNTO"));
+                resolve.setEnabled(editable&&count>0&&complete);
+            };
+            for(int i=0;i<rows.length();i++){
+                JSONObject row=rows.getJSONObject(i);
                 final long id=row.optLong("character_id");
                 final String name=row.optString("name");
+                final boolean local=row.optBoolean("local",true);
+                final String at=row.optString("location","").trim();
+                JSONArray suggestions=new JSONArray();
+                String activity=row.optString("activity","");
                 if(stored!=null)for(int j=0;j<stored.length();j++){
                     JSONObject candidate=stored.optJSONObject(j);
                     if(candidate!=null&&candidate.optLong("character_id")==id&&name.equals(candidate.optString("name"))
-                            &&PartySceneBeats.safe(candidate.optString("action",""))){row=candidate;break;}
+                            &&local==candidate.optBoolean("local")&&SceneSessionContinuity.fold(at).equals(SceneSessionContinuity.fold(candidate.optString("location","")))){
+                        JSONArray supplied=candidate.optJSONArray("actions");if(supplied!=null)suggestions=supplied;
+                        if(activity.isEmpty())activity=candidate.optString("activity","");
+                        break;
+                    }
                 }
-                final String draft=row.optString("action");
-                String at=row.optString("location","").trim();
-                boolean local=row.optBoolean("local",true);
-                String label=local?name:name+" · "+(at.isEmpty()?"Em paralelo":"Em paralelo · "+at);
-                parent.addView(text(label,14,GOLD,true));
-                Button choose=smallButton(draft,PANEL2);choose.setAllCaps(false);
-                choose.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
-                choose.setEnabled(!mustRoll&&!aiBusy&&provisionalNarrativeTransactionId<=0);
-                choose.setOnClickListener(v->{
-                    if(aiBusy||hasBlockingMasterTest()||!story.equals(lastNarration))return;
-                    EditText inputAction=input("Ação de "+name,draft,true);
-                    new AlertDialog.Builder(this).setTitle(name).setView(inputAction).setNegativeButton("Cancelar",null)
-                        .setNeutralButton("Adicionar à fila",(d,w)->{
-                            String a=inputAction.getText().toString().trim();
-                            if(a.isEmpty()||aiBusy||!story.equals(lastNarration)||hasBlockingMasterTest())return;
-                            partyDirector.queueAction(id,a);showNarrator();
-                        }).setPositiveButton("Declarar ação",(d,w)->{
-                            String a=inputAction.getText().toString().trim();
-                            if(a.isEmpty()||aiBusy||!story.equals(lastNarration)||hasBlockingMasterTest())return;
-                            sendAi("Narrador",name+": "+a,"PLAYER_ACTION");
-                        }).show();
+                LinearLayout group=new LinearLayout(this);group.setOrientation(LinearLayout.VERTICAL);
+                CheckBox pick=new CheckBox(this);
+                pick.setText(name);pick.setTextColor(GOLD);pick.setTextSize(16);pick.setEnabled(editable);
+                group.addView(pick);
+                if(!at.isEmpty()||!local)group.addView(text(at.isEmpty()?"Local ainda não confirmado":at+(local?"":" · Cena paralela"),12,MUTED,false));
+                if(!activity.isEmpty())group.addView(text(activity,13,TEXT,false));
+                final EditText actionInput=input("Escreva a ação de "+name,"",true);
+                actionInput.setMinLines(2);actionInput.setVisibility(View.GONE);actionInput.setEnabled(editable);
+                selected.add(pick);declarations.add(actionInput);names.add(name);
+                for(int j=0;j<suggestions.length();j++){
+                    String proposed=suggestions.optString(j,"").trim();if(!PartySceneBeats.safe(proposed))continue;
+                    final String draft=proposed;
+                    Button choice=smallButton(draft,PANEL2);choice.setAllCaps(false);choice.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+                    choice.setEnabled(editable);
+                    choice.setOnClickListener(v->{pick.setChecked(true);actionInput.setText(draft);actionInput.setSelection(actionInput.length());refresh.run();});
+                    group.addView(choice,new LinearLayout.LayoutParams(-1,-2));
+                }
+                group.addView(actionInput,new LinearLayout.LayoutParams(-1,-2));
+                pick.setOnCheckedChangeListener((button,checked)->{actionInput.setVisibility(checked?View.VISIBLE:View.GONE);refresh.run();});
+                actionInput.addTextChangedListener(new TextWatcher(){
+                    public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+                    public void onTextChanged(CharSequence s,int start,int before,int count){refresh.run();}
+                    public void afterTextChanged(Editable e){}
                 });
-                parent.addView(choose,new LinearLayout.LayoutParams(-1,-2));
+                parent.addView(group,new LinearLayout.LayoutParams(-1,-2));
             }
-        }catch(Exception error){AppLog.w("PartyScene","Falha nas declarações individuais.",error);}
+            resolve.setOnClickListener(v->{
+                if(aiBusy||hasBlockingMasterTest()||provisionalNarrativeTransactionId>0||safeCombatState().optInt("running",0)==1)return;
+                if(!story.equals(lastNarration)||revision!=db.getStoryState().optLong("updated_at",0)){toast("A cena mudou. Revise as ações na nova situação.");showNarrator();return;}
+                java.util.LinkedHashMap<String,String> batch=new java.util.LinkedHashMap<>();
+                for(int i=0;i<selected.size();i++)if(selected.get(i).isChecked())batch.put(names.get(i),declarations.get(i).getText().toString());
+                try{sendAi("Narrador",PartyTurnBatch.build(batch),"PLAYER_ACTION");}
+                catch(IllegalArgumentException invalid){toast(invalid.getMessage());}
+            });
+            parent.addView(resolve,new LinearLayout.LayoutParams(-1,-2));
+        }catch(Exception error){AppLog.w("PartyScene","Falha nas declarações simultâneas.",error);}
     }
 
     /** Show every already validated choice with its reason; dispatch the original action object. */
@@ -8116,7 +8155,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String ruleRetrievalPolicyText(String requestedText,String inputChannel){
         String source=requestedText==null?"":requestedText;
         if("GM_HELP".equals(inputChannel)&&masterSideQueryText!=null&&masterSideQueryText.trim().length()>0)return masterSideQueryText.trim();
-        try{if(partyDirector!=null&&partyDirector.hasQueuedActions()&&RuleRetrievalPolicy.norm(source).contains("declaracoes simultaneas"))return partyDirector.buildActionBatch(source);}catch(Exception error){AppLog.w("RuleRetrievalPolicy","Não foi possível expandir ações da fila para classificação.",error);}
+        try{if(partyDirector!=null&&partyDirector.hasQueuedActions()&&!PartyTurnBatch.isBatch(source)&&RuleRetrievalPolicy.norm(source).contains("declaracoes simultaneas"))return partyDirector.buildActionBatch(source);}catch(Exception error){AppLog.w("RuleRetrievalPolicy","Não foi possível expandir ações da fila para classificação.",error);}
         return source;
     }
 
@@ -8517,7 +8556,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                                 outcome[0]=book.forageWithPhysicalRoll(offer.optString("ingredient_id"),offer.optString("source_key"),offer.optString("stock_revision"),rolled,receipt);
                                 narration[0]=WilemNarrativeForage.prose(offer,outcome[0]);
                                 JSONObject projected=db.getSceneState();
-                                options[0]=SceneOptionDiversifier.ensureAlways(new JSONArray(),SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory()),narration[0],action,projected,db.getMasterRuntimeState().optInt("beat_no",0)+1);
+                                options[0]=PartySceneBeats.providerChoices(new JSONArray(),narration[0],true);
                                 if(!DndTurnEngine.commitDirectStory(db,DndTurnEngine.directCommitId(receipt),action,narration[0],"",options[0].toString(),"",SceneOptionDiversifier.appendHistory(SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory()),options[0]).toString(),()->{
                                     persistScenePhysicalCast(actor+": "+action,narration[0]);
                                     JSONObject scene=db.getSceneState();
@@ -8551,6 +8590,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void sendAi(final String mode,String userText,final String inputChannel){
         if(aiBusy){toast("Aguarde a resposta atual.");return;}
+        if(PartyTurnBatch.isBatch(userText)&&!DndRollContinuation.isBoundResolution(userText)&&safeCombatState().optInt("running",0)==1){toast("Em combate, respeite a ordem da iniciativa.");return;}
         if(!isMystaraWorld()&&"Narrador".equals(mode)&&"PLAYER_ACTION".equals(inputChannel)){
             if(DndRollContinuation.isBoundResolution(userText)){
                 try{DndRollContinuation.requireBoundReceipt(db,userText);}
@@ -8565,7 +8605,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if(masterSideQueryActive)restoreAfterMasterSideQuery();
             showReleasePendingMasterActionDialog();return;
         }
-        if(!retrySame&&routeWilemNarrativeForage(mode,userText,inputChannel))return;
+        if(!retrySame&&!PartyTurnBatch.isBatch(userText)&&routeWilemNarrativeForage(mode,userText,inputChannel))return;
         if("Narrador".equals(mode)&&"PLAYER_ACTION".equals(inputChannel)
                 &&SceneWeatherContinuity.isWeatherQuestion(userText)
                 &&FictionTurnIntent.classify(userText,db.getSceneState(),inputChannel,safeActiveCharacters())==FictionTurnIntent.Kind.FICTION_OBSERVATION){
@@ -9018,6 +9058,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private boolean activeTurnNonAdvancing(String userText){
         String channel=activeInputChannel();
         if("GM_HELP".equals(channel))return true;
+        if("PLAYER_ACTION".equals(channel)&&PartyTurnBatch.isBatch(userText))return false;
         if("PLAYER_ACTION".equals(channel)&&activeMasterPlan!=null)return activeMasterPlan.nonAdvancing;
         if("PLAYER_ACTION".equals(channel))return FictionTurnIntent.freezesWorld(
             FictionTurnIntent.classify(userText,db==null?null:db.getSceneState(),channel,safeActiveCharacters()),userText,db==null?null:db.getSceneState());
@@ -9361,7 +9402,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if("Narrador".equals(lastAiMode)){
                 JSONObject weatherPrior=db.getSceneState();
                 if(!isMystaraWorld()&&activeMasterPlan!=null&&!isOpeningNarrationRequest(action)&&!activeTurnNonAdvancing(action)&&!masterSideQueryActive)
-                    rawAgencyEnvelope=NarrativeTurnKernel.bindProposal(rawAgencyEnvelope,weatherPrior,activeMasterPlan.environmentalPlan,action,activeInputChannel(),false,false);
+                    rawAgencyEnvelope=NarrativeTurnKernel.bindProposal(rawAgencyEnvelope,weatherPrior,activeMasterPlan.environmentalPlan,action,activeInputChannel(),false,false,ScenePhysicalCast.saved(db.getPartyState()));
                 else SceneWeatherContinuity.reconcile(rawAgencyEnvelope,weatherPrior,action,activeTurnNonAdvancing(action)||masterSideQueryActive);
             }
             // Final admission also protects manual offline and any bypass of the remote editor.
@@ -9643,10 +9684,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     List<JSONObject> tableHeroes=safeActiveCharacters();
                     JSONArray tableNames=ScenePhysicalCast.heroes(tableHeroes);
                     JSONObject priorPhysical=ScenePhysicalCast.saved(db.getPartyState());
-                    JSONObject physical=ScenePhysicalCast.resolve(projectedScene,priorPhysical,tableNames,action,calculatedNarration);
+                    JSONArray proposals=env.optJSONArray("companion_opinions");
+                    JSONObject physical=PartySceneBeats.physical(projectedScene,priorPhysical,tableHeroes,action,calculatedNarration,proposals,DndRollContinuation.requiresCheck(newPendingTest));
                     JSONArray present=physical.optJSONArray("heroes");
                     JSONObject away=physical.optJSONObject("away_locations");
-                    JSONArray proposals=env.optJSONArray("companion_opinions");
                     String withOpinions=CompanionTableDialogue.compose(calculatedNarration,proposals,tableHeroes,
                         partyDirector.controlContract().optJSONArray("heroes"),present,DndRollContinuation.requiresCheck(newPendingTest),away);
                     if(!hasInternalNarrationLeak(withOpinions)&&CampaignContinuityGate.contradiction(db.listJournal(),withOpinions).isEmpty())
@@ -9656,7 +9697,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 }catch(Exception opinionsError){AppLog.w("MasterCompanions","Opiniões não anexadas; cena preservada.",opinionsError);}
             }
             // A perceptive answer must NOT replace the scene or rebind choices.
-            newOptions = nonAdvancing?previousOptions:(narrativeResponse ? SceneOptionDiversifier.ensureAlways(choiceSplit.options, optionHistory, calculatedNarration, action, projectedScene, db.getMasterRuntimeState().optInt("beat_no", 0) + 1) : new JSONArray());
+            newOptions = nonAdvancing?previousOptions:(narrativeResponse ? (isMystaraWorld()?SceneOptionDiversifier.ensureAlways(choiceSplit.options, optionHistory, calculatedNarration, action, projectedScene, db.getMasterRuntimeState().optInt("beat_no", 0) + 1):PartySceneBeats.providerChoices(choiceSplit.options,calculatedNarration,true)) : new JSONArray());
             if(individualActions!=null&&individualActions.length()>0)
                 PartySceneBeats.attach(newOptions,individualActions,calculatedNarration);
             if(!SceneChoiceCommitGate.canCommit(narrativeResponse,nonAdvancing,
@@ -9866,7 +9907,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                                 }
                             }
                             synchronizeVisualSceneCastWith(acceptedCast);
-                            if(!isMystaraWorld())persistScenePhysicalCast(action,acceptedText);
+                            if(!isMystaraWorld())persistScenePhysicalCast(action,acceptedText,acceptedEnv);
                             if(isStrixhavenAdventure()&&!StoryMomentumAction.isRequest(action))
                                 processStrixhavenOfficialProgress(acceptedEnv,acceptedText);
                             if(narrativeResponse){
@@ -10311,7 +10352,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         lastNarration,lastVisualPrompt,currentOptions==null?"[]":currentOptions.toString(),
                         pendingTest==null||pendingTest.length()==0?"":pendingTest.toString(),
                         prepared.optString("_accepted_player_action",lastPrompt));
-                    if(!isMystaraWorld())persistScenePhysicalCast(prepared.optString("_accepted_player_action",lastPrompt),lastNarration);
+                    if(!isMystaraWorld())persistScenePhysicalCast(prepared.optString("_accepted_player_action",lastPrompt),lastNarration,prepared);
                     db.saveSceneOptionHistory(SceneOptionDiversifier.appendHistory(
                         SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory()),
                         currentOptions).toString());
@@ -11124,7 +11165,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String buildFastNarratorPrompt(String userText,String manualSummary){
         JSONObject c=db.getCampaign();StringBuilder p=new StringBuilder();String sceneMode=currentMasterSceneMode();boolean opening=isOpeningNarrationRequest(userText);boolean economy=masterOrchestrator!=null&&masterOrchestrator.economyMode();String storyOccasion=storyPresentationOccasion(userText);boolean fullPresentation=isFullStoryPresentation(storyOccasion);
         boolean unified=!isMystaraWorld()&&!opening&&activeMasterPlan!=null;
-        p.append(masterOrchestrator==null?"BRAS_QUOTA_NORMAL":masterOrchestrator.marker()).append(fullPresentation?" BRAS_LONG_STORY":"").append(" BRAS_MASTER_COGNITIVE_340 BRAS_SINGLE_CALL. Você é o Mestre ativo do Braseiro: conduza a ficção, interprete personagens, arbitre as oportunidades e reaja à declaração mais recente. O aplicativo local fornece fatos confirmados e valida regras, passagem do tempo, recursos, posição, conhecimento, autonomia e persistência. O plano local não é um roteiro; escolha a resposta narrativa concreta dentro de seus limites. Não refaça cálculos locais e nunca peça chamada de reparo. ");
+        p.append(masterOrchestrator==null?"BRAS_QUOTA_NORMAL":masterOrchestrator.marker()).append(fullPresentation||(!isMystaraWorld()&&!activeTurnNonAdvancing(userText)&&safeActiveCharacters().size()>1)?" BRAS_LONG_STORY":"").append(" BRAS_MASTER_COGNITIVE_340 BRAS_SINGLE_CALL. Você é o Mestre ativo do Braseiro: conduza a ficção, interprete personagens, arbitre as oportunidades e reaja à declaração mais recente. O aplicativo local fornece fatos confirmados e valida regras, passagem do tempo, recursos, posição, conhecimento, autonomia e persistência. O plano local não é um roteiro; escolha a resposta narrativa concreta dentro de seus limites. Não refaça cálculos locais e nunca peça chamada de reparo. ");
         if(isMystaraWorld())p.append("Sistema: D&D Rules Cyclopedia/BECMI; nunca use mecânicas de D&D 5e. ");else p.append("Sistema: ").append(c.optString("rules_profile",DndRulesEngine.PROFILE_2024)).append(". ").append(rulesEngine.rulesGuard(c.optString("rules_profile",DndRulesEngine.PROFILE_2024))).append(' ');
         if(!unified){
         JSONObject liveParty=partyDirector==null?new JSONObject():partyDirector.compactStateForPrompt(economy?2600:3800);
@@ -11134,7 +11175,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         p.append(CompanionAgencyEngine.instruction(db,safeActiveCharacters(),activeTurnNonAdvancing(userText)));
         if(!isMystaraWorld()&&"PLAYER_ACTION".equals(activeInputChannel())){
-            if(!unified&&!activeTurnNonAdvancing(userText))p.append(CompanionTableDialogue.instruction()).append("\n");
+            if(!unified&&!activeTurnNonAdvancing(userText))p.append(TableNarrativeDirector.instruction(opening,PartyTurnBatch.isBatch(userText))).append(CompanionTableDialogue.instruction()).append("\n");
             if(CompanionTableDialogue.isRequest(userText))
                 p.append("\n").append(CompanionTableDialogue.instruction()).append("\nCONVERSA NA CENA, SEM AÇÃO: retorne as falas exclusivamente em companion_opinions; nenhuma execução, opções ou alteração de estado.\n");
             String priorAnswer=currentFictionAnswer();
@@ -11176,7 +11217,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(!unified)p.append("CONTRATO DE DESCOBERTA DO MUNDO — O JOGADOR NÃO RECEBE UM MANUAL ANTES DE JOGAR: presuma alfabetização ZERO no cenário salvo quando memória da campanha provar que aquele conceito já foi apresentado. Nenhum nome próprio importante pode ser jogado na prosa como se fosse autoexplicativo. Na primeira aparição relevante de cidade, reino, região, povo, facção, templo, ordem, divindade, guerra, costume, moeda, cargo, rota ou instituição, dê contexto natural suficiente para o jogador entender O QUE É, ONDE/EM QUE ESCALA SE ENCAIXA e POR QUE IMPORTA AGORA. Faça isso dentro da cena — por paisagem, atividade, arquitetura, sotaque, comércio, símbolos, comportamento, conversa e consequências visíveis — e não como verbete de enciclopédia. Evite sequências de nomes próprios sem ancoragem. Se o contexto não provar que o personagem conhece um fato, não escreva 'como vocês sabem'. Se o personagem pode reconhecer algo pela ficha, mostre a percepção e o significado concreto sem presumir conhecimento do jogador humano.\n");
         if(!unified)p.append("PADRÃO DOS ACTUAL PLAYS DE REFERÊNCIA JÁ ANALISADOS: abertura longa pode começar amplo e aproximar a câmera até o problema local; o mundo deve ser explicado enquanto acontece, não por ficha de cenário; situe grupo, viagem/motivo, escala geográfica e normalidade social antes de pedir decisão; chegue ao conflito por uma situação concreta em andamento. Use esses princípios de direção, nunca copie frases, personagens ou conteúdo temático das referências.\n");
         if(!isMystaraWorld())p.append("PRESENÇA FÍSICA: scene_state.present_npcs é a lista COMPLETA dos NPCs fisicamente presentes agora; [] significa ninguém. Não inclua lembranças, nomes em diálogo, pessoas ausentes, lugares, objetos, cômodos ou palavras como corredor. npc_updates para memória não implica presença: marque present=true somente para NPC fisicamente presente; present=false para ausente. Preserve presentes que ainda estão no local mesmo sem fala nesta batida; retire quem saiu. Não confunda estalajadeiro com outro NPC se Kote é o estalajadeiro.\\n");
-        p.append("ELENCO E LOCAL OBRIGATÓRIOS: todo personagem ou grupo que aparece, fala, entrega algo, exige algo ou age na narração deve existir em scene_state.present_npcs. NPCs nomeados, persistentes ou individualmente relevantes também entram em npc_updates com name, role, present=true e visual_description concreta. Se um figurante não tiver nome próprio, use apenas rótulo descritivo de cena sem inventar identidade (ex.: \"Velho do bebedouro\", \"Corredores com peixes\"), marque anonymous=true e transient=true e use count quando houver quantidade; não o coloque em npc_updates até ele se tornar individualmente relevante. Nunca deixe pessoas visíveis só na prosa. Na abertura, scene_state também deve registrar hex_id técnico, location, objective e, quando existirem, clues e threats. Não deixe um NPC apenas no texto.\n");
+        p.append("ELENCO E LOCAL OBRIGATÓRIOS: somente NPCs fisicamente presentes no foco principal entram em scene_state.present_npcs. Os heróis e NPCs de subgrupos remotos nunca são inseridos nessa lista só por receberem uma perspectiva em paralelo. NPCs nomeados, persistentes ou individualmente relevantes entram em npc_updates com name, role, present true apenas no foco principal e visual_description concreta. Se um figurante não tiver nome próprio, use apenas rótulo descritivo de cena sem inventar identidade (ex.: \"Velho do bebedouro\", \"Corredores com peixes\"), marque anonymous=true e transient=true e use count quando houver quantidade; não o coloque em npc_updates até ele se tornar individualmente relevante. Nunca deixe pessoas visíveis só na prosa. Na abertura, scene_state também deve registrar hex_id técnico, location, objective e, quando existirem, clues e threats. Não deixe um NPC apenas no texto.\n");
         if(unified){
             p.append("A direção de cena é exclusivamente o contrato de turno enviado na mensagem do jogador. O estado compacto é dado, não uma segunda direção narrativa.\n");
         }else if(activeTurnNonAdvancing(userText)){
@@ -11792,7 +11833,7 @@ private void speakGemini(String text){
         }if(lastNarration.length()>0&&pendingTest.length()==0&&"Narrador".equals(lastAiMode)){JSONArray history=SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory());JSONObject projected=projectSceneForSuggestions(new JSONObject(),currentSceneCastPreview);// Preserve choices on restore. Revalidate evidence and tickets, never
 // invent new ones merely because fewer than four cards were saved.
 JSONArray savedPartyActions=PartySceneBeats.saved(storedOptions,lastNarration);
-currentOptions=StoryMomentumAction.ensureVisible(currentOptions,lastNarration);
+currentOptions=isMystaraWorld()?StoryMomentumAction.ensureVisible(currentOptions,lastNarration):PartySceneBeats.providerChoices(currentOptions,lastNarration,false);
 if(savedPartyActions!=null)try{PartySceneBeats.attach(currentOptions,savedPartyActions,lastNarration);}catch(Exception ignored){}
 }if((!lastNarration.equals(stored)||!currentOptions.toString().equals(st.optString("options_json","[]")))&&stored.trim().length()>0)db.saveStoryState(st.optInt("started",0)>0,lastNarration,lastVisualPrompt,currentOptions.toString(),st.optString("pending_test_json",""),lastPrompt);}
     private void persistStory(String action){db.saveStoryState(lastNarration.length()>0,lastNarration,lastVisualPrompt,currentOptions==null?"[]":currentOptions.toString(),pendingTest==null||pendingTest.length()==0?"":pendingTest.toString(),action==null?"":action);}

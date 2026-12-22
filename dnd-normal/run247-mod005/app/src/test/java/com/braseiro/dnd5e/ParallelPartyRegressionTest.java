@@ -29,7 +29,8 @@ public class ParallelPartyRegressionTest {
             JSONObject row=rows.getJSONObject(i);
             assertEquals(i==3,row.getBoolean("local"));
             if(i<3)assertEquals("Pousada Marco do Percurso",row.getString("location"));
-            assertTrue(actions.add(row.getString("action")));
+            if(i==0)assertTrue(actions.add(row.getString("action")));
+            else assertEquals("",row.getString("action"));
         }
         assertEquals("Escuto os sons do pátio.",rows.getJSONObject(0).getString("action"));
         JSONArray stored=new JSONArray().put(new JSONObject());
@@ -63,6 +64,8 @@ public class ParallelPartyRegressionTest {
         JSONArray cards=new JSONArray().put(new JSONObject().put("label","OBSERVAR • OBSERVAR AURI").put("action","Observo Auri."))
             .put(new JSONObject().put("label","AGIR • FALAR COM AURI").put("action","Dirijo-me a Auri."))
             .put(new JSONObject().put("label","Explorar o balcão").put("action","Aproximo-me do balcão."));
-        assertEquals(1,PartySceneBeats.visibleSceneChoices(cards,roster()).length());
+        assertEquals(0,PartySceneBeats.visibleSceneChoices(cards,roster()).length());
+        JSONArray vetted=PartySceneBeats.providerChoices(new JSONArray().put(new JSONObject().put("label","Aproximar do balcão").put("action","Aproximo-me do balcão.")),"O balcão está diante de vocês.",true);
+        assertEquals(2,PartySceneBeats.visibleSceneChoices(vetted,roster()).length());
     }
 }
