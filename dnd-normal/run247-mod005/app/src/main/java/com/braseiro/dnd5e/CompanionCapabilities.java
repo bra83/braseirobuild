@@ -125,7 +125,8 @@ final class CompanionCapabilities {
         if(hero==null||proposal==null)return false;
         String kind=SceneSessionContinuity.fold(proposal.optString("reference_kind","none"));
         String name=proposal.optString("reference_name","").trim();
-        if(("none".equals(kind)||kind.isEmpty())&&name.isEmpty())return true;
+        if(kind.matches("(?:none|nenhum|nenhuma|nao se aplica|n a|null)?")
+                &&SceneSessionContinuity.fold(name).matches("(?:none|nenhum|nenhuma|nao se aplica|n a|null)?"))return true;
         if(name.isEmpty())return false;
         JSONObject s=sheet(hero);
         if("spell".equals(kind)||"magia".equals(kind)){

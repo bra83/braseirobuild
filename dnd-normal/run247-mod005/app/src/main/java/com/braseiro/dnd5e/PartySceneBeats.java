@@ -31,6 +31,25 @@ final class PartySceneBeats {
         }
         return "";
     }
+    /** The host's confirmed location takes precedence over a model's scope label. */
+    static boolean matchesPlace(JSONObject proposal,boolean local,String location){
+        if(proposal==null)return false;
+        String proposed=proposal.optString("location","").trim();
+        if(!proposed.isEmpty())return !location.isEmpty()&&same(location,proposed);
+        return (local?"local":"parallel").equals(proposal.optString("scope","local"));
+    }
+    static JSONArray scopedOpinions(JSONArray proposals,List<JSONObject> heroes,JSONObject physical)throws Exception{
+        if(proposals==null)return null;
+        JSONArray out=new JSONArray();
+        for(JSONObject hero:heroes){
+            JSONObject p=opinion(proposals,hero.optLong("id"));
+            String name=hero.optString("name"),location=where(physical,name);
+            boolean local=SceneSessionContinuity.containsName(physical.optJSONArray("heroes"),name);
+            if(matchesPlace(p,local,location))
+                out.put(new JSONObject(p.toString()).put("scope",local?"local":"parallel"));
+        }
+        return out;
+    }
     private static boolean same(String a,String b){return SceneSessionContinuity.fold(a).equals(SceneSessionContinuity.fold(b));}
     private static boolean clean(String a,int max){
         return a!=null&&a.length()>0&&a.length()<=max&&!a.matches("(?s).*[{}\\[\\]\\r\\n\u0060].*")
@@ -45,6 +64,7 @@ final class PartySceneBeats {
     }
     static JSONObject physical(JSONObject scene,JSONObject prior,List<JSONObject> heroes,String action,String narration,JSONArray proposals,boolean pending)throws Exception{
         JSONArray names=ScenePhysicalCast.heroes(heroes);
+        prior=ScenePhysicalCast.reconcileSharedLocation(prior,names);
         JSONObject base=ScenePhysicalCast.resolve(scene,prior,names,action,narration);
         boolean batch=PartyTurnBatch.isBatch(action);
         if(prior==null&&proposals==null)return base;
@@ -66,7 +86,7 @@ final class PartySceneBeats {
             if(own.isEmpty()&&!batch&&SceneSessionContinuity.identity(actor).equals(SceneSessionContinuity.identity(name)))own=action;
             boolean moves=!own.isEmpty()&&NarrativeTurnKernel.localMovement(own);
             String proposed=p==null?"":p.optString("location","").trim();
-            boolean local=p!=null&&"local".equals(p.optString("scope","local"));
+            boolean local=!proposed.isEmpty()?same(proposed,focus):p!=null&&"local".equals(p.optString("scope","local"));
             String view=section(narration,name,local);
             if(!pending){
                 if(!batch&&p==null)next=where(base,name);
@@ -88,12 +108,11 @@ final class PartySceneBeats {
             boolean present=!next.isEmpty()&&same(next,focus);
             if(present)here.put(name);else if(!next.isEmpty())away.put(name,next);
             String activity=previousActivities==null?"":previousActivities.optString(name,"");
-            if(!same(old,next))activity="";
+            if(!same(old,next)||!own.isEmpty())activity="";
             if(p!=null){
                 String proposedActivity=p.optString("activity","").trim();
                 // It is a player-visible recap, never a mechanical assertion.
-                if(clean(proposedActivity,240)&&!view.isEmpty()&&((present&&local)||(!present&&!local))
-                        &&(proposed.isEmpty()||same(proposed,next)))activity=proposedActivity;
+                if(clean(proposedActivity,240)&&!view.isEmpty()&&matchesPlace(p,present,next))activity=proposedActivity;
             }
             if(!activity.isEmpty())activities.put(name,activity);
         }
@@ -116,8 +135,7 @@ final class PartySceneBeats {
             JSONArray actions=new JSONArray(),details=new JSONArray();
             JSONObject p=opinion(suggestions,id);
             String view=section(narration,name,local);
-            boolean matching=p!=null&&(local?"local":"parallel").equals(p.optString("scope","local"))
-                    &&(p.optString("location","").trim().isEmpty()||same(location,p.optString("location")));
+            boolean matching=matchesPlace(p,local,location);
             if(matching){
                 JSONArray candidates=p.optJSONArray("actions");
                 if(candidates==null||candidates.length()==0)candidates=new JSONArray().put(p);
@@ -177,7 +195,7 @@ final class PartySceneBeats {
         for(int i=0;i<rows.length();i++){
             JSONObject row=rows.getJSONObject(i),old=opinion(stored,row.optLong("character_id"));
             if(old==null||!same(row.optString("name"),old.optString("name"))||!same(row.optString("location"),old.optString("location"))
-                    ||row.optBoolean("local")!=old.optBoolean("local"))continue;
+                    ||(row.optString("location").isEmpty()&&row.optBoolean("local")!=old.optBoolean("local")))continue;
             JSONArray actions=old.optJSONArray("actions"),details=old.optJSONArray("suggestions");
             if(row.optString("activity").isEmpty())row.put("activity",old.optString("activity"));
             if(actions==null)continue;
@@ -248,6 +266,21 @@ final class PartySceneBeats {
         JSONObject first=options==null?null:options.optJSONObject(0);
         JSONObject data=first==null?null:first.optJSONObject(KEY);
         return data!=null&&SceneActionEvidence.hash(narration).equals(data.optString("scene"))?data.optJSONArray("rows"):null;
+    }
+    /** Presentation-only cleanup may change a hash, but cannot silently erase
+     * the previously verified selection. Never revive an unrelated scene. */
+    static JSONArray restoreChoices(JSONArray source,String original,String display,boolean safe){
+        if(!safe)return providerChoices(new JSONArray(),display,false);
+        JSONArray valid=new JSONArray();
+        if(source!=null)for(int i=0;i<source.length();i++){
+            JSONObject o=source.optJSONObject(i);
+            if(o!=null&&o.optBoolean(PROVIDER,false)&&SceneActionEvidence.ticketMatches(o,original)
+                    &&SceneActionEvidence.valid(o,display))valid.put(SceneActionEvidence.bind(o,display));
+        }
+        JSONArray restored=providerChoices(valid,display,false);
+        JSONArray rows=saved(source,original);
+        if(rows!=null)try{attach(restored,rows,display);}catch(Exception ignored){}
+        return restored;
     }
     /** Provider choices can be vetted or omitted. Only the existing voluntary
      * handoff command is host-generated; it cannot replace a missing suggestion. */

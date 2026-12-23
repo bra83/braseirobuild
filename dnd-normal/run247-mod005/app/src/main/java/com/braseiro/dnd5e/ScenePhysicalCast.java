@@ -21,6 +21,29 @@ final class ScenePhysicalCast {
         return record!=null&&scene!=null&&SceneSessionContinuity.fold(record.optString("location")).equals(SceneSessionContinuity.fold(scene.optString("location")))
             &&SceneSessionContinuity.fold(record.optString("hex_id")).equals(SceneSessionContinuity.fold(scene.optString("hex_id")));
     }
+    /** A different conversational thread is not a different physical place.
+     * Normalize legacy records without mutating the saved party or moving anyone. */
+    static JSONObject reconcileSharedLocation(JSONObject record,JSONArray party)throws Exception{
+        if(record==null||party==null)return record;
+        String focus=SceneSessionContinuity.fold(record.optString("location",""));
+        JSONObject away=record.optJSONObject("away_locations");
+        if(focus.isEmpty()||away==null)return record;
+        JSONArray present=record.optJSONArray("heroes");
+        JSONArray ordered=new JSONArray();
+        JSONObject remaining=new JSONObject(away.toString());
+        boolean changed=false;
+        for(int i=0;i<party.length();i++){
+            String name=ScenePresencePolicy.name(party.opt(i));
+            if(name.isEmpty())continue;
+            boolean shared=focus.equals(SceneSessionContinuity.fold(away.optString(name,"")));
+            boolean here=SceneSessionContinuity.containsName(present,name);
+            if(shared||here)ordered.put(name);
+            if(shared){remaining.remove(name);changed=true;}
+        }
+        if(!changed)return record;
+        return new JSONObject(record.toString()).put("heroes",ordered)
+            .put("away_locations",remaining).put("focused",ordered.length()!=party.length());
+    }
     static String actor(String action,String narration,JSONArray party){
         String actor=SceneSessionContinuity.actor(action,party);
         if(!actor.isEmpty())return actor;
@@ -85,6 +108,7 @@ final class ScenePhysicalCast {
         return others>0&&t.matches(".*\\b(?:erguem|ergue|ajusta|sentados|olham|acena|recebem|aguardam|conversavam|cumprimentam)\\b.*");
     }
     static JSONObject resolve(JSONObject scene,JSONObject prior,JSONArray party,String action,String narration)throws Exception{
+        prior=reconcileSharedLocation(prior,party);
         String full=narration;
         narration=foreground(narration);
         String actor=actor(action,narration,party);
@@ -125,9 +149,24 @@ final class ScenePhysicalCast {
                 at=prior.optString("location","");
             if(!at.isEmpty())away.put(name,at);
         }
-        return new JSONObject().put("focused",focused).put("actor",actor).put("away_locations",away)
+        JSONObject result=reconcileSharedLocation(new JSONObject().put("focused",focused).put("actor",actor).put("away_locations",away)
             .put("location",scene.optString("location")).put("hex_id",scene.optString("hex_id"))
-            .put("heroes",present).put("npcs",npcs).put("story_hash",SceneActionEvidence.hash(full==null?"":full));
+            .put("heroes",present).put("npcs",npcs).put("story_hash",SceneActionEvidence.hash(full==null?"":full)),party);
+        // Retain the confirmed activity of an uninvolved hero in the same place.
+        JSONObject previousActivities=prior==null?null:prior.optJSONObject("activities");
+        if(previousActivities!=null){
+            JSONObject activities=new JSONObject();
+            for(int i=0;i<party.length();i++){
+                String name=ScenePresencePolicy.name(party.opt(i));
+                String old=PartySceneBeats.where(prior,name),next=PartySceneBeats.where(result,name);
+                boolean acted=SceneSessionContinuity.identity(name).equals(SceneSessionContinuity.identity(actor))
+                    ||!PartyTurnBatch.declarationFor(action,name).isEmpty();
+                if(!acted&&!old.isEmpty()&&SceneSessionContinuity.fold(old).equals(SceneSessionContinuity.fold(next))
+                        &&previousActivities.has(name))activities.put(name,previousActivities.optString(name));
+            }
+            result.put("activities",activities);
+        }
+        return result;
     }
     static JSONArray filterNpcs(JSONArray source,JSONArray party,boolean focused,String narration,JSONObject prior,JSONObject scene){
         JSONArray result=new JSONArray();
@@ -139,6 +178,7 @@ final class ScenePhysicalCast {
         return result;
     }
     static JSONObject forDisplay(JSONObject scene,JSONObject record,JSONArray party,String action,String narration)throws Exception{
+        record=reconcileSharedLocation(record,party);
         if(sameLocation(record,scene)&&record.optString("story_hash").equals(SceneActionEvidence.hash(narration==null?"":narration))){
             if(!record.optBoolean("parallel_context_v2",false)&&record.optBoolean("focused",false)&&returnToGroup(action,narration,party,record.optString("actor","")))
                 return resolve(scene,record,party,action,narration);

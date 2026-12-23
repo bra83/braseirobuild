@@ -9710,10 +9710,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     JSONObject physical=PartySceneBeats.physical(projectedScene,priorPhysical,tableHeroes,action,calculatedNarration,proposals,DndRollContinuation.requiresCheck(newPendingTest));
                     JSONArray present=physical.optJSONArray("heroes");
                     JSONObject away=physical.optJSONObject("away_locations");
-                    String withOpinions=CompanionTableDialogue.compose(calculatedNarration,proposals,tableHeroes,
+                    String withOpinions=CompanionTableDialogue.compose(calculatedNarration,PartySceneBeats.scopedOpinions(proposals,tableHeroes,physical),tableHeroes,
                         partyDirector.controlContract().optJSONArray("heroes"),present,DndRollContinuation.requiresCheck(newPendingTest),away);
                     if(!hasInternalNarrationLeak(withOpinions)&&CampaignContinuityGate.contradiction(db.listJournal(),withOpinions).isEmpty())
-                        calculatedNarration=withOpinions;
+                        calculatedNarration=canonicalize2024Narration(withOpinions);
                     else proposals=null;
                     individualActions=PartySceneBeats.build(tableHeroes,physical,proposals,calculatedNarration);
                 }catch(Exception opinionsError){AppLog.w("MasterCompanions","Opiniões não anexadas; cena preservada.",opinionsError);}
@@ -10059,7 +10059,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         lastFictionAnswer="";lastFictionAnswerSceneHash="";
         if(prefs!=null)prefs.edit().remove("fiction_observation_"+activeWorldProfile()).apply();
         this.lastNarration = canonicalize2024Narration(payload.lastNarration);
-        this.currentOptions = payload.currentOptions;
+        this.currentOptions = !isMystaraWorld()&&!SceneActionEvidence.hash(payload.lastNarration).equals(SceneActionEvidence.hash(this.lastNarration))
+                ? PartySceneBeats.restoreChoices(payload.currentOptions,payload.lastNarration,this.lastNarration,!hasInternalNarrationLeak(payload.lastNarration)&&!hasInternalNarrationLeak(this.lastNarration)) : payload.currentOptions;
         this.currentSceneCastPreview = !isMystaraWorld()&&!payload.changes
                 ? ScenePresencePolicy.roster(db.getSceneState()) : payload.currentSceneCastPreview;
         this.lastVisualPrompt = payload.lastVisualPrompt;
@@ -11855,9 +11856,7 @@ private void speakGemini(String text){
             prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).apply();
         }if(lastNarration.length()>0&&pendingTest.length()==0&&"Narrador".equals(lastAiMode)){JSONArray history=SceneOptionDiversifier.parseHistory(db.getSceneOptionHistory());JSONObject projected=projectSceneForSuggestions(new JSONObject(),currentSceneCastPreview);// Preserve choices on restore. Revalidate evidence and tickets, never
 // invent new ones merely because fewer than four cards were saved.
-JSONArray savedPartyActions=PartySceneBeats.saved(storedOptions,lastNarration);
-currentOptions=isMystaraWorld()?StoryMomentumAction.ensureVisible(currentOptions,lastNarration):PartySceneBeats.providerChoices(currentOptions,lastNarration,false);
-if(savedPartyActions!=null)try{PartySceneBeats.attach(currentOptions,savedPartyActions,lastNarration);}catch(Exception ignored){}
+currentOptions=isMystaraWorld()?StoryMomentumAction.ensureVisible(currentOptions,lastNarration):PartySceneBeats.restoreChoices(storedOptions,stored,lastNarration,!hasInternalNarrationLeak(stored)&&!hasInternalNarrationLeak(lastNarration));
 }if((!lastNarration.equals(stored)||!currentOptions.toString().equals(st.optString("options_json","[]")))&&stored.trim().length()>0)db.saveStoryState(st.optInt("started",0)>0,lastNarration,lastVisualPrompt,currentOptions.toString(),st.optString("pending_test_json",""),lastPrompt);}
     private void persistStory(String action){db.saveStoryState(lastNarration.length()>0,lastNarration,lastVisualPrompt,currentOptions==null?"[]":currentOptions.toString(),pendingTest==null||pendingTest.length()==0?"":pendingTest.toString(),action==null?"":action);}
 
