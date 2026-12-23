@@ -198,13 +198,18 @@ final class PartySceneBeats {
                     ||(row.optString("location").isEmpty()&&row.optBoolean("local")!=old.optBoolean("local")))continue;
             JSONArray actions=old.optJSONArray("actions"),details=old.optJSONArray("suggestions");
             if(row.optString("activity").isEmpty())row.put("activity",old.optString("activity"));
-            if(actions==null)continue;
+            if(actions==null||actions.length()==0)continue;
+            JSONArray spokenActions=row.getJSONArray("actions"),spokenDetails=row.getJSONArray("suggestions");
             row.put("actions",new JSONArray()).put("suggestions",new JSONArray()).put("action","");
             for(int j=0;j<actions.length();j++){
                 JSONObject detail=details==null?null:details.optJSONObject(j);
                 String raw=actions.optString(j,"");
                 if(detail==null||!raw.equals(detail.optString("action")))detail=new JSONObject().put("action",raw);
                 addDisplayed(row,detail,party,here,narration);
+            }
+            if(row.getJSONArray("actions").length()==0)for(int j=0;j<spokenActions.length();j++){
+                JSONObject detail=spokenDetails.optJSONObject(j);
+                if(detail!=null)addDisplayed(row,detail,party,here,narration);
             }
         }
         if(options!=null)for(int i=0;i<options.length();i++){
@@ -218,6 +223,23 @@ final class PartySceneBeats {
             addDisplayed(target,detail,party,here,narration);
         }
         return rows;
+    }
+    /** Merge only genuine, independently validated choices from a read-only provider reply. */
+    static JSONArray mergeRefresh(List<JSONObject> party,JSONObject physical,JSONArray current,JSONArray opinions,String narration)throws Exception{
+        JSONArray rows=displayRows(party,physical,current,narration);
+        JSONArray fresh=build(party,physical,opinions,narration);
+        for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.getJSONObject(i),source=opinion(fresh,row.optLong("character_id"));
+            if(source==null||row.optString("location").isEmpty())continue;
+            JSONArray details=source.optJSONArray("suggestions");
+            if(details!=null)for(int j=0;j<details.length();j++){
+                JSONObject detail=details.optJSONObject(j);
+                if(detail!=null)addDisplayed(row,detail,party,physical.optJSONArray("heroes"),narration);
+            }
+        }
+        JSONArray out=providerChoices(current,narration,false);
+        attach(out,rows,narration);
+        return out;
     }
     private static void addDisplayed(JSONObject row,JSONObject detail,List<JSONObject> party,JSONArray here,String narration)throws Exception{
         JSONArray actions=row.getJSONArray("actions"),details=row.getJSONArray("suggestions");

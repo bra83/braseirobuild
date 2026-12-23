@@ -62,21 +62,29 @@ public final class KnowledgeFirewall {
                 JSONArray cleanOpinions=new JSONArray();
                 for(int i=0;i<opinions.length();i++){
                     JSONObject opinion=opinions.optJSONObject(i);if(opinion==null)continue;
-                    String speech=opinion.optString("speech","");
+                    // Stay fail-closed on the shared perspective; validate each
+                    // independent option separately so one rejected idea does
+                    // not erase all the safe alternatives for this hero.
                     int before=warnings.length();
-                    redactLeakedSentences(speech,blocked,warnings);
-                    redactLeakedSentences(opinion.optString("action",""),blocked,warnings);
-                    redactLeakedSentences(opinion.optString("activity",""),blocked,warnings);
-                    redactLeakedSentences(opinion.optString("location",""),blocked,warnings);
-                    for(String field:new String[]{"reference_name","reason","reason_observed","cost_risk"})redactLeakedSentences(opinion.optString(field,""),blocked,warnings);
+                    for(String field:new String[]{"speech","action","activity","location","reference_name","reason","reason_observed","cost_risk"})
+                        redactLeakedSentences(opinion.optString(field,""),blocked,warnings);
+                    if(warnings.length()!=before)continue;
+                    JSONObject clean=new JSONObject(opinion.toString());
                     JSONArray alternatives=opinion.optJSONArray("actions");
-                    if(alternatives!=null)for(int j=0;j<alternatives.length();j++){
-                        JSONObject alternative=alternatives.optJSONObject(j);
-                        if(alternative!=null)for(String field:new String[]{"action","reason","reason_observed","cost_risk","reference_name","speech"})redactLeakedSentences(alternative.optString(field,""),blocked,warnings);
-                        else if(alternatives.opt(j) instanceof String)redactLeakedSentences(alternatives.optString(j,""),blocked,warnings);
+                    if(alternatives!=null){
+                        JSONArray valid=new JSONArray();
+                        for(int j=0;j<alternatives.length();j++){
+                            before=warnings.length();
+                            JSONObject alternative=alternatives.optJSONObject(j);
+                            if(alternative!=null)for(String field:new String[]{"action","label","reason","reason_observed","cost_risk","reference_name","reference_kind","speech"})redactLeakedSentences(alternative.optString(field,""),blocked,warnings);
+                            else if(alternatives.opt(j) instanceof String)redactLeakedSentences(alternatives.optString(j,""),blocked,warnings);
+                            else continue;
+                            if(warnings.length()==before)valid.put(alternatives.opt(j));
+                        }
+                        if(alternatives.length()>0&&valid.length()==0)continue;
+                        clean.put("actions",valid);
                     }
-                    // Do not convert an occult clue into a character's voice.
-                    if(warnings.length()==before)cleanOpinions.put(opinion);
+                    cleanOpinions.put(clean);
                 }
                 envelope.put("companion_opinions",cleanOpinions);
             }

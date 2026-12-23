@@ -7690,19 +7690,167 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         parent.addView(summary);
     }
 
+    private boolean partySuggestionBusy=false;
+    private String partySuggestionAttempt="",partySuggestionMessage="",partyDraftScene="";
+    private final java.util.Map<Long,String> partyDeclarationDrafts=new java.util.HashMap<>();
+    private final java.util.Set<Long> partyDeclarationSelected=new java.util.HashSet<>();
+    private LinearLayout partySuggestionPanel;
+    private long partySuggestionGeneration=0L;
+
+    private JSONObject partySuggestionCast(List<JSONObject> heroes,JSONObject state)throws Exception{
+        return ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
+            ScenePhysicalCast.heroes(heroes),state.optString("last_action",""),state.optString("last_narration",""));
+    }
+    private boolean partySuggestionAvailable(){
+        return !isMystaraWorld()&&!aiBusy&&!journalRewindInProgress&&!hasBlockingMasterTest()&&!hasFailedGeminiRequest()
+            &&provisionalNarrativeTransactionId<=0&&safeCombatState().optInt("running",0)!=1;
+    }
+    private String partySuggestionTicket(JSONObject state,String story){
+        return activeWorldProfile()+"|"+state.optLong("updated_at",0)+"|"+SceneActionEvidence.hash(story);
+    }
+    private void rebuildPartySuggestionPanel(){
+        LinearLayout panel=partySuggestionPanel;
+        if(panel==null||!panel.isAttachedToWindow()||isFinishing()||isDestroyed())return;
+        panel.removeAllViews();
+        renderIndividualDeclarations(panel,safeActiveCharacters(),hasBlockingMasterTest());
+    }
+    /** Failure to return suggestions is not a failure of the last committed turn.
+     * This request has no access to the narrative commit/apply pipeline. */
+    private void refreshPartySuggestions(boolean manual){
+        if(partySuggestionBusy||!partySuggestionAvailable()||isFinishing()||isDestroyed())return;
+        try{
+            JSONObject state=db.getStoryState();
+            final String story=lastNarration,ticket=partySuggestionTicket(state,story);
+            if(state.optInt("started")!=1||story==null||story.trim().isEmpty()
+                    ||state.optString("last_narration").trim().isEmpty()||hasInternalNarrationLeak(story)
+                    ||hasInternalNarrationLeak(state.optString("last_narration")))return;
+            if(!manual&&ticket.equals(partySuggestionAttempt))return;
+            partySuggestionAttempt=ticket;
+            final List<JSONObject> heroes=safeActiveCharacters();
+            final JSONObject cast=partySuggestionCast(heroes,state);
+            final JSONArray rows=PartySceneBeats.displayRows(heroes,cast,currentOptions,story);
+            if(!PartySuggestionRefresh.missing(rows))return;
+            final String key=geminiKey().trim();
+            if(key.length()<20){
+                partySuggestionMessage="Configure a chave Gemini para receber as ideias desta cena.";rebuildPartySuggestionPanel();return;
+            }
+            if(aiQuotaGovernor!=null&&!aiQuotaGovernor.canCall()){
+                partySuggestionMessage="Limite local de chamadas atingido. Tente novamente quando houver cota.";rebuildPartySuggestionPanel();return;
+            }
+            final String prompt=PartySuggestionRefresh.prompt(heroes,cast,rows,story);
+            final String capabilities=CompanionCapabilities.prompt(heroes);
+            final String priorOptions=currentOptions.toString();
+            final long sceneGeneration=aiRequestGeneration,request=++partySuggestionGeneration;
+            partySuggestionBusy=true;partySuggestionMessage="Gemini está preparando ideias para os personagens, sem avançar a cena.";
+            rebuildPartySuggestionPanel();
+            final String model=prefs.getString("text_model","gemini-3.5-flash-lite");
+            gemini.generateText(key,model,PartySuggestionRefresh.SYSTEM,prompt,new GeminiService.TextCallback(){
+                public void onSuccess(final String raw){ui.post(()->{
+                    if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(PartySuggestionRefresh.SYSTEM.length()+prompt.length(),raw==null?0:raw.length());
+                    if(request!=partySuggestionGeneration||isFinishing()||isDestroyed())return;
+                    partySuggestionBusy=false;
+                    try{
+                        if(!partySuggestionAvailable()||sceneGeneration!=aiRequestGeneration||!ticket.equals(partySuggestionTicket(db.getStoryState(),lastNarration))
+                                ||!priorOptions.equals(currentOptions.toString())){
+                            partySuggestionMessage="";rebuildPartySuggestionPanel();return;
+                        }
+                        List<JSONObject> liveHeroes=safeActiveCharacters();
+                        JSONObject liveCast=partySuggestionCast(liveHeroes,db.getStoryState());
+                        if(!capabilities.equals(CompanionCapabilities.prompt(liveHeroes))||!cast.toString().equals(liveCast.toString())){
+                            partySuggestionMessage="A situação mudou; gere as ideias para o contexto atual.";rebuildPartySuggestionPanel();return;
+                        }
+                        JSONArray proposed=parseLooseJson(raw).optJSONArray("companion_opinions");
+                        if(proposed==null||proposed.length()==0)throw new IllegalStateException("Resposta sem alternativas individuais.");
+                        // Only alternatives enter the firewall. No provider-controlled activity,
+                        // speech, position, scene changes, test or mechanical effect is applied.
+                        JSONArray candidates=new JSONArray();
+                        for(int i=0;i<proposed.length();i++){
+                            JSONObject p=proposed.optJSONObject(i);if(p==null)continue;
+                            JSONObject known=PartySceneBeats.opinion(rows,p.optLong("character_id"));
+                            if(known==null||known.optString("location").isEmpty()
+                                    ||!PartySceneBeats.matchesPlace(p,known.optBoolean("local"),known.optString("location")))continue;
+                            JSONArray actions=p.optJSONArray("actions");if(actions==null||actions.length()==0)continue;
+                            candidates.put(new JSONObject().put("character_id",known.optLong("character_id"))
+                                .put("location",known.optString("location")).put("scope",known.optBoolean("local")?"local":"parallel")
+                                .put("actions",actions));
+                        }
+                        JSONArray validated=new KnowledgeFirewall(db).sanitizeEnvelope(
+                            new JSONObject().put("companion_opinions",candidates),"").optJSONArray("companion_opinions");
+                        JSONArray options=PartySceneBeats.mergeRefresh(liveHeroes,liveCast,currentOptions,validated,story);
+                        JSONArray result=PartySceneBeats.displayRows(liveHeroes,liveCast,options,story);
+                        int added=0;for(int i=0;i<result.length();i++){
+                            JSONObject r=result.getJSONObject(i);
+                            added+=Math.max(0,PartySuggestionRefresh.count(r)-PartySuggestionRefresh.count(PartySceneBeats.opinion(rows,r.optLong("character_id"))));
+                        }
+                        if(added==0)throw new IllegalStateException("Nenhuma ideia nova passou na validação.");
+                        String canonical=state.optString("last_narration");
+                        JSONArray stored=canonical.equals(story)?options:PartySceneBeats.restoreChoices(options,story,canonical,true);
+                        if(!db.savePartyChoiceRefreshChecked(state,stored.toString())){
+                            partySuggestionMessage="A cena mudou; as sugestões antigas foram descartadas.";rebuildPartySuggestionPanel();return;
+                        }
+                        currentOptions=options;
+                        partySuggestionMessage=PartySuggestionRefresh.missing(result)
+                            ?"Alguns personagens receberam menos de três ideias válidas. Você pode completar com outra chamada.":"";
+                        AppLog.i("PartyScene","Read-only suggestions accepted="+added);
+                        screenCache.remove("Mestre IA");screenCacheTime.remove("Mestre IA");
+                    }catch(Exception err){
+                        partySuggestionMessage="Gemini não devolveu novas opções válidas. Tente novamente; a campanha não mudou.";
+                        AppLog.w("PartyScene","Read-only suggestions not applied.",err);
+                    }
+                    rebuildPartySuggestionPanel();
+                });}
+                public void onError(final String error){ui.post(()->{
+                    if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(PartySuggestionRefresh.SYSTEM.length()+prompt.length(),0);
+                    if(request!=partySuggestionGeneration||isFinishing()||isDestroyed())return;
+                    partySuggestionBusy=false;
+                    partySuggestionMessage=ticket.equals(partySuggestionTicket(db.getStoryState(),lastNarration))
+                        ?"Gemini não entregou as ideias. Tente novamente; a campanha não mudou.":"";
+                    rebuildPartySuggestionPanel();
+                });}
+            });
+            ui.postDelayed(()->{
+                if(request!=partySuggestionGeneration||!partySuggestionBusy||isFinishing()||isDestroyed())return;
+                ++partySuggestionGeneration;partySuggestionBusy=false;
+                partySuggestionMessage="A solicitação de ideias demorou demais. Tente novamente sem avançar a cena.";
+                rebuildPartySuggestionPanel();
+            },120000L);
+        }catch(Exception err){
+            partySuggestionBusy=false;partySuggestionMessage="Não foi possível preparar as ideias desta cena.";
+            AppLog.w("PartyScene","Suggestion refresh could not start.",err);
+            rebuildPartySuggestionPanel();
+        }
+    }
     private void addIndividualDeclarations(LinearLayout parent,List<JSONObject> heroes,boolean mustRoll){
+        LinearLayout panel=new LinearLayout(this);panel.setOrientation(LinearLayout.VERTICAL);
+        parent.addView(panel,new LinearLayout.LayoutParams(-1,-2));
+        partySuggestionPanel=panel;
+        renderIndividualDeclarations(panel,heroes,mustRoll);
+    }
+    private void renderIndividualDeclarations(LinearLayout parent,List<JSONObject> heroes,boolean mustRoll){
         if(heroes.isEmpty()||lastNarration==null||lastNarration.trim().isEmpty()||safeCombatState().optInt("running",0)==1)return;
         try{
             final String story=lastNarration;
             final long revision=db.getStoryState().optLong("updated_at",0);
             JSONObject state=db.getStoryState();
-            JSONObject physical=ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
-                ScenePhysicalCast.heroes(heroes),state.optString("last_action",""),state.optString("last_narration",""));
+            JSONObject physical=partySuggestionCast(heroes,state);
             JSONArray rows=PartySceneBeats.displayRows(heroes,physical,currentOptions,story);
+            final String draftTicket=partySuggestionTicket(state,story);
+            if(!draftTicket.equals(partyDraftScene)){partyDraftScene=draftTicket;partyDeclarationDrafts.clear();partyDeclarationSelected.clear();}
+            final boolean missing=PartySuggestionRefresh.missing(rows);
             if(rows.length()==0)return;
             parent.addView(text("AÇÕES SIMULTÂNEAS",15,GOLD,true));
             parent.addView(text("Escolha as ideias dos personagens ou declare outra ação. Você pode combinar várias e resolver tudo junto.",12,MUTED,false));
             final boolean editable=!mustRoll&&!aiBusy&&provisionalNarrativeTransactionId<=0;
+            if(missing&&partySuggestionAvailable()){
+                String status=partySuggestionBusy?partySuggestionMessage:
+                    (draftTicket.equals(partySuggestionAttempt)?partySuggestionMessage:"Gerando novas ideias a partir desta cena e das fichas...");
+                if(!status.isEmpty())parent.addView(text(status,12,MUTED,false));
+                Button regenerate=smallButton(partySuggestionBusy?"GEMINI PREPARANDO IDEIAS":"GERAR IDEIAS DA CENA",PANEL2);
+                regenerate.setEnabled(!partySuggestionBusy);
+                regenerate.setOnClickListener(v->refreshPartySuggestions(true));parent.addView(regenerate);
+                if(!partySuggestionBusy&&!draftTicket.equals(partySuggestionAttempt))
+                    ui.post(()->{if(parent.isAttachedToWindow()&&draftTicket.equals(partySuggestionTicket(db.getStoryState(),lastNarration)))refreshPartySuggestions(false);});
+            }
             final ArrayList<CheckBox> selected=new ArrayList<>();
             final ArrayList<EditText> declarations=new ArrayList<>();
             final ArrayList<String> names=new ArrayList<>();
@@ -7730,8 +7878,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 group.addView(pick);
                 if(!at.isEmpty()||!local)group.addView(text(at.isEmpty()?"Local ainda não confirmado":at+(local?"":" · Cena paralela"),12,MUTED,false));
                 if(!activity.isEmpty())group.addView(text(activity,13,TEXT,false));
-                final EditText actionInput=input("Escreva a ação de "+name,"",true);
-                actionInput.setMinLines(2);actionInput.setVisibility(View.GONE);actionInput.setEnabled(editable);
+                if(suggestions.length()==0&&!at.isEmpty())group.addView(text(mustRoll?"Ideias após a resolução do teste.":(partySuggestionBusy?"Aguardando ideias do Gemini.":"Ainda sem ideias válidas para este personagem."),12,MUTED,false));
+                final EditText actionInput=input("Outra ação de "+name,partyDeclarationDrafts.containsKey(id)?partyDeclarationDrafts.get(id):"",true);
+                pick.setChecked(partyDeclarationSelected.contains(id));
+                actionInput.setMinLines(2);actionInput.setVisibility(pick.isChecked()?View.VISIBLE:View.GONE);actionInput.setEnabled(editable);
                 selected.add(pick);declarations.add(actionInput);names.add(name);
                 for(int j=0;j<suggestions.length();j++){
                     String proposed=suggestions.optString(j,"").trim();if(!PartySceneBeats.safe(proposed))continue;
@@ -7760,10 +7910,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     }
                 }
                 group.addView(actionInput,new LinearLayout.LayoutParams(-1,-2));
-                pick.setOnCheckedChangeListener((button,checked)->{actionInput.setVisibility(checked?View.VISIBLE:View.GONE);refresh.run();});
+                pick.setOnCheckedChangeListener((button,checked)->{
+                    if(draftTicket.equals(partyDraftScene)){if(checked)partyDeclarationSelected.add(id);else partyDeclarationSelected.remove(id);}
+                    actionInput.setVisibility(checked?View.VISIBLE:View.GONE);refresh.run();
+                });
                 actionInput.addTextChangedListener(new TextWatcher(){
                     public void beforeTextChanged(CharSequence s,int start,int count,int after){}
-                    public void onTextChanged(CharSequence s,int start,int before,int count){refresh.run();}
+                    public void onTextChanged(CharSequence s,int start,int before,int count){if(draftTicket.equals(partyDraftScene))partyDeclarationDrafts.put(id,s.toString());refresh.run();}
                     public void afterTextChanged(Editable e){}
                 });
                 parent.addView(group,new LinearLayout.LayoutParams(-1,-2));
@@ -7780,7 +7933,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 try{sendAi("Narrador",PartyTurnBatch.build(batch),"PLAYER_ACTION");}
                 catch(IllegalArgumentException invalid){toast(invalid.getMessage());}
             });
-            parent.addView(resolve,new LinearLayout.LayoutParams(-1,-2));
+            parent.addView(resolve,new LinearLayout.LayoutParams(-1,-2));refresh.run();
         }catch(Exception error){AppLog.w("PartyScene","Falha nas declarações simultâneas.",error);}
     }
 

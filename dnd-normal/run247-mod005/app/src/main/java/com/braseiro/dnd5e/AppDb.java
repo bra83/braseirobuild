@@ -6934,6 +6934,16 @@ public class AppDb extends SQLiteOpenHelper {
 
     public JSONObject getStoryState(){ensureWorldProfileData(activeMapProfile);return queryOne("SELECT * FROM story_state_profiles WHERE world_profile=?",new String[]{getActiveMapProfile()});}
     public void saveStoryState(boolean started,String narration,String visualPrompt,String optionsJson,String pendingTestJson,String lastAction){ContentValues v=new ContentValues();v.put("started",started?1:0);v.put("last_narration",narration==null?"":narration);v.put("visual_prompt",visualPrompt==null?"":visualPrompt);v.put("options_json",optionsJson==null?"[]":optionsJson);v.put("pending_test_json",pendingTestJson==null?"":pendingTestJson);v.put("last_action",lastAction==null?"":lastAction);v.put("updated_at",System.currentTimeMillis());getWritableDatabase().update("story_state_profiles",v,"world_profile=?",new String[]{getActiveMapProfile()});}
+    /** Read-only Gemini suggestions: optimistic compare-and-set, no scene or clock revision. */
+    public boolean savePartyChoiceRefreshChecked(JSONObject expected,String options){
+        if(expected==null||!getActiveMapProfile().equals(expected.optString("world_profile")))return false;
+        ContentValues value=new ContentValues();value.put("options_json",options);
+        return getWritableDatabase().update("story_state_profiles",value,
+            "world_profile=? AND updated_at=? AND last_narration=? AND options_json=? AND last_action=? AND pending_test_json=?",
+            new String[]{expected.optString("world_profile"),String.valueOf(expected.optLong("updated_at")),
+                expected.optString("last_narration"),expected.optString("options_json","[]"),
+                expected.optString("last_action"),expected.optString("pending_test_json")})==1;
+    }
     public String getSceneOptionHistory(){return getStoryState().optString("option_history_json","[]");}
     public void saveSceneOptionHistory(String json){ContentValues v=new ContentValues();v.put("option_history_json",validJsonArray(json));v.put("updated_at",System.currentTimeMillis());getWritableDatabase().update("story_state_profiles",v,"world_profile=?",new String[]{getActiveMapProfile()});}
     public void clearStoryState(){saveStoryState(false,"","","[]","","");saveSceneOptionHistory("[]");resetNarrativeDiscovery();SQLiteDatabase sql=getWritableDatabase();ensureBarbaraHardeningSchema(sql);String profile=getActiveMapProfile();sql.delete("world_domain_events","world_profile=?",new String[]{profile});sql.delete("scene_commit_journal","world_profile=?",new String[]{profile});}
