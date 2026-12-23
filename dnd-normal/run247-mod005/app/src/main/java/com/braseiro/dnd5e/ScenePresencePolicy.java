@@ -187,4 +187,58 @@ final class ScenePresencePolicy {
         }
         return out;
     }
+
+    /** Use only the matching saved frame. Do not carry an old speaker across rooms or turns. */
+    static JSONArray tokenRoster(JSONObject scene,JSONObject record,JSONArray heroes,String story,boolean reported)throws Exception{
+        LinkedHashMap<String,JSONObject> entries=new LinkedHashMap<>();
+        if(!explicitlyEmpty(story)){
+            if(ScenePhysicalCast.sameLocation(record,scene)&&SceneActionEvidence.hash(story).equals(record.optString("story_hash"))){
+                JSONArray previous=record.optJSONArray("npcs");
+                if(previous!=null)for(int i=0;i<previous.length();i++)put(entries,previous.opt(i));
+            }
+            JSONArray current=roster(scene);
+            for(int i=0;i<current.length();i++)put(entries,current.opt(i));
+            String place=key(scene.optString("location")),hex=key(scene.optString("hex_id")).replace(" ","");
+            if(reported&&entries.get("kote")==null&&(hex.equals("do40")||hex.equals("d040"))
+                    &&place.matches("(?:(?:salao|salao principal|interior) (?:da |de )?)?(?:pousada )?(?:marco do percurso|waystone inn)(?: em newarre| newarre)?"))
+                put(entries,new JSONObject().put("name","Kote").put("role","Estalajadeiro"));
+        }
+        return visible(entries,scene,heroes,story);
+    }
+    private static JSONArray visible(LinkedHashMap<String,JSONObject> entries,JSONObject scene,JSONArray heroes,String story)throws Exception{
+        JSONArray normalized=SceneNpcRoleAliases.reconcileCast(confirmed(entries),scene);
+        JSONArray result=new JSONArray();
+        for(int i=0;i<normalized.length();i++){
+            JSONObject n=normalized.optJSONObject(i);if(n==null)continue;
+            String who=name(n);
+            if(!SceneSessionContinuity.containsName(heroes,who)&&!leaves(story,who))result.put(n);
+        }
+        return result;
+    }
+    /** Only direct speech in the foreground can fill an omitted speaker.
+     * Memory, reported speech, remote threads and mere references are not arrivals. */
+    static JSONArray withSpeakers(JSONArray accepted,JSONObject scene,JSONObject envelope,JSONArray heroes)throws Exception{
+        String story=envelope.optString("narration","");
+        if(explicitlyEmpty(story)||changedPosition(scene,envelope.optJSONObject("scene_state")))return accepted;
+        LinkedHashMap<String,JSONObject> entries=new LinkedHashMap<>();
+        for(int i=0;i<accepted.length();i++)put(entries,accepted.opt(i));
+        java.util.Set<String> removed=new java.util.HashSet<>();
+        JSONObject state=envelope.optJSONObject("scene_state");
+        for(JSONArray updates:new JSONArray[]{envelope.optJSONArray("npc_updates"),state==null?null:array(state.opt("present_npcs")),state==null?null:array(state.opt("present_npcs_json"))}){
+            if(updates==null)continue;
+            for(int i=0;i<updates.length();i++){
+                JSONObject n=updates.optJSONObject(i);
+                if(n!=null&&absent(n))removed.add(key(SceneNpcRoleAliases.canonicalName(name(n),scene)));
+            }
+        }
+        java.util.regex.Matcher speaker=Pattern.compile("(?m)^[ \\t]*(?:[—–-][ \\t]*)?(?:\\*\\*)?([\\p{Lu}][\\p{L}'’-]*(?:[ \\t]+(?:d[aeo] |dos |das )?[\\p{Lu}][\\p{L}'’-]*){0,3})(?:\\*\\*)?:[ \\t]*(?:\\*\\*)?[ \\t]*[—–“\"-]\\s*\\S").matcher(ScenePhysicalCast.foreground(story));
+        while(speaker.find()){
+            String who=SceneNpcRoleAliases.canonicalName(speaker.group(1),scene),k=key(who);
+            if(k.matches("narracao|mestre|narrador|grupo|jogador|voce|voces|npc|companhia|sistema|teste|resultado|acao|enquanto isso")
+                    ||NpcIdentityNormalizer.isReservedPlayerAlias(who)||removed.contains(k)||entries.containsKey(k)
+                    ||SceneSessionContinuity.containsName(heroes,who)||leaves(story,who))continue;
+            put(entries,who);
+        }
+        return visible(entries,scene,heroes,story);
+    }
 }

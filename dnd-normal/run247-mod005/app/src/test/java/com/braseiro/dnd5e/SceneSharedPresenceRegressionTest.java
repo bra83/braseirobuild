@@ -64,4 +64,37 @@ public final class SceneSharedPresenceRegressionTest {
         assertNull(PartySceneBeats.saved(PartySceneBeats.restoreChoices(options,"Outra cena",display,true),display));
         assertNull(PartySceneBeats.saved(PartySceneBeats.restoreChoices(options,STORY,display,false),display));
     }
+
+    @Test public void confirmedKeeperInPreviouslyEmptySaveIsNotPermanent()throws Exception{
+        JSONArray heroes=ScenePhysicalCast.heroes(roster());
+        JSONArray recovered=ScenePresencePolicy.tokenRoster(scene(),bad(PLACE),heroes,STORY,true);
+        assertEquals(1,recovered.length());assertEquals("Kote",recovered.getJSONObject(0).getString("name"));
+        assertEquals(0,ScenePresencePolicy.tokenRoster(scene(),null,heroes,STORY,false).length());
+        assertEquals(0,ScenePresencePolicy.tokenRoster(scene(),null,heroes,"Kote saiu do salão.",true).length());
+        assertEquals(0,ScenePresencePolicy.tokenRoster(scene().put("location","Quarto superior"),null,heroes,STORY,true).length());
+    }
+    @Test public void savedNpcPortraitRequiresSameLocationAndStory()throws Exception{
+        JSONArray heroes=ScenePhysicalCast.heroes(roster());
+        JSONObject record=bad(PLACE).put("npcs",new JSONArray().put(new JSONObject().put("name","Bast").put("token_uri","content://npc/bast")));
+        JSONArray restored=ScenePresencePolicy.tokenRoster(scene(),record,heroes,STORY,false);
+        assertEquals("content://npc/bast",restored.getJSONObject(0).getString("token_uri"));
+        assertEquals(0,ScenePresencePolicy.tokenRoster(scene(),record,heroes,"Outra cena",false).length());
+        assertEquals(0,ScenePresencePolicy.tokenRoster(scene().put("location","Rua"),record,heroes,STORY,false).length());
+    }
+    @Test public void speakerTokensExcludePartyAndParallelDialogue()throws Exception{
+        JSONObject reply=new JSONObject().put("narration","— Kote: — A estrada alagou.\nSimmon: — E a ponte?\nBast: — Ainda está de pé.\nEnquanto isso · Wilem · Pátio\nGarrick: — Entrem.");
+        JSONArray entries=ScenePresencePolicy.withSpeakers(new JSONArray(),scene(),reply,ScenePhysicalCast.heroes(roster()));
+        assertEquals(2,entries.length());assertEquals("Kote",ScenePresencePolicy.name(entries.get(0)));
+        assertEquals("Bast",ScenePresencePolicy.name(entries.get(1)));
+        reply.put("npc_updates",new JSONArray().put(new JSONObject().put("name","Bast").put("present",false)));
+        assertEquals(1,ScenePresencePolicy.withSpeakers(new JSONArray(),scene(),reply,ScenePhysicalCast.heroes(roster())).length());
+    }
+    @Test public void sameRoomKeepsSilentNpcsUntilConfirmedExit()throws Exception{
+        JSONObject room=scene().put("present_npcs",new JSONArray().put("Kote").put("Bast"));
+        JSONObject reply=new JSONObject().put("scene_state",scene().put("present_npcs",new JSONArray())).put("narration",STORY);
+        assertEquals(2,ScenePresencePolicy.reconcile(room,reply).length());
+        reply.put("narration","Bast saiu do salão.");
+        JSONArray left=ScenePresencePolicy.reconcile(room,reply);
+        assertEquals(1,left.length());assertEquals("Kote",ScenePresencePolicy.name(left.get(0)));
+    }
 }

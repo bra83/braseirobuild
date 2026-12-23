@@ -7347,7 +7347,20 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         addScenePresenceRow(castBox,"PERSONAGENS",players);
         // NPCs must remain visible independently of the number of hero portraits.
-        addScenePresenceRow(castBox,"NPCs",npcs);
+        if(npcs.length()>0){
+            castBox.addView(text("NPCs",10,MUTED,true));
+            int width=getResources().getConfiguration().screenWidthDp;
+            int columns=Math.max(1,(width-(width>=600?290:70))/78);
+            LinearLayout strip=null;
+            for(int i=0;i<npcs.length();i++){
+                if(i%columns==0){
+                    strip=new LinearLayout(this);strip.setOrientation(LinearLayout.HORIZONTAL);
+                    strip.setPadding(0,dp(4),0,dp(4));
+                    castBox.addView(strip,new LinearLayout.LayoutParams(-1,-2));
+                }
+                strip.addView(sceneTokenTile(npcs.optJSONObject(i)));
+            }
+        }
 
         LinearLayout mapBox=new LinearLayout(this);mapBox.setOrientation(LinearLayout.VERTICAL);mapBox.setGravity(Gravity.CENTER_HORIZONTAL);mapBox.setPadding(0,dp(8),0,0);
         JSONObject mapState=db.getMapState();String current=mapState.optString("current_hex_id","");
@@ -7399,7 +7412,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 JSONObject map=AtlasScenePositionReconciler.projectedMapState(db,envelope);
                 if(map!=null&&!map.optString("current_hex_id","").isEmpty())accepted.put("hex_id",map.optString("current_hex_id"));
             }catch(Exception error){AppLog.w("SceneCast","Posição da prévia preservada.",error);}
-            return ScenePresencePolicy.reconcile(before,envelope,accepted);
+            JSONArray reconciled=ScenePresencePolicy.reconcile(before,envelope,accepted);
+            if(envelope!=null)try{
+                return ScenePresencePolicy.withSpeakers(reconciled,accepted,envelope,ScenePhysicalCast.heroes(safeActiveCharacters()));
+            }catch(Exception error){AppLog.w("SceneCast","Falha ao recuperar interlocutores.",error);}
+            return reconciled;
         }
         JSONArray out=new JSONArray();HashSet<String> seen=new HashSet<String>();if(envelope==null)return out;
         try{
@@ -7560,7 +7577,19 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(!isMystaraWorld()&&!SceneSessionContinuity.containsName(presentHeroes,hero.optString("name")))continue;
                 addSceneCastEntry(out,seen,hero.optString("name","Aventureiro"),"AVENTUREIRO",hero.optString("token_uri",""),heroSpeciesLabel(hero),1,false,false);
             }
-            try{JSONArray npcs=isMystaraWorld()?new JSONArray(raw):ScenePhysicalCast.filterNpcs(ScenePresencePolicy.roster(scene),heroNames,physical.optBoolean("focused"),story.optString("last_narration"),physical,scene);for(int i=0;i<npcs.length();i++){Object value=npcs.opt(i);if(value instanceof JSONObject){JSONObject npc=(JSONObject)value;String name=GeneratedTextSanitizer.scalar(npc.toString(),"name");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}else{String name=GeneratedTextSanitizer.scalar(String.valueOf(value),"name");JSONObject memory=db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",memory.optString("token_uri",""),memory.optString("summary",""),1,false,false);}}}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
+            JSONArray npcs=isMystaraWorld()?new JSONArray(raw):ScenePresencePolicy.tokenRoster(scene,physical,heroNames,story.optString("last_narration"),false);
+            for(int i=0;i<npcs.length();i++){
+                Object value=npcs.opt(i);String name=ScenePresencePolicy.name(value);
+                JSONObject npc=value instanceof JSONObject?(JSONObject)value:new JSONObject();
+                boolean anonymous=npc.optBoolean("transient")||npc.optBoolean("anonymous");
+                String token=npc.optString("token_uri","");
+                if(!anonymous)try{
+                    JSONObject memory=db.findNpcMemoryByName(name);
+                    String portrait=NpcPortraitBinding.displayUri(npc,memory);
+                    if(!portrait.isEmpty()&&ImageStorageManager.isReadable(this,Uri.parse(portrait)))token=portrait;
+                }catch(Exception error){AppLog.w("SceneCast","Retrato persistente indisponível.",error);}
+                addSceneCastEntry(out,seen,name,"NPC",token,npc.optString("role",""),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group"),anonymous);
+            }
             if(isMystaraWorld()&&currentSceneCastPreview!=null)for(int i=0;i<currentSceneCastPreview.length();i++){JSONObject npc=currentSceneCastPreview.optJSONObject(i);if(npc==null)continue;String name=npc.optString("name","NPC");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}
             if(db.getCombatState().optInt("running",0)==1)
                 for(JSONObject combatant:db.listCombatants())
@@ -7576,7 +7605,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void addSceneCastEntry(JSONArray out,Set<String> seen,String name,String kind,String tokenUri,String hint,int count,boolean group,boolean transientNpc){
         String clean=name==null?"":name.trim();if(clean.length()==0||"null".equalsIgnoreCase(clean)||isReservedSceneIdentity(clean)||(!isMystaraWorld()&&"NPC".equals(kind)&&ScenePresencePolicy.placeLabel(clean)))return;String key=normalizeForNameMatch(clean);if(!seen.add(key))return;
-        try{if(!transientNpc&&(tokenUri==null||tokenUri.trim().length()==0)){JSONObject token=db.findLocalTokenForScene(clean);tokenUri=token.optString("local_uri","");}JSONObject entry=new JSONObject().put("name",clean).put("kind",kind).put("token_uri",tokenUri==null?"":tokenUri).put("hint",hint==null?"":hint);if(count>1)entry.put("count",count);if(group)entry.put("group",true);if(transientNpc)entry.put("transient",true);out.put(entry);}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
+        if(!transientNpc)try{
+            if(tokenUri==null||tokenUri.trim().isEmpty()||("NPC".equals(kind)&&!ImageStorageManager.isReadable(this,Uri.parse(tokenUri))))
+                tokenUri=db.findLocalTokenForScene(clean).optString("local_uri","");
+        }catch(Exception error){AppLog.w("SceneToken","Mantendo token sem imagem.",error);}
+        try{JSONObject entry=new JSONObject().put("name",clean).put("kind",kind).put("token_uri",tokenUri==null?"":tokenUri).put("hint",hint==null?"":hint);if(count>1)entry.put("count",count);if(group)entry.put("group",true);if(transientNpc)entry.put("transient",true);out.put(entry);}catch(Exception ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
     }
 
     private View sceneTokenTile(JSONObject entry){
@@ -12048,6 +12081,29 @@ private void speakGemini(String text){
                         }
                         prefs.edit().putBoolean(presenceRepairKey,true).apply();
                     }catch(Exception repairError){AppLog.w("SceneCast","Reparo de elenco antigo não aplicado.",repairError);}
+                }
+                // One upgrade only for the already-running save reported by the player.
+                // Persist both views together. A subsequent exit must remain an exit.
+                String repair="scene_token_roster_6718_"+activeWorldProfile();
+                if(!prefs.getBoolean(repair,false)&&st.optInt("started")==1){
+                    try{
+                        JSONObject saved=db.getSceneState(),party=db.getPartyState();
+                        JSONArray names=ScenePhysicalCast.heroes(safeActiveCharacters());
+                        JSONObject record=ScenePhysicalCast.saved(party);
+                        JSONArray restored=ScenePresencePolicy.tokenRoster(saved,record,names,stored,true);
+                        if(!restored.toString().equals(ScenePresencePolicy.roster(saved).toString())){
+                            saved.put("present_npcs",restored).put("present_npcs_json",restored.toString());
+                            JSONObject actual=ScenePhysicalCast.forDisplay(saved,record,names,st.optString("last_action"),stored);
+                            actual.put("npcs",restored);
+                            JSONObject settings=new JSONObject(party.optString("session_preferences_json","{}"));
+                            party.put("session_preferences_json",settings.put(ScenePhysicalCast.KEY,actual).toString());
+                            db.runInTransactionChecked(()->{
+                                db.saveSceneStateChecked(saved);db.savePartyStateChecked(party);
+                            });
+                            currentSceneCastPreview=restored;
+                        }
+                        prefs.edit().putBoolean(repair,true).apply();
+                    }catch(Exception err){AppLog.w("SceneCast","Falha ao restaurar tokens da cena.",err);}
                 }
             }
             prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).apply();
