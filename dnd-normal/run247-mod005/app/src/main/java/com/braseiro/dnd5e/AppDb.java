@@ -2356,6 +2356,13 @@ public class AppDb extends SQLiteOpenHelper {
      * separately to preserve established campaign facts without reading every
      * narrative paragraph on each turn.
      */
+    /** Narrow, bounded read for legacy onstage presence recovery, never full journal or secrets. */
+    public List<JSONObject> recentScenePresenceJournal(){
+        return queryList("SELECT title,substr(body,1,24000) AS body FROM journal WHERE world_profile=? AND kind='Cena' AND COALESCE(adventure_archive_key,'')='' AND canonical_fact=1 ORDER BY created_at DESC,id DESC LIMIT 24",new String[]{getActiveMapProfile()});
+    }
+    public JSONArray scenePresenceRecoveryCandidates(JSONObject scene){
+        return new JSONArray(queryList("SELECT name,summary,token_uri,visual_description,last_seen,hex_id,active FROM npc_memory_profiles WHERE world_profile=? AND active=1 AND last_seen=? COLLATE NOCASE AND hex_id=? COLLATE NOCASE ORDER BY updated_at DESC LIMIT 48",new String[]{getActiveMapProfile(),scene.optString("location"),scene.optString("hex_id")}));
+    }
     public List<JSONObject> listJournalForMasterContext(){
         String[] world={getActiveMapProfile()};
         List<JSONObject> recent=queryList(

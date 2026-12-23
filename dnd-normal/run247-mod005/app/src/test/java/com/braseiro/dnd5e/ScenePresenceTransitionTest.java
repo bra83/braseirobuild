@@ -21,10 +21,35 @@ public final class ScenePresenceTransitionTest {
         assertEquals(2,cast.length());
         assertEquals("file:///kote.png",cast.getJSONObject(0).getString("token_uri"));
     }
-    @Test public void explicitEmptyRosterClearsSameLocation() throws Exception {
+    @Test public void emptyModelRosterDoesNotEraseConfirmedSameLocation() throws Exception {
         JSONObject e=scene("Salão da pousada");
         e.getJSONObject("scene_state").put("present_npcs",new JSONArray());
+        assertEquals(2,ScenePresencePolicy.reconcile(hall(),e).length());
+    }
+    @Test public void confirmedDepartureClearsOnlyThatNpc() throws Exception {
+        JSONObject e=scene("Salão da pousada").put("npc_updates",new JSONArray().put(new JSONObject().put("name","Kote").put("present",false)));
+        e.getJSONObject("scene_state").put("present_npcs",new JSONArray());
+        JSONArray cast=ScenePresencePolicy.reconcile(hall(),e);
+        assertEquals(1,cast.length());assertEquals("Bast",cast.getJSONObject(0).getString("name"));
+    }
+    @Test public void partialRosterPreservesSilentNpcAndPortraitInParallelConversation() throws Exception {
+        JSONObject e=scene("Salão da pousada").put("narration","Kvothe se vira para Simmon. Wilem conversa com Auri.");
+        e.getJSONObject("scene_state").put("present_npcs",new JSONArray().put("Bast"));
+        JSONArray cast=ScenePresencePolicy.reconcile(hall(),e);
+        assertEquals(2,cast.length());assertEquals("file:///kote.png",cast.getJSONObject(0).getString("token_uri"));
+        assertTrue(cast.getJSONObject(0).getBoolean("present"));
+    }
+    @Test public void explicitEmptyRoomNarrationClearsSameLocation() throws Exception {
+        JSONObject e=scene("Salão da pousada").put("narration","Não há mais ninguém além de vocês.");
+        e.getJSONObject("scene_state").put("present_npcs",new JSONArray());
         assertEquals(0,ScenePresencePolicy.reconcile(hall(),e).length());
+    }
+    @Test public void actualNarratedDepartureAndOrdinaryServingAreDifferent() throws Exception {
+        JSONObject e=scene("Salão da pousada").put("narration","Kote deixa uma caneca sobre a mesa.");
+        assertEquals(2,ScenePresencePolicy.reconcile(hall(),e).length());
+        e.put("narration","Kote deixa o salão e Bast permanece ao balcão.");
+        JSONArray cast=ScenePresencePolicy.reconcile(hall(),e);
+        assertEquals(1,cast.length());assertEquals("Bast",cast.getJSONObject(0).getString("name"));
     }
     @Test public void newLocationIncludesOnlyExplicitlyPresentNpc() throws Exception {
         JSONObject e=scene("Corredor").put("npc_updates",new JSONArray()

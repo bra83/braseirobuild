@@ -7339,13 +7339,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         LinearLayout panel=card();panel.addView(text("PRESENTES NA CENA E POSIÇÃO",12,GOLD,true));
 
         LinearLayout castBox=new LinearLayout(this);castBox.setOrientation(LinearLayout.VERTICAL);
-        castBox.addView(text("PERSONAGENS",10,MUTED,true));
-        HorizontalScrollView scroll=new HorizontalScrollView(this);scroll.setHorizontalScrollBarEnabled(false);scroll.setFillViewport(true);scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
-        LinearLayout castRow=new LinearLayout(this);castRow.setOrientation(LinearLayout.HORIZONTAL);castRow.setGravity(Gravity.CENTER_VERTICAL);castRow.setPadding(0,dp(3),dp(8),0);
         JSONArray cast=collectSceneCast();
-        if(cast.length()==0)castRow.addView(text("Nenhum personagem identificado",11,MUTED,false));
-        else for(int i=0;i<cast.length();i++){JSONObject entry=cast.optJSONObject(i);if(entry!=null)castRow.addView(sceneTokenTile(entry));}
-        scroll.addView(castRow,new HorizontalScrollView.LayoutParams(-2,-1));castBox.addView(scroll,new LinearLayout.LayoutParams(-1,dp(104)));
+        JSONArray players=new JSONArray(),npcs=new JSONArray();
+        for(int i=0;i<cast.length();i++){
+            JSONObject entry=cast.optJSONObject(i);if(entry==null)continue;
+            if("AVENTUREIRO".equals(entry.optString("kind")))players.put(entry);else npcs.put(entry);
+        }
+        addScenePresenceRow(castBox,"PERSONAGENS",players);
+        // NPCs must remain visible independently of the number of hero portraits.
+        addScenePresenceRow(castBox,"NPCs",npcs);
 
         LinearLayout mapBox=new LinearLayout(this);mapBox.setOrientation(LinearLayout.VERTICAL);mapBox.setGravity(Gravity.CENTER_HORIZONTAL);mapBox.setPadding(0,dp(8),0,0);
         JSONObject mapState=db.getMapState();String current=mapState.optString("current_hex_id","");
@@ -7373,8 +7375,32 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         parent.addView(panel);
     }
 
-    private JSONArray buildSceneCastPreview(JSONObject envelope){
-        if(!isMystaraWorld())return ScenePresencePolicy.reconcile(db.getSceneState(),envelope);
+    private void addScenePresenceRow(LinearLayout parent,String title,JSONArray cast){
+        parent.addView(text(title+" · "+cast.length(),10,MUTED,true));
+        if(cast.length()==0){
+            parent.addView(text("Nenhum presente neste local",11,MUTED,false));
+            return;
+        }
+        HorizontalScrollView scroll=new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(true);scroll.setFillViewport(true);scroll.setOverScrollMode(View.OVER_SCROLL_IF_CONTENT_SCROLLS);
+        LinearLayout row=new LinearLayout(this);row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(0,dp(3),dp(8),0);
+        for(int i=0;i<cast.length();i++){JSONObject entry=cast.optJSONObject(i);if(entry!=null)row.addView(sceneTokenTile(entry));}
+        scroll.addView(row,new HorizontalScrollView.LayoutParams(-2,-1));parent.addView(scroll,new LinearLayout.LayoutParams(-1,dp(104)));
+    }
+
+    private JSONArray buildSceneCastPreview(JSONObject envelope,String action){
+        if(!isMystaraWorld()){
+            JSONObject before=db.getSceneState(),accepted=copyJsonObject(before);
+            JSONObject proposed=envelope==null?null:envelope.optJSONObject("scene_state");
+            if(proposed!=null&&!NarrativeTurnKernel.pending(envelope))try{
+                String loc=DndPhysicalPosition.acceptedLocalLocation(DndPhysicalPosition.read(before),proposed.optString("location",""),action);
+                if(loc!=null&&!loc.isEmpty())accepted.put("location",loc);
+                JSONObject map=AtlasScenePositionReconciler.projectedMapState(db,envelope);
+                if(map!=null&&!map.optString("current_hex_id","").isEmpty())accepted.put("hex_id",map.optString("current_hex_id"));
+            }catch(Exception error){AppLog.w("SceneCast","Posição da prévia preservada.",error);}
+            return ScenePresencePolicy.reconcile(before,envelope,accepted);
+        }
         JSONArray out=new JSONArray();HashSet<String> seen=new HashSet<String>();if(envelope==null)return out;
         try{
             JSONObject scene=envelope.optJSONObject("scene_state");if(scene!=null){appendPreviewNpcs(out,seen,scene.opt("present_npcs"));appendPreviewNpcs(out,seen,scene.opt("present_npcs_json"));}
@@ -9649,7 +9675,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 newPendingTest = previousPendingTest;
                 newOptions = previousOptions;
             } else {
-                newCast = buildSceneCastPreview(env);
+                newCast = buildSceneCastPreview(env,action);
                 if(isMystaraWorld()){
                     mergeNarratedKnownNpcs(newCast, calculatedNarration);
                     mergeExplicitlyNamedNpcHints(newCast, calculatedNarration);
@@ -11851,6 +11877,24 @@ private void speakGemini(String text){
                             prefs.edit().putBoolean("scene_presence_waystone_repair_6696",true).commit();
                         }catch(Exception error){AppLog.w("SceneCast","Reparo de presença será tentado ao reabrir a cena.",error);}
                     }
+                }
+                // A v6.7.15 or earlier save may already have lost its NPC roster.
+                // Only recover same-place NPCs with actual recent accepted onstage evidence.
+                String presenceRepairKey="npc_presence_6716_"+activeWorldProfile();
+                JSONObject oldPhysical=ScenePhysicalCast.saved(db.getPartyState());
+                if(!prefs.getBoolean(presenceRepairKey,false)&&(oldPhysical==null||oldPhysical.optInt("npc_presence_revision",0)<2)){
+                    try{
+                        JSONObject savedScene=db.getSceneState();
+                        JSONArray recovered=ScenePresencePolicy.recoverLegacy(savedScene,
+                            db.scenePresenceRecoveryCandidates(savedScene),db.recentScenePresenceJournal(),
+                            lastNarration,ScenePhysicalCast.heroes(safeActiveCharacters()));
+                        if(!recovered.toString().equals(ScenePresencePolicy.roster(savedScene).toString())){
+                            savedScene.put("present_npcs",recovered).put("present_npcs_json",recovered.toString());
+                            db.runInTransactionChecked(()->db.saveSceneStateChecked(savedScene));
+                            currentSceneCastPreview=recovered;
+                        }
+                        prefs.edit().putBoolean(presenceRepairKey,true).apply();
+                    }catch(Exception repairError){AppLog.w("SceneCast","Reparo de elenco antigo não aplicado.",repairError);}
                 }
             }
             prefs.edit().putString("last_scene_cast_preview",currentSceneCastPreview.toString()).apply();

@@ -66,7 +66,7 @@ final class ScenePhysicalCast {
         if(Pattern.compile("\\b(?:ao lado de|junto de|acompanhado por|acompanhada por|na companhia de) "+q+"\\b").matcher(t).find())return true;
         for(String line:raw.split("\\r?\\n")){
             int colon=line.indexOf(':');
-            if(colon>0&&SceneSessionContinuity.identity(line.substring(0,colon)).equals(n)&&line.substring(colon+1).trim().matches("^[—–-].*"))return true;
+            if(colon>0&&SceneSessionContinuity.identity(line.substring(0,colon).replaceFirst("^\\s*[—–-]\\s*","")).equals(n)&&line.substring(colon+1).trim().matches("^[—–-].*"))return true;
         }
         return false;
     }
@@ -151,7 +151,7 @@ final class ScenePhysicalCast {
         }
         JSONObject result=reconcileSharedLocation(new JSONObject().put("focused",focused).put("actor",actor).put("away_locations",away)
             .put("location",scene.optString("location")).put("hex_id",scene.optString("hex_id"))
-            .put("heroes",present).put("npcs",npcs).put("story_hash",SceneActionEvidence.hash(full==null?"":full)),party);
+            .put("heroes",present).put("npcs",npcs).put("npc_presence_revision",2).put("story_hash",SceneActionEvidence.hash(full==null?"":full)),party);
         // Retain the confirmed activity of an uninvolved hero in the same place.
         JSONObject previousActivities=prior==null?null:prior.optJSONObject("activities");
         if(previousActivities!=null){
@@ -173,7 +173,7 @@ final class ScenePhysicalCast {
         for(int i=0;i<source.length();i++){
             Object entry=source.opt(i);String name=ScenePresencePolicy.name(entry);
             if(SceneSessionContinuity.containsName(party,name))continue;
-            if(!focused||onstage(narration,name)||(sameLocation(prior,scene)&&SceneSessionContinuity.containsName(prior.optJSONArray("npcs"),name)))result.put(entry);
+            if(!focused||(entry instanceof JSONObject&&((JSONObject)entry).optBoolean("present",false))||onstage(narration,name)||(sameLocation(prior,scene)&&SceneSessionContinuity.containsName(prior.optJSONArray("npcs"),name)))result.put(entry);
         }
         return result;
     }

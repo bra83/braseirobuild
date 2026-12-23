@@ -5,6 +5,8 @@ import org.json.JSONObject;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.text.Normalizer;
+import java.util.List;
+import java.util.regex.Pattern;
 
 /** Structured scene membership is distinct from narrative references and world memory. */
 final class ScenePresencePolicy {
@@ -49,7 +51,7 @@ final class ScenePresencePolicy {
             for(String field:new String[]{"token_uri","role","summary","visual_description","anonymous","transient","group","count","stable_id","present"})
                 if(source.has(field)&&!source.isNull(field))o.put(field,source.get(field));
             JSONObject previous=out.get(k);
-            if(previous!=null){java.util.Iterator<String> keys=o.keys();while(keys.hasNext()){String field=keys.next();previous.put(field,o.get(field));}o=previous;}
+            if(previous!=null){java.util.Iterator<String> keys=o.keys();while(keys.hasNext()){String field=keys.next();if(!o.optString(field).isEmpty()||!previous.has(field))previous.put(field,o.get(field));}o=previous;}
             o.put("name",name);out.put(k,o);
         }catch(Exception ignored){}
     }
@@ -74,30 +76,99 @@ final class ScenePresencePolicy {
         }
         return false;
     }
+    private static boolean confirmedSamePlace(JSONObject before,JSONObject after){
+        if(before==null||after==null)return false;
+        String a=key(before.optString("location")),b=key(after.optString("location",before.optString("location")));
+        return !a.isEmpty()&&a.equals(b)&&!changedPosition(before,after);
+    }
+    /** A narrative omission is not an exit. Recognize only direct, foreground departure. */
+    static boolean leaves(String narration,String name){
+        String n=key(name);
+        if(n.isEmpty())return false;
+        String q=Pattern.quote(n);
+        String raw=ScenePhysicalCast.foreground(narration);
+        for(String sentence:raw.split("[.!?;\\n]+")){
+            String t=key(sentence);
+            if(t.matches(".*\\b(?:talvez|quando|pretende|pretendia|poderia|lembra|conta que|disse que|diz que)\\b.*"))continue;
+            if(Pattern.compile("\\b"+q+" (?:entao |finalmente |agora )?(?:sai(?:u)? (?:do|da|de|pela|para|em direcao)|deix(?:a|ou) (?:o salao|a pousada|a taverna|o recinto|a cena|o local|o quarto|o grupo)|partiu|parte (?:para|em direcao)|se retira|retira se|foi embora|morreu|esta morto|esta morta|esta ausente|nao esta presente|saiu$|sai$)\\b").matcher(t).find())return true;
+        }
+        return false;
+    }
+    static boolean explicitlyEmpty(String narration){
+        String s=key(ScenePhysicalCast.foreground(narration));
+        return s.matches(".*\\b(?:todos os npcs deixam a cena|todos os npcs saem|nao ha mais ninguem alem de voces|apenas voces permanecem no salao|o salao fica vazio exceto por voces|o salao fica vazio a excecao de voces)\\b.*");
+    }
+    private static JSONArray confirmed(LinkedHashMap<String,JSONObject> rows){
+        for(JSONObject n:rows.values())try{n.put("present",true);}catch(Exception ignored){}
+        return new JSONArray(rows.values());
+    }
     private static JSONArray reconcile(JSONObject current,JSONObject envelope,JSONObject acceptedPosition,JSONArray supplied){
-        // A new physical location must never inherit the previous room's cast.
-        // Only an explicit roster or an explicit present=true update can introduce an NPC there.
-        JSONArray base=supplied!=null?supplied:(changedPosition(current,acceptedPosition)?new JSONArray():roster(current));
+        // In the same confirmed physical location, supplied is an update, not
+        // replacement. A partial/empty list cannot silently erase a living cast.
         LinkedHashMap<String,JSONObject> result=new LinkedHashMap<>();
         boolean moved=changedPosition(current,acceptedPosition);
         JSONArray previous=roster(current);
         String narration=envelope==null?"":envelope.optString("narration","");
+        JSONObject proposed=envelope==null?null:envelope.optJSONObject("scene_state");
+        boolean rejectedPlace=changedPosition(acceptedPosition,proposed);
+        boolean samePlace=confirmedSamePlace(current,acceptedPosition==null?current:acceptedPosition);
+        boolean empty=explicitlyEmpty(narration);
+        if(samePlace&&!empty)
+            for(int i=0;i<previous.length();i++)put(result,previous.opt(i));
+        JSONArray base=rejectedPlace?new JSONArray():(supplied!=null?supplied:(moved?new JSONArray():previous));
         for(int i=0;i<base.length();i++){
             Object entry=base.opt(i);
             // A copied roster from the origin is not independent evidence that
             // its members accompanied the actor into the destination.
             if(moved&&SceneSessionContinuity.containsName(previous,name(entry))
-                &&!SceneSessionContinuity.mentions(narration,name(entry))
-                &&!(entry instanceof JSONObject&&((JSONObject)entry).optBoolean("present",false)))continue;
+                &&!ScenePhysicalCast.onstage(ScenePhysicalCast.foreground(narration),name(entry))
+                &&!(entry instanceof JSONObject&&confirmedSamePlace(acceptedPosition,(JSONObject)entry)
+                        &&((JSONObject)entry).has("location")&&((JSONObject)entry).optBoolean("present",false)))continue;
+            if(empty&&!ScenePhysicalCast.onstage(ScenePhysicalCast.foreground(narration),name(entry)))continue;
             put(result,entry);
         }
         JSONArray updates=envelope==null?null:envelope.optJSONArray("npc_updates");
         if(updates!=null)for(int i=0;i<updates.length();i++){
             JSONObject n=updates.optJSONObject(i);if(n==null)continue;
             String k=key(name(n));if(absent(n)){result.remove(k);continue;}
-            if(n.optBoolean("present",false)||result.containsKey(k))put(result,n);
+            if((!rejectedPlace&&n.optBoolean("present",false)&&(!empty||ScenePhysicalCast.onstage(ScenePhysicalCast.foreground(narration),name(n))))||result.containsKey(k))put(result,n);
         }
-        return new JSONArray(result.values());
+        java.util.Iterator<JSONObject> it=result.values().iterator();
+        while(it.hasNext())if(leaves(narration,name(it.next())))it.remove();
+        return confirmed(result);
+    }
+
+    /** Repair legacy lost membership only from an active known NPC with a
+     * matching last observed physical place and recent canonical onstage
+     * evidence from the current uninterrupted journal location. Never use a
+     * bare mention or a remembered world NPC as presence. */
+    static JSONArray recoverLegacy(JSONObject scene,JSONArray candidates,List<JSONObject> journal,String latest,JSONArray heroes){
+        LinkedHashMap<String,JSONObject> out=new LinkedHashMap<>();
+        JSONArray original=roster(scene);
+        for(int i=0;i<original.length();i++)put(out,original.opt(i));
+        String place=key(scene.optString("location")),hex=key(scene.optString("hex_id"));
+        if(place.isEmpty()||hex.isEmpty()||explicitlyEmpty(latest))return new JSONArray(out.values());
+        for(int i=0;candidates!=null&&i<candidates.length();i++){
+            JSONObject n=candidates.optJSONObject(i);if(n==null||absent(n))continue;
+            String name=name(n),k=key(name);
+            if(k.isEmpty()||out.containsKey(k)||SceneSessionContinuity.containsName(heroes,name)
+                ||!place.equals(key(n.optString("last_seen")))||!hex.equals(key(n.optString("hex_id"))))continue;
+            if(leaves(latest,name))continue;
+            boolean seen=ScenePhysicalCast.onstage(ScenePhysicalCast.foreground(latest),name);
+            if(!seen&&journal!=null)for(JSONObject row:journal){
+                String title=row.optString("title");
+                int split=title.lastIndexOf(" • ");
+                if(split<0||!key(title.substring(split+3)).equals(place)||!title.startsWith("Dia "+Math.max(1,scene.optInt("day_number",1))+" • "))break;
+                String body=row.optString("body");
+                int at=body.indexOf("NARRAÇÃO DO MESTRE:");
+                if(at<0)break;
+                String prose=body.substring(at+"NARRAÇÃO DO MESTRE:".length());
+                if(leaves(prose,name)||explicitlyEmpty(prose))break;
+                if(ScenePhysicalCast.onstage(ScenePhysicalCast.foreground(prose),name)){seen=true;break;}
+            }
+            if(seen)put(out,n);
+        }
+        return confirmed(out);
     }
     /** One-time repair of the reported saved scene, not a global ban on Abenthy. */
     static JSONArray repairReportedWaystoneCast(JSONObject scene,String latest){
