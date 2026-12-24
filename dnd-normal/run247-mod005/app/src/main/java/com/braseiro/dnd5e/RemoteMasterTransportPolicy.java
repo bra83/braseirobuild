@@ -11,6 +11,12 @@ final class RemoteMasterTransportPolicy {
   String text=raw.trim();
   if(text.startsWith("```")){int start=text.indexOf('\n'),end=text.lastIndexOf("```");if(start<0||end<=start)return false;text=text.substring(start+1,end).trim();}
   if(!text.startsWith("{")||!text.endsWith("}"))return false;
-  try{return !new JSONObject(text).optString("narration","").trim().isEmpty();}catch(Exception e){return false;}
+  try{
+   org.json.JSONTokener parser=new org.json.JSONTokener(text);
+   Object value=parser.nextValue();
+   if(!(value instanceof JSONObject)||parser.nextClean()!=0)return false;
+   Object narration=((JSONObject)value).opt("narration");
+   return narration instanceof String&&!((String)narration).trim().isEmpty();
+  }catch(Exception e){return false;}
  }
 }

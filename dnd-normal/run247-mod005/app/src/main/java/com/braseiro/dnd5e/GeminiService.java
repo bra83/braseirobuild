@@ -25,7 +25,7 @@ import java.util.Set;
 
 public class GeminiService {
     public interface TextCallback { void onSuccess(String text); void onError(String error); }
-    public interface StreamingTextCallback { default void onDiscardPreview(){}  void onPartial(String text); void onSuccess(String text); void onError(String error); }
+    public interface StreamingTextCallback { default void onDiscardPreview(){} default boolean reserveRecovery(int inChars,int partialChars){return false;}  void onPartial(String text); void onSuccess(String text); void onError(String error); }
     public interface GroundedStreamingTextCallback { void onPartial(String text); void onSuccess(String text, JSONArray citations); void onError(String error); }
     public interface RagProgress { void onProgress(String message); }
     public interface FileCallback { void onSuccess(File file, String mime); void onError(String error); }
@@ -105,8 +105,7 @@ public class GeminiService {
         }});
     }
 
-    /** Entrega os fragmentos assim que o Gemini os produz. Isso reduz o tempo percebido
-     * sem criar uma segunda chamada nem consumir uma segunda resposta. */
+    /** Apenas prévias descartáveis podem pedir uma recuperação direta autorizada. */
     public void generateTextWithFilesStreaming(final String apiKey,final String model,final String system,final String prompt,final List<String> fileUris,final StreamingTextCallback cb){
         generateTextWithFilesStreaming(apiKey,model,system,prompt,fileUris,null,cb);
     }
@@ -202,9 +201,12 @@ public class GeminiService {
                 final boolean progressive=!batch&&system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
                 JSONObject body=buildTextBody(progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris,history);
                 final boolean[] emitted={false};
+                final int[] partialChars={0};
                 MasterRemoteRecovery.Attempt attempt=(candidate,route,timeout)->{
+                    if(route==MasterRemoteRecovery.Route.DIRECT&&emitted[0]&&!cb.reserveRecovery(body.toString().length(),partialChars[0]))
+                        throw new MasterRemoteRecovery.Failure(429,"Recuperação indisponível por limite local ou turno encerrado.");
                     masterTransportLog(id,"remote_attempt",queued,"route="+route+" model="+candidate);
-                    try{return masterRemoteRequest(candidate,apiKey,body,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}cb.onPartial(value);}:null);}
+                    try{return masterRemoteRequest(candidate,apiKey,body,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}partialChars[0]=value.length();cb.onPartial(value);}:null);}
                     catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0]&&route==MasterRemoteRecovery.Route.STREAM)throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
                 };
                 List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);

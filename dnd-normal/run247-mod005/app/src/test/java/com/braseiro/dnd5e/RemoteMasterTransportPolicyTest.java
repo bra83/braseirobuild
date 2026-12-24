@@ -16,6 +16,11 @@ public final class RemoteMasterTransportPolicyTest {
   assertTrue(RemoteMasterTransportPolicy.expired(1000L,1000L,181000L));
   assertTrue(RemoteMasterTransportPolicy.expired(1000L,350000L,361000L));
  }
+ @Test public void disallowConcatenatedStoriesAndNonText(){
+  assertFalse(RemoteMasterTransportPolicy.completeEnvelope("{\"narration\":\"A\"}{\"narration\":\"B\"}"));
+  assertFalse(RemoteMasterTransportPolicy.completeEnvelope("{\"narration\":null}"));
+  assertFalse(RemoteMasterTransportPolicy.completeEnvelope("{\"narration\":[1]}"));
+ }
  @Test public void partialNarrationCannotBeCommitted(){
   assertFalse(RemoteMasterTransportPolicy.completeEnvelope("{\"narration\":\"Kvothe, você"));
   assertFalse(RemoteMasterTransportPolicy.completeEnvelope("{\"options\":[]}"));

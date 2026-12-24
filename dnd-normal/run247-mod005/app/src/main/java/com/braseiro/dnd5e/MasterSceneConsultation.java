@@ -13,6 +13,16 @@ final class MasterSceneConsultation {
     static boolean isCountQuestion(String raw){
         return COUNT.matcher(FictionTurnIntent.fold(raw)).find();
     }
+    static boolean asksWhoElse(String raw){
+        String q=FictionTurnIntent.fold(raw).replaceAll("[?.!]+$","").trim();
+        return q.matches("(?:mestre )?(?:quem mais (?:esta|tem|ha|se encontra|esta presente|eu vejo|vemos)|quem (?:esta|se encontra|esta presente) (?:aqui )?alem de nos|(?:tem|ha) mais alguem)(?: aqui)?(?: (?:no|na|neste|nesta) (?:salao|taverna|pousada|taberna|sala|estalagem|local|cena|recinto))?(?: alem de nos)?(?: agora)?");
+    }
+    static String answerRoster(JSONObject scene,JSONArray visible)throws Exception{
+        if(visible==null)return answerOtherPeopleCount(scene);
+        if(visible.length()==0)return "Vocês não veem mais ninguém aqui.";
+        JSONObject view=new JSONObject(scene.toString()).put("present_npcs",visible).put("present_npcs_json",visible.toString());
+        return answerOtherPeopleCount(view);
+    }
     static boolean isOtherPeopleCount(String raw){
         String q=FictionTurnIntent.fold(raw);
         return isCountQuestion(raw) && q.matches(".*\\b(alem de nos|alem dos (?:[0-9]+ |quatro )?(?:herois|aventureiros|personagens)|fora (?:nos|os herois|do grupo)|sem contar (?:nos|os herois|o grupo)).*")

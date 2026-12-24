@@ -7074,13 +7074,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String questionActor=WilemNarrativeForage.explicitActor(question,ScenePhysicalCast.heroes(safeActiveCharacters()),selectedSceneActor());
         if(questionActor.isEmpty())questionActor=ScenePhysicalCast.actor(lastPrompt,lastNarration,ScenePhysicalCast.heroes(safeActiveCharacters()));
         boolean forageQuestion=!isMystaraWorld()&&WilemNarrativeForage.availabilityQuestion(question,questionActor);
-        if(forageQuestion||MasterSceneConsultation.isOtherPeopleCount(question)||SceneWeatherContinuity.isWeatherQuestion(question)){
+        if(forageQuestion||(!isMystaraWorld()&&MasterSceneConsultation.asksWhoElse(question))||MasterSceneConsultation.isOtherPeopleCount(question)||SceneWeatherContinuity.isWeatherQuestion(question)){
             boolean weatherQuestion=SceneWeatherContinuity.isWeatherQuestion(question);
             String answer;
             if(forageQuestion){
                 try{answer=WilemNarrativeForage.availabilityAnswer(new WilemCookbookEngine(db).forageableIngredients(),question);}
                 catch(Exception failure){AppLog.w("MasterConsultation","Falha ao consultar estoque local.",failure);answer="Wilem, não consegui verificar os recursos disponíveis nesta fonte. Nenhuma coleta foi realizada.";}
-            }else answer=weatherQuestion?SceneWeatherContinuity.answer(db.getSceneState()):MasterSceneConsultation.answerOtherPeopleCount(db.getSceneState());
+            }else if(weatherQuestion)answer=SceneWeatherContinuity.answer(db.getSceneState());
+            else if(isMystaraWorld())answer=MasterSceneConsultation.answerOtherPeopleCount(db.getSceneState());
+            else try{
+                JSONObject cast=partySuggestionCast(safeActiveCharacters(),db.getStoryState());
+                answer=MasterSceneConsultation.answerRoster(db.getSceneState(),cast.optJSONArray("npcs"));
+            }catch(Exception error){answer="Não consegui conferir os presentes da cena.";}
             try{
                 JSONObject previous=copyJsonObject(lastMasterSupport);
                 JSONObject support=new JSONObject().put("last_question",question).put("last_answer",answer)
@@ -7961,6 +7966,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             resolve.setOnClickListener(v->{
                 if(aiBusy||hasBlockingMasterTest()||provisionalNarrativeTransactionId>0||safeCombatState().optInt("running",0)==1)return;
                 if(!story.equals(lastNarration)||revision!=db.getStoryState().optLong("updated_at",0)){toast("A cena mudou. Revise as ações na nova situação.");showNarrator();return;}
+                try{
+                    if(!physical.toString().equals(partySuggestionCast(safeActiveCharacters(),db.getStoryState()).toString())){
+                        partyDeclarationDrafts.clear();partyDeclarationSelected.clear();
+                        toast("Os participantes mudaram. Revise as ações.");showNarrator();return;
+                    }
+                }catch(Exception err){toast("Não foi possível conferir os participantes.");return;}
                 java.util.LinkedHashMap<String,String> batch=new java.util.LinkedHashMap<>();
                 for(int i=0;i<selected.size();i++)if(selected.get(i).isChecked()){
                     String who=names.get(i),draft=PartyActionOwnership.actionFor(declarations.get(i).getText().toString(),who,heroes);
@@ -9211,7 +9222,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         &&db.getCombatState().optInt("running",0)==0)
                         beginProgressiveVoice(requestId);
                     gemini.generateTextWithFilesStreaming(key,model,transportSystem+batchContract,effectiveUserText,noRemoteFiles,tableHistory,new GeminiService.StreamingTextCallback(){
-                        public void onDiscardPreview(){discardMasterPreview(requestId);}
+                        public boolean reserveRecovery(int input,int output){return reserveMasterRecovery(requestId,input,output);}
+                        public void onDiscardPreview(){ discardMasterPreview(requestId); }
                         public void onPartial(String rawPartial){remoteMasterProgress(requestId,rawPartial);streamNarrationPartial(requestId,rawPartial);}
                         public void onSuccess(final String text){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;prefs.edit().putString("gemini_connection_state","online").putLong("gemini_last_ok_at",System.currentTimeMillis()).remove("gemini_last_error").apply();acceptOrRepairNarration(mode,userText,text,sys,key,model,requestId,0);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){
@@ -9371,7 +9383,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if("Narrador".equals(mode)&&!activeMasterPromotionFromRoll
                 &&!activeTurnNonAdvancing(originalUserText)&&MasterTestRequestGuard.requiresRemoteCorrection(originalUserText,parseAiEnvelope(raw))){
             stopProgressiveVoice();
-            if(repairAttempt<2&&key!=null&&key.trim().length()>=20){
+            if(repairAttempt<2&&key!=null&&key.trim().length()>=20&&(aiQuotaGovernor==null||aiQuotaGovernor.canCall())){
                 final String repairSystem =
                     "Você é o árbitro mecânico de D&D 5e. A tarefa é SOMENTE PROPOR UM TESTE, sem gerar cena nova. "
                     +"Retorne SOMENTE um objeto JSON válido, com protocol_version=1 e narration em português do Brasil. "
@@ -9468,7 +9480,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     stopProgressiveVoice();
                     setStatus("Revisão única do Mestre: "+problem);streamingNarration="";lastStreamUiLength=0;lastStreamUiAt=0L;lastStreamPostAt=0L;
                     gemini.generateTextWithFilesStreaming(key,model,"BRAS_SINGLE_CALL BRAS_BOUNDED_REPAIR "+(isMystaraWorld()?"":"BRAS_PROGRESSIVE_MASTER ")+repairSystem,repairPrompt,new ArrayList<String>(),new GeminiService.StreamingTextCallback(){
-                        public void onDiscardPreview(){discardMasterPreview(requestId);}
+                        public boolean reserveRecovery(int input,int output){return reserveMasterRecovery(requestId,input,output);}
+                        public void onDiscardPreview(){ discardMasterPreview(requestId); }
                         public void onPartial(String partial){remoteMasterProgress(requestId,partial);streamNarrationPartial(requestId,partial);}
                         public void onSuccess(final String repairedRaw){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;if(rebuildEnvelope){if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());acceptOrRepairNarration(mode,originalUserText,repairedRaw,systemPrompt,key,model,requestId,repairAttempt+1);return;}String repaired="";try{JSONObject rep=parseAiEnvelope(repairedRaw);repaired=PortugueseNarrationSanitizer.sanitize(completeNarrationSafely(rep.optString("narration",repairedRaw)));}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao interpretar revisão narrativa; preservando a cena original.",ignored);}if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());try{if(repaired.length()>=repairMinLength)stableEnvelope.put("narration",repaired);stableEnvelope.put("narrative_quality_repair",problem);}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao registrar revisão narrativa.",ignored);}acceptOrRepairNarration(mode,originalUserText,stableEnvelope.toString(),systemPrompt,key,model,requestId,repairAttempt+1);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;try{stableEnvelope.put("narration",draft);stableEnvelope.put("narrative_quality_repair_failed",error);}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha tolerada ao registrar revisão indisponível.",ignored);}acceptOrRepairNarration(mode,originalUserText,stableEnvelope.toString(),systemPrompt,key,model,requestId,repairAttempt+1);}});}
@@ -9564,6 +9577,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private int countNarrationWords(String text){String clean=text==null?"":text.trim();if(clean.length()==0)return 0;return clean.split("\\s+").length;}
     private int countNarrationParagraphs(String text){String clean=text==null?"":text.trim();if(clean.length()==0)return 0;String[] blocks=clean.split("\\r?\\n\\s*");int count=0;for(String block:blocks)if(block!=null&&block.trim().length()>0)count++;return Math.max(1,count);}
 
+    private boolean reserveMasterRecovery(long id,int input,int output){
+        if(id!=aiRequestGeneration||remoteMasterRequest!=id)return false;
+        if(aiQuotaGovernor==null)return true;
+        synchronized(aiQuotaGovernor){
+            if(!aiQuotaGovernor.canCall(input)||aiQuotaGovernor.callsToday()+2>aiQuotaGovernor.callLimit()
+                    ||aiQuotaGovernor.inputCharsToday()+2L*input>aiQuotaGovernor.charLimit())return false;
+            aiQuotaGovernor.recordCall(input,output);
+            return true;
+        }
+    }
     private void discardMasterPreview(long id){
         remoteMasterProgress(id,"recovery");
         ui.post(()->{

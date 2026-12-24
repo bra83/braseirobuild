@@ -20,6 +20,9 @@ final class ScenePresencePolicy {
         if(value instanceof JSONObject){JSONObject o=(JSONObject)value;return o.optString("name",o.optString("label","")).trim();}
         return value instanceof String?((String)value).trim():"";
     }
+    static boolean concealed(JSONObject n){
+        return n.optBoolean("hidden",false)||!n.optBoolean("visible",true)||!n.optBoolean("revealed",true);
+    }
     static boolean absent(JSONObject n){
         String status=key(n.optString("status",""));
         return n.optInt("active",1)==0||n.optBoolean("left_scene",false)||n.optBoolean("departed",false)
@@ -46,7 +49,7 @@ final class ScenePresencePolicy {
         if(k.isEmpty()||placeLabel(name))return;
         try{
             JSONObject source=value instanceof JSONObject?(JSONObject)value:new JSONObject().put("name",name);
-            if(absent(source)){out.remove(k);return;}
+            if(absent(source)||concealed(source)){out.remove(k);return;}
             JSONObject o=new JSONObject().put("name",name);
             for(String field:new String[]{"token_uri","role","summary","visual_description","anonymous","transient","group","count","stable_id","present"})
                 if(source.has(field)&&!source.isNull(field))o.put(field,source.get(field));
@@ -130,7 +133,7 @@ final class ScenePresencePolicy {
         JSONArray updates=envelope==null?null:envelope.optJSONArray("npc_updates");
         if(updates!=null)for(int i=0;i<updates.length();i++){
             JSONObject n=updates.optJSONObject(i);if(n==null)continue;
-            String k=key(name(n));if(absent(n)){result.remove(k);continue;}
+            String k=key(name(n));if(absent(n)||concealed(n)){result.remove(k);continue;}
             if((!rejectedPlace&&n.optBoolean("present",false)&&(!empty||ScenePhysicalCast.onstage(ScenePhysicalCast.foreground(narration),name(n))))||result.containsKey(k))put(result,n);
         }
         java.util.Iterator<JSONObject> it=result.values().iterator();
@@ -203,6 +206,16 @@ final class ScenePresencePolicy {
                     &&place.matches("(?:(?:salao|salao principal|interior) (?:da |de )?)?(?:pousada )?(?:marco do percurso|waystone inn)(?: em newarre| newarre)?"))
                 put(entries,new JSONObject().put("name","Kote").put("role","Estalajadeiro"));
         }
+        // A cached portrait cannot overrule a newer explicit concealment or departure.
+        for(String field:new String[]{"present_npcs","present_npcs_json"}){
+            JSONArray raw=array(scene.opt(field));
+            if(raw==null)continue;
+            for(int i=0;i<raw.length();i++){
+                JSONObject n=raw.optJSONObject(i);
+                if(n!=null&&(absent(n)||concealed(n)))entries.remove(key(name(n)));
+            }
+            break;
+        }
         return visible(entries,scene,heroes,story);
     }
     private static JSONArray visible(LinkedHashMap<String,JSONObject> entries,JSONObject scene,JSONArray heroes,String story)throws Exception{
@@ -228,7 +241,7 @@ final class ScenePresencePolicy {
             if(updates==null)continue;
             for(int i=0;i<updates.length();i++){
                 JSONObject n=updates.optJSONObject(i);
-                if(n!=null&&absent(n))removed.add(key(SceneNpcRoleAliases.canonicalName(name(n),scene)));
+                if(n!=null&&(absent(n)||concealed(n)))removed.add(key(SceneNpcRoleAliases.canonicalName(name(n),scene)));
             }
         }
         java.util.regex.Matcher speaker=Pattern.compile("(?m)^[ \\t]*(?:[—–-][ \\t]*)?(?:\\*\\*)?([\\p{Lu}][\\p{L}'’-]*(?:[ \\t]+(?:d[aeo] |dos |das )?[\\p{Lu}][\\p{L}'’-]*){0,3})(?:\\*\\*)?:[ \\t]*(?:\\*\\*)?[ \\t]*[—–“\"-]\\s*\\S").matcher(ScenePhysicalCast.foreground(story));
