@@ -18,9 +18,9 @@ public final class DndActionCheckPolicy {
         JSONObject result=new JSONObject();
         try{
             String n=fold(action);
-            boolean explicit=explicitTest(n);
+            boolean explicit=explicitTest(n)||!PartyResolution.singleSkill(action).isEmpty();
             boolean challenge=consequentialChallenge(n,scene);
-            String skill=suggestedSkill(n);
+            String skill=suggestedSkill(action);
             result.put("declares_test",explicit)
                 .put("uncertain_skill_challenge",challenge)
                 .put("requires_adjudication",explicit||challenge)
@@ -114,6 +114,7 @@ public final class DndActionCheckPolicy {
         if(rollRecorded||resolvedRoll(fold(action)))return false;
         if(PartyTurnBatch.isBatch(action))return missingBatchResolution(action,envelope);
         JSONObject pending=envelope==null?null:envelope.optJSONObject("pending_test");
+        if(PartyResolution.wrongSingle(action,pending))return true;
         // A pending roll authorizes asking for the die, not narrating its
         // result. Check the narration even when the model supplied a
         // structurally valid pending_test; otherwise success can leak before
@@ -121,7 +122,7 @@ public final class DndActionCheckPolicy {
         if(pending!=null&&pending.optBoolean("required",true)){
             if(activePerceptionSearch(action)&&(!"percepcao".equals(fold(pending.optString("skill")))||!any(fold(pending.optString("ability")),"wis","sab","sabedoria","wisdom")))return true;
             String prose=envelope.optString("narration","");
-            return unresolvedOutcomeClaimed(prose)||(activePerceptionSearch(action)&&perceptionOutcomeClaimed(prose));
+            return unresolvedOutcomeClaimed(prose)||((activePerceptionSearch(action)||"Percepção".equals(PartyResolution.singleSkill(action)))&&perceptionOutcomeClaimed(prose));
         }
         if(explicitTest(action)||activePerceptionSearch(action))return true;
         if(!consequentialChallenge(action,null))return false;
@@ -163,6 +164,8 @@ public final class DndActionCheckPolicy {
 
     public static String suggestedSkill(String action){
         String n=fold(action);
+        String requested=PartyResolution.singleSkill(action);
+        if(!requested.isEmpty())return requested;
         if(activePerceptionSearch(action))return "Percepção";
         if(any(n,"charada","cifra","codigo","inscricao","mecanismo","investig","pista"))return "Investigação";
         if(any(n,"escond","furtiv","desperceb","infiltr"))return "Furtividade";

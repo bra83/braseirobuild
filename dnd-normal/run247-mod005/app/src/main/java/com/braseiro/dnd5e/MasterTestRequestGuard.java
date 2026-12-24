@@ -25,7 +25,8 @@ public final class MasterTestRequestGuard {
      * to roll a die or commit world state on the player's behalf.
      */
     public static boolean requiresRemoteCorrection(String action,JSONObject envelope){
-        return (isExplicitTestDeclaration(action)||DndActionCheckPolicy.activePerceptionSearch(action))&&(!isPreparedPendingCheck(envelope,action)||DndActionCheckPolicy.missingRequiredResolution(action,envelope,false));
+        if(PartyTurnBatch.isBatch(action))return false;
+        return (!PartyResolution.singleSkill(action).isEmpty()||isExplicitTestDeclaration(action)||DndActionCheckPolicy.activePerceptionSearch(action))&&(!isPreparedPendingCheck(envelope,action)||DndActionCheckPolicy.missingRequiredResolution(action,envelope,false));
     }
 
     /** A short narration is correct when the output merely asks the player to roll.
@@ -39,7 +40,7 @@ public final class MasterTestRequestGuard {
         String kind=test.optString("type","ability");
         if(("ability".equalsIgnoreCase(kind)||kind.trim().isEmpty()||DndPendingRollRules.isSave(test))
                 &&test.optString("ability","").trim().isEmpty())return false;
-        return PartyTurnBatch.isBatch(action)?!DndActionCheckPolicy.missingRequiredResolution(action,envelope,false):!DndActionCheckPolicy.unresolvedOutcomeClaimed(envelope.optString("narration",""));
+        return (PartyTurnBatch.isBatch(action)||!PartyResolution.singleSkill(action).isEmpty())?!DndActionCheckPolicy.missingRequiredResolution(action,envelope,false):!DndActionCheckPolicy.unresolvedOutcomeClaimed(envelope.optString("narration",""));
     }
 
     static boolean isExplicitTestDeclaration(String action){

@@ -7731,8 +7731,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private long partySuggestionGeneration=0L;
 
     private JSONObject partySuggestionCast(List<JSONObject> heroes,JSONObject state)throws Exception{
-        return ScenePhysicalCast.forDisplay(db.getSceneState(),ScenePhysicalCast.saved(db.getPartyState()),
-            ScenePhysicalCast.heroes(heroes),state.optString("last_action",""),state.optString("last_narration",""));
+        JSONObject scene=db.getSceneState();
+        JSONArray names=ScenePhysicalCast.heroes(heroes);
+        String story=state.optString("last_narration","");
+        JSONObject cast=ScenePhysicalCast.forDisplay(scene,ScenePhysicalCast.saved(db.getPartyState()),
+            names,state.optString("last_action",""),story);
+        return cast.put("npcs",ScenePresencePolicy.tokenRoster(scene,cast,names,story,false));
     }
     private boolean partySuggestionAvailable(){
         return !isMystaraWorld()&&!aiBusy&&!journalRewindInProgress&&!hasBlockingMasterTest()&&!hasFailedGeminiRequest()
@@ -7980,6 +7984,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         addIndividualDeclarations(parent,roster,mustRoll);
         if(mustRoll)return;
         JSONArray visible=PartySceneBeats.visibleSceneChoices(actions,roster);
+        try{PartySceneBeats.filterGroup(visible,partySuggestionCast(roster,db.getStoryState()));}
+        catch(Exception ex){AppLog.w("PartyScene","Falha ao verificar participantes",ex);return;}
         if(visible.length()==0)return;
         parent.addView(text("DECISÕES DO GRUPO",13,GOLD,true));
         for(int i=0;i<visible.length();i++){
@@ -9195,15 +9201,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     armRemoteMasterDeadline(requestId,mode,userText,inputChannel);
                     final boolean simultaneousTurn="Narrador".equals(mode)&&!isMystaraWorld()&&PartyTurnBatch.isBatch(userText);
                     final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":simultaneousTurn?" BRAS_PARALLEL_TURN":" BRAS_PROGRESSIVE_MASTER")+"\n"+sys):sys;
-                    final String batchContract=simultaneousTurn?PartyResolution.instruction(userText,verifiedPartyCheck(userText)):"";
+                    final String batchContract=simultaneousTurn?PartyResolution.instruction(userText,verifiedPartyCheck(userText)):
+                        ("Narrador".equals(mode)&&!masterSideQueryActive&&!activeTurnNonAdvancing(userText)&&!activeMasterPromotionFromRoll?PartyResolution.singleInstruction(userText):"");
                     if(simultaneousTurn)setStatus("Resolvendo as ações em conjunto; aguardando a resposta completa do Mestre…");
                     if("Narrador".equals(mode)&&!isMystaraWorld()&&!simultaneousTurn&&!masterSideQueryActive&&"PLAYER_ACTION".equals(inputChannel)
-                        &&skippedSearch&&!activeTurnNonAdvancing(userText)&&!DndActionCheckPolicy.explicitTest(userText)
+                        &&skippedSearch&&batchContract.isEmpty()&&!activeTurnNonAdvancing(userText)&&!DndActionCheckPolicy.explicitTest(userText)
                         &&!DndActionCheckPolicy.consequentialChallenge(userText,null)
                         &&(pendingTest==null||pendingTest.length()==0)
                         &&db.getCombatState().optInt("running",0)==0)
                         beginProgressiveVoice(requestId);
                     gemini.generateTextWithFilesStreaming(key,model,transportSystem+batchContract,effectiveUserText,noRemoteFiles,tableHistory,new GeminiService.StreamingTextCallback(){
+                        public void onDiscardPreview(){discardMasterPreview(requestId);}
                         public void onPartial(String rawPartial){remoteMasterProgress(requestId,rawPartial);streamNarrationPartial(requestId,rawPartial);}
                         public void onSuccess(final String text){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;prefs.edit().putString("gemini_connection_state","online").putLong("gemini_last_ok_at",System.currentTimeMillis()).remove("gemini_last_error").apply();acceptOrRepairNarration(mode,userText,text,sys,key,model,requestId,0);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){
@@ -9385,6 +9393,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     +"\nCONTEXTO ATUAL: "+promptTail(repairContext,14000)
                     +"\nHERÓIS ATIVOS: "+safeActiveCharacters().toString()
                     +"\nAÇÃO ORIGINAL DO JOGADOR: "+originalUserText
+                    +PartyResolution.singleInstruction(originalUserText)
                     +"\nPERÍCIA SUGERIDA (NÃO AUTORITATIVA): "+DndActionCheckPolicy.suggestedSkill(originalUserText)
                     +"\nA resposta anterior falhou na validação de pending_test. "
                     +"Proponha APENAS a rolagem coerente com a ação e pare antes do desfecho. "
@@ -9459,6 +9468,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     stopProgressiveVoice();
                     setStatus("Revisão única do Mestre: "+problem);streamingNarration="";lastStreamUiLength=0;lastStreamUiAt=0L;lastStreamPostAt=0L;
                     gemini.generateTextWithFilesStreaming(key,model,"BRAS_SINGLE_CALL BRAS_BOUNDED_REPAIR "+(isMystaraWorld()?"":"BRAS_PROGRESSIVE_MASTER ")+repairSystem,repairPrompt,new ArrayList<String>(),new GeminiService.StreamingTextCallback(){
+                        public void onDiscardPreview(){discardMasterPreview(requestId);}
                         public void onPartial(String partial){remoteMasterProgress(requestId,partial);streamNarrationPartial(requestId,partial);}
                         public void onSuccess(final String repairedRaw){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;if(rebuildEnvelope){if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());acceptOrRepairNarration(mode,originalUserText,repairedRaw,systemPrompt,key,model,requestId,repairAttempt+1);return;}String repaired="";try{JSONObject rep=parseAiEnvelope(repairedRaw);repaired=PortugueseNarrationSanitizer.sanitize(completeNarrationSafely(rep.optString("narration",repairedRaw)));}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao interpretar revisão narrativa; preservando a cena original.",ignored);}if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());try{if(repaired.length()>=repairMinLength)stableEnvelope.put("narration",repaired);stableEnvelope.put("narrative_quality_repair",problem);}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao registrar revisão narrativa.",ignored);}acceptOrRepairNarration(mode,originalUserText,stableEnvelope.toString(),systemPrompt,key,model,requestId,repairAttempt+1);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;try{stableEnvelope.put("narration",draft);stableEnvelope.put("narrative_quality_repair_failed",error);}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha tolerada ao registrar revisão indisponível.",ignored);}acceptOrRepairNarration(mode,originalUserText,stableEnvelope.toString(),systemPrompt,key,model,requestId,repairAttempt+1);}});}
@@ -9554,6 +9564,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private int countNarrationWords(String text){String clean=text==null?"":text.trim();if(clean.length()==0)return 0;return clean.split("\\s+").length;}
     private int countNarrationParagraphs(String text){String clean=text==null?"":text.trim();if(clean.length()==0)return 0;String[] blocks=clean.split("\\r?\\n\\s*");int count=0;for(String block:blocks)if(block!=null&&block.trim().length()>0)count++;return Math.max(1,count);}
 
+    private void discardMasterPreview(long id){
+        remoteMasterProgress(id,"recovery");
+        ui.post(()->{
+            if(!aiBusy||id!=aiRequestGeneration)return;
+            stopProgressiveVoice();
+            streamingNarration="";
+            lastStreamUiLength=0;
+            if(narratorOutput!=null)narratorOutput.setText(lastNarration);
+            setStatus("Prévia interrompida. Solicitando a resposta completa ao Gemini…");
+        });
+    }
     private void streamNarrationPartial(final long requestId,String rawPartial){
         final String partial=canonicalize2024Narration(PortugueseNarrationSanitizer.sanitize(extractPartialNarration(rawPartial)));
         if(partial.isEmpty()||requestId!=aiRequestGeneration||NarrativeGuardService.containsInternalLeak(partial))return;
@@ -9570,7 +9591,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             boolean first=lastStreamUiLength==0;
             boolean enoughTime=first||uiNow-lastStreamUiAt>=180L;
             boolean enoughText=first||latest.length()-lastStreamUiLength>=24||ending;
-            boolean checkPendingValidation=DndActionCheckPolicy.explicitTest(lastPrompt)||DndActionCheckPolicy.consequentialChallenge(lastPrompt,null)
+            boolean checkPendingValidation=!PartyResolution.singleSkill(lastPrompt).isEmpty()||DndActionCheckPolicy.explicitTest(lastPrompt)||DndActionCheckPolicy.consequentialChallenge(lastPrompt,null)
                 ||(activeMasterPlan!=null&&DndActionCheckPolicy.explicitTest(activeMasterPlan.declaredAction));
             if(masterSideQueryActive){
                 if(enoughTime&&enoughText){lastStreamUiAt=uiNow;lastStreamUiLength=latest.length();setStatus("Respondendo no painel auxiliar... "+latest.length()+" caracteres");}
@@ -9697,11 +9718,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 }
             }
             if("Narrador".equals(lastAiMode)&&!masterSideQueryActive&&!activeTurnNonAdvancing(action)
-                    &&DndActionCheckPolicy.activePerceptionSearch(action)
+                    &&!activeMasterPromotionFromRoll&&(DndActionCheckPolicy.activePerceptionSearch(action)||!PartyResolution.singleSkill(action).isEmpty())
                     &&MasterTestRequestGuard.requiresRemoteCorrection(action,rawAgencyEnvelope)){
                 ui.post(()->{if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";
                     markInvalidMasterTestProposal("Narrador",action,activeInputChannel(),
-                        "A busca por vigilância exige Sabedoria (Percepção). Nenhum resultado foi confirmado. Tente novamente.");});
+                        "Falta um teste válido de "+DndActionCheckPolicy.suggestedSkill(action)+" para quem declarou a ação. Nenhum resultado foi confirmado.");});
                 return;
             }
             JSONObject env = copyJsonObject(rawAgencyEnvelope);
@@ -11509,6 +11530,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         p.append("FIREWALL DE CONHECIMENTO: o contexto já contém somente fatos reveláveis. Não invente conhecimento para personagens, não revele plano oculto de facção, segredo de NPC ou consequência futura. knowledge_updates registra apenas algo que realmente se tornou conhecido nesta batida.\n");
         if(!unified)p.append("CONTRATO DE DESCOBERTA DO MUNDO — O JOGADOR NÃO RECEBE UM MANUAL ANTES DE JOGAR: presuma alfabetização ZERO no cenário salvo quando memória da campanha provar que aquele conceito já foi apresentado. Nenhum nome próprio importante pode ser jogado na prosa como se fosse autoexplicativo. Na primeira aparição relevante de cidade, reino, região, povo, facção, templo, ordem, divindade, guerra, costume, moeda, cargo, rota ou instituição, dê contexto natural suficiente para o jogador entender O QUE É, ONDE/EM QUE ESCALA SE ENCAIXA e POR QUE IMPORTA AGORA. Faça isso dentro da cena — por paisagem, atividade, arquitetura, sotaque, comércio, símbolos, comportamento, conversa e consequências visíveis — e não como verbete de enciclopédia. Evite sequências de nomes próprios sem ancoragem. Se o contexto não provar que o personagem conhece um fato, não escreva 'como vocês sabem'. Se o personagem pode reconhecer algo pela ficha, mostre a percepção e o significado concreto sem presumir conhecimento do jogador humano.\n");
         if(!unified)p.append("PADRÃO DOS ACTUAL PLAYS DE REFERÊNCIA JÁ ANALISADOS: abertura longa pode começar amplo e aproximar a câmera até o problema local; o mundo deve ser explicado enquanto acontece, não por ficha de cenário; situe grupo, viagem/motivo, escala geográfica e normalidade social antes de pedir decisão; chegue ao conflito por uma situação concreta em andamento. Use esses princípios de direção, nunca copie frases, personagens ou conteúdo temático das referências.\n");
+        if(!isMystaraWorld())p.append(PartySceneBeats.PRESENCE_RULE);
         if(!isMystaraWorld())p.append("PRESENÇA FÍSICA: scene_state.present_npcs é a lista COMPLETA dos NPCs fisicamente presentes agora; [] significa ninguém. Não inclua lembranças, nomes em diálogo, pessoas ausentes, lugares, objetos, cômodos ou palavras como corredor. npc_updates para memória não implica presença: marque present=true somente para NPC fisicamente presente; present=false para ausente. Preserve presentes que ainda estão no local mesmo sem fala nesta batida; retire quem saiu. Não confunda estalajadeiro com outro NPC se Kote é o estalajadeiro.\\n");
         p.append("ELENCO E LOCAL OBRIGATÓRIOS: somente NPCs fisicamente presentes no foco principal entram em scene_state.present_npcs. Os heróis e NPCs de subgrupos remotos nunca são inseridos nessa lista só por receberem uma perspectiva em paralelo. NPCs nomeados, persistentes ou individualmente relevantes entram em npc_updates com name, role, present true apenas no foco principal e visual_description concreta. Se um figurante não tiver nome próprio, use apenas rótulo descritivo de cena sem inventar identidade (ex.: \"Velho do bebedouro\", \"Corredores com peixes\"), marque anonymous=true e transient=true e use count quando houver quantidade; não o coloque em npc_updates até ele se tornar individualmente relevante. Nunca deixe pessoas visíveis só na prosa. Na abertura, scene_state também deve registrar hex_id técnico, location, objective e, quando existirem, clues e threats. Não deixe um NPC apenas no texto.\n");
         if(unified){

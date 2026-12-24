@@ -48,6 +48,30 @@ public class MasterRemoteRecoveryTest {
         catch(MasterRemoteRecovery.PartialFailure expected){}
         assertEquals(Arrays.asList("primary/STREAM"),calls);
     }
+    @Test public void revokedPreviewRetriesExactlyOnceOnSameModel()throws Exception{
+        List<String> log=new ArrayList<>();
+        MasterRemoteRecovery.Result result=MasterRemoteRecovery.runPreview(MODELS,(m,r,t)->{
+            log.add(m+"/"+r);
+            if(r==MasterRemoteRecovery.Route.STREAM)throw new MasterRemoteRecovery.PartialFailure(new java.io.EOFException());
+            return OK;
+        },()->log.add("clear"));
+        assertEquals(OK,result.text);
+        assertEquals(Arrays.asList("primary/STREAM","clear","primary/DIRECT"),log);
+    }
+    @Test public void partialErrorsNeverCommitTruncatedOrRetryBlocked()throws Exception{
+        for(int code:new int[]{400,401,403,429,0,503}){
+            List<String> log=new ArrayList<>();
+            try{
+                MasterRemoteRecovery.runPreview(MODELS,(m,r,t)->{
+                    log.add(m+"/"+r);
+                    if(r==MasterRemoteRecovery.Route.STREAM)throw new MasterRemoteRecovery.PartialFailure(new MasterRemoteRecovery.Failure(code,"interrupted"));
+                    return "{";
+                },()->{});
+                fail();
+            }catch(MasterRemoteRecovery.Failure expected){}
+            assertEquals(code==0||code==503?2:1,log.size());
+        }
+    }
     private static String event(String text,boolean thought)throws Exception {
         org.json.JSONArray parts=new org.json.JSONArray();
         if(thought)parts.put(new JSONObject().put("thought",true).put("text","secret"));

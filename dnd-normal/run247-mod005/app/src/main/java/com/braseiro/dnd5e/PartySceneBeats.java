@@ -222,7 +222,51 @@ final class PartySceneBeats {
                 .put("label",option.optString("label")).put("reason",option.optString("description"));
             addDisplayed(target,detail,party,here,narration);
         }
+        filterLocal(rows,physical);
         return rows;
+    }
+
+    static final String PRESENCE_RULE="Nas opções use apenas interlocutores presentes em present_npcs e heróis locais. Um atendente não implica clientes. Sem outros ocupantes, não proponha avaliar reações de terceiros. Vigiar possíveis chegadas é diferente de presumir uma plateia.\n";
+
+    static boolean grounded(JSONObject detail,JSONArray npcs){
+        if(npcs==null||detail==null)return true;
+        String roster="";
+        int outsiders=0;
+        for(int i=0;i<npcs.length();i++){
+            Object v=npcs.opt(i);
+            String name=SceneSessionContinuity.fold(ScenePresencePolicy.name(v));
+            String role=v instanceof JSONObject?SceneSessionContinuity.fold(((JSONObject)v).optString("role")):"";
+            String entry=name+" "+role;
+            roster+=" "+entry;
+            if(!entry.matches(".*\\b(?:kote|estalajadeiro|taverneiro|atendente|balconista)\\b.*"))outsiders++;
+        }
+        for(String key:new String[]{"action","label","reason","description","cost_risk"}){
+            String s=SceneSessionContinuity.fold(detail.optString(key,""));
+            if(s.matches(".*\\b(?:se alguem chegar|caso alguem entre|possiveis chegadas|quem entrar|se ha alguem se aproximando)\\b.*"))continue;
+            if(s.matches(".*\\b(?:clientes?|hospedes?|fregueses|frequentadores|clientela|demais viajantes)\\b.*")
+                    &&!roster.matches(".*\\b(?:clientes?|hospedes?|fregueses|frequentadores|clientela|viajantes?)\\b.*"))return false;
+            if(outsiders==0&&s.matches(".*\\b(?:outras pessoas|demais presentes|outros ocupantes|demais ocupantes|pessoas presentes|outros presentes|multidao|alguem mais (?:demonstrou|mostrou|reagiu|observa|presta|esta))\\b.*"))return false;
+            if(s.matches(".*\\b(?:com|ao|a|de|do|para|chamar|observar|interrogar|perguntar a|ouvir) (?:o )?(?:kote|estalajadeiro)\\b.*")
+                    &&!roster.matches(".*\\b(?:kote|estalajadeiro)\\b.*"))return false;
+        }
+        return true;
+    }
+
+    static void filterLocal(JSONArray rows,JSONObject physical)throws Exception{
+        JSONArray npcs=physical.optJSONArray("npcs");
+        for(int i=0;i<rows.length();i++){
+            JSONObject row=rows.getJSONObject(i);
+            if(!row.optBoolean("local"))continue;
+            JSONArray actions=row.getJSONArray("actions"),details=row.getJSONArray("suggestions");
+            for(int j=actions.length()-1;j>=0;j--){
+                if(!grounded(details.optJSONObject(j),npcs)){actions.remove(j);details.remove(j);}
+            }
+            row.put("action",actions.optString(0,""));
+        }
+    }
+    static void filterGroup(JSONArray choices,JSONObject physical){
+        for(int i=choices.length()-1;i>=0;i--)
+            if(!grounded(choices.optJSONObject(i),physical.optJSONArray("npcs")))choices.remove(i);
     }
     /** Merge only genuine, independently validated choices from a read-only provider reply. */
     static JSONArray mergeRefresh(List<JSONObject> party,JSONObject physical,JSONArray current,JSONArray opinions,String narration)throws Exception{
@@ -238,6 +282,7 @@ final class PartySceneBeats {
             }
         }
         JSONArray out=providerChoices(current,narration,false);
+        filterLocal(rows,physical);
         attach(out,rows,narration);
         return out;
     }

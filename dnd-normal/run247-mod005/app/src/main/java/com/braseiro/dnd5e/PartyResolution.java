@@ -20,6 +20,37 @@ final class PartyResolution {
         if(DndActionCheckPolicy.activePerceptionSearch(action))return "Percepção";
         return "";
     }
+    static String singleSkill(String input){
+        if(input==null||input.length()>600||input.trim().endsWith("?")||PartyTurnBatch.isBatch(input))return "";
+        String n=fold(input);
+        if(n.contains("mecanica local verificada")||n.contains("resultado de rolagem")||n.contains("rolagem registrada")
+                ||n.contains("resultado de teste obrigatorio")||n.startsWith("consulta auxiliar"))return "";
+        String action=input.substring(actor(input).isEmpty()?0:input.indexOf(':')+1).trim();
+        if(!fold(action).matches("^(?:eu )?(?:vou|quero|posso usar|uso|tento|utilizo|recorro|pretendo|rolo|faco|realizo|solicito|peco)\\b.*"))return "";
+        if(!fold(action).matches(".*\\b(?:natureza|sobrevivencia|percepcao)\\b.*"))return "";
+        return requested(action);
+    }
+    static String actor(String input){
+        int colon=input.indexOf(':');
+        if(colon<1||colon>50)return "";
+        String name=input.substring(0,colon).trim();
+        return name.matches("[\\p{L}][\\p{L} '\\-]*")?name:"";
+    }
+    static String singleInstruction(String input){
+        String skill=singleSkill(input);
+        if(skill.isEmpty())return "";
+        return "\nPeça o dado de "+(actor(input).isEmpty()?"quem declarou a ação":actor(input))+" — "+ability(skill)+" ("+skill+"). Em pending_test inclua required=true, type=ability, character, ability, skill, target, dc numérica e reason. Pare antes do resultado e de qualquer alteração.";
+    }
+    static boolean wrongSingle(String action,JSONObject test){
+        String skill=singleSkill(action);
+        if(skill.isEmpty())return false;
+        String who=actor(action);
+        return test==null||!test.optBoolean("required",true)||test.optInt("dc")<5||test.optInt("dc")>30
+            ||!"ability".equals(DndPendingRollRules.kind(test))
+            ||test.optString("character").trim().isEmpty()||(!who.isEmpty()&&!fold(who).equals(fold(test.optString("character"))))
+            ||!fold(skill).equals(fold(test.optString("skill")))
+            ||!DndPendingRollRules.abilityKey(ability(skill)).equals(DndPendingRollRules.abilityKey(test.optString("ability")));
+    }
     static String ability(String skill){return "Natureza".equals(skill)?"Inteligência":"Sabedoria";}
     private static boolean done(JSONObject prior,String who,String skill){
         if(prior==null)return false;

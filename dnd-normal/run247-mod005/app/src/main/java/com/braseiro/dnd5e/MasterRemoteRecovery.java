@@ -20,6 +20,30 @@ final class MasterRemoteRecovery {
     static final class PartialFailure extends Exception {
         PartialFailure(Exception cause){super("Fluxo interrompido após texto visível",cause);}
     }
+    // Only a revocable UI preview may be replaced. Never join two stories.
+    static Result runPreview(List<String> models,Attempt attempt,Runnable discard)throws Exception{
+        String[] current={null};
+        try{
+            return run(models,(model,route,timeout)->{
+                current[0]=model;
+                return attempt.request(model,route,timeout);
+            });
+        }catch(PartialFailure partial){
+            discard.run();
+            Exception cause=(Exception)partial.getCause();
+            int code=status(cause);
+            if(!(cause instanceof java.io.IOException || cause instanceof org.json.JSONException ||
+                 (cause instanceof Failure && (code==0||code==408||code>=500))))throw cause;
+            if(Thread.currentThread().isInterrupted())throw partial;
+            try{
+                String replacement=attempt.request(current[0],Route.DIRECT,80000);
+                if(!RemoteMasterTransportPolicy.completeEnvelope(replacement))throw new Failure(0,"JSON incompleto");
+                return new Result(current[0],replacement);
+            }catch(Exception second){
+                throw new Failure(status(second),"Prévia descartada ("+describe(cause)+"). Resposta completa indisponível: "+describe(second));
+            }
+        }
+    }
     static Result run(List<String> models,Attempt attempt) throws Exception {
         ArrayList<String> errors=new ArrayList<>();
         for(int i=0;i<models.size()&&i<2;i++){
@@ -32,7 +56,7 @@ final class MasterRemoteRecovery {
             catch(Exception e){
                 errors.add(model+"/SSE: "+describe(e));
                 int status=status(e);
-                if(status==401||status==403)throw new Failure(status,String.join(" | ",errors));
+                if(status==400||status==401||status==403)throw new Failure(status,String.join(" | ",errors));
                 // Only recover unsupported/empty transport, never a second story
                 // after a fragment was displayed, nor spend quota on a 429.
                 if(i==0&&status==0&&!(e instanceof java.net.SocketTimeoutException)){

@@ -25,7 +25,7 @@ import java.util.Set;
 
 public class GeminiService {
     public interface TextCallback { void onSuccess(String text); void onError(String error); }
-    public interface StreamingTextCallback { void onPartial(String text); void onSuccess(String text); void onError(String error); }
+    public interface StreamingTextCallback { default void onDiscardPreview(){}  void onPartial(String text); void onSuccess(String text); void onError(String error); }
     public interface GroundedStreamingTextCallback { void onPartial(String text); void onSuccess(String text, JSONArray citations); void onError(String error); }
     public interface RagProgress { void onProgress(String message); }
     public interface FileCallback { void onSuccess(File file, String mime); void onError(String error); }
@@ -205,10 +205,10 @@ public class GeminiService {
                 MasterRemoteRecovery.Attempt attempt=(candidate,route,timeout)->{
                     masterTransportLog(id,"remote_attempt",queued,"route="+route+" model="+candidate);
                     try{return masterRemoteRequest(candidate,apiKey,body,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}cb.onPartial(value);}:null);}
-                    catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0])throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
+                    catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0]&&route==MasterRemoteRecovery.Route.STREAM)throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
                 };
                 List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);
-                result=batch?MasterRemoteRecovery.runBatch(models,attempt):progressive?MasterRemoteRecovery.run(models,attempt):MasterRemoteRecovery.runLegacy(models,attempt);
+                result=batch?MasterRemoteRecovery.runBatch(models,attempt):progressive?MasterRemoteRecovery.runPreview(models,attempt,cb::onDiscardPreview):MasterRemoteRecovery.runLegacy(models,attempt);
                 rememberWorkingModel("last_text_model_ok",result.model);
             }catch(Exception error){failure=FictionTurnTrace.redact(clean(error));}
             if(result!=null){masterTransportLog(id,"remote_complete",queued,"model="+result.model);cb.onSuccess(result.text);}
@@ -226,7 +226,7 @@ public class GeminiService {
         c.setRequestProperty("Content-Type","application/json; charset=UTF-8");
         c.setRequestProperty("Accept",stream?"text/event-stream":"application/json");
         c.setRequestProperty("x-goog-api-key",key.trim());
-        c.setConnectTimeout(10000);c.setReadTimeout(stream&&partial!=null?Math.min(timeout,25000):timeout);
+        c.setConnectTimeout(10000);c.setReadTimeout(stream&&partial!=null?Math.min(timeout,55000):timeout);
         byte[] payload=payloadBody.toString().getBytes("UTF-8");
         c.setFixedLengthStreamingMode(payload.length);
         java.util.concurrent.atomic.AtomicBoolean expired=new java.util.concurrent.atomic.AtomicBoolean();
@@ -450,7 +450,7 @@ public class GeminiService {
         JSONObject body=new JSONObject();JSONObject user=new JSONObject().put("role","user").put("parts",new JSONArray().put(new JSONObject().put("text",prompt)));body.put("contents",new JSONArray().put(user));
         if(system!=null&&system.trim().length()>0)body.put("systemInstruction",new JSONObject().put("parts",new JSONArray().put(new JSONObject().put("text",system))));
         body.put("tools",new JSONArray().put(new JSONObject().put("fileSearch",new JSONObject().put("fileSearchStoreNames",new JSONArray().put(storeName)))));
-        boolean longStory=system!=null&&system.contains("BRAS_LONG_STORY");body.put("generationConfig",new JSONObject().put("temperature",longStory?0.66:0.68).put("topP",0.90).put("maxOutputTokens",longStory?8192:6144).put("responseMimeType","application/json"));return body;
+        boolean longStory=system!=null&&system.contains("BRAS_LONG_STORY");body.put("generationConfig",new JSONObject().put("temperature",longStory?0.66:0.68).put("topP",0.90).put("maxOutputTokens",longStory||system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER")?8192:6144).put("responseMimeType","application/json"));return body;
     }catch(RuntimeException e){throw e;}catch(Exception e){throw new IllegalStateException(e);}}
 
     private String streamGroundedText(String model,String key,JSONObject body,GroundedStreamingTextCallback cb,JSONArray citations)throws Exception{/*BR_JSON_WRAP*/try{

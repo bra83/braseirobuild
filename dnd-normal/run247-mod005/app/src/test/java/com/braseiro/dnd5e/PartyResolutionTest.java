@@ -21,6 +21,41 @@ public final class PartyResolutionTest {
     static JSONObject envelope(JSONObject next)throws Exception{
         return new JSONObject().put("protocol_version",1).put("pending_test",next).put("narration","A chuva encobre os sons. Role o dado.");
     }
+    @Test public void individualSkillChecksMustMatchTheSelectedHero()throws Exception{
+        for(Map.Entry<String,String> a:PartyTurnBatch.parse(batch()).entrySet()){
+            String action=a.getKey()+": "+a.getValue();
+            String skill=PartyResolution.requested(a.getValue());
+            assertEquals(skill,PartyResolution.singleSkill(action));
+            assertTrue(MasterTestRequestGuard.requiresRemoteCorrection(action,envelope(null)));
+            JSONObject correct=check(a.getKey(),skill);
+            assertFalse(MasterTestRequestGuard.requiresRemoteCorrection(action,envelope(correct)));
+            assertTrue(MasterTestRequestGuard.requiresRemoteCorrection(action,envelope(correct.put("character","Outro"))));
+            assertTrue(MasterTestRequestGuard.requiresRemoteCorrection(action,envelope(check(a.getKey(),skill).put("dc",0))));
+            assertTrue(MasterTestRequestGuard.requiresRemoteCorrection(action,envelope(check(a.getKey(),skill).put("ability","Força"))));
+            assertFalse(DndActionCheckPolicy.missingRequiredResolution(action,envelope(null),true));
+        }
+        for(String s:new String[]{"Simmon: Posso usar Percepção para ouvir passos?","Wilem: Vou guardar o caldeirão.","Auri: Não vou usar Natureza para identificar plantas.","RESULTADO DE ROLAGEM: Vou usar Natureza para identificar ervas."})
+            assertEquals("",PartyResolution.singleSkill(s));
+    }
+    @Test public void noAudienceInAnEmptyInnOrWithInnkeeperAlone()throws Exception{
+        JSONArray npcs=new JSONArray();
+        JSONObject audience=new JSONObject().put("action","Vou avaliar a reação dos clientes restantes diante da chuva.");
+        JSONObject search=new JSONObject().put("action","Vou varrer o salão com o olhar para checar se alguém mais demonstrou interesse no mapa.");
+        JSONObject talk=new JSONObject().put("action","Vou conversar com Kote.");
+        assertFalse(PartySceneBeats.grounded(talk,npcs));
+        assertFalse(PartySceneBeats.grounded(audience,npcs));
+        assertFalse(PartySceneBeats.grounded(search,npcs));
+        npcs.put(new JSONObject().put("name","Kote"));
+        assertTrue(PartySceneBeats.grounded(talk,npcs));
+        assertFalse(PartySceneBeats.grounded(audience,npcs));
+        JSONObject watch=new JSONObject().put("action","Vou vigiar a entrada para ver se alguém se aproxima.");
+        JSONObject row=new JSONObject().put("local",true).put("actions",new JSONArray().put("a").put("b")).put("suggestions",new JSONArray().put(search).put(watch));
+        PartySceneBeats.filterLocal(new JSONArray().put(row),new JSONObject().put("npcs",npcs));
+        assertEquals("b",row.optString("action"));
+        assertEquals(1,row.getJSONArray("suggestions").length());
+        npcs.put(new JSONObject().put("name","Clientes"));
+        assertTrue(PartySceneBeats.grounded(audience,npcs));
+    }
     static JSONObject roll(JSONObject check,int id)throws Exception{
         return new JSONObject().put("id",id).put("test_key",check.optString("test_key")).put("actor_name",check.optString("character"))
             .put("total",id==2?8:18).put("outcome",id==2?"failure":"success");
