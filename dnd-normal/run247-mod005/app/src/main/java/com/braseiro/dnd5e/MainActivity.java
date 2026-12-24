@@ -7973,6 +7973,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     /** Show every already validated choice with its reason; dispatch the original action object. */
     private void addMasterTableChoices(LinearLayout parent,JSONArray actions,boolean mustRoll){
         List<JSONObject> roster=safeActiveCharacters();
+        if(mustRoll&&!isMystaraWorld()&&pendingTest!=null&&PartyTurnBatch.isBatch(pendingTest.optString("action"))){
+            parent.addView(text("Ações simultâneas em andamento • aguardando "+pendingTest.optString("character")+" — "+pendingTest.optString("skill"),13,GOLD,true));
+            return;
+        }
         addIndividualDeclarations(parent,roster,mustRoll);
         if(mustRoll)return;
         JSONArray visible=PartySceneBeats.visibleSceneChoices(actions,roster);
@@ -9191,6 +9195,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     armRemoteMasterDeadline(requestId,mode,userText,inputChannel);
                     final boolean simultaneousTurn="Narrador".equals(mode)&&!isMystaraWorld()&&PartyTurnBatch.isBatch(userText);
                     final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":simultaneousTurn?" BRAS_PARALLEL_TURN":" BRAS_PROGRESSIVE_MASTER")+"\n"+sys):sys;
+                    final String batchContract=simultaneousTurn?PartyResolution.instruction(userText,verifiedPartyCheck(userText)):"";
                     if(simultaneousTurn)setStatus("Resolvendo as ações em conjunto; aguardando a resposta completa do Mestre…");
                     if("Narrador".equals(mode)&&!isMystaraWorld()&&!simultaneousTurn&&!masterSideQueryActive&&"PLAYER_ACTION".equals(inputChannel)
                         &&skippedSearch&&!activeTurnNonAdvancing(userText)&&!DndActionCheckPolicy.explicitTest(userText)
@@ -9198,7 +9203,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         &&(pendingTest==null||pendingTest.length()==0)
                         &&db.getCombatState().optInt("running",0)==0)
                         beginProgressiveVoice(requestId);
-                    gemini.generateTextWithFilesStreaming(key,model,transportSystem,effectiveUserText,noRemoteFiles,tableHistory,new GeminiService.StreamingTextCallback(){
+                    gemini.generateTextWithFilesStreaming(key,model,transportSystem+batchContract,effectiveUserText,noRemoteFiles,tableHistory,new GeminiService.StreamingTextCallback(){
                         public void onPartial(String rawPartial){remoteMasterProgress(requestId,rawPartial);streamNarrationPartial(requestId,rawPartial);}
                         public void onSuccess(final String text){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;prefs.edit().putString("gemini_connection_state","online").putLong("gemini_last_ok_at",System.currentTimeMillis()).remove("gemini_last_error").apply();acceptOrRepairNarration(mode,userText,text,sys,key,model,requestId,0);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){
@@ -9300,6 +9305,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             userText,db==null?null:db.getSceneState())||BraseiroNarrativeDirector.isNonAdvancing(userText);
     }
 
+    private JSONObject verifiedPartyCheck(String action){
+        if(!DndRollContinuation.isBoundResolution(action))return null;
+        try{
+            DndRollContinuation.requireBoundReceipt(db,action);
+            return DndRollContinuation.pending(db);
+        }catch(Exception error){throw new IllegalStateException("A rolagem não pertence a este turno.",error);}
+    }
+
     private void acceptOrRepairNarration(final String mode,final String originalUserText,final String raw,final String systemPrompt,final String key,final String model,final long requestId,final int repairAttempt){
         if(FictionTurnTrace.isEnabled(prefs))try{
             String snippet=raw==null?"":raw.substring(0,Math.min(raw.length(),8500));
@@ -9311,6 +9324,40 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         if(requestId!=aiRequestGeneration)return;
         remoteMasterProgress(requestId,"response");
+        if("Narrador".equals(mode)&&!isMystaraWorld()&&!masterSideQueryActive&&PartyTurnBatch.isBatch(originalUserText)&&!activeTurnNonAdvancing(originalUserText)){
+            JSONObject prior;
+            try{prior=verifiedPartyCheck(originalUserText);}
+            catch(Exception stale){aiBusy=false;streamingNarration="";markMasterRequestFailed(mode,originalUserText,activeInputChannel(),stale.getMessage(),false);return;}
+            String incomplete=PartyResolution.problem(originalUserText,parseAiEnvelope(raw),prior);
+            if(!incomplete.isEmpty()){
+                stopProgressiveVoice();streamingNarration="";
+                if(repairAttempt==0&&key!=null&&key.trim().length()>=20&&(aiQuotaGovernor==null||aiQuotaGovernor.canCall())){
+                    String instruction="BRAS_SINGLE_CALL BRAS_LONG_STORY\n"+systemPrompt+"\n"+PartyResolution.instruction(originalUserText,prior);
+                    String prompt="Refaça a resposta completa em JSON. "+incomplete+"\nContexto confirmado: "
+                        +(activeMasterPlan==null?"":activeMasterPlan.compactContext)+"\nÚltima cena: "+lastNarration+"\nDeclaração e dados: "+originalUserText;
+                    setStatus("O Mestre está completando as ações simultâneas…");
+                    armRemoteMasterDeadline(requestId,mode,originalUserText,activeInputChannel());
+                    try{
+                        gemini.generateText(key,model,instruction,prompt,new GeminiService.TextCallback(){
+                            public void onSuccess(String reply){ui.post(()->{
+                                if(requestId!=aiRequestGeneration||!aiBusy)return;
+                                if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(instruction.length()+prompt.length(),reply==null?0:reply.length());
+                                acceptOrRepairNarration(mode,originalUserText,reply,systemPrompt,key,model,requestId,1);
+                            });}
+                            public void onError(String error){ui.post(()->{
+                                if(requestId!=aiRequestGeneration||!aiBusy)return;
+                                remoteMasterRequest=-1L;aiBusy=false;
+                                markGeminiRequestFailed(mode,originalUserText,activeInputChannel(),incomplete+". A correção falhou. Ações preservadas.");
+                            });}
+                        });
+                        return;
+                    }catch(RuntimeException unavailable){AppLog.w("PartyResolution","Correção indisponível.",unavailable);}
+                }
+                remoteMasterRequest=-1L;aiBusy=false;
+                markMasterRequestFailed(mode,originalUserText,activeInputChannel(),incomplete+". A cena foi preservada. Tente novamente.",false);
+                return;
+            }
+        }
         // A requested player check must result in an actual pending roll,
         // not a narrative victory followed by an arbitration rollback.
         if("Narrador".equals(mode)&&!activeMasterPromotionFromRoll
@@ -9847,6 +9894,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 nonAdvancing = true;
             }
 
+            if(!nonAdvancing&&!masterSideQueryActive&&!isMystaraWorld()&&"Narrador".equals(lastAiMode)&&PartyTurnBatch.isBatch(action)){
+                JSONObject checkEnvelope=new JSONObject().put("narration",calculatedNarration)
+                    .put("pending_test",env.optJSONObject("pending_test"))
+                    .put("individual_results",rawAgencyEnvelope.optJSONArray("individual_results"));
+                String incomplete=PartyResolution.problem(action,checkEnvelope,verifiedPartyCheck(action));
+                if(!incomplete.isEmpty()){
+                    ui.post(()->{if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";
+                        markMasterRequestFailed("Narrador",action,activeInputChannel(),incomplete+". Nenhuma consequência foi aplicada.",false);});
+                    return;
+                }
+            }
             JSONArray newCast;
             String newVisualPrompt;
             JSONObject newAudioPlan;
