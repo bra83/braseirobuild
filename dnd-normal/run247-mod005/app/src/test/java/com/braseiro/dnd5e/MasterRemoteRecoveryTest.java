@@ -160,6 +160,40 @@ public class MasterRemoteRecoveryTest {
         }catch(MasterRemoteRecovery.Failure expected){}
         assertEquals(Arrays.asList("primary/DIRECT","primary/DIRECT"),calls);
     }
+    @Test public void maxTokensRetainsCurrentDeclarationAndGetsLargerBudget()throws Exception{
+        org.json.JSONArray messages=new org.json.JSONArray();
+        for(int i=0;i<6;i++){
+            messages.put(MasterConversationHistory.message("user","Pergunta de um turno antigo "+i));
+            messages.put(MasterConversationHistory.message("model","Uma resposta completa de um turno antigo "+i));
+        }
+        messages.put(MasterConversationHistory.message("user","Simmon: escuto os passos"));
+        JSONObject original=new JSONObject().put("generationConfig",new JSONObject().put("maxOutputTokens",1800))
+            .put("contents",messages).put("systemInstruction",MasterConversationHistory.message("system","Estado atual"));
+        List<Integer> caps=new ArrayList<>();
+        MasterRemoteRecovery.Result result=MasterRemoteRecovery.directTurn(Arrays.asList("gemini-3.5-flash"),(m,r,t)->{
+            JSONObject request=GeminiService.turnBody(original,m,!caps.isEmpty());
+            JSONObject payload=GeminiService.prepareBodyForModel(m,request);
+            GeminiService.applyTurnThinking(payload,m);
+            JSONObject config=payload.getJSONObject("generationConfig");
+            assertEquals("LOW",config.getJSONObject("thinkingConfig").getString("thinkingLevel"));
+            caps.add(config.getInt("maxOutputTokens"));
+            if(caps.size()==1)return MasterRemoteRecovery.visibleText(new JSONObject().put("candidates",
+                new org.json.JSONArray().put(new JSONObject().put("finishReason","MAX_TOKENS"))));
+            assertEquals(3,request.getJSONArray("contents").length());
+            assertEquals(messages.getJSONObject(12).toString(),request.getJSONArray("contents").getJSONObject(2).toString());
+            assertTrue(request.getJSONObject("systemInstruction").toString().contains("Estado atual"));
+            assertTrue(GeminiService.turnChars(request)<GeminiService.turnChars(original));
+            return OK;
+        },()->true);
+        assertEquals(OK,result.text);
+        assertEquals(Arrays.asList(16384,32768),caps);
+        assertEquals(13,messages.length());
+    }
+    @Test public void recoveryBudgetUsesActualTextNotDoubleTheFullHttpPayload(){
+        assertEquals("",RemoteMasterTransportPolicy.budgetProblem(2,90000,55000,35000));
+        assertTrue(RemoteMasterTransportPolicy.budgetProblem(2,89999,55000,35000).contains("Faltam 1 "));
+        assertTrue(RemoteMasterTransportPolicy.budgetProblem(1,90000,55000,35000).contains("chamadas"));
+    }
     @Test public void isolatedRemoteExecutor(){
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.masterText());
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.io());
