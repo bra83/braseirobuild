@@ -198,8 +198,13 @@ public class GeminiService {
             try{
                 ensureKey(apiKey);
                 final boolean batch=(system!=null&&system.contains("BRAS_PARALLEL_TURN"))||PartyTurnBatch.isBatch(prompt);
-                final boolean progressive=!batch&&system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
+                final boolean direct=system!=null&&system.startsWith("BRAS_SINGLE_CALL BRAS_DIRECT_TURN");
+                final boolean progressive=!direct&&!batch&&system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
                 JSONObject body=buildTextBody(progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris,history);
+                if(direct){
+                    body.getJSONObject("generationConfig").put("maxOutputTokens",8192);
+                    masterTransportLog(id,"direct_ready",queued,"system_chars="+system.length()+" prompt_chars="+prompt.length()+" messages="+body.getJSONArray("contents").length());
+                }
                 final boolean[] emitted={false};
                 final int[] partialChars={0};
                 MasterRemoteRecovery.Attempt attempt=(candidate,route,timeout)->{
@@ -210,7 +215,8 @@ public class GeminiService {
                     catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0]&&route==MasterRemoteRecovery.Route.STREAM)throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
                 };
                 List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);
-                result=batch?MasterRemoteRecovery.runBatch(models,attempt):progressive?MasterRemoteRecovery.runPreview(models,attempt,cb::onDiscardPreview):MasterRemoteRecovery.runLegacy(models,attempt);
+                result=direct?MasterRemoteRecovery.directTurn(models,attempt,()->cb.reserveRecovery(body.toString().length(),0)):
+                    batch?MasterRemoteRecovery.runBatch(models,attempt):progressive?MasterRemoteRecovery.runPreview(models,attempt,cb::onDiscardPreview):MasterRemoteRecovery.runLegacy(models,attempt);
                 rememberWorkingModel("last_text_model_ok",result.model);
             }catch(Exception error){failure=FictionTurnTrace.redact(clean(error));}
             if(result!=null){masterTransportLog(id,"remote_complete",queued,"model="+result.model);cb.onSuccess(result.text);}

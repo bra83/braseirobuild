@@ -7,7 +7,7 @@ import org.json.*;
 final class PartySuggestionRefresh {
     static final int MIN_CHOICES=3;
     static final String SYSTEM="BRAS_SINGLE_CALL BRAS_LONG_STORY\nVocê é o Mestre de RPG apresentando decisões antes das ações, não resolvendo um turno. "
-        +"Para CADA personagem solicitado com local confirmado, invente quatro a seis ideias concretas e diferentes. "
+        +"Para CADA personagem solicitado com local confirmado, proponha de quatro a seis ideias concretas e diferentes no total, descontando existing_choices e sem repeti-las. "
         +"Leia a ficha real: explore poderes, truques, magias preparadas, perícias, equipamentos, personalidade e cooperação quando úteis. "
         +"Inclua alternativas criativas que o jogador talvez não tenha pensado para fazer a situação evoluir; não repita só observar, esperar ou conversar. "
         +"Use voz e perspectiva daquele herói. As opções são intenções em primeira pessoa, não fatos consumados. Não invente recursos, NPCs nem pistas; não revele segredos. "

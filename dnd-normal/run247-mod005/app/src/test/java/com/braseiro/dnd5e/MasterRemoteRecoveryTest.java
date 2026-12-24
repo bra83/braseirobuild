@@ -120,6 +120,46 @@ public class MasterRemoteRecoveryTest {
         });
         assertEquals(Arrays.asList("primary/STREAM","lite/DIRECT"),calls);assertEquals(OK,recovered.text);
     }
+    @Test public void directSceneDoesNotStartAStreamOrNeedExtraQuota()throws Exception{
+        List<String> calls=new ArrayList<>();
+        MasterRemoteRecovery.Result story=MasterRemoteRecovery.directTurn(MODELS,(m,r,t)->{
+            calls.add(m+"/"+r);
+            return OK;
+        },()->{throw new AssertionError("unexpected retry");});
+        assertEquals(Arrays.asList("primary/DIRECT"),calls);
+        assertEquals(OK,story.text);
+    }
+    @Test public void directFailureNeverSplicesOrPublishes1323CharacterDraft()throws Exception{
+        List<String> calls=new ArrayList<>();
+        String draft="{\"narration\":\""+new String(new char[1323]).replace((char)0,'a');
+        MasterRemoteRecovery.Result story=MasterRemoteRecovery.directTurn(MODELS,(m,r,t)->{
+            calls.add(m+"/"+r);
+            return calls.size()==1?draft:OK;
+        },()->true);
+        assertEquals(Arrays.asList("primary/DIRECT","primary/DIRECT"),calls);
+        assertEquals(OK,story.text);
+    }
+    @Test public void directTurnStopsOnAuthBlockedOrExhaustedBudget()throws Exception{
+        for(int code:new int[]{400,401,403,429,503}){
+            List<String> calls=new ArrayList<>();
+            try{
+                MasterRemoteRecovery.directTurn(MODELS,(m,r,t)->{
+                    calls.add(m+"/"+r);
+                    throw new MasterRemoteRecovery.Failure(code,"failure");
+                },()->code<429);
+                fail();
+            }catch(MasterRemoteRecovery.Failure failure){assertEquals(code,failure.status);}
+            assertEquals(Arrays.asList("primary/DIRECT"),calls);
+        }
+    }
+    @Test public void directTurnRejectsRepeatedIncompleteOutput()throws Exception{
+        List<String> calls=new ArrayList<>();
+        try{
+            MasterRemoteRecovery.directTurn(MODELS,(m,r,t)->{calls.add(m+"/"+r);return "{";},()->true);
+            fail();
+        }catch(MasterRemoteRecovery.Failure expected){}
+        assertEquals(Arrays.asList("primary/DIRECT","primary/DIRECT"),calls);
+    }
     @Test public void isolatedRemoteExecutor(){
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.masterText());
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.io());

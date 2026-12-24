@@ -8698,6 +8698,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(parent==null)return;
         LinearLayout panel=card();
         panel.addView(text("MESTRE: GEMINI POR PADRÃO",12,GOLD,true));
+        if(!isMystaraWorld()&&!aiBusy){
+            CheckBox preview=new CheckBox(this);
+            preview.setText("Mostrar prévia por streaming (opcional)");
+            preview.setTextColor(MUTED);
+            preview.setChecked(prefs.getBoolean("master_stream_preview",false));
+            preview.setOnCheckedChangeListener((button,checked)->prefs.edit().putBoolean("master_stream_preview",checked).apply());
+            panel.addView(preview);
+        }
         if(aiBusy){panel.addView(text("O Mestre está preparando a resposta atual. Nenhuma ação foi confirmada ainda.",12,MUTED,false));}
         else if(hasFailedGeminiRequest()){
             panel.addView(text(prefs.getBoolean(RETRY_PREFIX+"context_failure",false)?"Preparação do Mestre interrompida. A ação foi preservada sem avançar a cena.":(prefs.getBoolean(RETRY_PREFIX+"api_failure",true)?"O Gemini falhou. A ação continua pendente e NÃO foi resolvida pelo Mestre offline.":"A resposta não foi confirmada. Sua ação continua salva."),11,RED,false));
@@ -9211,10 +9219,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     final ArrayList<String> noRemoteFiles=new ArrayList<String>();
                     armRemoteMasterDeadline(requestId,mode,userText,inputChannel);
                     final boolean simultaneousTurn="Narrador".equals(mode)&&!isMystaraWorld()&&PartyTurnBatch.isBatch(userText);
-                    final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":simultaneousTurn?" BRAS_PARALLEL_TURN":" BRAS_PROGRESSIVE_MASTER")+"\n"+sys):sys;
+                    final boolean directTurn="Narrador".equals(mode)&&!isMystaraWorld()&&(simultaneousTurn||!prefs.getBoolean("master_stream_preview",false));
+                    final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":directTurn?" BRAS_DIRECT_TURN":" BRAS_PROGRESSIVE_MASTER")+"\n"+sys):sys;
                     final String batchContract=simultaneousTurn?PartyResolution.instruction(userText,verifiedPartyCheck(userText)):
                         ("Narrador".equals(mode)&&!masterSideQueryActive&&!activeTurnNonAdvancing(userText)&&!activeMasterPromotionFromRoll?PartyResolution.singleInstruction(userText):"");
-                    if(simultaneousTurn)setStatus("Resolvendo as ações em conjunto; aguardando a resposta completa do Mestre…");
+                    if(directTurn)setStatus(simultaneousTurn?"Resolvendo as ações em conjunto pelo Gemini…":"Gemini • aguardando a cena por resposta direta…");
                     if("Narrador".equals(mode)&&!isMystaraWorld()&&!simultaneousTurn&&!masterSideQueryActive&&"PLAYER_ACTION".equals(inputChannel)
                         &&skippedSearch&&batchContract.isEmpty()&&!activeTurnNonAdvancing(userText)&&!DndActionCheckPolicy.explicitTest(userText)
                         &&!DndActionCheckPolicy.consequentialChallenge(userText,null)
@@ -9479,7 +9488,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(aiQuotaGovernor==null||aiQuotaGovernor.canCall(repairInputChars)){
                     stopProgressiveVoice();
                     setStatus("Revisão única do Mestre: "+problem);streamingNarration="";lastStreamUiLength=0;lastStreamUiAt=0L;lastStreamPostAt=0L;
-                    gemini.generateTextWithFilesStreaming(key,model,"BRAS_SINGLE_CALL BRAS_BOUNDED_REPAIR "+(isMystaraWorld()?"":"BRAS_PROGRESSIVE_MASTER ")+repairSystem,repairPrompt,new ArrayList<String>(),new GeminiService.StreamingTextCallback(){
+                    gemini.generateTextWithFilesStreaming(key,model,"BRAS_SINGLE_CALL "+(isMystaraWorld()?"":"BRAS_DIRECT_TURN ")+"BRAS_BOUNDED_REPAIR "+repairSystem,repairPrompt,new ArrayList<String>(),new GeminiService.StreamingTextCallback(){
                         public boolean reserveRecovery(int input,int output){return reserveMasterRecovery(requestId,input,output);}
                         public void onDiscardPreview(){ discardMasterPreview(requestId); }
                         public void onPartial(String partial){remoteMasterProgress(requestId,partial);streamNarrationPartial(requestId,partial);}
@@ -11567,6 +11576,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         }
         if(manualSummary!=null&&manualSummary.trim().length()>0)p.append("FONTES LOCAIS RECUPERADAS SEM CHAMADA EXTRA:\n").append(manualSummary).append("\nUse somente trechos pertinentes. Não invente regra, página, geografia ou lore canônico.\n");
         if(!isMystaraWorld())p.append("TIPOS DE TESTE: use pending_test.type=ability para atributo/perícia e type=save para salvaguarda; ability é o atributo, skill vazio em salvaguarda. Identifique pelo nome o herói OU NPC presente que realmente rola, não confunda o alvo com o autor. Em salvaguarda de NPC, character é o próprio NPC; o motor consulta sua ficha persistente ou bestiário vinculado e rola por ele. Nunca forneça bônus, resultados ou identidades mecânicas inventadas.\n");
+        if(unified)p.append("Responda com um único objeto compacto. Priorize narração e consequências. Omita exemplos, campos internos vazios e dados inalterados de combat e narrative_state. Quando houver teste pendente, não gere alternativas ou sugestões.\n");
         if(unified)p.append("TESTES: pending_test exige risco ou incerteza e regra pertinente. Pare antes do resultado. Não execute consequência dependente. Em consulta congelada, options e mutações vazias. Em teste pendente, options vazio.\n");
         else if(!isMystaraWorld())p.append("TESTES: pending_test exige risco ou incerteza sustentada pelas regras; pare antes do resultado e deixe options vazio se houver teste pendente. Fora de testes ou consultas congeladas, apresente quatro a seis decisões individuais viáveis em companion_opinions.actions para cada character_id, não em options. Options contém apenas decisões realmente coletivas com scope=group e ação plural; pode ficar vazio. O host fornece a espera voluntária. Não invente fatos nem preencha quantidade com variações redundantes.\n");
         else p.append("TESTES: pending_test só existe quando rules_frame autoriza risco, oposição, custo ou incerteza. Pare antes do resultado. Não proponha mudança mecânica dependente desse teste. A ação livre é principal; options deve propor TRÊS decisões independentes, específicas da cena e jogáveis, com verbos concretos, alvos realmente presentes e ação completa para cada escolha; priorize OBSERVAR, AGIR ou CONVERSAR e EXPLORAR, INVESTIGAR ou DESPISTAR conforme os fatos; não invente NPCs, objetos, pistas ou sucesso para preencher a lista. Uma quarta opção de avançar a narrativa é oferecida pelo VTT, não pelo Gemini; proponha TRÊS decisões verdadeiramente distintas, com action_type contextual: OBSERVAR, AGIR, INVESTIGAR, EXPLORAR, CONVERSAR ou DESPISTAR (esta última só quando a cena justificar). Evite opções equivalentes e jamais invente cenas, personagens ou objetos para completar quantidade. Se não houver oportunidades, devolva options vazio. A quarta ação de AVANÇAR UMA BATIDA é responsabilidade exclusiva do host e NÃO deve ser gerada em options. O verbo 'guarda o papel' não indica a presença de um NPC guarda. Nunca invente uma pessoa, objeto ou ameaça para completar quantidade. Cada label deve começar por um verbo concreto e nomear o alvo real da ação; cada description deve explicar método, risco ou benefício em uma frase curta. As opções precisam responder ao conflito e às entidades desta cena: em uma cobrança ou contrato, por exemplo, negociar a exigência ou examinar o documento; nunca sugerir travessia, porta, rastros, som ou fumaça quando esses elementos não estiverem literalmente presentes. Proibidos títulos abstratos como ‘agir sobre a mudança’, ‘ler a situação’, ‘buscar outro ângulo’ e descrições copiadas da narração. NOVIDADE OBRIGATÓRIA: story.avoid_options contém escolhas exibidas nas cenas recentes. Não repita, não parafraseie e não preserve a mesma intenção; cada nova opção deve nascer de uma mudança concreta desta batida e mencionar alvo, pista, risco, pessoa ou local atual. Se não houver alternativa realmente nova, devolva options vazio.\n");

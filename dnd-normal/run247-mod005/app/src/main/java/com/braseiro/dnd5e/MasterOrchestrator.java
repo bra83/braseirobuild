@@ -114,7 +114,7 @@ public final class MasterOrchestrator {
         final boolean rebuiltNarration=narrative&&!"mystara".equalsIgnoreCase(db.getActiveMapProfile());
         JSONArray conversationHistory=new JSONArray();
         if(rebuiltNarration&&!cleanOpening) {
-            try{conversationHistory=MasterConversationHistory.fromJournal(db.listJournalForMasterContext(),quota.economyMode()?6:12,quota.economyMode()?18000:42000);}
+            try{conversationHistory=MasterConversationHistory.fromJournal(db.listJournalForMasterContext(),quota.economyMode()?4:6,quota.economyMode()?10000:16000);}
             catch(Exception failure){AppLog.w("MasterOrchestrator","Histórico conversacional indisponível; estado confirmado preservado.",failure);}
         }
         JSONObject hostCheck=new JSONObject();

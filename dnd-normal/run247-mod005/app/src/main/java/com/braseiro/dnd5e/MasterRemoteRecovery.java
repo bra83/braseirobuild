@@ -16,6 +16,29 @@ final class MasterRemoteRecovery {
         final String model,text;
         Result(String model,String text){this.model=model;this.text=text;}
     }
+    /** No SSE on this path, including the single optional recovery.
+     * The caller owns the request generation and the local call budget. */
+    static Result directTurn(List<String> models,Attempt attempt,java.util.function.BooleanSupplier reserve)throws Exception{
+        if(models==null||models.isEmpty())throw new Failure(0,"Nenhum modelo configurado.");
+        String model=models.get(0);
+        for(int pass=0;pass<2;pass++){
+            try{
+                String text=attempt.request(model,Route.DIRECT,pass==0?60000:75000);
+                if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new java.io.EOFException("JSON da cena incompleto");
+                return new Result(model,text);
+            }catch(Exception error){
+                int code=status(error);
+                boolean temporary=error instanceof java.io.IOException||error instanceof org.json.JSONException
+                    ||(error instanceof Failure&&(code==0||code==408||code==500||code==502||code==503||code==504));
+                boolean alternate=models.size()>1&&(code==404||code==429||code==503);
+                if(pass>0||(!temporary&&!alternate)||Thread.currentThread().isInterrupted()||!reserve.getAsBoolean())
+                    throw new Failure(code,"Resposta direta de "+model+" não concluída. "+describe(error));
+                if(alternate)model=models.get(1);
+            }
+        }
+        throw new Failure(0,"Resposta direta indisponível.");
+    }
+
     // SSE is the primary path. No retry or model switch after visible content.
     static final class PartialFailure extends Exception {
         PartialFailure(Exception cause){super("Fluxo interrompido após texto visível",cause);}
