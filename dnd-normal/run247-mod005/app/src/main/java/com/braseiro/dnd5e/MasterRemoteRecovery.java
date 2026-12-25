@@ -39,6 +39,35 @@ final class MasterRemoteRecovery {
         throw new Failure(0,"Resposta direta indisponível.");
     }
 
+    /** At most two attempts, including a retry of an interrupted preview. */
+    static Result sceneTurn(List<String> models,Attempt attempt,boolean stream,Runnable discard)throws Exception{
+        String model=models.get(0);
+        long start=System.nanoTime();
+        for(int i=0;i<2;i++){
+            Route route=i==0&&stream?Route.STREAM:Route.DIRECT;
+            int remaining=60000-(int)((System.nanoTime()-start)/1000000L);
+            if(remaining<4000)throw new Failure(408,"O tempo de resposta da cena se esgotou.");
+            try{
+                String body=attempt.request(model,route,Math.min(remaining,i==0?35000:28000));
+                if(!RemoteMasterTransportPolicy.completeEnvelope(body))throw new java.io.EOFException("Resposta incompleta");
+                return new Result(model,body);
+            }catch(Exception failure){
+                if(route==Route.STREAM)discard.run();
+                Exception cause=failure instanceof PartialFailure?(Exception)failure.getCause():failure;
+                int code=status(cause);
+                boolean alternate=models.size()>1&&(code==503||code==429||code==404);
+                boolean temporary=cause instanceof java.io.IOException||cause instanceof org.json.JSONException||
+                    (cause instanceof Failure&&(code==0||code==408||code==500||code==502||code==503||code==504));
+                if(i>0||(!alternate&&!temporary)||Thread.currentThread().isInterrupted()){
+                    if(code==503)throw new Failure(503,"Gemini sobrecarregado (HTTP 503). Tente novamente em alguns instantes. A cena não avançou.");
+                    throw cause;
+                }
+                if(alternate)model=models.get(1);
+                if(code==503||code==500||code==502||code==504)Thread.sleep(1200L);
+            }
+        }
+        throw new Failure(0,"Resposta indisponível.");
+    }
     // SSE is the primary path. No retry or model switch after visible content.
     static final class PartialFailure extends Exception {
         PartialFailure(Exception cause){super("Fluxo interrompido após texto visível",cause);}

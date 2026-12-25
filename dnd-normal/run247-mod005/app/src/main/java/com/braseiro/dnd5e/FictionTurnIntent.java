@@ -25,6 +25,11 @@ public final class FictionTurnIntent {
         if(s.isEmpty())return Kind.CHARACTER_ACTION;
         if(CompanionTableDialogue.isRequest(raw))return Kind.FICTION_OBSERVATION;
         if(DndActionCheckPolicy.activePerceptionSearch(raw))return Kind.CHARACTER_ACTION;
+        // "Pergunto se..." and an invitation ending in '?' are dialogue.
+        // Leading conditional orders and questions about the rules remain separate.
+        if(s.matches("^(?:eu )?(?:pergunto|convido|convoco|acalmo|aconselho|recomendo|sugiro|digo|falo|respondo|sussurro|aviso|chamo|proponho|peco ao|peco para)\\b.*")
+                &&!s.matches(".*\\b(?:se chover|se estiver chovendo|se houver chuva|se parar de chover)\\b.*"))
+            return Kind.CHARACTER_SPEECH;
         // A dependent question and conditional declaration cannot be split
         // into concurrent actions or silently discarded.
         if(s.startsWith("se ") || (s.contains(" se ") && s.contains("?")))

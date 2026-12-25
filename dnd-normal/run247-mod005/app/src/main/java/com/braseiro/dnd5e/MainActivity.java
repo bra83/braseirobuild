@@ -1818,9 +1818,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         String narration=aiBusy&&!masterSideQueryActive&&streamingNarration.length()>0?streamingNarration+" ▌":(lastNarration==null||lastNarration.trim().length()==0?(aiBusy&&!masterSideQueryActive?"O Mestre está escrevendo a cena…":"Você chegou a Strixhaven. No primeiro ano, o programa é geral: explore o Campus Central e visite os cinco colégios antes de qualquer escolha futura de matrícula. Toque em um local do mapa para se deslocar."):lastNarration);
         strixhavenNarrationOutput=text(GeneratedTextSanitizer.humanText(narration),14,Color.rgb(244,234,211),false);strixhavenNarrationOutput.setLineSpacing(0,1.12f);narrativeBox.addView(strixhavenNarrationOutput);
         String fictionAnswer=currentFictionAnswer();
-        if(!fictionAnswer.isEmpty()){
-            narrativeBox.addView(text("ESCLARECIMENTO NESTA CENA",11,GOLD,true));
-            narrativeBox.addView(text(fictionAnswer,13,Color.rgb(235,225,199),false));
+        if(!fictionAnswer.isEmpty()&&!aiBusy){
+            addObservationDisclosure(narrativeBox,fictionAnswer);
         }
         addMasterTableChoices(narrativeBox,visibleOptions,hasBlockingMasterTest());
         addMasterTableOverview(narrativeBox);
@@ -6753,9 +6752,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
         LinearLayout response=card();LinearLayout narrationHeader=new LinearLayout(this);narrationHeader.setGravity(Gravity.CENTER_VERTICAL);narrationHeader.addView(text("NARRAÇÃO",13,GOLD,true),new LinearLayout.LayoutParams(0,-2,1));int sourceCount=safeCurrentSourceCount();Button sourceInfo=smallButton(sourceCount>0?"ⓘ FONTES "+sourceCount:"ⓘ FONTES",PANEL2);sourceInfo.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showSourceInfoDialog();}});narrationHeader.addView(sourceInfo);response.addView(narrationHeader);addNarrationChapters(response,shownNarration);
         String fictionAnswer=currentFictionAnswer();
-        if(!fictionAnswer.isEmpty()){
-            response.addView(text("ESCLARECIMENTO NESTA CENA",12,GOLD,true));
-            response.addView(text(fictionAnswer,14,TEXT,false));
+        if(!fictionAnswer.isEmpty()&&!aiBusy){
+            addObservationDisclosure(response,fictionAnswer);
         }
         b.addView(response);
         if(isMystaraWorld())addMasterSupportCard(b);
@@ -9221,7 +9219,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     armRemoteMasterDeadline(requestId,mode,userText,inputChannel);
                     final boolean simultaneousTurn="Narrador".equals(mode)&&!isMystaraWorld()&&PartyTurnBatch.isBatch(userText);
                     final boolean directTurn="Narrador".equals(mode)&&!isMystaraWorld()&&(simultaneousTurn||!prefs.getBoolean("master_stream_preview",false));
-                    final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":directTurn?" BRAS_DIRECT_TURN":" BRAS_PROGRESSIVE_MASTER")+"\n"+sys):sys;
+                    final boolean sceneReply="Narrador".equals(mode)&&!isMystaraWorld()&&!masterSideQueryActive
+                        &&"PLAYER_ACTION".equals(inputChannel)&&!activeTurnNonAdvancing(userText)&&!isOpeningNarrationRequest(userText);
+                    final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":directTurn?" BRAS_DIRECT_TURN":" BRAS_PROGRESSIVE_MASTER")+(sceneReply?" BRAS_SCENE_PROSE":"")+"\n"+sys):sys;
                     final String batchContract=simultaneousTurn?PartyResolution.instruction(userText,verifiedPartyCheck(userText)):
                         ("Narrador".equals(mode)&&!masterSideQueryActive&&!activeTurnNonAdvancing(userText)&&!activeMasterPromotionFromRoll?PartyResolution.singleInstruction(userText):"");
                     if(directTurn)setStatus(simultaneousTurn?"Resolvendo as ações em conjunto pelo Gemini…":"Gemini • aguardando a cena por resposta direta…");
@@ -9310,6 +9310,17 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         if(masterSideQueryActive)return "GM_HELP";
         return "";
     }
+    private void addObservationDisclosure(LinearLayout box,String answer){
+        Button toggle=smallButton("VER ESCLARECIMENTO • SEM AVANÇO",PANEL2);
+        TextView body=text(answer,14,TEXT,false);
+        body.setVisibility(View.GONE);
+        toggle.setOnClickListener(v->{
+            boolean show=body.getVisibility()!=View.VISIBLE;
+            body.setVisibility(show?View.VISIBLE:View.GONE);
+            toggle.setText(show?"OCULTAR ESCLARECIMENTO":"VER ESCLARECIMENTO • SEM AVANÇO");
+        });
+        box.addView(toggle);box.addView(body);
+    }
     private String currentFictionAnswer(){
         String fingerprint=SceneActionEvidence.hash(lastNarration==null?"":lastNarration);
         if(fingerprint.equals(lastFictionAnswerSceneHash))return lastFictionAnswer;
@@ -9377,14 +9388,14 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             public void onError(String error){ui.post(()->{
                                 if(requestId!=aiRequestGeneration||!aiBusy)return;
                                 remoteMasterRequest=-1L;aiBusy=false;
-                                markGeminiRequestFailed(mode,originalUserText,activeInputChannel(),incomplete+". A correção falhou. Ações preservadas.");
+                                markMasterRequestFailed(mode,originalUserText,activeInputChannel(),"NARRATIVA: "+incomplete+" A revisão falhou. "+(error!=null&&error.contains("503")?"Gemini sobrecarregado (HTTP 503).":"Ações preservadas."),false);
                             });}
                         });
                         return;
                     }catch(RuntimeException unavailable){AppLog.w("PartyResolution","Correção indisponível.",unavailable);}
                 }
                 remoteMasterRequest=-1L;aiBusy=false;
-                markMasterRequestFailed(mode,originalUserText,activeInputChannel(),incomplete+". A cena foi preservada. Tente novamente.",false);
+                markMasterRequestFailed(mode,originalUserText,activeInputChannel(),"NARRATIVA: "+incomplete+" A cena foi preservada. Tente novamente.",false);
                 return;
             }
         }
@@ -9525,6 +9536,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private String narrationQualityProblem(String raw,String userText){
         JSONObject env=parseAiEnvelope(raw);String narration=sanitizeNarrationPayload(env.optString("narration",raw)).trim();
         if(env.optBoolean("_narration_leak_detected",false)||hasInternalNarrationLeak(narration))return "vazamento de instruções internas do motor na narração";
+        if(!isMystaraWorld()&&!isOpeningNarrationRequest(userText)&&!narration.isEmpty()
+                &&!activeTurnNonAdvancing(userText))
+            return LiveMasterAcceptance.problem(narration,env,db.getSceneState(),userText);
         String directed=BraseiroNarrativeDirector.qualityProblem(narration,recentNarrativeTexts(),userText,activeInputChannel());
         if(activeTurnNonAdvancing(userText))return directed;
         String proseProblem=LiveMasterAcceptance.problem(narration,env,db.getSceneState(),userText);if(!proseProblem.isEmpty())return proseProblem;
@@ -9607,6 +9621,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             streamingNarration="";
             lastStreamUiLength=0;
             if(narratorOutput!=null)narratorOutput.setText(lastNarration);
+            if(strixhavenNarrationOutput!=null)strixhavenNarrationOutput.setText(lastNarration);
             setStatus("Prévia interrompida. Solicitando a resposta completa ao Gemini…");
         });
     }
@@ -9636,8 +9651,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if(enoughTime&&enoughText){
                 if(first)AppLog.i("MasterTransport","first_narration_ui request="+requestId);
                 lastStreamUiAt=uiNow;lastStreamUiLength=latest.length();
-                if(narratorOutput!=null)narratorOutput.setText(latest+" ▌");
-                if(strixhavenNarrationOutput!=null)strixhavenNarrationOutput.setText(latest+" ▌");
+                if(narratorOutput!=null)narratorOutput.setText("PRÉVIA • aguardando confirmação\n\n"+latest+" ▌");
+                if(strixhavenNarrationOutput!=null)strixhavenNarrationOutput.setText("PRÉVIA • aguardando confirmação\n\n"+latest+" ▌");
                 updateAdventureStartupMessage("Escrevendo a cena (prévia) • "+latest.length()+" caracteres recebidos");
             }
             offerProgressiveVoice(requestId,latest,false);
@@ -9957,7 +9972,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 String incomplete=PartyResolution.problem(action,checkEnvelope,verifiedPartyCheck(action));
                 if(!incomplete.isEmpty()){
                     ui.post(()->{if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";
-                        markMasterRequestFailed("Narrador",action,activeInputChannel(),incomplete+". Nenhuma consequência foi aplicada.",false);});
+                        markMasterRequestFailed("Narrador",action,activeInputChannel(),"NARRATIVA: "+incomplete+" Nenhuma consequência foi aplicada.",false);});
                     return;
                 }
             }
@@ -10377,7 +10392,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 new JSONObject().put("scene_fingerprint",lastFictionAnswerSceneHash)
                     .put("answer",lastFictionAnswer).toString()).apply();}catch(Exception ignored){}
             clearFailedGeminiRequest();
-            setStatus("Esclarecimento respondido sem avançar a cena, o relógio ou o turno.");
+            setStatus("Resposta em VER ESCLARECIMENTO, abaixo da narração. A cena ficou pausada.");
             if(isStrixhavenAdventure())showStrixhavenSession();
             else if("Mestre IA".equals(currentScreen))showNarrator();
             return;
@@ -10451,11 +10466,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         try{
             if(!canShowDialog())return;
             String description=stateTransactionManager==null?"Mudanças persistentes propostas.":stateTransactionManager.describe(stableEnvelope);
-            StringBuilder message=new StringBuilder("O Mestre propôs as mudanças abaixo. A cena e suas consequências ainda são PROVISÓRIAS.\n\n")
-                    .append(description)
-                    .append("\n\nSe descartar, a narração provisória também será revertida; nenhum sucesso será mantido sem as consequências.");
+            String details=SceneReview.describe(db.getSceneState(),stableEnvelope.optJSONObject("scene_state"));
+            if(!details.isEmpty())description=description.replace("estado da cena",details);
+            StringBuilder message=new StringBuilder("O que será salvo\n\n").append(description)
+                .append("\n\nAplicar tudo salva a narração e as mudanças. Descartar cena volta à cena anterior sem aplicar nada.");
             final AlertDialog dialog=new AlertDialog.Builder(this)
-                    .setTitle("Confirmar consequências da cena")
+                    .setTitle("Salvar esta cena?")
                     .setMessage(message.toString())
                     .setNegativeButton("DESCARTAR CENA",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){
                         try{

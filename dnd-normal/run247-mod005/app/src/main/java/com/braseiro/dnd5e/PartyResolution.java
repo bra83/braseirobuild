@@ -95,6 +95,19 @@ final class PartyResolution {
         }
         return false;
     }
+    static boolean spokenReply(String actor,String declaration,String passage,Set<String> heroes){
+        if(!fold(declaration).matches(".*\\b(?:pergunto|perguntar|peco|pergunte|converso|falo|digo|questiono|indago|convido|proponho|sugiro|consulto|pergunta|quero saber)\\b.*"))return false;
+        java.util.regex.Matcher replies=java.util.regex.Pattern.compile("(?m)^[ \\t—–*-]*([\\p{L}][\\p{L}' -]{0,48}):[ \\t*—–\"“-]*([^\\r\\n]+)").matcher(passage);
+        while(replies.find()){
+            String speaker=fold(replies.group(1)),answer=fold(replies.group(2));
+            if(speaker.equals(fold(actor))||speaker.matches("narrador|mestre|teste|resultado|sistema")||answer.length()<5)continue;
+            boolean otherHero=false;
+            for(String name:heroes)if(fold(name).equals(speaker))otherHero=true;
+            if(otherHero&&!fold(declaration).contains(speaker))continue;
+            if(!answer.matches("^(?:vou tentar|vou verificar|tento|pretendo|deixe me ver)\\b.*"))return true;
+        }
+        return false;
+    }
     static String problem(String action,JSONObject env,JSONObject prior){
         if(!PartyTurnBatch.isBatch(action))return "";
         Map<String,String> waiting=remaining(action,prior);
@@ -128,7 +141,7 @@ final class PartyResolution {
         JSONArray proofs=env.optJSONArray("individual_results");
         for(Map.Entry<String,String> e:views.entrySet()){
             String view=e.getValue(),name=e.getKey();
-            if(concrete(view))continue;
+            if(concrete(view)||spokenReply(name,PartyTurnBatch.declarationFor(action,name),view,views.keySet()))continue;
             boolean proved=false;
             for(int i=0;proofs!=null&&i<proofs.length();i++){
                 JSONObject proof=proofs.optJSONObject(i);if(proof==null||!fold(proof.optString("character")).equals(fold(name)))continue;
@@ -137,6 +150,6 @@ final class PartyResolution {
             }
             if(!proved)missing.add(name);
         }
-        return missing.isEmpty()?"":"Faltou narrar o resultado concreto de "+missing+". Descrever a tentativa não resolve a ação.";
+        return missing.isEmpty()?"":"Faltou narrar o resultado concreto de "+String.join(", ",missing)+". Descrever a tentativa não resolve a ação.";
     }
 }

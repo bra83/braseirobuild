@@ -200,7 +200,8 @@ public class GeminiService {
                 final boolean batch=(system!=null&&system.contains("BRAS_PARALLEL_TURN"))||PartyTurnBatch.isBatch(prompt);
                 final boolean direct=system!=null&&system.startsWith("BRAS_SINGLE_CALL BRAS_DIRECT_TURN");
                 final boolean progressive=!direct&&!batch&&system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
-                JSONObject body=buildTextBody(progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris,history);
+                final boolean prose=system!=null&&system.startsWith("BRAS_SINGLE_CALL")&&system.split("\\n",2)[0].contains("BRAS_SCENE_PROSE");
+                JSONObject body=buildTextBody(!prose&&progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris,history);
                 if(direct){
                     masterTransportLog(id,"direct_ready",queued,"system_chars="+system.length()+" prompt_chars="+prompt.length()+" messages="+body.getJSONArray("contents").length());
                 }
@@ -212,17 +213,23 @@ public class GeminiService {
                     JSONObject request=body;
                     if(direct||progressive){
                         request=turnBody(body,candidate,retry);
+                        if(prose&&!retry){
+                            request=new JSONObject(body.toString());
+                            JSONObject first=request.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0);
+                            first.put("text",SceneReply.contract(first.getString("text")));
+                            request.getJSONObject("generationConfig").put("responseMimeType","text/plain");
+                        }
                         if(retry){
                             String unavailable=cb.reserveRecovery(turnChars(body),turnChars(request),partialChars[0]);
                             if(!unavailable.isEmpty())throw new MasterRemoteRecovery.Failure(403,unavailable);
                         }
                     }
                     masterTransportLog(id,"remote_attempt",queued,"route="+route+" model="+candidate);
-                    try{return masterRemoteRequest(candidate,apiKey,request,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}partialChars[0]=value.length();cb.onPartial(value);}:null);}
+                    try{return masterRemoteRequest(candidate,apiKey,request,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}partialChars[0]=value.length();if(prose){String visible=SceneReply.preview(value);if(!visible.isEmpty())cb.onPartial("{\"narration\":"+JSONObject.quote(visible)+"}");}else cb.onPartial(value);}:null);}
                     catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0]&&route==MasterRemoteRecovery.Route.STREAM)throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
                 };
                 List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);
-                result=direct?MasterRemoteRecovery.directTurn(models,attempt,()->true):
+                result=prose?MasterRemoteRecovery.sceneTurn(models,attempt,progressive,cb::onDiscardPreview):direct?MasterRemoteRecovery.directTurn(models,attempt,()->true):
                     batch?MasterRemoteRecovery.runBatch(models,attempt):progressive?MasterRemoteRecovery.runPreview(models,attempt,cb::onDiscardPreview):MasterRemoteRecovery.runLegacy(models,attempt);
                 rememberWorkingModel("last_text_model_ok",result.model);
             }catch(Exception error){failure=FictionTurnTrace.redact(clean(error));}
@@ -268,6 +275,7 @@ public class GeminiService {
     private String masterRemoteRequest(String model,String key,JSONObject body,MasterRemoteRecovery.Route route,int timeout,java.util.function.Consumer<String> partial)throws Exception{
         JSONObject payloadBody=prepareBodyForModel(model,body);
         applyTurnThinking(payloadBody,model);
+        boolean prose="text/plain".equals(payloadBody.getJSONObject("generationConfig").optString("responseMimeType"));
         boolean stream=route==MasterRemoteRecovery.Route.STREAM;
         String endpoint=stream?"https://generativelanguage.googleapis.com/v1beta/models/"+normalizeModel(model)+":streamGenerateContent?alt=sse":modelEndpoint(model);
         HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
@@ -293,7 +301,7 @@ public class GeminiService {
             if(!stream){
                 String result=MasterRemoteRecovery.visibleText(new JSONObject(read(c.getInputStream())));
                 if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota direta encerrado");
-                return result;
+                return prose?SceneReply.complete(result):result;
             }
             StringBuilder event=new StringBuilder(),full=new StringBuilder();
             try(BufferedReader reader=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){
@@ -310,7 +318,7 @@ public class GeminiService {
             }
             if(event.length()>0)appendMasterStreamEvent(event.toString(),full,partial);
             if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota SSE encerrado");
-            String completed=full.toString();
+            String completed=prose?SceneReply.complete(full.toString()):full.toString();
             if(!RemoteMasterTransportPolicy.completeEnvelope(completed))throw new java.io.EOFException("Envelope SSE incompleto");
             return completed;
         }finally{deadline.cancel(false);c.disconnect();}
