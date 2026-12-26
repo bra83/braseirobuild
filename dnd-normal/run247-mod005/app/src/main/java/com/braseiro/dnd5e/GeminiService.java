@@ -25,7 +25,7 @@ import java.util.Set;
 
 public class GeminiService {
     public interface TextCallback { void onSuccess(String text); void onError(String error); }
-    public interface StreamingTextCallback { default void onDiscardPreview(){} default String reserveRecovery(int inChars,int retryChars,int partialChars){return "Recuperação desativada.";}  void onPartial(String text); void onSuccess(String text); void onError(String error); }
+    public interface StreamingTextCallback { default void onDiscardPreview(){} default String reserveRecovery(int inChars,int retryChars,int partialChars){return "Recuperação desativada.";} default void onUsageMetadata(int promptTokens,int outputTokens,int thinkingTokens){} void onPartial(String text); void onSuccess(String text); void onError(String error); }
     public interface GroundedStreamingTextCallback { void onPartial(String text); void onSuccess(String text, JSONArray citations); void onError(String error); }
     public interface RagProgress { void onProgress(String message); }
     public interface FileCallback { void onSuccess(File file, String mime); void onError(String error); }
@@ -212,21 +212,15 @@ public class GeminiService {
                     boolean retry=tries[0]++>0;
                     JSONObject request=body;
                     if(direct||progressive){
-                        request=turnBody(body,candidate,retry);
-                        if(prose&&!retry){
-                            request=new JSONObject(body.toString());
-                            JSONObject first=request.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0);
-                            first.put("text",SceneReply.contract(first.getString("text")));
-                            request.getJSONObject("generationConfig").put("responseMimeType","text/plain");
-                        }
+                        request=(prose&&!retry)?prepareProseTurnBody(body,candidate,false):turnBody(body,candidate,retry);
                         if(retry){
                             String unavailable=cb.reserveRecovery(turnChars(body),turnChars(request),partialChars[0]);
-                            if(!unavailable.isEmpty())throw new MasterRemoteRecovery.Failure(403,unavailable);
+                            if(!unavailable.isEmpty())throw new MasterRemoteRecovery.LocalBudgetFailure(unavailable);
                         }
                     }
                     masterTransportLog(id,"remote_attempt",queued,"route="+route+" model="+candidate);
-                    try{return masterRemoteRequest(candidate,apiKey,request,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}partialChars[0]=value.length();if(prose){String visible=SceneReply.preview(value);if(!visible.isEmpty())cb.onPartial("{\"narration\":"+JSONObject.quote(visible)+"}");}else cb.onPartial(value);}:null);}
-                    catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0]&&route==MasterRemoteRecovery.Route.STREAM)throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
+                    try{return masterRemoteRequest(candidate,apiKey,request,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}partialChars[0]=value.length();if(prose){String visible=SceneReply.preview(value);if(!visible.isEmpty())cb.onPartial("{\"narration\":"+JSONObject.quote(visible)+"}");}else cb.onPartial(value);}:null,cb);}
+                    catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0]&&route==MasterRemoteRecovery.Route.STREAM&&!(e instanceof MasterRemoteRecovery.LocalBudgetFailure))throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
                 };
                 List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);
                 result=prose?MasterRemoteRecovery.sceneTurn(models,attempt,progressive,cb::onDiscardPreview):direct?MasterRemoteRecovery.directTurn(models,attempt,()->true):
@@ -241,9 +235,12 @@ public class GeminiService {
         java.util.concurrent.Executors.newScheduledThreadPool(2,r->{Thread t=new Thread(r,"braseiro-master-http-deadline");t.setDaemon(true);return t;});
     static void applyTurnThinking(JSONObject payload,String model)throws Exception{
         JSONObject config=payload.getJSONObject("generationConfig");
-        String name=model.replace("models/","");
-        if(name.equals("gemini-3.5-flash")||name.equals("gemini-3.6-flash"))
+        String name=model==null?"":model.replace("models/","").toLowerCase(Locale.ROOT);
+        if(name.startsWith("gemini-3.")){
             config.put("thinkingConfig",new JSONObject().put("thinkingLevel","LOW"));
+        }else if(name.startsWith("gemini-2.5-")&&!name.contains("tts")&&!name.contains("image")){
+            config.put("thinkingConfig",new JSONObject().put("thinkingBudget",1024));
+        }
     }
     static int turnChars(JSONObject body){
         int chars=0;
@@ -261,8 +258,11 @@ public class GeminiService {
     static JSONObject turnBody(JSONObject original,String model,boolean recovery)throws Exception{
         JSONObject payload=recovery?new JSONObject(original.toString()):original;
         JSONObject config=payload.getJSONObject("generationConfig");
-        if(model.replace("models/","").startsWith("gemini-3."))
+        String name=model==null?"":model.replace("models/","").toLowerCase(Locale.ROOT);
+        if(name.startsWith("gemini-3."))
             config.put("maxOutputTokens",recovery?32768:16384);
+        else if(name.startsWith("gemini-2.5-"))
+            config.put("maxOutputTokens",Math.max(config.optInt("maxOutputTokens",4600),recovery?16384:8192));
         if(recovery){
             JSONArray messages=payload.getJSONArray("contents");
             // Keep current action, the most recent complete pair and authoritative system state.
@@ -272,7 +272,14 @@ public class GeminiService {
         }
         return payload;
     }
-    private String masterRemoteRequest(String model,String key,JSONObject body,MasterRemoteRecovery.Route route,int timeout,java.util.function.Consumer<String> partial)throws Exception{
+    static JSONObject prepareProseTurnBody(JSONObject original,String model,boolean recovery)throws Exception{
+        JSONObject base=turnBody(new JSONObject(original.toString()),model,recovery);
+        JSONObject first=base.getJSONObject("systemInstruction").getJSONArray("parts").getJSONObject(0);
+        first.put("text",SceneReply.contract(first.getString("text")));
+        base.getJSONObject("generationConfig").put("responseMimeType","text/plain");
+        return base;
+    }
+    private String masterRemoteRequest(String model,String key,JSONObject body,MasterRemoteRecovery.Route route,int timeout,java.util.function.Consumer<String> partial,StreamingTextCallback cb)throws Exception{
         JSONObject payloadBody=prepareBodyForModel(model,body);
         applyTurnThinking(payloadBody,model);
         boolean prose="text/plain".equals(payloadBody.getJSONObject("generationConfig").optString("responseMimeType"));
@@ -296,10 +303,15 @@ public class GeminiService {
             if(code<200||code>=300){
                 String raw=read(c.getErrorStream());String detail="HTTP "+code;
                 try{JSONObject error=new JSONObject(raw).optJSONObject("error");if(error!=null)detail+=": "+error.optString("message","");}catch(Exception ignored){}
-                throw new MasterRemoteRecovery.Failure(code,detail);
+                long retryAfterMs=MasterRemoteRecovery.parseRetryAfterMs(c.getHeaderField("Retry-After"));
+                String lower=detail.toLowerCase(Locale.ROOT);
+                boolean quotaExhausted=code==429&&(lower.contains("quota")||lower.contains("exceeded your current")||lower.contains("billing")||lower.contains("daily"));
+                throw new MasterRemoteRecovery.Failure(code,detail,retryAfterMs,quotaExhausted);
             }
             if(!stream){
-                String result=MasterRemoteRecovery.visibleText(new JSONObject(read(c.getInputStream())));
+                JSONObject json=new JSONObject(read(c.getInputStream()));
+                reportUsage(json,cb);
+                String result=MasterRemoteRecovery.visibleText(json);
                 if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota direta encerrado");
                 return prose?SceneReply.complete(result):result;
             }
@@ -308,7 +320,7 @@ public class GeminiService {
                 String line;
                 while((line=reader.readLine())!=null){
                     if(line.isEmpty()){
-                        if(event.length()>0){appendMasterStreamEvent(event.toString(),full,partial);event.setLength(0);}
+                        if(event.length()>0){appendMasterStreamEvent(event.toString(),full,partial,cb);event.setLength(0);}
                     }else if(line.startsWith("data:")){
                         String data=line.substring(5).trim();if("[DONE]".equals(data))break;
                         if(event.length()>0)event.append('\n');event.append(data);
@@ -316,7 +328,7 @@ public class GeminiService {
                     if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota SSE encerrado");
                 }
             }
-            if(event.length()>0)appendMasterStreamEvent(event.toString(),full,partial);
+            if(event.length()>0)appendMasterStreamEvent(event.toString(),full,partial,cb);
             if(expired.get())throw new java.net.SocketTimeoutException("Prazo da rota SSE encerrado");
             String completed=prose?SceneReply.complete(full.toString()):full.toString();
             if(!RemoteMasterTransportPolicy.completeEnvelope(completed))throw new java.io.EOFException("Envelope SSE incompleto");
@@ -324,8 +336,18 @@ public class GeminiService {
         }finally{deadline.cancel(false);c.disconnect();}
     }
 
+    private static void reportUsage(JSONObject response,StreamingTextCallback cb){
+        if(response==null||cb==null)return;
+        int[] usage=MasterRemoteRecovery.extractUsage(response);
+        if(usage[0]>0||usage[1]>0||usage[2]>0)cb.onUsageMetadata(usage[0],usage[1],usage[2]);
+    }
     static void appendMasterStreamEvent(String data,StringBuilder full,java.util.function.Consumer<String> partial)throws Exception{
-        String delta=MasterRemoteRecovery.visibleText(new JSONObject(data));
+        appendMasterStreamEvent(data,full,partial,null);
+    }
+    static void appendMasterStreamEvent(String data,StringBuilder full,java.util.function.Consumer<String> partial,StreamingTextCallback cb)throws Exception{
+        JSONObject json=new JSONObject(data);
+        reportUsage(json,cb);
+        String delta=MasterRemoteRecovery.visibleText(json);
         if(delta.isEmpty())return;
         // SSE parts are incremental. Preserve whitespace and JSON escapes verbatim.
         full.append(delta);

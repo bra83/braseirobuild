@@ -8,13 +8,55 @@ import org.json.JSONObject;
 final class MasterRemoteRecovery {
     enum Route { DIRECT, STREAM }
     interface Attempt { String request(String model, Route route, int timeoutMs) throws Exception; }
-    static final class Failure extends Exception {
+    static class Failure extends Exception {
         final int status;
-        Failure(int status,String message){super(message);this.status=status;}
+        final long retryAfterMs;
+        final boolean quotaExhausted;
+        final boolean localBudget;
+        Failure(int status,String message){this(status,message,0L,false,false);}
+        Failure(int status,String message,long retryAfterMs,boolean quotaExhausted){
+            this(status,message,retryAfterMs,quotaExhausted,false);
+        }
+        Failure(int status,String message,long retryAfterMs,boolean quotaExhausted,boolean localBudget){
+            super(message);
+            this.status=status;
+            this.retryAfterMs=Math.max(0L,retryAfterMs);
+            this.quotaExhausted=quotaExhausted;
+            this.localBudget=localBudget;
+        }
+    }
+    /** Local budget guard failure — never impersonates HTTP 403. */
+    static final class LocalBudgetFailure extends Failure {
+        LocalBudgetFailure(String message){super(0,message,0L,false,true);}
+    }
+    /** Truncation due to MAX_TOKENS while preserving any visible prose received so far. */
+    static final class MaxTokensFailure extends Failure {
+        final String partialText;
+        MaxTokensFailure(String partialText){
+            super(0,"Gemini encerrou: MAX_TOKENS");
+            this.partialText=partialText==null?"":partialText;
+        }
     }
     static final class Result {
         final String model,text;
         Result(String model,String text){this.model=model;this.text=text;}
+    }
+    static long parseRetryAfterMs(String headerValue){
+        if(headerValue==null)return 0L;
+        String trimmed=headerValue.trim();
+        if(trimmed.isEmpty())return 0L;
+        try{
+            long seconds=Long.parseLong(trimmed);
+            if(seconds<=0L)return 500L;
+            return Math.min(15000L,Math.max(500L,seconds*1000L));
+        }catch(NumberFormatException ignored){return 0L;}
+    }
+    static long computeBackoffMs(int attemptIndex,long retryAfterMs,int remainingBudgetMs){
+        long base=retryAfterMs>0L?retryAfterMs:(900L*(attemptIndex+1));
+        long jitter=(System.nanoTime()&0xFFL); // bounded 0..255ms jitter
+        long desired=base+jitter;
+        long cap=Math.max(0L,remainingBudgetMs-4500L);
+        return Math.min(desired,Math.min(15000L,cap));
     }
     /** No SSE on this path, including the single optional recovery.
      * The caller owns the request generation and the local call budget. */
@@ -27,10 +69,12 @@ final class MasterRemoteRecovery {
                 if(!RemoteMasterTransportPolicy.completeEnvelope(text))throw new java.io.EOFException("JSON da cena incompleto");
                 return new Result(model,text);
             }catch(Exception error){
+                if(error instanceof LocalBudgetFailure)throw error;
                 int code=status(error);
+                boolean exhausted=error instanceof Failure&&((Failure)error).quotaExhausted;
                 boolean temporary=error instanceof java.io.IOException||error instanceof org.json.JSONException
-                    ||(error instanceof Failure&&(code==0||code==408||code==500||code==502||code==503||code==504));
-                boolean alternate=models.size()>1&&(code==404||code==429||code==503);
+                    ||(error instanceof Failure&&(code==0||code==408||code==500||code==502||code==503||code==504||(code==429&&!exhausted)));
+                boolean alternate=models.size()>1&&(code==404||(code==429&&!exhausted)||code==503);
                 if(pass>0||(!temporary&&!alternate)||Thread.currentThread().isInterrupted()||!reserve.getAsBoolean())
                     throw new Failure(code,"Resposta direta de "+model+" não concluída. "+describe(error));
                 if(alternate)model=models.get(1);
@@ -41,6 +85,7 @@ final class MasterRemoteRecovery {
 
     /** At most two attempts, including a retry of an interrupted preview. */
     static Result sceneTurn(List<String> models,Attempt attempt,boolean stream,Runnable discard)throws Exception{
+        if(models==null||models.isEmpty())throw new Failure(0,"Nenhum modelo configurado.");
         String model=models.get(0);
         long start=System.nanoTime();
         for(int i=0;i<2;i++){
@@ -53,17 +98,26 @@ final class MasterRemoteRecovery {
                 return new Result(model,body);
             }catch(Exception failure){
                 if(route==Route.STREAM)discard.run();
+                if(failure instanceof LocalBudgetFailure)throw failure;
                 Exception cause=failure instanceof PartialFailure?(Exception)failure.getCause():failure;
+                if(cause instanceof LocalBudgetFailure)throw cause;
                 int code=status(cause);
-                boolean alternate=models.size()>1&&(code==503||code==429||code==404);
+                boolean exhausted=cause instanceof Failure&&((Failure)cause).quotaExhausted;
+                long retryAfter=cause instanceof Failure?((Failure)cause).retryAfterMs:0L;
+                boolean alternate=models.size()>1&&(code==503||(code==429&&!exhausted)||code==404);
                 boolean temporary=cause instanceof java.io.IOException||cause instanceof org.json.JSONException||
-                    (cause instanceof Failure&&(code==0||code==408||code==500||code==502||code==503||code==504));
+                    (cause instanceof Failure&&(code==0||code==408||code==500||code==502||code==503||code==504||(code==429&&!exhausted)));
                 if(i>0||(!alternate&&!temporary)||Thread.currentThread().isInterrupted()){
                     if(code==503)throw new Failure(503,"Gemini sobrecarregado (HTTP 503). Tente novamente em alguns instantes. A cena não avançou.");
+                    if(code==429&&exhausted)throw new Failure(429,"Cota da API Gemini esgotada (HTTP 429). Verifique seu plano ou aguarde a renovação da cota no provedor.",retryAfter,true);
                     throw cause;
                 }
                 if(alternate)model=models.get(1);
-                if(code==503||code==500||code==502||code==504)Thread.sleep(1200L);
+                if(code==503||code==429||code==500||code==502||code==504){
+                    int left=60000-(int)((System.nanoTime()-start)/1000000L);
+                    long delay=computeBackoffMs(i,retryAfter,left);
+                    if(delay>0L)Thread.sleep(delay);
+                }
             }
         }
         throw new Failure(0,"Resposta indisponível.");
@@ -185,6 +239,16 @@ final class MasterRemoteRecovery {
         message=FictionTurnTrace.redact(message).replaceAll("\\s+"," ");
         return message.length()>220?message.substring(0,220):message;
     }
+    static int[] extractUsage(JSONObject response){
+        if(response==null)return new int[]{0,0,0};
+        JSONObject meta=response.optJSONObject("usageMetadata");
+        if(meta==null)return new int[]{0,0,0};
+        return new int[]{
+            Math.max(0,meta.optInt("promptTokenCount",0)),
+            Math.max(0,meta.optInt("candidatesTokenCount",0)),
+            Math.max(0,meta.optInt("thoughtsTokenCount",0))
+        };
+    }
     static String visibleText(JSONObject response)throws Exception {
         JSONObject error=response.optJSONObject("error");
         if(error!=null)throw new Failure(error.optInt("code",0),error.optString("message","erro remoto"));
@@ -197,15 +261,17 @@ final class MasterRemoteRecovery {
         }
         JSONObject candidate=candidates.optJSONObject(0);
         if(candidate==null)return "";
-        String finish=candidate.optString("finishReason","");
-        if(!finish.isEmpty()&&!"STOP".equals(finish)&&!"FINISH_REASON_UNSPECIFIED".equals(finish))
-            throw new Failure("MAX_TOKENS".equals(finish)?0:400,"Gemini encerrou: "+finish);
         JSONObject content=candidate.optJSONObject("content");
         JSONArray parts=content==null?null:content.optJSONArray("parts");
         StringBuilder text=new StringBuilder();
         if(parts!=null)for(int i=0;i<parts.length();i++){
             JSONObject part=parts.optJSONObject(i);
             if(part!=null&&!part.optBoolean("thought",false))text.append(part.optString("text",""));
+        }
+        String finish=candidate.optString("finishReason","");
+        if(!finish.isEmpty()&&!"STOP".equals(finish)&&!"FINISH_REASON_UNSPECIFIED".equals(finish)){
+            if("MAX_TOKENS".equals(finish))throw new MaxTokensFailure(text.toString());
+            throw new Failure(400,"Gemini encerrou: "+finish);
         }
         return text.toString();
     }

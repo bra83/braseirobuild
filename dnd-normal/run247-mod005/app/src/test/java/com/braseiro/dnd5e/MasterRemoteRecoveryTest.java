@@ -190,9 +190,9 @@ public class MasterRemoteRecoveryTest {
         assertEquals(13,messages.length());
     }
     @Test public void recoveryBudgetUsesActualTextNotDoubleTheFullHttpPayload(){
-        assertEquals("",RemoteMasterTransportPolicy.budgetProblem(2,90000,55000,35000));
-        assertTrue(RemoteMasterTransportPolicy.budgetProblem(2,89999,55000,35000).contains("Faltam 1 "));
-        assertTrue(RemoteMasterTransportPolicy.budgetProblem(1,90000,55000,35000).contains("chamadas"));
+        assertEquals("",RemoteMasterTransportPolicy.budgetProblem(1,35000,55000,35000));
+        assertTrue(RemoteMasterTransportPolicy.budgetProblem(1,34999,55000,35000).contains("faltam 1 "));
+        assertTrue(RemoteMasterTransportPolicy.budgetProblem(0,90000,55000,35000).contains("chamadas"));
     }
     @Test public void isolatedRemoteExecutor(){
         assertNotSame(AppExecutors.masterRemote(),AppExecutors.masterText());

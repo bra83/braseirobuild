@@ -72,12 +72,32 @@ final class PartyTurnBatch {
             if(n.startsWith("enquanto isso")){
                 speaker="";
                 for(String name:passages.keySet())if(SceneSessionContinuity.mentions(line,name)){speaker=name;break;}
+            }else if(n.startsWith("o que voces fazem")||n.startsWith("voces ")){
+                speaker="";
             }else{
+                String matched="";
                 for(String name:passages.keySet()){
                     String f=SceneSessionContinuity.identity(name);
-                    if(n.equals(f)||n.startsWith(f+" ")){speaker=name;break;}
+                    if(n.equals(f)||n.startsWith(f+" ")){matched=name;break;}
                 }
-                if(n.startsWith("o que voces fazem")||n.startsWith("voces "))speaker="";
+                if(!matched.isEmpty()){
+                    speaker=matched;
+                }else{
+                    // Check if the line mentions exactly one batch hero (e.g. "Perto do balcão, Kvothe..." or "Kote: — ..., Kvothe.")
+                    String solo="";
+                    int hits=0;
+                    for(String name:passages.keySet()){
+                        if(SceneSessionContinuity.mentions(line,name)){solo=name;hits++;}
+                    }
+                    if(hits==1){
+                        // If it's an NPC reply line addressing a hero, attribute to that hero without losing speaker context
+                        if(line.trim().matches("^[\\p{L}][\\p{L}' -]{0,48}:\\s*[—–\"“-].*")){
+                            passages.get(solo).append(line).append('\n');
+                            continue;
+                        }
+                        speaker=solo;
+                    }
+                }
             }
             if(passages.containsKey(speaker))passages.get(speaker).append(line).append('\n');
         }

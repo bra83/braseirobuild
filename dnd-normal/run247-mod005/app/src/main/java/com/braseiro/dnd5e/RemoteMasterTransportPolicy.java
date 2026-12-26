@@ -2,11 +2,18 @@ package com.braseiro.dnd5e;
 import org.json.JSONObject;
 final class RemoteMasterTransportPolicy {
  private RemoteMasterTransportPolicy(){}
- static String budgetProblem(int callsLeft,long charsLeft,int first,int retry){
-  if(callsLeft<2)return "Limite diário local de chamadas insuficiente para nova tentativa. Consulte Config.";
-  long needed=(long)first+retry;
-  if(charsLeft<needed)return "Limite diário local de entrada insuficiente. Faltam "+(needed-charsLeft)+" caracteres. Consulte Config.";
+ static String singleAttemptBudgetProblem(int callsLeft,long charsLeft,int needed){
+  int required=Math.max(0,needed);
+  if(callsLeft<1)return "Limite local atingido: saldo de chamadas esgotado (0 disponíveis; necessária 1 chamada). Abra Orçamento em Config.";
+  if(charsLeft<required){
+   long deficit=required-charsLeft;
+   return "Limite local atingido: saldo de entrada insuficiente ("+Math.max(0L,charsLeft)+" disponíveis; necessários "+required+"; faltam "+deficit+" caracteres). Abra Orçamento em Config.";
+  }
   return "";
+ }
+ static String budgetProblem(int callsLeft,long charsLeft,int first,int retry){
+  int needed=retry>0?retry:Math.max(0,first);
+  return singleAttemptBudgetProblem(callsLeft,charsLeft,needed);
  }
  static boolean retryableHttp(int code){return code==408||code==429||code==500||code==502||code==503||code==504;}
  static boolean tryDirectRecovery(boolean orchestrated,boolean transientFailure){return orchestrated&&transientFailure;}
