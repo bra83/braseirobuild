@@ -83,7 +83,7 @@ final class PartyResolution {
         return base+"Se ainda houver outro risco relevante solicite somente o teste devido com alvo. Caso contrário, conclua TODAS as declarações, inclusive as dos dados anteriores. "
             +"Um parágrafo por autor começando por Nome, você. Diga o que foi descoberto, o que mudou, uma falha concreta, impedimento ou progresso mensurável. "
             +"Para buscas indique o que encontrou ou o limite do que conseguiu verificar. Para previsões dê uma estimativa ou explique por que foi impossível. "
-            +"Inclua no JSON também individual_results como lista de objetos com character (nome exato) e evidence (frase de resultado copiada literalmente do respectivo parágrafo). Não escreva os campos na prosa.";
+            +"Para perguntas inclua a resposta do interlocutor no mesmo parágrafo. Para tarefas comuns diga em que estado ficaram os objetos ou a situação. Inclua no JSON também individual_results como lista de objetos com character (nome exato) e evidence (frase de resultado copiada literalmente do respectivo parágrafo). Não escreva os campos na prosa.";
     }
     static boolean concrete(String passage){
         for(String sentence:passage.split("[.!?;\\n]+")){
@@ -109,6 +109,15 @@ final class PartyResolution {
         return false;
     }
     static String problem(String action,JSONObject env,JSONObject prior){
+        return assess(action,env,prior,null);
+    }
+    // A language heuristic can request review. It cannot veto ordinary play.
+    // Missing actors and checks still need a complete response from the GM.
+    static String blocker(String action,JSONObject env,JSONObject prior,List<String> review){
+        Objects.requireNonNull(review).clear();
+        return assess(action,env,prior,review);
+    }
+    private static String assess(String action,JSONObject env,JSONObject prior,List<String> review){
         if(!PartyTurnBatch.isBatch(action))return "";
         Map<String,String> waiting=remaining(action,prior);
         JSONObject check=env.optJSONObject("pending_test");
@@ -148,8 +157,14 @@ final class PartyResolution {
                 String quote=fold(proof.optString("evidence"));
                 if(quote.length()>=12&&fold(view).contains(quote)&&!quote.matches(".*\\b(?:tenta|busca|procura|observa|avalia|examina|tentando|avaliando|vou|posso|pretende|para verificar|para identificar)\\b.*"))proved=true;
             }
-            if(!proved)missing.add(name);
+            if(!proved){
+                boolean named=SceneSessionContinuity.mentions(story,name);
+                boolean checkBound=!requested(PartyTurnBatch.declarationFor(action,name)).isEmpty()
+                    || (prior!=null&&fold(name).equals(fold(prior.optString("character"))));
+                if(review!=null&&named&&!checkBound)review.add(name);
+                else missing.add(name);
+            }
         }
-        return missing.isEmpty()?"":"Faltou narrar o resultado concreto de "+String.join(", ",missing)+". Descrever a tentativa não resolve a ação.";
+        return missing.isEmpty()?"":"A resposta omitiu um participante ou deixou o resultado de um teste sem confirmação. Confira "+String.join(", ",missing)+".";
     }
 }

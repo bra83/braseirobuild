@@ -6,6 +6,31 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public final class PartyResolutionTest {
+    @Test public void ordinaryProseCanBeReviewedWithoutRegeneratingTheTurn()throws Exception{
+        Map<String,String> actions=new LinkedHashMap<>();
+        actions.put("Kvothe","Mostro a rota a Simmon.");
+        actions.put("Wilem","Guardo as provisões.");
+        String batch=PartyTurnBatch.build(actions);
+        JSONObject reply=new JSONObject().put("narration","Kvothe, a rota fica marcada no mapa.\nWilem, as provisões estão secas dentro do caldeirão.");
+        List<String> review=new ArrayList<>();
+        assertTrue(PartyResolution.problem(batch,reply,null).contains("Kvothe"));
+        assertEquals("",PartyResolution.blocker(batch,reply,null,review));
+        assertEquals(Arrays.asList("Kvothe","Wilem"),review);
+        reply.put("narration","Kvothe, você confirma a rota.");
+        assertTrue(PartyResolution.blocker(batch,reply,null,review).contains("Wilem"));
+        assertTrue(review.isEmpty());
+        assertFalse(PartyResolution.blocker(batch(),new JSONObject().put("narration",DRAFT),null,review).isEmpty());
+        assertTrue(review.isEmpty());
+    }
+    @Test public void npcCaptionUsesSheetAndKeeperIdentity()throws Exception{
+        JSONObject inn=new JSONObject().put("location","Pousada Marco do Percurso");
+        JSONObject legacy=new JSONObject().put("stats_json","{}");
+        assertEquals("HUMANO",NpcSpeciesLabel.resolve("Kote",inn,null,legacy));
+        assertEquals("HUMANO",NpcSpeciesLabel.resolve("Estalajadeiro",inn,null,null));
+        assertEquals("",NpcSpeciesLabel.resolve("Outro",inn,null,null));
+        assertEquals("",NpcSpeciesLabel.resolve("Kote",new JSONObject(),null,null));
+        assertEquals("ELFO",NpcSpeciesLabel.resolve("Outro",inn,null,legacy.put("stats_json","{\"race\":\"Elfo\"}")));
+    }
     static String batch(){
         Map<String,String> actions=new LinkedHashMap<>();
         actions.put("Auri","Vou usar Natureza para identificar se há ervas úteis crescendo perto da fundação da pousada.");

@@ -7586,12 +7586,16 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 JSONObject npc=value instanceof JSONObject?(JSONObject)value:new JSONObject();
                 boolean anonymous=npc.optBoolean("transient")||npc.optBoolean("anonymous");
                 String token=npc.optString("token_uri","");
+                JSONObject castMemory=null;
                 if(!anonymous)try{
                     JSONObject memory=db.findNpcMemoryByName(name);
+                    castMemory=memory;
                     String portrait=NpcPortraitBinding.displayUri(npc,memory);
                     if(!portrait.isEmpty()&&ImageStorageManager.isReadable(this,Uri.parse(portrait)))token=portrait;
                 }catch(Exception error){AppLog.w("SceneCast","Retrato persistente indisponível.",error);}
+                int index=out.length();
                 addSceneCastEntry(out,seen,name,"NPC",token,npc.optString("role",""),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group"),anonymous);
+                if(out.length()>index&&!anonymous)out.getJSONObject(index).put("species",NpcSpeciesLabel.resolve(name,scene,npc,castMemory));
             }
             if(isMystaraWorld()&&currentSceneCastPreview!=null)for(int i=0;i<currentSceneCastPreview.length();i++){JSONObject npc=currentSceneCastPreview.optJSONObject(i);if(npc==null)continue;String name=npc.optString("name","NPC");boolean transientNpc=npc.optBoolean("transient",false)||npc.optBoolean("anonymous",false);JSONObject memory=transientNpc?new JSONObject():db.findNpcMemoryByName(name);addSceneCastEntry(out,seen,name,"NPC",NpcPortraitBinding.displayUri(npc,memory),npc.optString("role",npc.optString("summary",memory.optString("summary",""))),Math.max(1,npc.optInt("count",1)),npc.optBoolean("group",false),transientNpc);}
             if(db.getCombatState().optInt("running",0)==1)
@@ -7631,7 +7635,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private String sceneCastVisibleRole(JSONObject entry){
         String kind=entry==null?"NPC":entry.optString("kind","NPC").trim();
-        if(!"AVENTUREIRO".equalsIgnoreCase(kind)){if(entry!=null&&entry.optBoolean("group",false))return entry.optInt("count",1)>1?"GRUPO ×"+entry.optInt("count",1):"GRUPO";return kind.length()==0?"NPC":kind.toUpperCase(new Locale("pt","BR"));}
+        if(!"AVENTUREIRO".equalsIgnoreCase(kind)){if(entry!=null&&entry.optBoolean("group",false))return entry.optInt("count",1)>1?"GRUPO ×"+entry.optInt("count",1):"GRUPO";if("NPC".equalsIgnoreCase(kind)&&entry!=null)return entry.optString("species","");return kind.length()==0?"NPC":kind.toUpperCase(new Locale("pt","BR"));}
         String species=entry.optString("hint","").trim();
         if(species.length()==0||"null".equalsIgnoreCase(species))return "AVENTUREIRO";
         species=GeneratedTextSanitizer.humanText(species);if(species.length()>26)species=species.substring(0,26).trim();
@@ -9369,12 +9373,12 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             JSONObject prior;
             try{prior=verifiedPartyCheck(originalUserText);}
             catch(Exception stale){aiBusy=false;streamingNarration="";markMasterRequestFailed(mode,originalUserText,activeInputChannel(),stale.getMessage(),false);return;}
-            String incomplete=PartyResolution.problem(originalUserText,parseAiEnvelope(raw),prior);
+            String incomplete=PartyResolution.blocker(originalUserText,parseAiEnvelope(raw),prior,new ArrayList<String>());
             if(!incomplete.isEmpty()){
                 stopProgressiveVoice();streamingNarration="";
                 if(repairAttempt==0&&key!=null&&key.trim().length()>=20&&(aiQuotaGovernor==null||aiQuotaGovernor.canCall())){
                     String instruction="BRAS_SINGLE_CALL BRAS_LONG_STORY\n"+systemPrompt+"\n"+PartyResolution.instruction(originalUserText,prior);
-                    String prompt="Refaça a resposta completa em JSON. "+incomplete+"\nContexto confirmado: "
+                    String prompt="Complete somente as lacunas da proposta abaixo. Preserve os outros resultados e não repita gastos. Devolva a resposta completa em JSON. "+incomplete+"\nProposta ainda não aplicada: "+parseAiEnvelope(raw).optString("narration")+"\nContexto confirmado: "
                         +(activeMasterPlan==null?"":activeMasterPlan.compactContext)+"\nÚltima cena: "+lastNarration+"\nDeclaração e dados: "+originalUserText;
                     setStatus("O Mestre está completando as ações simultâneas…");
                     armRemoteMasterDeadline(requestId,mode,originalUserText,activeInputChannel());
@@ -9965,11 +9969,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 nonAdvancing = true;
             }
 
+            final ArrayList<String> reviewActors=new ArrayList<>();
+            env.remove("_party_review");
             if(!nonAdvancing&&!masterSideQueryActive&&!isMystaraWorld()&&"Narrador".equals(lastAiMode)&&PartyTurnBatch.isBatch(action)){
                 JSONObject checkEnvelope=new JSONObject().put("narration",calculatedNarration)
                     .put("pending_test",env.optJSONObject("pending_test"))
                     .put("individual_results",rawAgencyEnvelope.optJSONArray("individual_results"));
-                String incomplete=PartyResolution.problem(action,checkEnvelope,verifiedPartyCheck(action));
+                String incomplete=PartyResolution.blocker(action,checkEnvelope,verifiedPartyCheck(action),reviewActors);
                 if(!incomplete.isEmpty()){
                     ui.post(()->{if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";
                         markMasterRequestFailed("Narrador",action,activeInputChannel(),"NARRATIVA: "+incomplete+" Nenhuma consequência foi aplicada.",false);});
@@ -10087,6 +10093,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
 
             boolean changes = !nonAdvancing && (masterOrchestrator != null ? masterOrchestrator.hasStructuredChanges(env) : (stateTransactionManager != null && stateTransactionManager.hasChanges(env)));
+            if(masterEnvelopeValid&&!nonAdvancing&&!reviewActors.isEmpty()){
+                if(stateTransactionManager==null)throw new IllegalStateException("Revisão do turno indisponível.");
+                env.put("_party_review","Confira o resultado de "+String.join(", ",reviewActors)+". Se faltar alguma resposta, descarte a cena.\n\n"+calculatedNarration);
+                changes=true;
+            }
             String statusMsg = nonAdvancing ? "Dúvida respondida. A cena, o tempo, os NPCs e o Mundo Vivo permaneceram no mesmo ponto."
                     : (!masterEnvelopeValid ? "Cena preservada. Consequências estruturadas rejeitadas pela validação fechada; nenhum teste, estado ou transação foi aceito."
                     : (changes ? "Cena pronta. Revise todas as consequências antes de aplicá-las." : "Cena registrada no Diário. Nenhuma outra consequência persistente foi proposta."));
@@ -10468,7 +10479,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             String description=stateTransactionManager==null?"Mudanças persistentes propostas.":stateTransactionManager.describe(stableEnvelope);
             String details=SceneReview.describe(db.getSceneState(),stableEnvelope.optJSONObject("scene_state"));
             if(!details.isEmpty())description=description.replace("estado da cena",details);
-            StringBuilder message=new StringBuilder("O que será salvo\n\n").append(description)
+            String review=stableEnvelope.optString("_party_review","");
+            StringBuilder message=new StringBuilder();
+            if(!review.isEmpty())message.append(review).append("\n\n");
+            message.append("O que será salvo\n\n").append(description)
                 .append("\n\nAplicar tudo salva a narração e as mudanças. Descartar cena volta à cena anterior sem aplicar nada.");
             final AlertDialog dialog=new AlertDialog.Builder(this)
                     .setTitle("Salvar esta cena?")
