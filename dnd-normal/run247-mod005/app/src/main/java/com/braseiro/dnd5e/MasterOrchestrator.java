@@ -435,7 +435,7 @@ public final class MasterOrchestrator {
     public synchronized void afterConsultationAccepted(Plan plan,JSONObject envelope,int inputChars,int outputChars){
         if(plan==null||plan.accepted)return;
         boolean offline=envelope!=null&&envelope.optJSONObject("_offline_master")!=null;
-        if(!plan.fromCache&&!offline)quota.recordCall(inputChars,outputChars);
+        if(!plan.fromCache&&!offline&&inputChars>=0)quota.recordCall(inputChars,outputChars);
         plan.accepted=true;
     }
 
@@ -446,12 +446,12 @@ public final class MasterOrchestrator {
         // pode transformar isso em tempo de jogo, Diário ou memória canônica.
         JSONObject validation=envelope==null?null:envelope.optJSONObject("_master_validation");
         if(validation!=null&&!validation.optBoolean("valid",false)){
-            if(!plan.accepted&&!plan.fromCache&&envelope.optJSONObject("_offline_master")==null)
+            if(!plan.accepted&&!plan.fromCache&&envelope.optJSONObject("_offline_master")==null&&inputChars>=0)
                 quota.recordCall(inputChars,outputChars); // contar custo real, não turno ficcional
             plan.accepted=true; // idempotência: não registrar a mesma chamada duas vezes
             return;
         }
-        boolean discoverySafe=discoveryNarrationAccepted(plan,narration);if(plan.fromCache){if(plan.narrative&&!plan.nonAdvancing){party.updateSpotlightFromNarration(narration);if(discoverySafe)discoveryDirector.commit(plan.discoveryDecision);}if(!plan.accepted&&plan.usedPartyQueue)party.markQueuedNarrated(plan.queuedActionIds);plan.accepted=true;return;}boolean offline=envelope!=null&&envelope.optJSONObject("_offline_master")!=null;if(!offline)quota.recordCall(inputChars,outputChars);if(plan.narrative&&!plan.nonAdvancing){party.updateSpotlightFromNarration(narration);if(discoverySafe)discoveryDirector.commit(plan.discoveryDecision);}if(!plan.accepted){if(plan.narrative&&!plan.nonAdvancing){advanceClockForNarrationOnly(plan,envelope);recordAcceptedSceneJournal(plan,narration);}if(plan.usedPartyQueue)party.markQueuedNarrated(plan.queuedActionIds);if(!plan.nonAdvancing)memory.record(plan.declaredAction,narration,plan.cognitivePlan,envelope);plan.accepted=true;}
+        boolean discoverySafe=discoveryNarrationAccepted(plan,narration);if(plan.fromCache){if(plan.narrative&&!plan.nonAdvancing){party.updateSpotlightFromNarration(narration);if(discoverySafe)discoveryDirector.commit(plan.discoveryDecision);}if(!plan.accepted&&plan.usedPartyQueue)party.markQueuedNarrated(plan.queuedActionIds);plan.accepted=true;return;}boolean offline=envelope!=null&&envelope.optJSONObject("_offline_master")!=null;if(!offline&&inputChars>=0)quota.recordCall(inputChars,outputChars);if(plan.narrative&&!plan.nonAdvancing){party.updateSpotlightFromNarration(narration);if(discoverySafe)discoveryDirector.commit(plan.discoveryDecision);}if(!plan.accepted){if(plan.narrative&&!plan.nonAdvancing){advanceClockForNarrationOnly(plan,envelope);recordAcceptedSceneJournal(plan,narration);}if(plan.usedPartyQueue)party.markQueuedNarrated(plan.queuedActionIds);if(!plan.nonAdvancing)memory.record(plan.declaredAction,narration,plan.cognitivePlan,envelope);plan.accepted=true;}
     }
 
     /**

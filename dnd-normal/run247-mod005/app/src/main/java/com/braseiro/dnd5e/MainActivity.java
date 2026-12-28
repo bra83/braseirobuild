@@ -9243,17 +9243,21 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         &&(pendingTest==null||pendingTest.length()==0)
                         &&db.getCombatState().optInt("running",0)==0)
                         beginProgressiveVoice(requestId);
+                    final java.util.concurrent.atomic.AtomicBoolean transportAccounted=new java.util.concurrent.atomic.AtomicBoolean(false);
                     gemini.generateTextWithFilesStreaming(key,model,transportSystem+batchContract,effectiveUserText,noRemoteFiles,tableHistory,new GeminiService.StreamingTextCallback(){
-                        public String reserveRecovery(int input,int retry,int output){return reserveMasterRecovery(requestId,input,retry,output);}
+                        public String reserveAttempt(String attemptId,int estimatedInputChars,boolean isRecovery){return reserveMasterAttempt(requestId,attemptId,estimatedInputChars,isRecovery);}
+                        public void confirmAttempt(String attemptId,int actualInputChars,int actualOutputChars,int promptTokens,int outputTokens,int thinkingTokens){transportAccounted.set(true);confirmMasterAttempt(requestId,attemptId,actualInputChars,actualOutputChars,promptTokens,outputTokens,thinkingTokens);}
+                        public void releaseAttempt(String attemptId){releaseMasterAttempt(attemptId);}
+                        public String reserveRecovery(int input,int retry,int output){return "";}
                         public void onUsageMetadata(int promptTokens,int outputTokens,int thinkingTokens){if(aiQuotaGovernor!=null)aiQuotaGovernor.recordTokens(promptTokens,outputTokens,thinkingTokens);}
                         public void onDiscardPreview(){ discardMasterPreview(requestId); }
                         public void onPartial(String rawPartial){remoteMasterProgress(requestId,rawPartial);streamNarrationPartial(requestId,rawPartial);}
-                        public void onSuccess(final String text){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;prefs.edit().putString("gemini_connection_state","online").putLong("gemini_last_ok_at",System.currentTimeMillis()).remove("gemini_last_error").apply();acceptOrRepairNarration(mode,userText,text,sys,key,model,requestId,0);}});}
+                        public void onSuccess(final String text){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;if(transportAccounted.get())pendingAiInputChars=-1;prefs.edit().putString("gemini_connection_state","online").putLong("gemini_last_ok_at",System.currentTimeMillis()).remove("gemini_last_error").apply();acceptOrRepairNarration(mode,userText,text,sys,key,model,requestId,0);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){
                             if(requestId!=aiRequestGeneration)return;
                             boolean localBlock=error!=null&&(error.contains("Limite local atingido")||error.contains("Limite diário local"));
                             prefs.edit().putString("gemini_connection_state",localBlock?"local_budget_blocked":"request_failed").putString("gemini_last_error",error==null?"erro desconhecido":error).apply();
-                            if(aiQuotaGovernor!=null&&!localBlock)aiQuotaGovernor.recordCall(pendingAiInputChars,streamingNarration.length());
+                            if(aiQuotaGovernor!=null&&!localBlock&&!transportAccounted.get())aiQuotaGovernor.recordCall(pendingAiInputChars,streamingNarration.length());
                             if(!"Narrador".equals(mode)&&streamingNarration!=null&&streamingNarration.trim().length()>=160){
                                 String salvaged=PortugueseNarrationSanitizer.sanitize(completeNarrationSafely(streamingNarration));
                                 JSONObject salvagedEnvelope=new JSONObject();
@@ -9514,11 +9518,15 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 if(aiQuotaGovernor==null||aiQuotaGovernor.canCall(repairInputChars)){
                     stopProgressiveVoice();
                     setStatus("Revisão única do Mestre: "+problem);streamingNarration="";lastStreamUiLength=0;lastStreamUiAt=0L;lastStreamPostAt=0L;
+                    final java.util.concurrent.atomic.AtomicBoolean repairAccounted=new java.util.concurrent.atomic.AtomicBoolean(false);
                     gemini.generateTextWithFilesStreaming(key,model,"BRAS_SINGLE_CALL "+(isMystaraWorld()?"":"BRAS_DIRECT_TURN ")+"BRAS_BOUNDED_REPAIR "+repairSystem,repairPrompt,new ArrayList<String>(),new GeminiService.StreamingTextCallback(){
-                        public String reserveRecovery(int input,int retry,int output){return reserveMasterRecovery(requestId,input,retry,output);}
+                        public String reserveAttempt(String attemptId,int estimatedInputChars,boolean isRecovery){return reserveMasterAttempt(requestId,attemptId,estimatedInputChars,isRecovery);}
+                        public void confirmAttempt(String attemptId,int actualInputChars,int actualOutputChars,int promptTokens,int outputTokens,int thinkingTokens){repairAccounted.set(true);confirmMasterAttempt(requestId,attemptId,actualInputChars,actualOutputChars,promptTokens,outputTokens,thinkingTokens);}
+                        public void releaseAttempt(String attemptId){releaseMasterAttempt(attemptId);}
+                        public String reserveRecovery(int input,int retry,int output){return "";}
                         public void onDiscardPreview(){ discardMasterPreview(requestId); }
                         public void onPartial(String partial){remoteMasterProgress(requestId,partial);streamNarrationPartial(requestId,partial);}
-                        public void onSuccess(final String repairedRaw){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;if(rebuildEnvelope){if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());acceptOrRepairNarration(mode,originalUserText,repairedRaw,systemPrompt,key,model,requestId,repairAttempt+1);return;}String repaired="";try{JSONObject rep=parseAiEnvelope(repairedRaw);repaired=PortugueseNarrationSanitizer.sanitize(completeNarrationSafely(rep.optString("narration",repairedRaw)));}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao interpretar revisão narrativa; preservando a cena original.",ignored);}if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());try{if(repaired.length()>=repairMinLength)stableEnvelope.put("narration",repaired);stableEnvelope.put("narrative_quality_repair",problem);}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao registrar revisão narrativa.",ignored);}acceptOrRepairNarration(mode,originalUserText,stableEnvelope.toString(),systemPrompt,key,model,requestId,repairAttempt+1);}});}
+                        public void onSuccess(final String repairedRaw){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;if(rebuildEnvelope){if(aiQuotaGovernor!=null&&!repairAccounted.get())aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());acceptOrRepairNarration(mode,originalUserText,repairedRaw,systemPrompt,key,model,requestId,repairAttempt+1);return;}String repaired="";try{JSONObject rep=parseAiEnvelope(repairedRaw);repaired=PortugueseNarrationSanitizer.sanitize(completeNarrationSafely(rep.optString("narration",repairedRaw)));}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao interpretar revisão narrativa; preservando a cena original.",ignored);}if(aiQuotaGovernor!=null&&!repairAccounted.get())aiQuotaGovernor.recordCall(repairInputChars,repairedRaw==null?0:repairedRaw.length());try{if(repaired.length()>=repairMinLength)stableEnvelope.put("narration",repaired);stableEnvelope.put("narrative_quality_repair",problem);}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha ao registrar revisão narrativa.",ignored);}acceptOrRepairNarration(mode,originalUserText,stableEnvelope.toString(),systemPrompt,key,model,requestId,repairAttempt+1);}});}
                         public void onError(final String error){ui.post(new Runnable(){public void run(){if(requestId!=aiRequestGeneration)return;try{stableEnvelope.put("narration",draft);stableEnvelope.put("narrative_quality_repair_failed",error);}catch(Exception ignored){AppLog.ignored("NarrativeDirector","Falha tolerada ao registrar revisão indisponível.",ignored);}acceptOrRepairNarration(mode,originalUserText,stableEnvelope.toString(),systemPrompt,key,model,requestId,repairAttempt+1);}});}
                     });
                     return;
@@ -9615,17 +9623,23 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private int countNarrationWords(String text){String clean=text==null?"":text.trim();if(clean.length()==0)return 0;return clean.split("\\s+").length;}
     private int countNarrationParagraphs(String text){String clean=text==null?"":text.trim();if(clean.length()==0)return 0;String[] blocks=clean.split("\\r?\\n\\s*");int count=0;for(String block:blocks)if(block!=null&&block.trim().length()>0)count++;return Math.max(1,count);}
 
-    private String reserveMasterRecovery(long id,int input,int retry,int output){
+    private String reserveMasterAttempt(long id,String attemptId,int estimatedInputChars,boolean isRecovery){
         if(id!=aiRequestGeneration||remoteMasterRequest!=id)return "O turno já foi encerrado.";
         if(aiQuotaGovernor==null)return "";
         synchronized(aiQuotaGovernor){
-            if(AiQuotaGovernor.RECOVERY_OFF.equals(aiQuotaGovernor.recoveryPolicy()))
+            if(isRecovery&&AiQuotaGovernor.RECOVERY_OFF.equals(aiQuotaGovernor.recoveryPolicy()))
                 return "Recuperação automática desativada em Config. Sua ação foi preservada.";
-            AiQuotaGovernor.AttemptReservation res=aiQuotaGovernor.reserveAttempt("turn-"+id,"recovery-"+id,Math.max(0,retry));
-            if(!res.allowed)return res.message;
-            aiQuotaGovernor.confirmAttempt(res.attemptId,Math.max(0,retry),Math.max(0,output),0,0,0);
-            return "";
+            AiQuotaGovernor.AttemptReservation res=aiQuotaGovernor.reserveAttempt("turn-"+id,attemptId,Math.max(0,estimatedInputChars));
+            return res.allowed?"":res.message;
         }
+    }
+    private void confirmMasterAttempt(long id,String attemptId,int actualInputChars,int actualOutputChars,int promptTokens,int outputTokens,int thinkingTokens){
+        if(aiQuotaGovernor==null)return;
+        aiQuotaGovernor.confirmAttempt(attemptId,Math.max(0,actualInputChars),Math.max(0,actualOutputChars),promptTokens,outputTokens,thinkingTokens);
+    }
+    private void releaseMasterAttempt(String attemptId){
+        if(aiQuotaGovernor==null)return;
+        aiQuotaGovernor.releaseAttempt(attemptId);
     }
     private void discardMasterPreview(long id){
         remoteMasterProgress(id,"recovery");
