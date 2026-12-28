@@ -37,6 +37,11 @@ jobs:
           SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -path '*/bin/sdkmanager' -type f | sort -V | tail -n 1)"
           test -x "$SDKMANAGER"
           timeout --signal=TERM --kill-after=20s 8m "$SDKMANAGER" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+      - name: Cache Robolectric Android 35 runtime
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric/android-all-instrumented/15-robolectric-12650502-i7
+          key: robolectric-android-35-15-robolectric-12650502-i7-v1
       - name: Prepare Robolectric Android 35 runtime
         shell: bash
         run: |
@@ -46,14 +51,28 @@ jobs:
           REL="org/robolectric/$ARTIFACT/$VERSION"
           DEST="$HOME/.m2/repository/$REL"
           mkdir -p "$DEST"
+          MIRRORS=(
+            "https://maven-central.storage-download.googleapis.com/maven2"
+            "https://repo.maven.apache.org/maven2"
+          )
+          download_with_mirrors() {
+            local rel_file="$1"
+            local out_file="$2"
+            for base in "${MIRRORS[@]}"; do
+              if curl --fail --silent --show-error --location --retry 3 --retry-all-errors --retry-delay 2 --connect-timeout 15 --max-time 120 "$base/$rel_file" -o "$out_file"; then
+                return 0
+              fi
+              echo "Mirror failed ($base/$rel_file), trying next..." >&2
+            done
+            return 1
+          }
           for ext in pom jar; do
             FILE="$ARTIFACT-$VERSION.$ext"
-            URL="https://repo.maven.apache.org/maven2/$REL/$FILE"
-            curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 300 "$URL.sha512" -o "$DEST/$FILE.sha512.tmp"
+            download_with_mirrors "$REL/$FILE.sha512" "$DEST/$FILE.sha512.tmp"
             HASH="$(awk '{print $1}' "$DEST/$FILE.sha512.tmp")"
             [[ "$HASH" =~ ^[0-9a-fA-F]{128}$ ]]
             if ! printf '%s  %s\n' "$HASH" "$DEST/$FILE" | sha512sum -c --status; then
-              curl --fail --silent --show-error --location --retry 5 --retry-all-errors --retry-delay 3 --connect-timeout 15 --max-time 300 "$URL" -o "$DEST/$FILE.tmp"
+              download_with_mirrors "$REL/$FILE" "$DEST/$FILE.tmp"
               printf '%s  %s\n' "$HASH" "$DEST/$FILE.tmp" | sha512sum -c -
               mv "$DEST/$FILE.tmp" "$DEST/$FILE"
             fi
