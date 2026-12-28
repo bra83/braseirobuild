@@ -9996,14 +9996,18 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             final ArrayList<String> reviewActors=new ArrayList<>();
             env.remove("_party_review");
             if(!nonAdvancing&&!masterSideQueryActive&&!isMystaraWorld()&&"Narrador".equals(lastAiMode)&&PartyTurnBatch.isBatch(action)){
+                JSONObject verifiedPrior=verifiedPartyCheck(action);
                 JSONObject checkEnvelope=new JSONObject().put("narration",calculatedNarration)
                     .put("pending_test",env.optJSONObject("pending_test"))
                     .put("individual_results",rawAgencyEnvelope.optJSONArray("individual_results"));
-                String incomplete=PartyResolution.blocker(action,checkEnvelope,verifiedPartyCheck(action),reviewActors);
+                String incomplete=PartyResolution.blocker(action,checkEnvelope,verifiedPrior,reviewActors);
                 if(!incomplete.isEmpty()){
-                    ui.post(()->{if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";
-                        markMasterRequestFailed("Narrador",action,activeInputChannel(),"NARRATIVA: "+incomplete+" Nenhuma consequência foi aplicada.",false);});
-                    return;
+                    String rawIncomplete=PartyResolution.blocker(action,rawAgencyEnvelope,verifiedPrior,reviewActors);
+                    if(!rawIncomplete.isEmpty()){
+                        ui.post(()->{if(requestGen!=aiRequestGeneration)return;aiBusy=false;streamingNarration="";
+                            markMasterRequestFailed("Narrador",action,activeInputChannel(),"NARRATIVA: "+incomplete+" Nenhuma consequência foi aplicada.",false);});
+                        return;
+                    }
                 }
             }
             JSONArray newCast;

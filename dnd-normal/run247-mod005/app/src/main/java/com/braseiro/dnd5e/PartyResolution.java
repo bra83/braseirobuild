@@ -70,6 +70,74 @@ final class PartyResolution {
         }
         return waiting;
     }
+    enum OutcomeStatus {
+        SUCCESS, FAILURE, PARTIAL, BLOCKED, NO_EFFECT, PENDING_CHECK, PENDING_DECISION, UNKNOWN;
+        static OutcomeStatus parse(String raw){
+            String s=fold(raw).replace(' ','_');
+            switch(s){
+                case "success": case "sucesso": case "ok": return SUCCESS;
+                case "failure": case "falha": case "fracasso": return FAILURE;
+                case "partial": case "parcial": case "progresso_parcial": return PARTIAL;
+                case "blocked": case "impedimento": case "impedido": return BLOCKED;
+                case "no_effect": case "sem_efeito": case "ausencia_de_efeito": case "ausencia_de_efeito_justificada": return NO_EFFECT;
+                case "pending_check": case "pending_test": case "teste_pendente": return PENDING_CHECK;
+                case "pending_decision": case "decisao_pendente": return PENDING_DECISION;
+                default: return UNKNOWN;
+            }
+        }
+        boolean isResolved(){return this!=UNKNOWN;}
+    }
+
+    static final class ActorOutcome {
+        final String character;
+        final String action;
+        final OutcomeStatus status;
+        final String summary;
+        final String evidence;
+        final boolean structured;
+        ActorOutcome(String character,String action,OutcomeStatus status,String summary,String evidence,boolean structured){
+            this.character=character;this.action=action;this.status=status;
+            this.summary=summary==null?"":summary.trim();
+            this.evidence=evidence==null?"":evidence.trim();
+            this.structured=structured;
+        }
+    }
+
+    static Map<String,ActorOutcome> parseStructuredOutcomes(String batchAction,JSONObject env){
+        Map<String,ActorOutcome> out=new LinkedHashMap<>();
+        JSONArray proofs=env==null?null:env.optJSONArray("individual_results");
+        if(proofs==null)return out;
+        Map<String,String> declared=PartyTurnBatch.parse(batchAction);
+        for(int i=0;i<proofs.length();i++){
+            JSONObject item=proofs.optJSONObject(i);
+            if(item==null)continue;
+            String who=item.optString("character","").trim();
+            if(who.isEmpty())continue;
+            String matchedName=who;
+            String matchedAction=item.optString("action","").trim();
+            for(Map.Entry<String,String> d:declared.entrySet()){
+                if(fold(d.getKey()).equals(fold(who))){
+                    matchedName=d.getKey();
+                    if(matchedAction.isEmpty())matchedAction=d.getValue();
+                    break;
+                }
+            }
+            OutcomeStatus status=OutcomeStatus.parse(item.optString("status",""));
+            String summary=item.optString("summary",item.optString("outcome","")).trim();
+            String evidence=item.optString("evidence","").trim();
+            if(status==OutcomeStatus.UNKNOWN&&evidence.length()>=12)status=OutcomeStatus.SUCCESS;
+            out.put(fold(matchedName),new ActorOutcome(matchedName,matchedAction,status,summary,evidence,true));
+        }
+        return out;
+    }
+
+    static boolean isAttemptOnly(String text){
+        String s=fold(text);
+        if(s.isEmpty())return true;
+        return s.matches(".*\\b(?:vou verificar|vou usar|posso usar|pretendo|vou tentar|tenta captar|tenta ouvir|tenta escutar|busca tracos|avalia a velocidade|para verificar|para identificar)\\b.*")
+            &&!s.matches(".*\\b(?:mas|porem|contudo|descobre|conclui|identifica|reconhece|encontra|constata|percebe que|nao consegue|nao ha|impossivel|responde|recebe)\\b.*");
+    }
+
     static String instruction(String action,JSONObject prior){
         Map<String,String> waiting=remaining(action,prior);
         String base="\nRESOLUÇÃO SIMULTÂNEA. Todas as declarações pertencem ao mesmo instante. Não repita a intenção em fala de companheiro. Não cobre novamente dados já verificados. ";
@@ -83,7 +151,9 @@ final class PartyResolution {
         return base+"Se ainda houver outro risco relevante solicite somente o teste devido com alvo. Caso contrário, conclua TODAS as declarações, inclusive as dos dados anteriores. "
             +"Um parágrafo por autor começando por Nome, você. Diga o que foi descoberto, o que mudou, uma falha concreta, impedimento ou progresso mensurável. "
             +"Para buscas indique o que encontrou ou o limite do que conseguiu verificar. Para previsões dê uma estimativa ou explique por que foi impossível. "
-            +"Para perguntas inclua a resposta do interlocutor no mesmo parágrafo. Para tarefas comuns diga em que estado ficaram os objetos ou a situação. Inclua no JSON também individual_results como lista de objetos com character (nome exato) e evidence (frase de resultado copiada literalmente do respectivo parágrafo). Não escreva os campos na prosa.";
+            +"Para perguntas inclua a resposta do interlocutor no mesmo parágrafo. Para tarefas comuns diga em que estado ficaram os objetos ou a situação. "
+            +"Inclua obrigatoriamente no JSON o campo individual_results como lista com um objeto por personagem contendo: character (nome exato), action (resumo da ação), "
+            +"status (success|failure|partial|blocked|no_effect|pending_check|pending_decision), summary (desfecho concreto) e evidence (trecho correspondente da prosa). Não escreva esses campos na prosa.";
     }
     static boolean concrete(String passage){
         for(String sentence:passage.split("[.!?;\\n]+")){
@@ -107,6 +177,16 @@ final class PartyResolution {
             if(!answer.matches("^(?:vou tentar|vou verificar|tento|pretendo|deixe me ver)\\b.*"))return true;
         }
         return false;
+    }
+    private static boolean structuredOutcomeMatchesProse(ActorOutcome outcome,String name,String view,String fullStory){
+        if(outcome==null||!outcome.status.isResolved())return false;
+        String claim=!outcome.evidence.isEmpty()?outcome.evidence:outcome.summary;
+        if(claim.length()<8||isAttemptOnly(claim))return false;
+        if(!outcome.evidence.isEmpty()){
+            String fEv=fold(outcome.evidence);
+            if(fEv.length()>=10&&!fold(view).contains(fEv)&&!fold(fullStory).contains(fEv))return false;
+        }
+        return SceneSessionContinuity.mentions(fullStory,name);
     }
     static String problem(String action,JSONObject env,JSONObject prior){
         return assess(action,env,prior,null);
@@ -147,23 +227,17 @@ final class PartyResolution {
             return "";
         }
         List<String> missing=new ArrayList<>();
-        JSONArray proofs=env.optJSONArray("individual_results");
+        Map<String,ActorOutcome> structured=parseStructuredOutcomes(action,env);
         for(Map.Entry<String,String> e:views.entrySet()){
             String view=e.getValue(),name=e.getKey();
+            ActorOutcome outcome=structured.get(fold(name));
+            if(structuredOutcomeMatchesProse(outcome,name,view,story))continue;
             if(concrete(view)||spokenReply(name,PartyTurnBatch.declarationFor(action,name),view,views.keySet()))continue;
-            boolean proved=false;
-            for(int i=0;proofs!=null&&i<proofs.length();i++){
-                JSONObject proof=proofs.optJSONObject(i);if(proof==null||!fold(proof.optString("character")).equals(fold(name)))continue;
-                String quote=fold(proof.optString("evidence"));
-                if(quote.length()>=12&&fold(view).contains(quote)&&!quote.matches(".*\\b(?:tenta|busca|procura|observa|avalia|examina|tentando|avaliando|vou|posso|pretende|para verificar|para identificar)\\b.*"))proved=true;
-            }
-            if(!proved){
-                boolean named=SceneSessionContinuity.mentions(story,name);
-                boolean checkBound=!requested(PartyTurnBatch.declarationFor(action,name)).isEmpty()
-                    || (prior!=null&&fold(name).equals(fold(prior.optString("character"))));
-                if(review!=null&&named&&!checkBound)review.add(name);
-                else missing.add(name);
-            }
+            boolean named=SceneSessionContinuity.mentions(story,name);
+            boolean checkBound=!requested(PartyTurnBatch.declarationFor(action,name)).isEmpty()
+                || (prior!=null&&fold(name).equals(fold(prior.optString("character"))));
+            if(review!=null&&named&&!checkBound)review.add(name);
+            else missing.add(name);
         }
         return missing.isEmpty()?"":"A resposta omitiu um participante ou deixou o resultado de um teste sem confirmação. Confira "+String.join(", ",missing)+".";
     }
