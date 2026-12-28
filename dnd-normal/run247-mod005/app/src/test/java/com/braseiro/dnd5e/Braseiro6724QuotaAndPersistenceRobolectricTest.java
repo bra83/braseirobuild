@@ -84,16 +84,29 @@ public final class Braseiro6724QuotaAndPersistenceRobolectricTest {
         prefs.edit()
                 .putInt("ai_daily_call_limit", 10)
                 .putInt("ai_daily_char_limit", 100000)
+                .putInt("ai_daily_tts_limit", 2)
                 .putInt("ai_calls_today", 10)
                 .putInt("ai_input_chars_today", 100000)
+                .putInt("ai_tts_calls_today", 2)
                 .commit();
 
         assertFalse(gov.canCall(1000));
+        assertFalse(gov.canCallTts(1));
+        assertTrue(gov.economyMode());
+        assertTrue(gov.criticalMode());
+
         gov.setLocalBudgetEnabled(false);
-        assertTrue("Unlimited local budget must allow calls", gov.canCall(500000));
+        assertTrue("Unlimited local budget must allow text calls", gov.canCall(500000));
+        assertTrue("Unlimited local budget must allow TTS calls", gov.canCallTts(10));
+        assertFalse("Unlimited local budget must disable economy throttling", gov.economyMode());
+        assertFalse("Unlimited local budget must disable critical throttling", gov.criticalMode());
+
         AiQuotaGovernor.AttemptReservation res = gov.reserveAttempt("turn-u", "att-u", 500000);
         assertTrue(res.allowed);
         assertTrue(res.unlimited);
+        // Unsent release does NOT increment callsToday
+        int beforeCalls = gov.callsToday();
         gov.releaseAttempt("att-u");
+        assertEquals(beforeCalls, gov.callsToday());
     }
 }

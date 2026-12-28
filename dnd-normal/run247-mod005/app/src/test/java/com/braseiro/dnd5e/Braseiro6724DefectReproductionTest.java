@@ -14,8 +14,7 @@ import java.util.Map;
 import static org.junit.Assert.*;
 
 /**
- * Automated reproductions and acceptance regressions for Braseiro D&D 6.7.24
- * covering confirmed 6.7.23 defects and key scenarios from the 40-case matrix.
+ * Automated reproductions and 40-scenario acceptance regressions for Braseiro D&D 6.7.24.
  */
 public final class Braseiro6724DefectReproductionTest {
 
@@ -28,20 +27,15 @@ public final class Braseiro6724DefectReproductionTest {
     public void defect01_singleCallAllowedWhenBalanceCoversOneCallAndReproduces15840Deficit() {
         int first = 20000;
         int retry = 20000;
-        long charsLeft = (long) first + retry - 15840L; // 24,160 chars available (> 20,000 needed for 1 call)
-        assertEquals("A single call that fits remaining balance must not be blocked",
-                "", RemoteMasterTransportPolicy.budgetProblem(1, charsLeft, first, retry));
+        long charsLeft = (long) first + retry - 15840L;
+        assertEquals("", RemoteMasterTransportPolicy.budgetProblem(1, charsLeft, first, retry));
 
-        // Exact balance for 1 call passes; 1 unit below fails with exact deficit = 1
         assertEquals("", RemoteMasterTransportPolicy.singleAttemptBudgetProblem(1, 20000L, 20000));
         String oneBelow = RemoteMasterTransportPolicy.singleAttemptBudgetProblem(1, 19999L, 20000);
-        assertTrue("Expected 'Limite local atingido' and 'faltam 1': " + oneBelow,
-                oneBelow.contains("Limite local atingido") && oneBelow.contains("faltam 1 "));
+        assertTrue(oneBelow.contains("Limite local atingido") && oneBelow.contains("faltam 1 "));
 
-        // Genuine 15,840 deficit for a single attempt reports exact deficit clearly
         String deficit15840 = RemoteMasterTransportPolicy.singleAttemptBudgetProblem(1, 4160L, 20000);
-        assertTrue("Expected exact 15840 deficit: " + deficit15840,
-                deficit15840.contains("Limite local atingido") && deficit15840.contains("15840"));
+        assertTrue(deficit15840.contains("Limite local atingido") && deficit15840.contains("15840"));
     }
 
     @Test
@@ -62,26 +56,60 @@ public final class Braseiro6724DefectReproductionTest {
                 .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray().put(new JSONObject().put("text", "Ação")))))
                 .put("generationConfig", new JSONObject().put("maxOutputTokens", 1800).put("responseMimeType", "application/json"));
         JSONObject prepared = GeminiService.turnBody(base, "gemini-3.5-flash", false);
-        assertTrue("gemini-3.x turn must keep >= 16384 output token headroom",
-                prepared.getJSONObject("generationConfig").optInt("maxOutputTokens", 0) >= 16384);
+        assertTrue(prepared.getJSONObject("generationConfig").optInt("maxOutputTokens", 0) >= 16384);
 
         JSONObject prosePrepared = GeminiService.prepareProseTurnBody(base, "gemini-3.5-flash", false);
         assertEquals("text/plain", prosePrepared.getJSONObject("generationConfig").optString("responseMimeType"));
-        assertTrue("Prose turn must preserve >= 16384 maxOutputTokens",
-                prosePrepared.getJSONObject("generationConfig").optInt("maxOutputTokens", 0) >= 16384);
+        assertTrue(prosePrepared.getJSONObject("generationConfig").optInt("maxOutputTokens", 0) >= 16384);
 
         GeminiService.applyTurnThinking(prosePrepared, "gemini-3.5-flash");
         assertEquals("LOW", prosePrepared.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getString("thinkingLevel"));
 
         JSONObject g25 = GeminiService.prepareProseTurnBody(base, "gemini-2.5-flash", false);
-        assertTrue("gemini-2.5 turn must keep >= 8192 output token headroom",
-                g25.getJSONObject("generationConfig").optInt("maxOutputTokens", 0) >= 8192);
+        assertTrue(g25.getJSONObject("generationConfig").optInt("maxOutputTokens", 0) >= 8192);
         GeminiService.applyTurnThinking(g25, "gemini-2.5-flash");
         assertEquals(1024, g25.getJSONObject("generationConfig").getJSONObject("thinkingConfig").getInt("thinkingBudget"));
     }
 
     @Test
-    public void defect04_batchResolutionAcceptsNaturalProseAndCrossParagraphKoteReply() throws Exception {
+    public void defect04_structuredPerActorOutcomesPassWithoutVerbRegexDependency() throws Exception {
+        Map<String, String> actions = new LinkedHashMap<>();
+        actions.put("Kvothe", "Troco um olhar silencioso com o estalajadeiro.");
+        actions.put("Wilem", "Permaneço em vigília discreta junto ao pilar.");
+        actions.put("Auri", "Deixo a pétala sobre o peitoril.");
+        actions.put("Simmon", "Anoto o trajeto no verso do pergaminho.");
+        String batch = PartyTurnBatch.build(actions);
+
+        // Prose intentionally avoids hardcoded regex verb list; resolution is verified via structured individual_results!
+        String narration = "Kvothe cruza o olhar com Kote por um instante calmo.\n"
+                + "Wilem mantém a postura firme junto ao pilar de carvalho.\n"
+                + "Auri pousa a pétala seca na madeira úmida da janela.\n"
+                + "Simmon rabisca as curvas do rio no verso do mapa.";
+        JSONArray results = new JSONArray()
+                .put(new JSONObject().put("character", "Kvothe").put("status", "partial")
+                        .put("summary", "Kote retribui o olhar sem falar").put("evidence", "cruza o olhar com Kote"))
+                .put(new JSONObject().put("character", "Wilem").put("status", "no_effect")
+                        .put("summary", "Nenhuma ameaça visível no salão").put("evidence", "mantém a postura firme"))
+                .put(new JSONObject().put("character", "Auri").put("status", "success")
+                        .put("summary", "Pétala deixada no peitoril").put("evidence", "pousa a pétala seca"))
+                .put(new JSONObject().put("character", "Simmon").put("status", "success")
+                        .put("summary", "Trajeto registrado no pergaminho").put("evidence", "rabisca as curvas do rio"));
+
+        JSONObject env = new JSONObject().put("narration", narration).put("individual_results", results);
+        List<String> review = new ArrayList<>();
+        assertEquals("", PartyResolution.blocker(batch, env, null, review));
+        assertTrue("Structured per-actor outcomes must resolve cleanly without review: " + review, review.isEmpty());
+
+        // Attempt-only structured summary is still rejected!
+        JSONArray fakeResults = new JSONArray()
+                .put(new JSONObject().put("character", "Kvothe").put("status", "success")
+                        .put("summary", "Vou tentar verificar depois").put("evidence", "vou verificar"));
+        JSONObject fakeEnv = new JSONObject().put("narration", "Kvothe vai verificar depois.").put("individual_results", fakeResults);
+        assertFalse(PartyResolution.blocker(batch, fakeEnv, null, review).isEmpty());
+    }
+
+    @Test
+    public void defect04b_batchResolutionAcceptsNaturalProseAndCrossParagraphKoteReply() throws Exception {
         Map<String, String> actions = new LinkedHashMap<>();
         actions.put("Kvothe", "Pergunto a Kote se a estrada está livre.");
         actions.put("Wilem", "Acomodo o caldeirão perto da lareira.");
@@ -93,7 +121,7 @@ public final class Braseiro6724DefectReproductionTest {
         JSONObject env = new JSONObject().put("narration", narration);
         List<String> review = new ArrayList<>();
         assertEquals("", PartyResolution.blocker(batch, env, null, review));
-        assertTrue("Valid resolved prose must not demand review for Kvothe or Wilem: " + review, review.isEmpty());
+        assertTrue(review.isEmpty());
     }
 
     @Test
@@ -106,8 +134,7 @@ public final class Braseiro6724DefectReproductionTest {
                 .put("location", "Pousada Marco do Percurso")
                 .put("weather", "Tempestade")
                 .put("clock_hour", 9.6);
-        assertFalse("Unchanged scene_state must not count as a real scene change",
-                SceneReview.hasVisibleChanges(before, unchangedNext));
+        assertFalse(SceneReview.hasVisibleChanges(before, unchangedNext));
     }
 
     @Test
@@ -120,10 +147,10 @@ public final class Braseiro6724DefectReproductionTest {
                         .put(new JSONObject().put("character", "Auri").put("resource_name", "Forma Selvagem").put("resource_delta", -1))
                         .put(new JSONObject().put("character", "Wilem").put("add_item", "Hortelã silvestre")));
         String summary = SceneReview.describeEnvelope(before, env);
-        assertTrue("Should show concrete clock diff 09:36 -> 09:42: " + summary, summary.contains("09:36 → 09:42"));
-        assertTrue("Should show Wild Shape cost: " + summary, summary.contains("Forma Selvagem"));
-        assertTrue("Should show item received: " + summary, summary.contains("Hortelã silvestre"));
-        assertFalse("Must not show generic 'estado da cena': " + summary, summary.toLowerCase().contains("estado da cena"));
+        assertTrue(summary.contains("09:36 → 09:42"));
+        assertTrue(summary.contains("Forma Selvagem"));
+        assertTrue(summary.contains("Hortelã silvestre"));
+        assertFalse(summary.toLowerCase().contains("estado da cena"));
     }
 
     @Test
@@ -148,12 +175,16 @@ public final class Braseiro6724DefectReproductionTest {
     }
 
     @Test
-    public void matrix19_20_21_transportHandles503RetryAfter429QuotaAndLocalBudgetNever403() throws Exception {
+    public void matrix19_20_21_transportHandles503RetryAfter429QuotaAndModelPriorityPolicy() throws Exception {
         assertEquals(2000L, MasterRemoteRecovery.parseRetryAfterMs("2"));
         assertEquals(15000L, MasterRemoteRecovery.parseRetryAfterMs("120"));
         assertEquals(0L, MasterRemoteRecovery.parseRetryAfterMs(null));
 
-        // LocalBudgetFailure is never HTTP 403 and is never retried
+        // Preferred model is always first; sole automatic fallback is flash-lite (never more expensive)
+        List<String> order = GeminiTextModelPriority.ordered("gemini-3.5-flash");
+        assertEquals(Arrays.asList("gemini-3.5-flash", "gemini-3.5-flash-lite"), order);
+
+        // LocalBudgetFailure is never HTTP 403 and never retries
         List<String> localCalls = new ArrayList<>();
         try {
             MasterRemoteRecovery.sceneTurn(Arrays.asList("flash", "lite"), (m, r, t) -> {
@@ -181,6 +212,16 @@ public final class Braseiro6724DefectReproductionTest {
             assertEquals(1, quotaCalls.size());
         }
 
+        // 503 followed by success recovers cleanly with Retry-After respected
+        List<String> calls503 = new ArrayList<>();
+        MasterRemoteRecovery.Result recovered = MasterRemoteRecovery.sceneTurn(Arrays.asList("gemini-3.5-flash", "gemini-3.5-flash-lite"), (m, r, t) -> {
+            calls503.add(m + "/" + r);
+            if ("gemini-3.5-flash".equals(m)) throw new MasterRemoteRecovery.Failure(503, "Service Unavailable", 500L, false);
+            return SceneReply.complete(VALID_RAW);
+        }, true, () -> calls503.add("discard"));
+        assertEquals("gemini-3.5-flash-lite", recovered.model);
+        assertEquals(Arrays.asList("gemini-3.5-flash/STREAM", "discard", "gemini-3.5-flash-lite/DIRECT"), calls503);
+
         // Persistent 503 reports clear overload message
         try {
             MasterRemoteRecovery.sceneTurn(Collections.singletonList("flash"), (m, r, t) -> {
@@ -206,13 +247,10 @@ public final class Braseiro6724DefectReproductionTest {
                 new JSONObject().put("name", "Wilem")
         );
 
-        // 02 Question to GM freezes world
         assertTrue(DndTurnEngine.route("Quem está no salão?", "PLAYER_ACTION", inn, party).frozen);
-        // 03 Question to Kote is dialogue in scene (does not freeze as GM meta-question)
         assertFalse(DndTurnEngine.route("Pergunto a Kote se a estrada está livre.", "PLAYER_ACTION", inn, party).frozen);
-        // 15 Rule consultation freezes world
+        assertFalse(DndTurnEngine.route("Kvothe: Acalmo os ânimos e convido Simmon para examinar o mapa. Vamos?", "PLAYER_ACTION", inn, party).frozen);
         assertTrue(DndTurnEngine.route("Qual regra rege Percepção passiva?", "PLAYER_ACTION", inn, party).frozen);
-        // 04 Kote species caption resolves to HUMANO
         assertEquals("HUMANO", NpcSpeciesLabel.resolve("Kote", inn, null, null));
     }
 }
