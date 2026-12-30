@@ -372,11 +372,11 @@ jobs:
           done
           sleep 10
           adb_cmd install -r -t harness/*.apk
-          for stage in seed soak verify; do
+          for stage in uiSeed uiDiscard uiReseed uiApply uiVerify seed soak verify; do
             phase "Android persistence: $stage"
             adb_cmd shell am force-stop "$PACKAGE"
-            timeout 12m "$ADB" shell am instrument -w -r -e phase "$stage" "$PACKAGE.test/$PACKAGE.DeviceSoak" | tee "smoke/$stage.txt"
-            grep -F "braseiro=OK_$stage" "smoke/$stage.txt"
+            timeout 12m "$ADB" shell am instrument -w -r -e phase "$stage" "$PACKAGE.test/$PACKAGE.DeviceSoak" | tee -a "smoke/$stage.txt"
+            tail -n 12 "smoke/$stage.txt" | grep -F "braseiro=OK_$stage"
           done
           adb_cmd logcat -d -b crash > smoke/final-crash.txt
           if grep -F "Process: $PACKAGE," smoke/final-crash.txt; then exit 1; fi

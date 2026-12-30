@@ -6760,6 +6760,9 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 .put("audio",String.valueOf(lastAudioPlan)).put("visual",lastVisualPrompt)
                 .put("pending",String.valueOf(pendingTest)).put("previousPrompt",lastPrompt);
             provisionalNarrativeTransactionId=id;
+            activeMasterPlan=saved.plan();
+            if(masterOrchestrator!=null)masterOrchestrator.setActivePlanForValidation(activeMasterPlan);
+            pendingAiInputChars=-1;
             lastPrompt=saved.action;
             lastNarration=saved.narration;
             lastVisualPrompt=saved.ui.optString("visual","");
@@ -10293,7 +10296,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     env.remove("_host_saved_review_v1");
                     transactionId = nonAdvancing ? stateTransactionManager.stage(env, calculatedNarration, action)
                         : SceneReviewResume.stage(db,stateTransactionManager,env,calculatedNarration,action,
-                            newOptions,newCast,newVisualPrompt,newAudioPlan,newPendingTest);
+                            newOptions,newCast,newVisualPrompt,newAudioPlan,newPendingTest,activeMasterPlan);
                     if (transactionId <= 0) {
                         changes = false;
                         nonAdvancing = true;
@@ -10588,6 +10591,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             dialog.show();
         }catch(Throwable error){
             AppLog.e("TransactionReview","Não foi possível abrir a revisão de consequências.",error);
+            if(provisionalNarrativeBefore.has("previousPrompt"))restoreProvisionalNarration(transactionId);
             setStatus("A cena foi preservada. A revisão de consequências não pôde ser aberta.");
             toast("A revisão não abriu. Nenhuma consequência foi aplicada.");
         }

@@ -18,6 +18,10 @@ public final class DeviceSoak extends Instrumentation {
         Bundle out=new Bundle();
         try{
             Context ctx=getTargetContext();
+            if(phase.startsWith("ui")){
+                uiCheck(ctx);
+                out.putString("braseiro","OK_"+phase);finish(Activity.RESULT_OK,out);return;
+            }
             if("seed".equals(phase))ctx.deleteDatabase(NAME);
             AppDb db=new AppDb(ctx,NAME);
             try{execute(db,out);}finally{db.close();}
@@ -25,11 +29,56 @@ public final class DeviceSoak extends Instrumentation {
             finish(Activity.RESULT_OK,out);
         }catch(Throwable e){out.putString("failure",Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,out);}
     }
+    private void uiCheck(Context ctx)throws Exception{
+        android.content.Intent intent=new android.content.Intent(ctx,MainActivity.class);
+        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        MainActivity activity=(MainActivity)startActivitySync(intent);
+        for(int i=0;i<100 && activity.db==null;i++)SystemClock.sleep(200);
+        SystemClock.sleep(3500);
+        waitForIdleSync();
+        AppDb db=activity.db;
+        check(db!=null,"startup");
+        if(phase.equals("uiSeed")||phase.equals("uiReseed")){
+            stage(db,"Pergunto pela estrada.",TEXT);
+            return;
+        }
+        if(!phase.equals("uiVerify")){
+            long id=SceneReviewResume.latest(db);
+            check(id>0,"UI pending missing");
+            SceneReviewResume proposal=new SceneReviewResume(db,id);
+            java.lang.reflect.Method open=MainActivity.class.getDeclaredMethod("resumeSavedReview",long.class);
+            open.setAccessible(true);
+            Throwable[] error={null};
+            runOnMainSync(()->{try{open.invoke(activity,id);}catch(Throwable ex){error[0]=ex;}});
+            if(error[0]!=null)throw new AssertionError(error[0]);
+            String label=phase.equals("uiDiscard")?"DESCARTAR CENA":"APLICAR TUDO";
+            boolean clicked=false;
+            for(int i=0;i<30&&!clicked;i++){
+                SystemClock.sleep(300);
+                android.view.accessibility.AccessibilityNodeInfo root=getUiAutomation().getRootInActiveWindow();
+                if(root!=null)for(android.view.accessibility.AccessibilityNodeInfo item:root.findAccessibilityNodeInfosByText(label)){
+                    if(label.equalsIgnoreCase(String.valueOf(item.getText()))&&item.performAction(android.view.accessibility.AccessibilityNodeInfo.ACTION_CLICK)){clicked=true;break;}
+                }
+            }
+            check(clicked,"missing dialog button "+label);
+            for(int i=0;i<180 && "pending".equals(db.getPendingTransaction(id).optString("status"));i++)SystemClock.sleep(300);
+            waitForIdleSync();
+            String status=db.getPendingTransaction(id).optString("status");
+            check((phase.equals("uiDiscard")?"discarded":"applied").equals(status),"review status "+status);
+            if(phase.equals("uiDiscard")){
+                check(!TEXT.equals(db.getStoryState().optString("last_narration")),"discard applied");return;
+            }
+            check(db.isSceneCommitCommitted(proposal.envelope.getString("_scene_commit_id")),"no receipt");
+        }
+        check(TEXT.equals(db.getStoryState().optString("last_narration")),"missing canonical story");
+        check(DatabaseUtils.longForQuery(db.getReadableDatabase(),"SELECT count(*) FROM journal WHERE body LIKE '%Pergunto pela estrada%'",null)==1,"journal count");
+    }
     private long stage(AppDb db,String action,String story)throws Exception{
         JSONObject env=new JSONObject().put("_master_validation",new JSONObject().put("valid",true))
             .put("scene_state",new JSONObject().put("location","Pousada"));
         long id=SceneReviewResume.stage(db,new StateTransactionManager(db),env,story,action,
-            new JSONArray().put("Perguntar a Kote"),new JSONArray(),"",new JSONObject(),new JSONObject());
+            new JSONArray().put("Perguntar a Kote"),new JSONArray(),"",new JSONObject(),new JSONObject(),
+                MasterOrchestrator.Plan.forTest(action,"","continuation","PLAYER_ACTION"));
         check(id>0,"stage failed");return id;
     }
     private void settle(AppDb db,long id,SceneReviewResume r,boolean inject)throws Exception{
@@ -70,7 +119,7 @@ public final class DeviceSoak extends Instrumentation {
         long id=SceneReviewResume.latest(db);
         check(id>0,"missing pending");
         SceneReviewResume saved=new SceneReviewResume(db,id);
-        check(TEXT.equals(saved.narration)&&batch.equals(saved.action)&&saved.ui.getJSONArray("options").length()==1,"lost proposal");
+        check(saved.plan()!=null&&batch.equals(saved.plan().declaredAction)&&TEXT.equals(saved.narration)&&batch.equals(saved.action)&&saved.ui.getJSONArray("options").length()==1,"lost proposal");
         try{settle(db,id,saved,true);throw new AssertionError("rollback");}catch(IllegalArgumentException ex){check("injected".equals(ex.getMessage()),"unexpected failure");}
         check(records(db)==0&&"Anterior".equals(db.getStoryState().getString("last_narration")),"partial write");
         settle(db,id,new SceneReviewResume(db,id),false);
@@ -80,6 +129,24 @@ public final class DeviceSoak extends Instrumentation {
         db.saveStoryState(true,"Alterada","","[]","","");
         try{new SceneReviewResume(db,stale);throw new AssertionError("stale accepted");}catch(IllegalStateException expected){}
         new StateTransactionManager(db).discarded(stale);
+        Context ctx=getTargetContext();
+        java.io.File file=new java.io.File(ctx.getCacheDir(),"terrain.png");
+        android.graphics.Bitmap terrain=android.graphics.Bitmap.createBitmap(4096,4096,android.graphics.Bitmap.Config.ARGB_8888);
+        terrain.eraseColor(0xff647c54);
+        try(java.io.FileOutputStream stream=new java.io.FileOutputStream(file)){
+            check(terrain.compress(android.graphics.Bitmap.CompressFormat.PNG,100,stream),"terrain");
+        }
+        terrain.recycle();
+        MapBoardView[] board=new MapBoardView[1];
+        boolean[] loaded={false};
+        runOnMainSync(()->{
+            board[0]=new MapBoardView(ctx);board[0].layout(0,0,1080,1080);
+            loaded[0]=board[0].load(android.net.Uri.fromFile(file));
+        });
+        check(loaded[0],"load map");
+        android.graphics.Bitmap frame=android.graphics.Bitmap.createBitmap(1080,1080,android.graphics.Bitmap.Config.ARGB_8888);
+        android.graphics.Canvas canvas=new android.graphics.Canvas(frame);
+        CampaignSafetyManager safety=new CampaignSafetyManager(ctx,db);
         long start=SystemClock.elapsedRealtime(),peak=0,pss=0;
         for(int i=1;i<=300;i++){
             String story=TEXT+" Turno "+i+".";
@@ -89,6 +156,14 @@ public final class DeviceSoak extends Instrumentation {
             check(reason.isEmpty(),reason);
             long tx=stage(db,input,story);
             settle(db,tx,new SceneReviewResume(db,tx),false);
+            if(i%5==0){
+                int step=i;
+                runOnMainSync(()->{
+                    board[0].focusMapPoint(1000+step*4,1500+step,2f);
+                    board[0].draw(canvas);
+                });
+            }
+            if(i%50==0)check(safety.beforeDestructiveChange("soak").length()>0,"empty snapshot");
             if(i%25==0){
                 db.close();
                 check(story.equals(db.getStoryState().getString("last_narration")),"lost turn "+i);

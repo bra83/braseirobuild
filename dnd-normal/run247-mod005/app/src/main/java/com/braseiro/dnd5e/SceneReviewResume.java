@@ -12,11 +12,20 @@ final class SceneReviewResume {
             .put("scene",db.getSceneState()).put("story",db.getStoryState()));
     }
     static long stage(AppDb db,StateTransactionManager manager,JSONObject env,String narration,String action,
-                      JSONArray options,JSONArray cast,String visual,JSONObject audio,JSONObject test) throws Exception {
+                      JSONArray options,JSONArray cast,String visual,JSONObject audio,JSONObject test,MasterOrchestrator.Plan plan) throws Exception {
         env.remove(KEY);
         JSONObject copy=new JSONObject(env.toString());
         JSONObject ui=new JSONObject().put("revision",revision(db)).put("options",options)
             .put("cast",cast).put("visual",visual).put("audio",audio).put("test",test);
+        // Retain the host decisions needed for commit, never the full prompt or chat.
+        if(plan!=null)ui.put("plan",new JSONObject()
+            .put("tick",plan.localTick).put("cognition",plan.cognitivePlan).put("environment",plan.environmentalPlan)
+            .put("npc",plan.npcTick).put("rules",plan.ruleRetrieval).put("queue",plan.usedPartyQueue)
+            .put("ids",plan.queuedActionIds).put("economy",plan.economy).put("narrative",plan.narrative)
+            .put("intent",plan.narrativeIntent).put("actionHash",plan.actionHash).put("stateHash",plan.stateHash)
+            .put("key",plan.cacheKey).put("occasion",plan.barbaraStoryOccasion).put("location",plan.barbaraLocation)
+            .put("imprint",plan.barbaraImprint).put("channel",plan.inputChannel).put("discovery",plan.discoveryDecision)
+            .put("declared",plan.declaredAction).put("host",plan.hostCheck));
         copy.put(KEY,ui).put("action",action==null?"":action).put("narration",narration==null?"":narration);
         long id=manager.stage(copy,narration,action);
         if(id>0)env.put("_scene_commit_id",copy.getString("_scene_commit_id"));
@@ -28,6 +37,18 @@ final class SceneReviewResume {
             new String[]{db.getActiveMapProfile()})){
             return c.moveToFirst()?c.getLong(0):-1;
         }
+    }
+    MasterOrchestrator.Plan plan(){
+        JSONObject p=ui.optJSONObject("plan");
+        if(p==null)return null;
+        MasterOrchestrator.Plan restored=new MasterOrchestrator.Plan(p.optString("declared",action),"",
+            p.optJSONObject("tick"),p.optJSONObject("cognition"),p.optJSONObject("npc"),p.optJSONObject("environment"),
+            p.optJSONObject("rules"),new JSONObject(),p.optBoolean("queue"),p.optBoolean("economy"),
+            p.optBoolean("narrative"),false,p.optString("intent"),p.optString("actionHash"),p.optString("stateHash"),
+            p.optString("key"),true,"",p.optString("occasion"),p.optString("location"),p.optString("imprint"),
+            p.optString("channel"),p.optJSONObject("discovery"),p.optJSONArray("ids"));
+        if(p.has("host"))restored.hostCheck=p.optJSONObject("host");
+        return restored;
     }
     final JSONObject envelope,ui;
     final String narration,action;
