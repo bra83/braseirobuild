@@ -6739,8 +6739,48 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
           }}).show();
     }
 
+    private void offerSavedReview(LinearLayout panel){
+        if(aiBusy||provisionalNarrativeTransactionId>0||stateTransactionManager==null)return;
+        try{
+            long id=SceneReviewResume.latest(db);
+            if(id<=0)return;
+            SceneReviewResume saved=new SceneReviewResume(db,id);
+            Button review=button("RETOMAR CENA PENDENTE",GOLD);
+            review.setOnClickListener(v->resumeSavedReview(id));
+            panel.addView(review);
+        }catch(Exception ex){AppLog.w("SceneReview","Proposta antiga ou incompatível, recuperação automática ignorada.",ex);}
+    }
+
+    private void resumeSavedReview(long id){
+        if(aiBusy||provisionalNarrativeTransactionId>0||consequenceApplyRunning.get()||!canShowDialog())return;
+        try{
+            SceneReviewResume saved=new SceneReviewResume(db,id);
+            provisionalNarrativeBefore=new JSONObject().put("narration",lastNarration)
+                .put("options",String.valueOf(currentOptions)).put("cast",String.valueOf(currentSceneCastPreview))
+                .put("audio",String.valueOf(lastAudioPlan)).put("visual",lastVisualPrompt)
+                .put("pending",String.valueOf(pendingTest)).put("previousPrompt",lastPrompt);
+            provisionalNarrativeTransactionId=id;
+            lastPrompt=saved.action;
+            lastNarration=saved.narration;
+            lastVisualPrompt=saved.ui.optString("visual","");
+            currentOptions=saved.ui.optJSONArray("options");
+            if(currentOptions==null)currentOptions=new JSONArray();
+            currentSceneCastPreview=saved.ui.optJSONArray("cast");
+            if(currentSceneCastPreview==null)currentSceneCastPreview=new JSONArray();
+            lastAudioPlan=saved.ui.optJSONObject("audio");
+            if(lastAudioPlan==null)lastAudioPlan=new JSONObject();
+            pendingTest=saved.ui.optJSONObject("test");
+            if(pendingTest==null)pendingTest=new JSONObject();
+            showTransactionReviewDialog(id,saved.envelope);
+        }catch(Exception ex){
+            restoreProvisionalNarration(id);
+            toast("A cena mudou ou a proposta está indisponível. Nenhuma alteração aplicada.");
+        }
+    }
+
     private void showNarratorFull(){
         narratorScroll=page("Mestre IA","O Mestre usa o estado real da campanha, cena, fichas, NPCs, mapa, combate, regras e áudio.");final LinearLayout b=body(narratorScroll);
+        offerSavedReview(b);
         LinearLayout modeCard=card();modeCard.addView(text("FERRAMENTAS DO MESTRE",12,GOLD,true));modeCard.addView(text("MODO DE USO",10,MUTED,true));narratorMode=spinner(new String[]{"Narrador","Regras RAW/RAI","Sortear dos livros","Criar encontro","Criar NPC","Preparar sessão"},prefs.getString("ai_mode","Narrador"));modeCard.addView(narratorMode,new LinearLayout.LayoutParams(-1,dp(50)));JSONObject attached;try{attached=attachedManual(activeWorldProfile());}catch(Throwable error){AppLog.e("MestreIA","Falha ao consultar livro prioritário.",error);attached=new JSONObject();}LinearLayout toolRow=new LinearLayout(this);toolRow.setOrientation(LinearLayout.HORIZONTAL);toolRow.setPadding(0,dp(6),0,dp(4));Button rulesChat=smallButton("CONVERSAR SOBRE REGRAS",PANEL2);rulesChat.setTextSize(10);rulesChat.setOnClickListener(new View.OnClickListener(){public void onClick(View v){final EditText q=input("Pergunte sobre uma regra, viagem, combate, magia ou situação da mesa.","",true);new AlertDialog.Builder(MainActivity.this).setTitle("Chat de regras RAW/RAI").setView(q).setNegativeButton("Cancelar",null).setPositiveButton("PERGUNTAR",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String text=q.getText().toString().trim();if(text.length()>0)sendMasterSideQuestion("Consulte os manuais e explique esta regra: "+text);}}).show();}});Button attachBook=smallButton(attached.length()>0?"TROCAR LIVRO":"ANEXAR LIVRO",PANEL2);attachBook.setTextSize(10);attachBook.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showAttachManualDialog();}});toolRow.addView(rulesChat,new LinearLayout.LayoutParams(0,dp(44),1));toolRow.addView(attachBook,new LinearLayout.LayoutParams(0,dp(44),1));modeCard.addView(toolRow);if(attached.length()>0){TextView bookStatus=text("Livro prioritário: "+manualDisplayTitle(attached)+" • o índice local também pesquisa os demais livros prontos",10,GREEN,true);bookStatus.setMaxLines(3);bookStatus.setLineSpacing(0,1.08f);modeCard.addView(bookStatus);}else modeCard.addView(text("O Mestre consulta obrigatoriamente todos os manuais locais habilitados em cada cena e usa somente trechos recuperados para regras e procedimentos.",10,MUTED,false));addNarratorSectionSafely(b,"Clima e calendário",new Runnable(){public void run(){addSceneStatusStrip(b);}});LinearLayout masterLinks=new LinearLayout(this);masterLinks.setOrientation(LinearLayout.HORIZONTAL);Button npcMemoryButton=smallButton("NPCS E MEMÓRIA",PANEL2),partyButton=smallButton("COMPANHIA",PANEL2);npcMemoryButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMemoryDialog();}});partyButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){navigate("Companhia");}});masterLinks.addView(npcMemoryButton,new LinearLayout.LayoutParams(0,dp(48),1));masterLinks.addView(partyButton,new LinearLayout.LayoutParams(0,dp(48),1));b.addView(masterLinks);final int queuedActions=safePartyActionCount();if(queuedActions>0){LinearLayout queueNotice=card();queueNotice.addView(text("COMPANHIA • "+queuedActions+" declaração(ões) na fila",13,GOLD,true));Button resolveQueue=button("RESOLVER TODAS EM UMA CHAMADA",GREEN);resolveQueue.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sendAi("Narrador","Resolva as declarações simultâneas da companhia.");}});queueNotice.addView(resolveQueue);b.addView(queueNotice);}
         JSONObject combatState=safeCombatState();if(combatState.optInt("running",0)==1){LinearLayout combatCard=card();combatCard.setBackground(makeBg(Color.rgb(75,39,35),RED,12));combatCard.addView(text("COMBATE EM ANDAMENTO • RODADA "+combatState.optInt("round_no",1),15,Color.WHITE,true));Button openCombat=button("ABRIR CONTROLE DE COMBATE",RED);openCombat.setOnClickListener(new View.OnClickListener(){public void onClick(View v){navigate("Combate");}});combatCard.addView(openCombat);b.addView(combatCard);}
         String stateSummary=prefs.getString("last_state_update_summary","");if(stateSummary.length()>0){LinearLayout stateCard=card();stateCard.addView(text("FICHA ATUALIZADA PELO MESTRE",13,GOLD,true));stateCard.addView(text(stateSummary,13,TEXT,false));b.addView(stateCard);}
@@ -10250,7 +10290,10 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 long transactionId = -1;
                 if (changes && stateTransactionManager != null) {
                     if (!hostCommitId.isEmpty()) env.put("_scene_commit_id", hostCommitId);
-                    transactionId = stateTransactionManager.stage(env, calculatedNarration, action);
+                    env.remove("_host_saved_review_v1");
+                    transactionId = nonAdvancing ? stateTransactionManager.stage(env, calculatedNarration, action)
+                        : SceneReviewResume.stage(db,stateTransactionManager,env,calculatedNarration,action,
+                            newOptions,newCast,newVisualPrompt,newAudioPlan,newPendingTest);
                     if (transactionId <= 0) {
                         changes = false;
                         nonAdvancing = true;
@@ -10485,6 +10528,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private void restoreProvisionalNarration(long transactionId){
         if(transactionId<=0||transactionId!=provisionalNarrativeTransactionId)return;
         JSONObject old=provisionalNarrativeBefore;
+        lastPrompt=old.optString("previousPrompt",lastPrompt);
         lastNarration=canonicalize2024Narration(old.optString("narration",lastNarration));
         lastVisualPrompt=old.optString("visual",lastVisualPrompt);
         try{currentOptions=new JSONArray(old.optString("options","[]"));}catch(Exception ignored){currentOptions=new JSONArray();}
@@ -10512,6 +10556,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             }
             String review=stableEnvelope.optString("_party_review","");
             StringBuilder message=new StringBuilder();
+            if(provisionalNarrativeBefore.has("previousPrompt"))message.append(lastNarration).append("\n\n");
             if(!review.isEmpty())message.append(review).append("\n\n");
             message.append("O que será salvo\n\n").append(description)
                 .append("\n\nAplicar tudo salva a narração e as mudanças. Descartar cena volta à cena anterior sem aplicar nada.");
@@ -13003,7 +13048,11 @@ currentOptions=isMystaraWorld()?StoryMomentumAction.ensureVisible(currentOptions
 
         LinearLayout sessions=card();sessions.addView(text("SESSÕES E PREPARAÇÃO LOCAL",16,GOLD,true));sessions.addView(text("O resumo e a preparação abaixo são montados a partir do banco, sem chamar o Gemini.",12,MUTED,false));Button closeSession=button("ENCERRAR SESSÃO E SALVAR RESUMO LOCAL",GREEN),prepare=button("PREPARAR PRÓXIMA SESSÃO SEM IA",PANEL2);closeSession.setOnClickListener(new View.OnClickListener(){public void onClick(View v){JSONObject memory=partyDirector.createLocalSessionMemory();new AlertDialog.Builder(MainActivity.this).setTitle("Sessão "+memory.optInt("session_no")).setMessage(memory.optString("summary","Resumo local salvo.")).setPositiveButton("Fechar",null).show();showPartyDirector();}});prepare.setOnClickListener(new View.OnClickListener(){public void onClick(View v){new AlertDialog.Builder(MainActivity.this).setTitle("Preparação local da próxima sessão").setMessage(partyDirector.buildLocalNextSessionPrep()).setPositiveButton("Fechar",null).show();}});sessions.addView(closeSession);sessions.addView(prepare);for(JSONObject m:db.listSessionMemories(3))sessions.addView(text(m.optString("title")+" • "+m.optString("summary"),12,TEXT,false));b.addView(sessions);
 
-        LinearLayout pending=card();pending.addView(text("TRANSAÇÕES E SEGURANÇA",16,GOLD,true));final List<JSONObject> tx=db.listPendingTransactions("pending",20);pending.addView(text(tx.isEmpty()?"Nenhuma consequência mecânica aguardando confirmação.":tx.size()+" consequência(s) aguardando revisão.",13,tx.isEmpty()?MUTED:RED,false));for(JSONObject row:tx){final long pendingId=row.optLong("id");final String pendingTitle=row.optString("title");LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(8),dp(6),dp(8),dp(6));r.addView(text(pendingTitle,13,TEXT,true));r.addView(text(row.optString("summary"),11,MUTED,false));Button resolvePending=smallButton("LEVAR AO MESTRE",GOLD);resolvePending.setTextColor(Color.BLACK);resolvePending.setOnClickListener(new View.OnClickListener(){public void onClick(View v){navigate("Mestre IA");sendAi("Narrador","Revise e resolva a transação pendente #"+pendingId+" — "+pendingTitle+". Use o game_bus.pending_transactions, aplique somente consequências verificadas e preencha event_resolutions para eventos, ou pending_resolutions para facção/NPC, sempre copiando transaction_id e resolution_key do game_bus.pending_transactions e vinculando a mesma resolution_key à consequência mecânica verificada.");}});r.addView(resolvePending);pending.addView(r);}Button audit=button("ABRIR HISTÓRICO / DESFAZER POR SNAPSHOT",PANEL2);audit.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showAuditDialog();}});pending.addView(audit);b.addView(pending);
+        LinearLayout pending=card();pending.addView(text("TRANSAÇÕES E SEGURANÇA",16,GOLD,true));final List<JSONObject> tx=db.listPendingTransactions("pending",20);pending.addView(text(tx.isEmpty()?"Nenhuma consequência mecânica aguardando confirmação.":tx.size()+" consequência(s) aguardando revisão.",13,tx.isEmpty()?MUTED:RED,false));for(JSONObject row:tx){final long pendingId=row.optLong("id");final String pendingTitle=row.optString("title");LinearLayout r=new LinearLayout(this);r.setOrientation(LinearLayout.VERTICAL);r.setPadding(dp(8),dp(6),dp(8),dp(6));r.addView(text(pendingTitle,13,TEXT,true));r.addView(text(row.optString("summary"),11,MUTED,false));if(row.optString("payload_json").contains("\"_host_saved_review_v1\"")){
+            Button reopen=smallButton("REVISAR CENA SALVA",GOLD);
+            reopen.setOnClickListener(v->resumeSavedReview(pendingId));
+            r.addView(reopen);pending.addView(r);continue;
+        }Button resolvePending=smallButton("LEVAR AO MESTRE",GOLD);resolvePending.setTextColor(Color.BLACK);resolvePending.setOnClickListener(new View.OnClickListener(){public void onClick(View v){navigate("Mestre IA");sendAi("Narrador","Revise e resolva a transação pendente #"+pendingId+" — "+pendingTitle+". Use o game_bus.pending_transactions, aplique somente consequências verificadas e preencha event_resolutions para eventos, ou pending_resolutions para facção/NPC, sempre copiando transaction_id e resolution_key do game_bus.pending_transactions e vinculando a mesma resolution_key à consequência mecânica verificada.");}});r.addView(resolvePending);pending.addView(r);}Button audit=button("ABRIR HISTÓRICO / DESFAZER POR SNAPSHOT",PANEL2);audit.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showAuditDialog();}});pending.addView(audit);b.addView(pending);
     }
 
     /** RUN204: select the exact narrated declaration BEFORE committing mechanical effects. */

@@ -64,10 +64,12 @@ val hasReleaseKey = if (environmentSigning) {
 } else false
 
 android {
+    testBuildType = "personal"
     namespace = "com.braseiro.dnd5e"
     compileSdk = 35
 
     defaultConfig {
+        testInstrumentationRunner = "com.braseiro.dnd5e.DeviceSoak"
         applicationId = "com.braseiro.dnd5e"
         minSdk = 24
         targetSdk = 35

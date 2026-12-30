@@ -155,7 +155,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=30s 15m ./gradlew :app:assemblePersonal --no-daemon --console=plain
+          timeout --signal=TERM --kill-after=30s 15m ./gradlew :app:assemblePersonal :app:assemblePersonalAndroidTest --no-daemon --console=plain
           test -s app/build/outputs/apk/personal/app-personal.apk
           VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties)"
           VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties)"
@@ -193,6 +193,12 @@ jobs:
             /tmp/dnd-apk-sha256.txt
           retention-days: 14
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DND_DEVICE_HARNESS
+          path: dnd-normal/run247-mod005/app/build/outputs/apk/androidTest/personal/*.apk
+          if-no-files-found: error
+          retention-days: 2
       - name: Upload Android QA build
         if: success()
         uses: actions/upload-artifact@v4
@@ -206,12 +212,16 @@ jobs:
   android-emulator-smoke:
     needs: build-and-regression
     runs-on: ubuntu-latest
-    timeout-minutes: 28
+    timeout-minutes: 42
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: BRASEIRO_DND_NARRATIVE_REBUILD_CANDIDATE
           path: candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: DND_DEVICE_HARNESS
+          path: harness
       - name: Download trusted 6.7.23 baseline for upgrade
         uses: actions/download-artifact@v4
         with:
@@ -278,7 +288,7 @@ jobs:
           phase 'Start emulator'
           timeout --signal=TERM --kill-after=5s 30s "$ADB" start-server
           export ANDROID_SERIAL=emulator-5554
-          "$EMULATOR" -avd dndqa -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >smoke/emulator.log 2>&1 &
+          "$EMULATOR" -avd dndqa -memory 2048 -port 5554 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect >smoke/emulator.log 2>&1 &
           EMULATOR_PID=$!
           phase 'Await Android boot (maximum 7 minutes)'
           deadline=$((SECONDS + 420))
@@ -351,6 +361,27 @@ jobs:
           grep -Fx '1' smoke/upgrade.txt
           adb_cmd shell sqlite3 "$DB" '"PRAGMA integrity_check;"' | tr -d '\r' | tee smoke/integrity.txt
           grep -Fx 'ok' smoke/integrity.txt
+          phase 'Set ART heap limit and restart Android services'
+          adb_cmd shell stop
+          adb_cmd shell setprop dalvik.vm.heapgrowthlimit 256m
+          adb_cmd shell setprop dalvik.vm.heapsize 256m
+          adb_cmd shell start
+          for t in {1..100}; do
+            if adb_cmd shell pm path "$PACKAGE" 2>/dev/null | grep -q package; then break; fi
+            sleep 2
+          done
+          sleep 10
+          adb_cmd install -r -t harness/*.apk
+          for stage in seed soak verify; do
+            phase "Android persistence: $stage"
+            adb_cmd shell am force-stop "$PACKAGE"
+            timeout 12m "$ADB" shell am instrument -w -r -e phase "$stage" "$PACKAGE.test/$PACKAGE.DeviceSoak" | tee "smoke/$stage.txt"
+            grep -F "braseiro=OK_$stage" "smoke/$stage.txt"
+          done
+          adb_cmd logcat -d -b crash > smoke/final-crash.txt
+          if grep -F "Process: $PACKAGE," smoke/final-crash.txt; then exit 1; fi
+          adb_cmd logcat -d -b system > smoke/final-system.txt
+          if grep -F "ANR in $PACKAGE" smoke/final-system.txt; then exit 1; fi
           phase 'Device checks passed'
           echo 'Android 35: instalação, abertura, retorno do segundo plano e reinício após force-stop verificados.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload device smoke evidence
