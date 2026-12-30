@@ -109,4 +109,35 @@ public final class Braseiro6724QuotaAndPersistenceRobolectricTest {
         gov.releaseAttempt("att-u");
         assertEquals(beforeCalls, gov.callsToday());
     }
+
+    @Test public void lateCallbackAndNegativeSentinelCannotChargeUnsentRequest(){
+        AiQuotaGovernor g=new AiQuotaGovernor(context);
+        assertTrue(g.reserveAttempt("t","aborted",300).allowed);
+        g.releaseAttempt("aborted");
+        g.confirmAttempt("aborted",300,10,0,0,0);
+        g.recordCall(-1,220);
+        assertEquals(0,g.callsToday());
+        assertTrue(g.reserveAttempt("t","sent",300).allowed);
+        g.confirmAttempt("sent",300,10,0,0,0);
+        g.releaseAttempt("sent");
+        assertEquals(1,g.callsToday());
+        assertEquals(300,g.inputCharsToday());
+    }
+
+    @Test public void durableJournalAndPendingRollSurviveReopen()throws Exception{
+        String file="party-reopen-6725.db";
+        AppDb db=new AppDb(context,file);
+        try{
+            db.getStoryState();
+            db.saveStoryState(true,"Chuva na pousada","","[]","{\"character\":\"Simmon\"}","Ouvir passos");
+            db.addJournalChecked("Pousada","Ervas de Auri","Nota");
+            db.close();
+            db=new AppDb(context,file);
+            assertEquals("Chuva na pousada",db.getStoryState().getString("last_narration"));
+            assertEquals("Simmon",new org.json.JSONObject(db.getStoryState().getString("pending_test_json")).getString("character"));
+            int count=0;
+            for(org.json.JSONObject row:db.listJournal())if("Ervas de Auri".equals(row.optString("body")))count++;
+            assertEquals(1,count);
+        }finally{db.close();context.deleteDatabase(file);}
+    }
 }

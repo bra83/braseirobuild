@@ -9230,7 +9230,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                     final ArrayList<String> noRemoteFiles=new ArrayList<String>();
                     armRemoteMasterDeadline(requestId,mode,userText,inputChannel);
                     final boolean simultaneousTurn="Narrador".equals(mode)&&!isMystaraWorld()&&PartyTurnBatch.isBatch(userText);
-                    final boolean directTurn="Narrador".equals(mode)&&!isMystaraWorld()&&(simultaneousTurn||!prefs.getBoolean("master_stream_preview",false));
+                    final boolean directTurn="Narrador".equals(mode)&&!isMystaraWorld()&&!prefs.getBoolean("master_stream_preview",false);
                     final boolean sceneReply="Narrador".equals(mode)&&!isMystaraWorld()&&!masterSideQueryActive
                         &&"PLAYER_ACTION".equals(inputChannel)&&!activeTurnNonAdvancing(userText)&&!isOpeningNarrationRequest(userText);
                     final String transportSystem="Narrador".equals(mode)?("BRAS_SINGLE_CALL"+(isMystaraWorld()?"":directTurn?" BRAS_DIRECT_TURN":" BRAS_PROGRESSIVE_MASTER")+(sceneReply?" BRAS_SCENE_PROSE":"")+"\n"+sys):sys;
@@ -9257,7 +9257,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                             if(requestId!=aiRequestGeneration)return;
                             boolean localBlock=error!=null&&(error.contains("Limite local atingido")||error.contains("Limite diário local"));
                             prefs.edit().putString("gemini_connection_state",localBlock?"local_budget_blocked":"request_failed").putString("gemini_last_error",error==null?"erro desconhecido":error).apply();
-                            if(aiQuotaGovernor!=null&&!localBlock&&!transportAccounted.get())aiQuotaGovernor.recordCall(pendingAiInputChars,streamingNarration.length());
+                            // Only the transport can distinguish an unsent attempt from a sent one.
                             if(!"Narrador".equals(mode)&&streamingNarration!=null&&streamingNarration.trim().length()>=160){
                                 String salvaged=PortugueseNarrationSanitizer.sanitize(completeNarrationSafely(streamingNarration));
                                 JSONObject salvagedEnvelope=new JSONObject();
@@ -9480,7 +9480,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             String proposedNarration=sanitizeNarrationPayload(proposed.optString("narration",raw));
             String duplicated=BraseiroNarrativeDirector.repeatedTurnProblem(proposedNarration,lastNarration);
             if(!duplicated.isEmpty()){
-                if(aiQuotaGovernor!=null)
+                if(aiQuotaGovernor!=null&&pendingAiInputChars>=0)
                     aiQuotaGovernor.recordCall(pendingAiInputChars,raw==null?0:raw.length());
                 aiBusy=false;streamingNarration="";
                 markMasterRequestFailed(mode,originalUserText,activeInputChannel(),
@@ -9500,7 +9500,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             final int repairMinLength=1;
             final int maxRepairAttempts=1;
             if(draft.trim().isEmpty()){
-                if(aiQuotaGovernor!=null)aiQuotaGovernor.recordCall(pendingAiInputChars,raw==null?0:raw.length());
+                if(aiQuotaGovernor!=null&&pendingAiInputChars>=0)aiQuotaGovernor.recordCall(pendingAiInputChars,raw==null?0:raw.length());
                 aiBusy=false;streamingNarration="";
                 markGeminiRequestFailed(mode,originalUserText,activeInputChannel(),"O Gemini retornou uma resposta incompleta. Nenhum turno foi confirmado.");
                 return;

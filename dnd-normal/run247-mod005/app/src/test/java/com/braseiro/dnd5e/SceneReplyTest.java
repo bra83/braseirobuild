@@ -56,4 +56,23 @@ public class SceneReplyTest {
         assertEquals(Arrays.asList("flash/STREAM","discard","lite/DIRECT"),calls);
         assertEquals(STORY,new JSONObject(result.text).getString("narration"));
     }
+
+    @Test public void concurrentSceneUsesChosenStreamOnly(){
+        assertTrue(GeminiService.streamScene("BRAS_SINGLE_CALL BRAS_PROGRESSIVE_MASTER BRAS_SCENE_PROSE",true));
+        assertFalse(GeminiService.streamScene("BRAS_SINGLE_CALL BRAS_DIRECT_TURN BRAS_SCENE_PROSE",true));
+        assertFalse(GeminiService.streamScene("BRAS_SINGLE_CALL\nBRAS_PROGRESSIVE_MASTER BRAS_SCENE_PROSE",true));
+    }
+    @Test public void foreignEvidenceAndPendingTestsAreNotOutcomes()throws Exception{
+        Map<String,String> m=new LinkedHashMap<>();
+        m.put("Kvothe","Mostro a estrada.");m.put("Wilem","Guardo as ervas.");
+        String batch=PartyTurnBatch.build(m);
+        JSONObject item=new JSONObject().put("character","Wilem").put("status","success").put("evidence","a rota fica marcada no mapa");
+        JSONObject env=new JSONObject().put("narration","Kvothe, você confirma que a rota fica marcada no mapa.\nWilem, você tenta guardar as ervas.")
+            .put("individual_results",new JSONArray().put(item));
+        assertTrue(PartyResolution.problem(batch,env,null).contains("Wilem"));
+        item.put("status","pending_check");
+        assertTrue(PartyResolution.blocker(batch,env,null,new ArrayList<>()).contains("pending_test"));
+        item.remove("status");
+        assertEquals(PartyResolution.OutcomeStatus.UNKNOWN,PartyResolution.parseStructuredOutcomes(batch,env).values().iterator().next().status);
+    }
 }

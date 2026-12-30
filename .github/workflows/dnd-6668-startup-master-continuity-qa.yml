@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - rebuild/dnd-narrative-kernel-20261129
+      - fix/dnd-6.7.24-quota-transport-turn-kernel
     paths:
       - dnd-normal/run247-mod005/**
       - .github/workflows/dnd-6668-startup-master-continuity-qa.yml
@@ -13,6 +14,7 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+  actions: read
 jobs:
   build-and-regression:
     runs-on: ubuntu-latest
@@ -153,8 +155,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=30s 15m ./gradlew :app:assembleDebug --no-daemon --console=plain
-          test -s app/build/outputs/apk/debug/app-debug.apk
+          timeout --signal=TERM --kill-after=30s 15m ./gradlew :app:assemblePersonal --no-daemon --console=plain
+          test -s app/build/outputs/apk/personal/app-personal.apk
           VERSION_CODE="$(sed -n 's/^VERSION_CODE=//p' version.properties)"
           VERSION_NAME="$(sed -n 's/^VERSION_NAME=//p' version.properties)"
           [[ "$VERSION_CODE" =~ ^[0-9]+$ ]]
@@ -162,11 +164,13 @@ jobs:
           test -n "$VERSION_NAME"
           grep -q '^DB_SCHEMA=61$' version.properties
           grep -q '^BACKUP_FORMAT=21$' version.properties
-          APK=app/build/outputs/apk/debug/app-debug.apk
+          APK=app/build/outputs/apk/personal/app-personal.apk
           TOOLS="$ANDROID_HOME/build-tools/35.0.0"
           "$TOOLS/aapt" dump badging "$APK" > /tmp/dnd-apk-badging.txt
-          grep -F "package: name='com.braseiro.dnd5e' versionCode='$VERSION_CODE' versionName='${VERSION_NAME}-debug'" /tmp/dnd-apk-badging.txt
+          grep -F "package: name='com.braseiro.dnd5e' versionCode='$VERSION_CODE' versionName='${VERSION_NAME}'" /tmp/dnd-apk-badging.txt
           "$TOOLS/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/dnd-apk-signature.txt
+          ! grep -q '^application-debuggable' /tmp/dnd-apk-badging.txt || exit 1
+          grep -F 'certificate SHA-256 digest: 6aa87a24a2eb4762c3f493c9d5fddbf10b60cc8659a90423aed7cde8ae582bd3' /tmp/dnd-apk-signature.txt
           sha256sum "$APK" | tee /tmp/dnd-apk-sha256.txt
           {
             echo "### D&D candidate"
@@ -194,7 +198,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: BRASEIRO_DND_NARRATIVE_REBUILD_CANDIDATE
-          path: dnd-normal/run247-mod005/app/build/outputs/apk/debug/app-debug.apk
+          path: dnd-normal/run247-mod005/app/build/outputs/apk/personal/app-personal.apk
           compression-level: 0
           retention-days: 14
           if-no-files-found: error
@@ -208,6 +212,13 @@ jobs:
         with:
           name: BRASEIRO_DND_NARRATIVE_REBUILD_CANDIDATE
           path: candidate
+      - name: Download trusted 6.7.23 baseline for upgrade
+        uses: actions/download-artifact@v4
+        with:
+          name: BRASEIRO_DND_NARRATIVE_REBUILD_INTERNAL_QA
+          run-id: 51892595837
+          github-token: ${{ github.token }}
+          path: baseline
       - name: Enable hardware acceleration
         shell: bash
         run: |
@@ -290,6 +301,22 @@ jobs:
           adb_cmd shell input keyevent 82
           APK="$(find candidate -name '*.apk' -type f | head -1)"
           test -s "$APK"
+          phase 'Install and launch 6.7.23 before upgrade'
+          PACKAGE=com.braseiro.dnd5e
+          OLD="$(find baseline -name '*.apk' -type f | head -1)"
+          test -s "$OLD"
+          adb_cmd install "$OLD" | tee smoke/baseline.txt
+          adb_cmd shell dumpsys package "$PACKAGE" > smoke/before.txt
+          grep 'versionCode=203900686' smoke/before.txt
+          BASE_ACTIVITY="$(adb_cmd shell cmd package resolve-activity --brief "$PACKAGE" | tr -d '\r' | tail -1)"
+          adb_cmd shell am start -W -n "$BASE_ACTIVITY"
+          sleep 20
+          adb_cmd shell am force-stop "$PACKAGE"
+          # Only the isolated, disposable Google APIs emulator contains this fixture.
+          DB="/data/data/$PACKAGE/databases/braseiro_dnd.db"
+          adb_cmd shell run-as "$PACKAGE" sqlite3 "$DB" "\"INSERT INTO journal(title,body,kind,world_profile,created_at) VALUES('upgrade6723','Pousada','Nota','dnd',123456);\""
+          adb_cmd shell run-as "$PACKAGE" sqlite3 "$DB" '"PRAGMA wal_checkpoint(TRUNCATE);"'
+
           phase 'Install candidate APK (maximum 3 minutes)'
           timeout --signal=TERM --kill-after=10s 180s "$ADB" install -r "$APK" | tee smoke/install.txt
           grep -Fx 'Success' smoke/install.txt
@@ -317,6 +344,13 @@ jobs:
           if grep -F "Process: $PACKAGE," smoke/crash.txt; then exit 1; fi
           adb_cmd logcat -d -b system > smoke/system.txt
           if grep -F "ANR in $PACKAGE" smoke/system.txt > smoke/anr.txt; then exit 1; fi
+          adb_cmd shell am force-stop "$PACKAGE"
+          adb_cmd root
+          adb_cmd wait-for-device
+          adb_cmd shell sqlite3 "$DB" "\"SELECT count(*) FROM journal WHERE title='upgrade6723' AND body='Pousada';\"" | tr -d '\r' | tee smoke/upgrade.txt
+          grep -Fx '1' smoke/upgrade.txt
+          adb_cmd shell sqlite3 "$DB" '"PRAGMA integrity_check;"' | tr -d '\r' | tee smoke/integrity.txt
+          grep -Fx 'ok' smoke/integrity.txt
           phase 'Device checks passed'
           echo 'Android 35: instalação, abertura, retorno do segundo plano e reinício após force-stop verificados.' >> "$GITHUB_STEP_SUMMARY"
       - name: Upload device smoke evidence

@@ -85,7 +85,7 @@ final class PartyResolution {
                 default: return UNKNOWN;
             }
         }
-        boolean isResolved(){return this!=UNKNOWN;}
+        boolean isResolved(){return this!=UNKNOWN&&this!=PENDING_CHECK&&this!=PENDING_DECISION;}
     }
 
     static final class ActorOutcome {
@@ -113,7 +113,7 @@ final class PartyResolution {
             if(item==null)continue;
             String who=item.optString("character","").trim();
             if(who.isEmpty())continue;
-            String matchedName=who;
+            String matchedName=null;
             String matchedAction=item.optString("action","").trim();
             for(Map.Entry<String,String> d:declared.entrySet()){
                 if(fold(d.getKey()).equals(fold(who))){
@@ -122,10 +122,11 @@ final class PartyResolution {
                     break;
                 }
             }
+            if(matchedName==null)continue;
             OutcomeStatus status=OutcomeStatus.parse(item.optString("status",""));
             String summary=item.optString("summary",item.optString("outcome","")).trim();
             String evidence=item.optString("evidence","").trim();
-            if(status==OutcomeStatus.UNKNOWN&&evidence.length()>=12)status=OutcomeStatus.SUCCESS;
+            if(out.containsKey(fold(matchedName)))status=OutcomeStatus.UNKNOWN;
             out.put(fold(matchedName),new ActorOutcome(matchedName,matchedAction,status,summary,evidence,true));
         }
         return out;
@@ -182,11 +183,7 @@ final class PartyResolution {
         if(outcome==null||!outcome.status.isResolved())return false;
         String claim=!outcome.evidence.isEmpty()?outcome.evidence:outcome.summary;
         if(claim.length()<8||isAttemptOnly(claim))return false;
-        if(!outcome.evidence.isEmpty()){
-            String fEv=fold(outcome.evidence);
-            if(fEv.length()>=10&&!fold(view).contains(fEv)&&!fold(fullStory).contains(fEv))return false;
-        }
-        return SceneSessionContinuity.mentions(fullStory,name);
+        return SceneSessionContinuity.mentions(fullStory,name)&&fold(view).contains(fold(claim));
     }
     static String problem(String action,JSONObject env,JSONObject prior){
         return assess(action,env,prior,null);
@@ -231,7 +228,20 @@ final class PartyResolution {
         for(Map.Entry<String,String> e:views.entrySet()){
             String view=e.getValue(),name=e.getKey();
             ActorOutcome outcome=structured.get(fold(name));
-            if(structuredOutcomeMatchesProse(outcome,name,view,story))continue;
+            if(outcome!=null){
+                if(outcome.status==OutcomeStatus.PENDING_CHECK)
+                    return "Falta o teste solicitado para "+name+". Informe pending_test com alvo e dificuldade.";
+                if(outcome.status==OutcomeStatus.PENDING_DECISION){
+                    if(view!=null&&view.contains("?")&&review!=null)review.add(name);
+                    else missing.add(name);
+                    continue;
+                }
+                if(structuredOutcomeMatchesProse(outcome,name,view,story))continue;
+                // Support legacy quoted passages without fabricating an outcome status.
+                if(outcome.status==OutcomeStatus.UNKNOWN&&outcome.evidence.length()>=12
+                    &&fold(view).contains(fold(outcome.evidence))&&!isAttemptOnly(outcome.evidence)
+                    &&!outcome.evidence.trim().endsWith("?"))continue;
+            }
             if(concrete(view)||spokenReply(name,PartyTurnBatch.declarationFor(action,name),view,views.keySet()))continue;
             boolean named=SceneSessionContinuity.mentions(story,name);
             boolean checkBound=!requested(PartyTurnBatch.declarationFor(action,name)).isEmpty()

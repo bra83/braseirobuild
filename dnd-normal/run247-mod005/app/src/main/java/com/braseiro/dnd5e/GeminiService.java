@@ -188,6 +188,13 @@ public class GeminiService {
         }
     }
 
+    static boolean streamScene(String system,boolean batch){
+        if(system==null)return false;
+        String header=system.split("\\n",2)[0];
+        return header.contains("BRAS_PROGRESSIVE_MASTER")&&!header.contains("BRAS_DIRECT_TURN")
+                &&(!batch||header.contains("BRAS_SCENE_PROSE"));
+    }
+
     /** Independent remote path: SSE first; validate complete JSON before committing. */
     private void generateMasterRemote(final String apiKey,final String model,final String system,
             final String prompt,final List<String> fileUris,final JSONArray history,final StreamingTextCallback cb){
@@ -199,7 +206,7 @@ public class GeminiService {
                 ensureKey(apiKey);
                 final boolean batch=(system!=null&&system.contains("BRAS_PARALLEL_TURN"))||PartyTurnBatch.isBatch(prompt);
                 final boolean direct=system!=null&&system.startsWith("BRAS_SINGLE_CALL BRAS_DIRECT_TURN");
-                final boolean progressive=!direct&&!batch&&system!=null&&system.contains("BRAS_PROGRESSIVE_MASTER");
+                final boolean progressive=streamScene(system,batch);
                 final boolean prose=system!=null&&system.startsWith("BRAS_SINGLE_CALL")&&system.split("\\n",2)[0].contains("BRAS_SCENE_PROSE");
                 JSONObject body=buildTextBody(!prose&&progressive?system+"\nFORMATO PROGRESSIVO: devolva narration como PRIMEIRO campo do objeto JSON. Escreva em português brasileiro, frases naturais para TTS, sem Markdown, títulos, emojis ou símbolos de formatação dentro de narration. Preserve todas as outras chaves e restrições do contrato.":system,prompt,fileUris,history);
                 if(direct){
@@ -218,13 +225,19 @@ public class GeminiService {
                     }
                     int estChars=turnChars(request);
                     String unavailable=cb.reserveAttempt(attemptId,estChars,retry);
-                    if(unavailable.isEmpty()&&retry&&(direct||progressive)){
+                    if(!unavailable.isEmpty())throw new MasterRemoteRecovery.LocalBudgetFailure(unavailable);
+                    try{
+                    if(retry&&(direct||progressive)){
                         unavailable=cb.reserveRecovery(turnChars(body),estChars,partialChars[0]);
                     }
                     if(!unavailable.isEmpty())throw new MasterRemoteRecovery.LocalBudgetFailure(unavailable);
                     masterTransportLog(id,"remote_attempt",queued,"attempt="+attemptId+" route="+route+" model="+candidate+" est_chars="+estChars);
                     try{return masterRemoteRequest(attemptId,candidate,apiKey,request,route,timeout,progressive?value->{if(!emitted[0]){emitted[0]=true;masterTransportLog(id,"remote_first_fragment",queued,"model="+candidate);}partialChars[0]=value.length();if(prose){String visible=SceneReply.preview(value);if(!visible.isEmpty())cb.onPartial("{\"narration\":"+JSONObject.quote(visible)+"}");}else cb.onPartial(value);}:null,cb);}
                     catch(Exception e){masterTransportLog(id,"remote_attempt_failed",queued,"attempt="+attemptId+" route="+route+" model="+candidate+" "+transportFailureKind(e));if(emitted[0]&&route==MasterRemoteRecovery.Route.STREAM&&!(e instanceof MasterRemoteRecovery.LocalBudgetFailure))throw new MasterRemoteRecovery.PartialFailure(e);throw e;}
+                    }finally{
+                        // Idempotent if confirmed. Also covers preflight exceptions and retry veto.
+                        cb.releaseAttempt(attemptId);
+                    }
                 };
                 List<String> models=resolveCandidates(apiKey,model,Kind.TEXT);
                 result=prose?MasterRemoteRecovery.sceneTurn(models,attempt,progressive,cb::onDiscardPreview):direct?MasterRemoteRecovery.directTurn(models,attempt,()->true):
@@ -306,9 +319,8 @@ public class GeminiService {
             expired.set(true);c.disconnect();
         },timeout,java.util.concurrent.TimeUnit.MILLISECONDS);
         try{
-            try(OutputStream out=c.getOutputStream()){out.write(payload);out.flush();}
+            try(OutputStream out=c.getOutputStream()){out.write(payload);out.flush();sentToServer=true;}
             int code=c.getResponseCode();
-            sentToServer=code>0;
             if(code<200||code>=300){
                 String raw=read(c.getErrorStream());String detail="HTTP "+code;
                 try{JSONObject error=new JSONObject(raw).optJSONObject("error");if(error!=null)detail+=": "+error.optString("message","");}catch(Exception ignored){}
@@ -349,7 +361,7 @@ public class GeminiService {
             c.disconnect();
             if(cb!=null){
                 if(sentToServer)cb.confirmAttempt(attemptId,actualInputChars,actualOutputChars,usageTotals[0],usageTotals[1],usageTotals[2]);
-                else cb.releaseAttempt(attemptId);
+
             }
         }
     }

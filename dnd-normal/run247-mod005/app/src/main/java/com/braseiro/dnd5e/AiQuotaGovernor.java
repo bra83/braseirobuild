@@ -147,7 +147,7 @@ public final class AiQuotaGovernor {
                                             int promptTokens,int outputTokens,int thinkingTokens){
         resetIfNewDay();
         String safeAttempt=attemptId==null?"":attemptId.trim();
-        if(!safeAttempt.isEmpty()&&committedAttempts.contains(safeAttempt))return;
+        if(safeAttempt.isEmpty()||committedAttempts.contains(safeAttempt)||!inflight.containsKey(safeAttempt))return;
         PendingAttempt pending=safeAttempt.isEmpty()?null:inflight.remove(safeAttempt);
         if(!safeAttempt.isEmpty()){
             committedAttempts.add(safeAttempt);
@@ -193,6 +193,7 @@ public final class AiQuotaGovernor {
     }
 
     public synchronized void recordCall(int inputChars,int outputChars){
+        if(inputChars<0)return; // already counted at transport level
         resetIfNewDay();prefs.edit().putInt("ai_calls_today",callsToday()+1).putInt("ai_input_chars_today",inputCharsToday()+Math.max(0,inputChars)).putInt("ai_output_chars_today",outputCharsToday()+Math.max(0,outputChars)).apply();
     }
 

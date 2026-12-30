@@ -118,6 +118,13 @@ android {
                 signingConfig = signingConfigs.getByName("debug")
             }
         }
+        // Non-debuggable in-place update for existing personal installations only.
+        create("personal") {
+            isDebuggable = false
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName(if (hasReleaseKey) "release" else "debug")
+            matchingFallbacks += listOf("release")
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
