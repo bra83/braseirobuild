@@ -75,4 +75,21 @@ public class SceneReplyTest {
         item.remove("status");
         assertEquals(PartyResolution.OutcomeStatus.UNKNOWN,PartyResolution.parseStructuredOutcomes(batch,env).values().iterator().next().status);
     }
+
+    @Test public void isolatedProbeChecksBothPerspectivesAndNoSpuriousRoll()throws Exception{
+        String batch=SceneProbe.batch();
+        assertTrue(GeminiService.streamScene(SceneProbe.system(batch,true),true));
+        assertFalse(GeminiService.streamScene(SceneProbe.system(batch,false),true));
+        JSONObject data=new JSONObject().put("narration","Lia, o pão custa dois cobres.\nIvo, o mapa está guardado.");
+        JSONArray results=new JSONArray();
+        results.put(new JSONObject().put("character","Lia").put("status","success").put("evidence","o pão custa dois cobres"));
+        results.put(new JSONObject().put("character","Ivo").put("status","success").put("evidence","o mapa está guardado"));
+        data.put("individual_results",results);
+        assertEquals("",SceneProbe.problem(batch,data));
+        data.put("pending_test",new JSONObject().put("required",true).put("skill","Percepção").put("dc",12).put("type","ability"));
+        assertFalse(SceneProbe.problem(batch,data).isEmpty());
+        data.remove("pending_test");
+        results.getJSONObject(1).put("evidence","o pão custa dois cobres");
+        assertFalse(SceneProbe.problem(batch,data).isEmpty());
+    }
 }
