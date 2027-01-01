@@ -11944,7 +11944,7 @@ private void speakGemini(String text){
     private void synthesizeChunk(final List<String> chunks,final int index,final long session,final AudioSessionCoordinator.Session coordinated){
         if(session!=charonNarrationGeneration||!isCurrentAudioSession(coordinated))return;
         if(index>=chunks.size()){activeCharonRequest=null;audio.endVoiceSessionInput();if(chunks.isEmpty()&&narrativeAudio!=null)narrativeAudio.endNarration();return;}
-        String key=geminiKey();String paidKey=geminiPaidKey();final String model=prefs.getString("tts_model","gemini-3.8-flash-tts");final String packedSentence=chunks.get(index);final String sentence=NpcVoiceDirector.text(packedSentence);final String speaker=NpcVoiceDirector.speaker(packedSentence);final int difference=GeminiTtsPerformance.clamp(prefs.getInt(GeminiTtsPerformance.PREF_CHARACTER_DIFFERENCE,50));final String narratorVoice=prefs.getString("tts_voice","Charon");final String voice=GeminiTtsPerformance.voice(narratorVoice,NpcVoiceDirector.voice(packedSentence,narratorVoice),speaker,difference);final String performanceStyle=GeminiTtsPerformance.direction(speaker,difference);final String cacheModel=ttsCacheModelKey(model)+"|speaker="+speaker+"|difference="+difference;final boolean last=index==chunks.size()-1;
+        String key=geminiKey();String paidKey=geminiPaidKey();final String model=prefs.getString("tts_model","gemini-3.8-flash-tts");final String packedSentence=chunks.get(index);final String sentence=NpcVoiceDirector.text(packedSentence);final String speaker=NpcVoiceDirector.speaker(packedSentence);final int difference=GeminiTtsPerformance.clamp(prefs.getInt(GeminiTtsPerformance.PREF_CHARACTER_DIFFERENCE,50));final String narratorVoice=prefs.getString("tts_voice","Charon");final String profile=NpcVoiceDirector.voice(packedSentence,narratorVoice);final String voice=DialogueVoice.voice(narratorVoice,profile,speaker,difference);final String performanceStyle=DialogueVoice.direction(profile,speaker,difference);final String cacheModel=ttsCacheModelKey(model)+"|cast2|speaker="+speaker+"|difference="+difference;final boolean last=index==chunks.size()-1;
         File cached=ttsCache==null?null:ttsCache.get(cacheModel,voice,sentence);
         if(cached!=null){
             activeCharonRequest=null;
@@ -12125,45 +12125,14 @@ private void speakGemini(String text){
     }
 
     private String buildGeminiImagePrompt(String scene){
-        String visual=lastVisualPrompt==null?"":lastVisualPrompt.trim();
-        String moment=SceneVisualPromptGuard.latestBeat(scene);
-        if(visual.isEmpty())visual=moment;
-        if(visual.isEmpty())return "";
-        if(visual.length()>860)visual=visual.substring(visual.length()-860);
-        if(moment.length()>610)moment=moment.substring(moment.length()-610);
-        StringBuilder figures=new StringBuilder();
-        List<JSONObject> heroes=partyDirector.activeHeroRoster();
-        String mentioned=(scene==null?"":scene).toLowerCase(Locale.ROOT);
-        for(JSONObject hero:heroes){
-            String name=hero.optString("name","");
-            if(name.isEmpty()||(heroes.size()>1&&!mentioned.contains(name.toLowerCase(Locale.ROOT))))continue;
-            String desc=hero.optString("visual_description","").trim();
-            if(desc.isEmpty())desc=name+", "+hero.optString("species")+", "+hero.optString("class_name");
-            if(figures.length()>0)figures.append("; ");
-            figures.append(name).append(": ").append(desc);
-        }
-        if(currentSceneCastPreview!=null)for(int k=0;k<currentSceneCastPreview.length();k++){
-            JSONObject npc=currentSceneCastPreview.optJSONObject(k);
+        List<JSONObject> cast=new ArrayList<>(partyDirector.activeHeroRoster());
+        if(currentSceneCastPreview!=null)for(int i=0;i<currentSceneCastPreview.length();i++){
+            JSONObject npc=currentSceneCastPreview.optJSONObject(i);
             if(npc==null)continue;
-            String name=npc.optString("name","");
-            if(name.isEmpty()||!mentioned.contains(name.toLowerCase(Locale.ROOT)))continue;
-            JSONObject memory=db.findNpcMemoryByName(name);
-            String desc=npc.optString("visual_description",memory.optString("visual_description","")).trim();
-            if(desc.isEmpty())continue;
-            if(figures.length()>0)figures.append("; ");
-            figures.append(name).append(": ").append(desc);
+            JSONObject memory=db.findNpcMemoryByName(npc.optString("name",""));
+            cast.add(npc.optString("visual_description","").isEmpty()&&memory!=null&&!memory.optString("name","").isEmpty()?memory:npc);
         }
-        JSONObject state=db.getSceneState();
-        String context="Local confirmado: "+state.optString("location","não definido")+
-            ". Horário: "+state.optString("time_of_day","")+
-            ". Clima: "+state.optString("weather","")+".";
-        String prompt="Ilustração panorâmica cinematográfica de fantasia 16:9, pintura digital nítida, sem texto, letras, logotipos, moldura ou interface. "+
-            context+" FOCO VISUAL DO TURNO ATUAL: "+visual+
-            ". MOMENTO MAIS RECENTE (para enquadramento e ação): "+moment+
-            ". Identidades de personagens realmente mencionados neste turno: "+
-            (figures.length()==0?"seguir somente as identidades e papéis descritos na cena":figures.toString())+
-            ". Mostre esta batida precisa da história, não uma reapresentação genérica do cenário; respeite posição, figurino e continuidade. Não invente outros personagens.";
-        return prompt.length()>3200?prompt.substring(0,3200):prompt;
+        return SceneFrameBrief.build(scene,lastVisualPrompt,db.getSceneState(),cast);
     }
 
         private void editVisualPromptAndOpenGemini(){editVisualPrompt(true);}
@@ -14956,9 +14925,9 @@ currentOptions=isMystaraWorld()?StoryMomentumAction.ensureVisible(currentOptions
             }
             public void onError(String error){finish("Falha na simulação. "+FictionTurnTrace.redact(error==null?"":error),"");}
             void finish(String summary,String used){
-                final String report=summary+"\\n\\nModelo selecionado • "+model+(used.isEmpty()?"":"\\nModelo usado • "+used)
-                    +"\\nEnvios • "+sent+"\\nCaracteres de entrada • "+chars
-                    +"\\nPrimeiro trecho • "+(first<0?"sem prévia":first+" ms")+"\\nTempo total • "+elapsed()+" ms";
+                final String report=summary+"\n\nModelo selecionado • "+model+(used.isEmpty()?"":"\nModelo usado • "+used)
+                    +"\nEnvios • "+sent+"\nCaracteres de entrada • "+chars
+                    +"\nPrimeiro trecho • "+(first<0?"sem prévia":first+" ms")+"\nTempo total • "+elapsed()+" ms";
                 ui.post(()->{
                     sceneProbeBusy=false;
                     button.setEnabled(true);button.setText("VERIFICAR CENA COM GEMINI");
