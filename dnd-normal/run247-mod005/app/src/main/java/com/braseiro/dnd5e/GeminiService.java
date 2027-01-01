@@ -718,7 +718,7 @@ public class GeminiService {
         boolean metadata38=normalizeModel(model).startsWith("gemini-3.8-");
         if(metadata38){
             JSONObject style=new JSONObject().put("type","speech_metadata")
-                     .put("style",vocalStyle()+GeminiTtsPerformanceDirection(performanceStyle));
+                     .put("style",((performanceStyle!=null&&performanceStyle.startsWith("Natural "))?"Dicção natural em português brasileiro":vocalStyle())+GeminiTtsPerformanceDirection(performanceStyle));
             JSONObject transcript=new JSONObject().put("type","text").put("text",GeminiTtsPerformance.taggedTranscript(ttsPrompt))
                     .put("annotations",new JSONArray().put(style));
             JSONObject userInput=new JSONObject().put("type","user_input")

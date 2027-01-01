@@ -51,7 +51,7 @@ final class GeminiVoiceUi {
         TextView contrastLabel=new TextView(activity);contrastLabel.setTextSize(13);
         contrastLabel.setText("DIFERENÇA ENTRE VOZES DOS PERSONAGENS: "+contrast+"%");
         target.addView(contrastLabel);
-        SeekBar characterDifference=new SeekBar(activity);characterDifference.setMax(100);
+        SeekBar characterDifference=new SeekBar(activity);characterDifference.setMax(100);characterDifference.setTag(DialogueVoice.MULTI);
         characterDifference.setProgress(contrast);target.addView(characterDifference);
         TextView contrastExplanation=new TextView(activity);contrastExplanation.setTextSize(12);
         contrastExplanation.setText("0%: narrador uniforme; 25%: variação sutil; 50%: mudança moderada; 75%: vozes bem distintas; 100%: interpretação teatral. A identidade de cada NPC permanece estável.");
@@ -59,7 +59,11 @@ final class GeminiVoiceUi {
         characterDifference.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
             public void onProgressChanged(SeekBar bar,int progress,boolean fromUser){contrastLabel.setText("DIFERENÇA ENTRE VOZES DOS PERSONAGENS: "+progress+"%");}
             public void onStartTrackingTouch(SeekBar bar){}
-            public void onStopTrackingTouch(SeekBar bar){prefs.edit().putInt(GeminiTtsPerformance.PREF_CHARACTER_DIFFERENCE,GeminiTtsPerformance.clamp(bar.getProgress())).apply();}
+            public void onStopTrackingTouch(SeekBar bar){
+                prefs.edit().putInt(GeminiTtsPerformance.PREF_CHARACTER_DIFFERENCE,GeminiTtsPerformance.clamp(bar.getProgress())).apply();
+                for(int i=0;i<target.getChildCount();i++)if(target.getChildAt(i) instanceof android.widget.CheckBox && DialogueVoice.MULTI.equals(target.getChildAt(i).getTag()))
+                    ((android.widget.CheckBox)target.getChildAt(i)).setChecked(bar.getProgress()>0);
+            }
         });
         button(activity,"GEMINI 3.8 FLASH TTS — ALTA FIDELIDADE",target,()->model.setText("gemini-3.8-flash-tts"));
         button(activity,"GEMINI 3.8 FLASH-LITE TTS — MAIS RÁPIDO",target,()->model.setText("gemini-3.8-flash-lite-tts"));

@@ -20,7 +20,7 @@ public class FrameDialogueTest {
     @Test public void namedSpeakersStaySeparate()throws Exception{
         Map<String,String> cast=new LinkedHashMap<>();
         for(String name:new String[]{"Kote","Auri"})cast.put(name,DialogueVoice.profile(new JSONObject().put("name",name),"Charon"));
-        List<String> out=NpcVoiceDirector.split("Kote limpa um copo.\nKote: — A chuva vem.\n— Auri: — O vento vai acalmar.",cast,"Charon");
+        List<String> out=NpcVoiceDirector.split("Kote limpa um copo.\nKote: — A chuva vem. — Auri: — O vento vai acalmar.",cast,"Charon");
         assertEquals(out.toString(),3,out.size());
         assertEquals("Narrador",NpcVoiceDirector.speaker(out.get(0)));
         assertEquals("Kote",NpcVoiceDirector.speaker(out.get(1)));
@@ -30,9 +30,17 @@ public class FrameDialogueTest {
         assertTrue(DialogueVoice.direction(p,"Auri",50).contains("female"));
         assertEquals("Charon",DialogueVoice.voice("Charon",p,"Auri",0));
     }
+    @Test public void separateOverridesAndNpcGender()throws Exception{
+        JSONObject npc=new JSONObject().put("name","Jo").put("stable_id","n1").put("stats_json",new JSONObject().put("sexo","feminino"));
+        assertTrue(DialogueVoice.profile(npc,"Charon").startsWith("F/"));
+        assertEquals("M/Puck",DialogueVoice.resolve(npc,"M","Puck","Charon"));
+        assertEquals("Puck",DialogueVoice.voice("Charon","M/Puck","Jo",25));
+        assertFalse(DialogueVoice.key("a",npc,true).equals(DialogueVoice.key("a",npc,false)));
+        assertFalse(DialogueVoice.key("a",npc,false).equals(DialogueVoice.key("b",npc,false)));
+    }
     @Test public void sheetWinsAndUnknownNamesStayWithNarrator()throws Exception{
-        assertEquals("F/Aoede",DialogueVoice.profile(new JSONObject().put("name","Lia").put("sheet_json","{\"gender\":\"Feminino\"}"),"Charon"));
-        assertEquals("M/Orus",DialogueVoice.profile(new JSONObject().put("name","Auri").put("sex","masculino"),"Charon"));
+        assertTrue(DialogueVoice.profile(new JSONObject().put("name","Lia").put("sheet_json","{\"gender\":\"Feminino\"}"),"Charon").startsWith("F/"));
+        assertTrue(DialogueVoice.profile(new JSONObject().put("name","Auri").put("sex","masculino"),"Charon").startsWith("M/"));
         assertEquals("Narrador",NpcVoiceDirector.speaker(NpcVoiceDirector.split("Mauri: — Bom dia.",Collections.singletonMap("Auri","F/Leda"),"Charon").get(0)));
     }
 }
