@@ -39,7 +39,17 @@ public final class DeviceSoak extends Instrumentation {
         AppDb db=activity.db;
         check(db!=null,"startup");
         if(phase.equals("uiSeed")||phase.equals("uiReseed")){
-            stage(db,"Pergunto pela estrada.",TEXT);
+            long pending=stage(db,"Pergunto pela estrada.",TEXT);
+            if(phase.equals("uiReseed")){
+                // Reproduce the 6.7.28 rollback marker and missing effect key.
+                db.setPendingTransactionRollbackSnapshot(pending,"legacy.json");
+                db.getWritableDatabase().execSQL("UPDATE pending_transactions SET status='failed',effect_key='' WHERE id=?",new Object[]{pending});
+                java.lang.reflect.Field field=MainActivity.class.getDeclaredField("prefs");field.setAccessible(true);
+                ((android.content.SharedPreferences)field.get(activity)).edit().putBoolean("db_integrity_blocked",true).commit();
+                db.runInTransactionChecked(()->{
+                    for(int i=0;i<768;i++)db.getWritableDatabase().execSQL("INSERT INTO audit_log(world_profile,category,title,summary,created_at) VALUES(?, 'stress','audit',hex(zeroblob(16384)),?)",new Object[]{db.getActiveMapProfile(),i});
+                });
+            }
             return;
         }
         if(!phase.equals("uiVerify")){
@@ -61,7 +71,7 @@ public final class DeviceSoak extends Instrumentation {
                 }
             }
             check(clicked,"missing dialog button "+label);
-            for(int i=0;i<180 && "pending".equals(db.getPendingTransaction(id).optString("status"));i++)SystemClock.sleep(300);
+            for(int i=0;i<400 && db.getPendingTransaction(id).optString("status").matches("pending|failed");i++)SystemClock.sleep(300);
             waitForIdleSync();
             String status=db.getPendingTransaction(id).optString("status");
             check((phase.equals("uiDiscard")?"discarded":"applied").equals(status),"review status "+status);
@@ -70,6 +80,14 @@ public final class DeviceSoak extends Instrumentation {
             }
             check(db.isSceneCommitCommitted(proposal.envelope.getString("_scene_commit_id")),"no receipt");
         }
+        if(phase.equals("uiVerify")){
+            db.getWritableDatabase().execSQL("DELETE FROM effect_receipts WHERE effect_key IN (SELECT 'scene:'||commit_id FROM scene_commit_journal WHERE status='COMMITTED')");
+            db.getWritableDatabase().execSQL("UPDATE pending_transactions SET effect_key='' WHERE status='applied' AND title='Consequências da cena'");
+            check(!db.healthCheck().optBoolean("healthy"),"missing proof ignored");
+            db.repairSceneKeys();
+        }
+        JSONObject health=db.healthCheck();
+        check(health.optBoolean("healthy"),"integrity "+health);
         check(TEXT.equals(db.getStoryState().optString("last_narration")),"missing canonical story");
         check(DatabaseUtils.longForQuery(db.getReadableDatabase(),"SELECT count(*) FROM journal WHERE body LIKE '%Pergunto pela estrada%'",null)==1,"journal count");
     }

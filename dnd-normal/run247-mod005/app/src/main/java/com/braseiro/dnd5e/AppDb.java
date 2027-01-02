@@ -100,6 +100,9 @@ public class AppDb extends SQLiteOpenHelper {
 
     /** Última escrita da transação: se ela persistir, as consequências persistiram junto. */
     public void markSceneCommitCommittedChecked(String commitId) throws Exception {
+        if(!getWritableDatabase().inTransaction())throw new IllegalStateException("Confirmação fora da transação");
+        if("COMMITTING".equals(getSceneCommit(commitId).optString("status")))
+            recordEffectReceipt("scene:"+commitId,"Confirmação de cena");
         SQLiteDatabase sql=getWritableDatabase();if(!sql.inTransaction())throw new IllegalStateException("COMMITTED exige transação SQLite ativa.");long now=System.currentTimeMillis();ContentValues v=new ContentValues();v.put("status","COMMITTED");v.put("committed_at",now);v.put("updated_at",now);v.put("last_error","");int changed=sql.update("scene_commit_journal",v,"world_profile=? AND commit_id=? AND status='COMMITTING'",new String[]{getActiveMapProfile(),commitId});if(changed!=1)throw new IllegalStateException("O journal não confirmou COMMITTED para a cena.");
     }
 
@@ -9109,6 +9112,18 @@ public List<JSONObject> listWorldEventsForMaster(int limit){return queryList("SE
     public void saveMasterCache(String cacheKey,String mode,String model,String actionHash,String stateHash,String response){if(cacheKey==null||cacheKey.length()==0||response==null||response.length()==0)return;ContentValues v=new ContentValues();v.put("world_profile",getActiveMapProfile());v.put("cache_key",cacheKey);v.put("mode",mode==null?"":mode);v.put("model",model==null?"":model);v.put("action_hash",actionHash==null?"":actionHash);v.put("state_hash",stateHash==null?"":stateHash);v.put("response_json",response);v.put("created_at",System.currentTimeMillis());v.put("last_used_at",0);v.put("use_count",0);getWritableDatabase().insertWithOnConflict("master_response_cache",null,v,SQLiteDatabase.CONFLICT_REPLACE);getWritableDatabase().execSQL("DELETE FROM master_response_cache WHERE world_profile=? AND created_at < ?",new Object[]{getActiveMapProfile(),System.currentTimeMillis()-7L*24L*60L*60L*1000L});}
     public String getMasterCache(String cacheKey,long maxAgeMs){if(cacheKey==null||cacheKey.length()==0)return "";JSONObject row=queryOne("SELECT * FROM master_response_cache WHERE world_profile=? AND cache_key=?",new String[]{getActiveMapProfile(),cacheKey});if(row.length()==0||System.currentTimeMillis()-row.optLong("created_at",0)>Math.max(60000L,maxAgeMs))return "";ContentValues v=new ContentValues();v.put("last_used_at",System.currentTimeMillis());v.put("use_count",row.optInt("use_count",0)+1);getWritableDatabase().update("master_response_cache",v,"world_profile=? AND cache_key=?",new String[]{getActiveMapProfile(),cacheKey});return row.optString("response_json");}
 
+    // Legacy narrative stages used an empty effect_key. Repair only one-to-one
+    // bindings. Applied receipts additionally require the final world event.
+    synchronized void repairSceneKeys()throws Exception{
+        runInTransactionChecked(()->{
+            SQLiteDatabase sql=getWritableDatabase();
+            String join=" FROM scene_commit_journal j JOIN pending_transactions p ON j.world_profile=p.world_profile AND p.id=j.transaction_id ";
+            String one=" AND (SELECT COUNT(*) FROM scene_commit_journal k WHERE k.world_profile=p.world_profile AND k.transaction_id=p.id)=1";
+            String proof=" AND j.status='COMMITTED' AND EXISTS(SELECT 1 FROM world_domain_events e WHERE e.world_profile=j.world_profile AND e.scene_commit_id=j.commit_id AND e.event_type='SCENE_COMMITTED')";
+            sql.execSQL("UPDATE pending_transactions SET effect_key=(SELECT 'scene:'||s.commit_id FROM scene_commit_journal s WHERE s.transaction_id=pending_transactions.id AND s.world_profile=pending_transactions.world_profile) WHERE trim(coalesce(effect_key,''))='' AND id IN (SELECT p.id"+join+"WHERE p.title='Consequências da cena' AND length(j.commit_id)>=16"+one+" AND (p.status<>'applied' OR (p.status='applied'"+proof+")))");
+            sql.execSQL("INSERT OR IGNORE INTO effect_receipts(world_profile,effect_key,source,applied_at) SELECT p.world_profile,p.effect_key,'Cena confirmada no histórico',j.committed_at"+join+"WHERE p.status='applied' AND p.effect_key=('scene:'||j.commit_id)"+one+proof);
+        });
+    }
     public JSONObject healthCheck(){
         JSONObject out=new JSONObject();Cursor c=null;
         try{
@@ -9132,7 +9147,7 @@ public List<JSONObject> listWorldEventsForMaster(int limit){return queryList("SE
             JSONObject campaign=getCampaign();boolean transactionIntegrity=transactionTablesPresent&&blankEffectKeys==0&&appliedWithoutReceipt==0&&openEffectKeyCollisions==0&&duplicateActiveEvents==0&&eventIdentityErrors==0&&appliedEventsWithoutReceipt==0&&persistedCommitting==0&&committedWithoutDomainEvent==0;
             boolean databaseHealthy="ok".equalsIgnoreCase(quick)&&missing.length()==0&&campaign.length()>0&&foreignKeyErrors==0&&transactionIntegrity;
             JSONObject mapAssets=mapAssetHealth();
-            out.put("healthy",databaseHealthy);out.put("database_healthy",databaseHealthy);out.put("transaction_integrity",transactionIntegrity);out.put("blank_effect_keys",blankEffectKeys);out.put("applied_without_receipt",appliedWithoutReceipt);out.put("open_effect_key_collisions",openEffectKeyCollisions);out.put("duplicate_active_events",duplicateActiveEvents);out.put("event_identity_errors",eventIdentityErrors);out.put("applied_events_without_receipt",appliedEventsWithoutReceipt);out.put("persisted_committing_scene_commits",persistedCommitting);out.put("committed_without_domain_event",committedWithoutDomainEvent);out.put("assets_healthy",mapAssets.optBoolean("healthy",true));out.put("map_assets",mapAssets);out.put("quick_check",quick);out.put("missing_tables",missing);out.put("foreign_key_errors",foreignKeyErrors);out.put("database_version",sql.getVersion());out.put("characters",databaseHealthy?listCharacters().size():-1);out.put("last_error",lastDatabaseError);
+            out.put("healthy",databaseHealthy);out.put("database_healthy",databaseHealthy);out.put("transaction_integrity",transactionIntegrity);out.put("blank_effect_keys",blankEffectKeys);out.put("applied_without_receipt",appliedWithoutReceipt);out.put("open_effect_key_collisions",openEffectKeyCollisions);out.put("duplicate_active_events",duplicateActiveEvents);out.put("event_identity_errors",eventIdentityErrors);out.put("applied_events_without_receipt",appliedEventsWithoutReceipt);out.put("persisted_committing_scene_commits",persistedCommitting);out.put("committed_without_domain_event",committedWithoutDomainEvent);out.put("assets_healthy",mapAssets.optBoolean("healthy",true));out.put("map_assets",mapAssets);out.put("quick_check",quick);out.put("missing_tables",missing);out.put("foreign_key_errors",foreignKeyErrors);out.put("database_version",sql.getVersion());out.put("characters",databaseHealthy?countQuery(sql,"SELECT COUNT(*) FROM characters WHERE world_profile=?",new String[]{getActiveMapProfile()}):-1);out.put("last_error",lastDatabaseError);
         }catch(Exception e){lastDatabaseError=safeDatabaseError(e);AppLog.e("AppDb","Verificação de integridade do banco falhou.",e);try{out.put("healthy",false).put("database_healthy",false).put("error",lastDatabaseError);}catch(Exception jsonError){AppLog.w("AppDb","Falha ao registrar erro de integridade.",jsonError);}}
         finally{if(c!=null)c.close();}
         return out;
@@ -9246,7 +9261,55 @@ public List<JSONObject> listWorldEventsForMaster(int limit){return queryList("SE
      */
     public synchronized int applyBundledResolvedLocations(String packageId){ return 0; }
 
-    public synchronized JSONObject exportAll() throws Exception {
+    public synchronized JSONObject exportAll() throws Exception {return exportGraph(false);}
+
+    // This view never leaves the SQLite transaction. Close each cursor at the end
+    // of its pass, including the independent seal, validation and file passes.
+    private final class SnapshotRows extends JSONArray {
+        private final String sql;
+        private final String[] args;
+        private final int count;
+        private Cursor cursor;
+        SnapshotRows(String sql,String[] args){
+            this.sql=sql;this.args=args;
+            count=(int)android.database.DatabaseUtils.longForQuery(getReadableDatabase(),"SELECT count(*) FROM ("+sql+")",args);
+        }
+        @Override public int length(){return count;}
+        @Override public JSONObject optJSONObject(int i){return opt(i);}
+        @Override public JSONObject opt(int i){
+            if(i<0||i>=count)return null;
+            try{
+                if(cursor==null)cursor=getReadableDatabase().rawQuery(sql,args);
+                if(!cursor.moveToPosition(i))throw new IllegalStateException("Linha do snapshot ausente");
+                return rowToJson(cursor);
+            }catch(Exception ex){throw new IllegalStateException("Falha ao ler linhas para o snapshot",ex);}
+            finally{if(i+1==count)closeRows();}
+        }
+        void closeRows(){if(cursor!=null){cursor.close();cursor=null;}}
+    }
+    private JSONArray historyRows(boolean bounded,String sql,String profile){
+        String[] args={profile};
+        return bounded?new SnapshotRows(sql,args):new JSONArray(queryList(sql,args));
+    }
+    synchronized void writeCampaignSnapshot(java.io.File target,String reason,JSONObject journalEntry,long revision)throws Exception{
+        runInTransactionChecked(()->{
+            if(journalEntry!=null&&getStoryState().optLong("updated_at")!=revision)return;
+            JSONObject root=exportGraph(true);
+            try{
+                if(journalEntry!=null&&!JournalSceneCheckpoint.matches(root,journalEntry))return;
+                BackupContractValidator.requireValid(root);
+                CampaignSnapshotStream.save(target,root,reason);
+            }finally{
+                java.util.Iterator<String> names=root.keys();
+                while(names.hasNext()){
+                    Object value=root.opt(names.next());
+                    if(value instanceof SnapshotRows)((SnapshotRows)value).closeRows();
+                }
+            }
+        });
+    }
+
+    private JSONObject exportGraph(boolean bounded) throws Exception {
         String profile=getActiveMapProfile();
         JSONObject root=new JSONObject();
         root.put("format","braseiro-dnd-backup").put("version",21).put("backupScope","campaign");
@@ -9255,45 +9318,45 @@ public List<JSONObject> listWorldEventsForMaster(int limit){return queryList("SE
         root.put("campaign",getCampaign());
         root.put("storyState",getStoryState());
         root.put("sceneState",getSceneState());
-        root.put("npcMemories",new JSONArray(queryList("SELECT * FROM npc_memory_profiles WHERE world_profile=? ORDER BY updated_at",new String[]{profile})));
+        root.put("npcMemories",historyRows(bounded,"SELECT * FROM npc_memory_profiles WHERE world_profile=? ORDER BY updated_at",profile));
         if("dnd".equals(profile))new BraseiroAdventureStore(this).attachPortableBackup(root);
-        root.put("auditLog",new JSONArray(queryList("SELECT * FROM audit_log WHERE world_profile=? ORDER BY created_at",new String[]{profile})));
+        root.put("auditLog",historyRows(bounded,"SELECT * FROM audit_log WHERE world_profile=? ORDER BY created_at",profile));
         // D&D Normal adventure state must travel with BACKUP21.
         // Mystara is excluded by the bridge's active-profile guard.
         com.braseiro.dnd5e.adventure.AdventureBackupBridge.attach(root, this);
         root.put("characters",new JSONArray(listCharacters()));
-        root.put("journal",new JSONArray(listJournal()));
+        root.put("journal",historyRows(bounded,"SELECT * FROM journal WHERE world_profile=? ORDER BY created_at DESC",profile));
         root.put("combatants",new JSONArray(queryList(
             "SELECT * FROM combatants WHERE world_profile=? ORDER BY sort_order, initiative DESC",
             new String[]{profile})));
         root.put("combatState",getCombatState());
-        root.put("diceHistory",new JSONArray(queryList("SELECT * FROM dice_history WHERE world_profile=? ORDER BY created_at",new String[]{profile})));
+        root.put("diceHistory",historyRows(bounded,"SELECT * FROM dice_history WHERE world_profile=? ORDER BY created_at",profile));
         JSONObject portableMap=portableMapState(getMapState());
         String mapId=portableMap.optString("logical_map_id");
         root.put("mapState",portableMap);
         root.put("mapCorrections",new JSONArray(listMapCorrections(mapId)));
         root.put("mapHexNotes",new JSONArray(listMapHexNotes(profile,mapId)));
         ensureAtlasContractSchema(getWritableDatabase());
-        root.put("campaignPois",new JSONArray(queryList("SELECT * FROM campaign_pois WHERE world_profile=? ORDER BY created_at,id",new String[]{profile})));
-        root.put("campaignPoiEvents",new JSONArray(queryList("SELECT * FROM campaign_poi_events WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("campaignSettlements",new JSONArray(queryList("SELECT s.* FROM campaign_settlements s INNER JOIN campaign_pois p ON p.id=s.poi_id WHERE p.world_profile=? ORDER BY s.poi_id",new String[]{profile})));
+        root.put("campaignPois",historyRows(bounded,"SELECT * FROM campaign_pois WHERE world_profile=? ORDER BY created_at,id",profile));
+        root.put("campaignPoiEvents",historyRows(bounded,"SELECT * FROM campaign_poi_events WHERE world_profile=? ORDER BY id",profile));
+        root.put("campaignSettlements",historyRows(bounded,"SELECT s.* FROM campaign_settlements s INNER JOIN campaign_pois p ON p.id=s.poi_id WHERE p.world_profile=? ORDER BY s.poi_id",profile));
         root.put("partyState",getPartyState());
-        root.put("partyActions",new JSONArray(queryList("SELECT * FROM party_action_queue WHERE world_profile=? ORDER BY created_at",new String[]{profile})));
-        root.put("partyMemberships",new JSONArray(queryList("SELECT * FROM party_memberships WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("characterControls",new JSONArray(queryList("SELECT * FROM character_control_profiles WHERE world_profile=? ORDER BY character_id",new String[]{profile})));
-        root.put("companionProposals",new JSONArray(queryList("SELECT * FROM companion_proposals WHERE world_profile=? ORDER BY created_at",new String[]{profile})));
-        root.put("knowledgeFacts",new JSONArray(queryList("SELECT * FROM knowledge_facts WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("quests",new JSONArray(queryList("SELECT * FROM quests WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("factions",new JSONArray(queryList("SELECT * FROM factions WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("worldClocks",new JSONArray(queryList("SELECT * FROM world_clocks WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("worldEvents",new JSONArray(queryList("SELECT * FROM world_events WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("pendingTransactions",new JSONArray(queryList("SELECT * FROM pending_transactions WHERE world_profile=? ORDER BY id",new String[]{profile})));
+        root.put("partyActions",historyRows(bounded,"SELECT * FROM party_action_queue WHERE world_profile=? ORDER BY created_at",profile));
+        root.put("partyMemberships",historyRows(bounded,"SELECT * FROM party_memberships WHERE world_profile=? ORDER BY id",profile));
+        root.put("characterControls",historyRows(bounded,"SELECT * FROM character_control_profiles WHERE world_profile=? ORDER BY character_id",profile));
+        root.put("companionProposals",historyRows(bounded,"SELECT * FROM companion_proposals WHERE world_profile=? ORDER BY created_at",profile));
+        root.put("knowledgeFacts",historyRows(bounded,"SELECT * FROM knowledge_facts WHERE world_profile=? ORDER BY id",profile));
+        root.put("quests",historyRows(bounded,"SELECT * FROM quests WHERE world_profile=? ORDER BY id",profile));
+        root.put("factions",historyRows(bounded,"SELECT * FROM factions WHERE world_profile=? ORDER BY id",profile));
+        root.put("worldClocks",historyRows(bounded,"SELECT * FROM world_clocks WHERE world_profile=? ORDER BY id",profile));
+        root.put("worldEvents",historyRows(bounded,"SELECT * FROM world_events WHERE world_profile=? ORDER BY id",profile));
+        root.put("pendingTransactions",historyRows(bounded,"SELECT * FROM pending_transactions WHERE world_profile=? ORDER BY id",profile));
         ensureBarbaraHardeningSchema(getWritableDatabase());
-        root.put("sceneCommitJournal",new JSONArray(queryList("SELECT * FROM scene_commit_journal WHERE world_profile=? ORDER BY prepared_at,commit_id",new String[]{profile})));
-        root.put("worldDomainEvents",new JSONArray(queryList("SELECT * FROM world_domain_events WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        syncPendingActionQueue();root.put("pendingActions",new JSONArray(queryList("SELECT * FROM pending_action_queue WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("effectReceipts",new JSONArray(queryList("SELECT * FROM effect_receipts WHERE world_profile=? ORDER BY applied_at,effect_key",new String[]{profile})));
-        root.put("sessionMemories",new JSONArray(queryList("SELECT * FROM session_memories WHERE world_profile=? ORDER BY id",new String[]{profile})));
+        root.put("sceneCommitJournal",historyRows(bounded,"SELECT * FROM scene_commit_journal WHERE world_profile=? ORDER BY prepared_at,commit_id",profile));
+        root.put("worldDomainEvents",historyRows(bounded,"SELECT * FROM world_domain_events WHERE world_profile=? ORDER BY id",profile));
+        syncPendingActionQueue();root.put("pendingActions",historyRows(bounded,"SELECT * FROM pending_action_queue WHERE world_profile=? ORDER BY id",profile));
+        root.put("effectReceipts",historyRows(bounded,"SELECT * FROM effect_receipts WHERE world_profile=? ORDER BY applied_at,effect_key",profile));
+        root.put("sessionMemories",historyRows(bounded,"SELECT * FROM session_memories WHERE world_profile=? ORDER BY id",profile));
         root.put("tacticalTokens",new JSONArray(listRawTacticalTokensForBackup()));
         root.put("masterRuntimeState",getMasterRuntimeState());
         ensureNarrativeDiscoverySchema(getWritableDatabase());
@@ -9303,32 +9366,32 @@ public List<JSONObject> listWorldEventsForMaster(int limit){return queryList("SE
         root.put("travelRulesState",getTravelRulesState());
         ensureLivingWorldTables(getWritableDatabase());
         root.put("livingWorldState",queryOne("SELECT * FROM living_world_state WHERE world_profile=?",new String[]{profile}));
-        root.put("heroLifeProfiles",new JSONArray(queryList("SELECT * FROM hero_life_profiles WHERE world_profile=? ORDER BY character_id",new String[]{profile})));
-        root.put("lifeRelationships",new JSONArray(queryList("SELECT * FROM life_relationships WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("lifeActivities",new JSONArray(queryList("SELECT * FROM life_activities WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("livingTroupes",new JSONArray(queryList("SELECT * FROM living_troupes WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("masterEpisodes",new JSONArray(queryList("SELECT * FROM master_episodes WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("npcCognitiveStates",new JSONArray(queryList("SELECT * FROM npc_cognitive_state WHERE world_profile=? ORDER BY npc_name",new String[]{profile})));
+        root.put("heroLifeProfiles",historyRows(bounded,"SELECT * FROM hero_life_profiles WHERE world_profile=? ORDER BY character_id",profile));
+        root.put("lifeRelationships",historyRows(bounded,"SELECT * FROM life_relationships WHERE world_profile=? ORDER BY id",profile));
+        root.put("lifeActivities",historyRows(bounded,"SELECT * FROM life_activities WHERE world_profile=? ORDER BY id",profile));
+        root.put("livingTroupes",historyRows(bounded,"SELECT * FROM living_troupes WHERE world_profile=? ORDER BY id",profile));
+        root.put("masterEpisodes",historyRows(bounded,"SELECT * FROM master_episodes WHERE world_profile=? ORDER BY id",profile));
+        root.put("npcCognitiveStates",historyRows(bounded,"SELECT * FROM npc_cognitive_state WHERE world_profile=? ORDER BY npc_name",profile));
         ensureGuildTables();
-        root.put("guilds",new JSONArray(queryList("SELECT * FROM guilds WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("guildRanks",new JSONArray(queryList("SELECT * FROM guild_ranks WHERE world_profile=? ORDER BY guild_id,rank_order,id",new String[]{profile})));
-        root.put("guildMembers",new JSONArray(queryList("SELECT * FROM guild_members WHERE world_profile=? ORDER BY guild_id,id",new String[]{profile})));
-        root.put("guildContracts",new JSONArray(queryList("SELECT * FROM guild_contracts WHERE world_profile=? ORDER BY guild_id,id",new String[]{profile})));
-        root.put("guildProjects",new JSONArray(queryList("SELECT * FROM guild_projects WHERE world_profile=? ORDER BY guild_id,id",new String[]{profile})));
-        root.put("guildSites",new JSONArray(queryList("SELECT * FROM guild_sites WHERE world_profile=? ORDER BY guild_id,id",new String[]{profile})));
-        root.put("guildLedger",new JSONArray(queryList("SELECT * FROM guild_ledger WHERE world_profile=? ORDER BY guild_id,id",new String[]{profile})));
-        root.put("guildRelations",new JSONArray(queryList("SELECT * FROM guild_relations WHERE world_profile=? ORDER BY guild_id,id",new String[]{profile})));
+        root.put("guilds",historyRows(bounded,"SELECT * FROM guilds WHERE world_profile=? ORDER BY id",profile));
+        root.put("guildRanks",historyRows(bounded,"SELECT * FROM guild_ranks WHERE world_profile=? ORDER BY guild_id,rank_order,id",profile));
+        root.put("guildMembers",historyRows(bounded,"SELECT * FROM guild_members WHERE world_profile=? ORDER BY guild_id,id",profile));
+        root.put("guildContracts",historyRows(bounded,"SELECT * FROM guild_contracts WHERE world_profile=? ORDER BY guild_id,id",profile));
+        root.put("guildProjects",historyRows(bounded,"SELECT * FROM guild_projects WHERE world_profile=? ORDER BY guild_id,id",profile));
+        root.put("guildSites",historyRows(bounded,"SELECT * FROM guild_sites WHERE world_profile=? ORDER BY guild_id,id",profile));
+        root.put("guildLedger",historyRows(bounded,"SELECT * FROM guild_ledger WHERE world_profile=? ORDER BY guild_id,id",profile));
+        root.put("guildRelations",historyRows(bounded,"SELECT * FROM guild_relations WHERE world_profile=? ORDER BY guild_id,id",profile));
         ensureSixZeroSchema(getWritableDatabase());
         root.put("worldSeed",queryOne("SELECT * FROM world_seeds WHERE world_profile=?",new String[]{profile}));
-        root.put("emergentArcs",new JSONArray(queryList("SELECT * FROM emergent_arcs WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("settlementStates",new JSONArray(queryList("SELECT * FROM settlement_states WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("worldHistoryEvents",new JSONArray(queryList("SELECT * FROM world_history_events WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("rumors",new JSONArray(queryList("SELECT * FROM rumors WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("rumorKnowledge",new JSONArray(queryList("SELECT * FROM rumor_knowledge WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("campaignLegacies",new JSONArray(queryList("SELECT * FROM campaign_legacies WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("npcVoiceProfiles",new JSONArray(queryList("SELECT * FROM npc_voice_profiles WHERE world_profile=? ORDER BY npc_name",new String[]{profile})));
-        root.put("tacticalScenes",new JSONArray(queryList("SELECT * FROM tactical_scenes WHERE world_profile=? ORDER BY id",new String[]{profile})));
-        root.put("localTableSecrets",new JSONArray(queryList("SELECT * FROM local_table_secrets WHERE world_profile=? ORDER BY id",new String[]{profile})));
+        root.put("emergentArcs",historyRows(bounded,"SELECT * FROM emergent_arcs WHERE world_profile=? ORDER BY id",profile));
+        root.put("settlementStates",historyRows(bounded,"SELECT * FROM settlement_states WHERE world_profile=? ORDER BY id",profile));
+        root.put("worldHistoryEvents",historyRows(bounded,"SELECT * FROM world_history_events WHERE world_profile=? ORDER BY id",profile));
+        root.put("rumors",historyRows(bounded,"SELECT * FROM rumors WHERE world_profile=? ORDER BY id",profile));
+        root.put("rumorKnowledge",historyRows(bounded,"SELECT * FROM rumor_knowledge WHERE world_profile=? ORDER BY id",profile));
+        root.put("campaignLegacies",historyRows(bounded,"SELECT * FROM campaign_legacies WHERE world_profile=? ORDER BY id",profile));
+        root.put("npcVoiceProfiles",historyRows(bounded,"SELECT * FROM npc_voice_profiles WHERE world_profile=? ORDER BY npc_name",profile));
+        root.put("tacticalScenes",historyRows(bounded,"SELECT * FROM tactical_scenes WHERE world_profile=? ORDER BY id",profile));
+        root.put("localTableSecrets",historyRows(bounded,"SELECT * FROM local_table_secrets WHERE world_profile=? ORDER BY id",profile));
         root.put("derivedIndexesExcluded",true);
         root.put("externalLibrariesExcluded",new JSONArray().put("manuals").put("manual_rag_parts").put("manual_local_pages").put("tokens").put("token_pdfs").put("pdf_tokens").put("audio_library").put("map_package_files"));
         root.put("restoreContract","A importação substitui somente a campanha do worldProfile indicado; bibliotecas externas e o outro mundo nunca são apagados.");

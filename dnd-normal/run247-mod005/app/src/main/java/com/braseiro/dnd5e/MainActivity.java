@@ -6740,7 +6740,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void offerSavedReview(LinearLayout panel){
-        if(aiBusy||provisionalNarrativeTransactionId>0||stateTransactionManager==null)return;
+        if(aiBusy||stateTransactionManager==null)return;
         try{
             long id=SceneReviewResume.latest(db);
             if(id<=0)return;
@@ -6752,10 +6752,11 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     }
 
     private void resumeSavedReview(long id){
-        if(aiBusy||provisionalNarrativeTransactionId>0||consequenceApplyRunning.get()||!canShowDialog())return;
+        if(aiBusy||consequenceApplyRunning.get()||!canShowDialog())return;
+        if(provisionalNarrativeTransactionId>0&&provisionalNarrativeTransactionId!=id)return;
         try{
             SceneReviewResume saved=new SceneReviewResume(db,id);
-            provisionalNarrativeBefore=new JSONObject().put("narration",lastNarration)
+            if(provisionalNarrativeTransactionId!=id)provisionalNarrativeBefore=new JSONObject().put("narration",lastNarration)
                 .put("options",String.valueOf(currentOptions)).put("cast",String.valueOf(currentSceneCastPreview))
                 .put("audio",String.valueOf(lastAudioPlan)).put("visual",lastVisualPrompt)
                 .put("pending",String.valueOf(pendingTest)).put("previousPrompt",lastPrompt);
@@ -6786,7 +6787,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         offerSavedReview(b);
         LinearLayout modeCard=card();modeCard.addView(text("FERRAMENTAS DO MESTRE",12,GOLD,true));modeCard.addView(text("MODO DE USO",10,MUTED,true));narratorMode=spinner(new String[]{"Narrador","Regras RAW/RAI","Sortear dos livros","Criar encontro","Criar NPC","Preparar sessão"},prefs.getString("ai_mode","Narrador"));modeCard.addView(narratorMode,new LinearLayout.LayoutParams(-1,dp(50)));JSONObject attached;try{attached=attachedManual(activeWorldProfile());}catch(Throwable error){AppLog.e("MestreIA","Falha ao consultar livro prioritário.",error);attached=new JSONObject();}LinearLayout toolRow=new LinearLayout(this);toolRow.setOrientation(LinearLayout.HORIZONTAL);toolRow.setPadding(0,dp(6),0,dp(4));Button rulesChat=smallButton("CONVERSAR SOBRE REGRAS",PANEL2);rulesChat.setTextSize(10);rulesChat.setOnClickListener(new View.OnClickListener(){public void onClick(View v){final EditText q=input("Pergunte sobre uma regra, viagem, combate, magia ou situação da mesa.","",true);new AlertDialog.Builder(MainActivity.this).setTitle("Chat de regras RAW/RAI").setView(q).setNegativeButton("Cancelar",null).setPositiveButton("PERGUNTAR",new DialogInterface.OnClickListener(){public void onClick(DialogInterface d,int w){String text=q.getText().toString().trim();if(text.length()>0)sendMasterSideQuestion("Consulte os manuais e explique esta regra: "+text);}}).show();}});Button attachBook=smallButton(attached.length()>0?"TROCAR LIVRO":"ANEXAR LIVRO",PANEL2);attachBook.setTextSize(10);attachBook.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showAttachManualDialog();}});toolRow.addView(rulesChat,new LinearLayout.LayoutParams(0,dp(44),1));toolRow.addView(attachBook,new LinearLayout.LayoutParams(0,dp(44),1));modeCard.addView(toolRow);if(attached.length()>0){TextView bookStatus=text("Livro prioritário: "+manualDisplayTitle(attached)+" • o índice local também pesquisa os demais livros prontos",10,GREEN,true);bookStatus.setMaxLines(3);bookStatus.setLineSpacing(0,1.08f);modeCard.addView(bookStatus);}else modeCard.addView(text("O Mestre consulta obrigatoriamente todos os manuais locais habilitados em cada cena e usa somente trechos recuperados para regras e procedimentos.",10,MUTED,false));addNarratorSectionSafely(b,"Clima e calendário",new Runnable(){public void run(){addSceneStatusStrip(b);}});LinearLayout masterLinks=new LinearLayout(this);masterLinks.setOrientation(LinearLayout.HORIZONTAL);Button npcMemoryButton=smallButton("NPCS E MEMÓRIA",PANEL2),partyButton=smallButton("COMPANHIA",PANEL2);npcMemoryButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){showMemoryDialog();}});partyButton.setOnClickListener(new View.OnClickListener(){public void onClick(View v){navigate("Companhia");}});masterLinks.addView(npcMemoryButton,new LinearLayout.LayoutParams(0,dp(48),1));masterLinks.addView(partyButton,new LinearLayout.LayoutParams(0,dp(48),1));b.addView(masterLinks);final int queuedActions=safePartyActionCount();if(queuedActions>0){LinearLayout queueNotice=card();queueNotice.addView(text("COMPANHIA • "+queuedActions+" declaração(ões) na fila",13,GOLD,true));Button resolveQueue=button("RESOLVER TODAS EM UMA CHAMADA",GREEN);resolveQueue.setOnClickListener(new View.OnClickListener(){public void onClick(View v){sendAi("Narrador","Resolva as declarações simultâneas da companhia.");}});queueNotice.addView(resolveQueue);b.addView(queueNotice);}
         JSONObject combatState=safeCombatState();if(combatState.optInt("running",0)==1){LinearLayout combatCard=card();combatCard.setBackground(makeBg(Color.rgb(75,39,35),RED,12));combatCard.addView(text("COMBATE EM ANDAMENTO • RODADA "+combatState.optInt("round_no",1),15,Color.WHITE,true));Button openCombat=button("ABRIR CONTROLE DE COMBATE",RED);openCombat.setOnClickListener(new View.OnClickListener(){public void onClick(View v){navigate("Combate");}});combatCard.addView(openCombat);b.addView(combatCard);}
-        String stateSummary=prefs.getString("last_state_update_summary","");if(stateSummary.length()>0){LinearLayout stateCard=card();stateCard.addView(text("FICHA ATUALIZADA PELO MESTRE",13,GOLD,true));stateCard.addView(text(stateSummary,13,TEXT,false));b.addView(stateCard);}
+        String stateSummary=prefs.getString("last_state_update_summary","");if(stateSummary.length()>0&&!stateSummary.startsWith("Consequências aguardando")){LinearLayout stateCard=card();stateCard.addView(text("FICHA ATUALIZADA PELO MESTRE",13,GOLD,true));stateCard.addView(text(stateSummary,13,TEXT,false));b.addView(stateCard);}
         addGeminiMasterChoiceButtons(b);
         addRuleCuriosityButton(b);
         narratorProgress=new ProgressBar(this);narratorProgress.setVisibility(aiBusy?View.VISIBLE:View.GONE);b.addView(narratorProgress,new LinearLayout.LayoutParams(-1,aiBusy?dp(34):0));// Partial streaming text is never a confirmed scene.
@@ -10667,12 +10668,13 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                         return;
                     }
                     dialog.dismiss();
-                    applyMasterConsequences(transactionId,selected);
+                    consequenceApplyRunning.set(false);
+                    applyMasterConsequencesSafely(transactionId,selected);
                 }catch(Throwable error){
                     AppLog.e("TransactionReview","Falha antes de aplicar categorias; a campanha foi preservada.",error);
                     setStatus("A revisão por categoria falhou antes de alterar a campanha.");
                     toast("Nada foi aplicado. Tente abrir a revisão novamente.");
-                }finally{consequenceApplyRunning.set(false);}
+                }finally{if(dialog.isShowing())consequenceApplyRunning.set(false);}
             }});
         }});
         dialog.show();
@@ -10697,30 +10699,52 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
 
     private void applyMasterConsequencesSafely(final long transactionId,final JSONObject envelope){
         if(!consequenceApplyRunning.compareAndSet(false,true)){toast("A aplicação das consequências já está em andamento.");return;}
-        try{
-            if(prefs!=null&&prefs.getBoolean("db_integrity_blocked",false)){
-                JSONObject check=db==null?new JSONObject():db.healthCheck();
-                if(check.optBoolean("healthy",false)){
+        prepareSceneWrite(transactionId,envelope,new JSONObject());
+    }
+
+    private void prepareSceneWrite(long transactionId,JSONObject envelope,JSONObject initiatives){
+        screenCache.clear();screenCacheTime.clear();
+        if(mapView!=null)mapView.trimTileCache();
+        final String world=db.getActiveMapProfile();
+        final AlertDialog progress=new AlertDialog.Builder(this).setTitle("Salvando a cena")
+            .setMessage("Verificando o banco e criando a cópia de segurança…").setCancelable(false).create();
+        if(canShowDialog())progress.show();
+        AppExecutors.io().execute(()->{
+            File copy=null;
+            String failure="";
+            try{
+                if(prefs.getBoolean("db_integrity_blocked",false)){
+                    db.repairSceneKeys();
+                    JSONObject check=db.healthCheck();
+                    if(!check.optBoolean("healthy",false))throw new IllegalStateException("Gravação bloqueada. Confira a integridade em Config → Segurança.");
                     prefs.edit().putBoolean("db_integrity_blocked",false).commit();
-                }else{
-                    setStatus("Gravação bloqueada: a integridade do banco ainda não foi confirmada. Abra Config → Segurança.");
-                    toast("Banco aguardando verificação de integridade em Config → Segurança.");
-                    return;
                 }
-            }
-            screenCache.clear();screenCacheTime.clear();
-            if(mapView!=null)mapView.trimTileCache();
-            applyMasterConsequences(transactionId,envelope);
-        }
-        finally{consequenceApplyRunning.set(false);}
+                if(!world.equals(db.getActiveMapProfile()))throw new IllegalStateException("O mundo mudou.");
+                copy=safety.beforeDestructiveChange("aplicar consequências confirmadas da cena");
+            }catch(OutOfMemoryError oom){failure="Faltou memória ao criar a cópia de segurança.";}
+            catch(Exception error){failure=safeMessage(error);}
+            final File snapshot=copy;
+            final String problem=failure;
+            ui.post(()->{
+                try{
+                    if(progress.isShowing()&&!isDestroyed())progress.dismiss();
+                    if(isFinishing()||isDestroyed())return;
+                    if(snapshot==null||!world.equals(db.getActiveMapProfile())){
+                        restoreProvisionalNarration(transactionId);
+                        prefs.edit().remove("last_state_update_summary").apply();
+                        setStatus("Cena não aplicada. "+problem);
+                        if(canShowDialog())new AlertDialog.Builder(this).setTitle("Cena não aplicada")
+                            .setMessage(problem+" A proposta continua salva para revisão.").setPositiveButton("Fechar",null).show();
+                        return;
+                    }
+                    applyMasterConsequences(transactionId,envelope,initiatives,snapshot);
+                }finally{consequenceApplyRunning.set(false);}
+            });
+        });
     }
 
-    private void applyMasterConsequences(final long transactionId,final JSONObject envelope){
-        applyMasterConsequences(transactionId,envelope,new JSONObject());
-    }
-
-    private void applyMasterConsequences(final long transactionId,final JSONObject envelope,final JSONObject externalInitiatives){
-        File rollback=null;String sceneCommitId="";
+    private void applyMasterConsequences(final long transactionId,final JSONObject envelope,final JSONObject externalInitiatives,final File rollback){
+        String sceneCommitId="";
         final boolean combatWasRunning=db.getCombatState().optInt("running",0)==1;
         final boolean[] combatRunningAfter=new boolean[]{combatWasRunning};
         final String[] combinedHolder=new String[]{""};
@@ -10734,7 +10758,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             if(!missingInitiatives.isEmpty()){
                 final JSONObject retryEnvelope=copyJsonObject(envelope);
                 setStatus("Aguardando os valores finais de iniciativa rolados externamente.");
-                promptInitiativeValues(missingInitiatives,"Iniciativa do encontro",new InitiativeValuesCallback(){public void accepted(JSONObject values){applyMasterConsequences(transactionId,retryEnvelope,values);}});
+                promptInitiativeValues(missingInitiatives,"Iniciativa do encontro",new InitiativeValuesCallback(){public void accepted(JSONObject values){if(consequenceApplyRunning.compareAndSet(false,true))prepareSceneWrite(transactionId,retryEnvelope,values);}});
                 return;
             }
 
@@ -10773,7 +10797,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 ? new JSONObject(stateTransactionManager.get(transactionId).optString("payload_json","{}")).optString("action","")
                 : "";
 
-            rollback=safety.beforeDestructiveChange("aplicar consequências confirmadas da cena");
+            if(transactionId>0&&db.isSceneCommitCommitted(sceneCommitId))return;
             if(stateTransactionManager!=null&&transactionId>0)stateTransactionManager.attachRollbackSnapshot(transactionId,rollback.getName());
 
             db.runInTransactionChecked(new AppDb.CheckedTransaction(){public void run() throws Exception{
@@ -10891,7 +10915,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 restoreProvisionalNarration(transactionId);
             }
             setStatus((databaseHealthyAfterRollback?"Nenhuma consequência foi mantida; a campanha permaneceu íntegra.":"Nenhuma consequência foi mantida após a falha.")+recovery);
-            if(canShowDialog())new AlertDialog.Builder(this).setTitle("Consequências não aplicadas").setMessage("O aplicativo não confirmou as mudanças da cena.\n\n"+(memoryFailure?"Faltou memória ao confirmar a cena. A prévia foi descartada.":safeMessage(error))+recovery).setPositiveButton("Fechar",null).show();
+            if(canShowDialog())new AlertDialog.Builder(this).setTitle("Consequências não aplicadas").setMessage("O aplicativo não confirmou as mudanças da cena.\n\n"+(memoryFailure?"Faltou memória ao confirmar a cena. Verifique se há uma proposta recuperável em Mestre IA.":safeMessage(error))+recovery).setPositiveButton("Fechar",null).show();
             else toast(databaseHealthyAfterRollback?"Consequências não aplicadas. A campanha foi preservada.":"Consequências não aplicadas. Verifique Segurança.");
             return;
         }
@@ -14709,7 +14733,10 @@ currentOptions=isMystaraWorld()?StoryMomentumAction.ensureVisible(currentOptions
         if(safety==null)return;
         AppExecutors.io().execute(new Runnable(){public void run(){
             String result;
-            try{result=safety.startupCheck();}catch(Throwable error){AppLog.e("Startup","Falha na verificação de segurança em segundo plano.",error);result="O app abriu, mas a verificação de segurança encontrou uma falha recuperável: "+error.getClass().getSimpleName();}
+            try{result=safety.startupCheck();
+                if(prefs.getBoolean("db_integrity_blocked",false)&&db.healthCheck().optBoolean("healthy",false))
+                    prefs.edit().remove("db_integrity_blocked").apply();
+            }catch(Throwable error){AppLog.e("Startup","Falha na verificação de segurança em segundo plano.",error);result="O app abriu, mas a verificação de segurança encontrou uma falha recuperável: "+error.getClass().getSimpleName();}
             final String message=result;
             if(ui!=null)ui.post(new Runnable(){public void run(){if(!isFinishing()&&message!=null&&message.trim().length()>0)setStatus(message);}});
         }});

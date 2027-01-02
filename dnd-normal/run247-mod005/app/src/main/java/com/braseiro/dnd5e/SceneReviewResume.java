@@ -33,7 +33,7 @@ final class SceneReviewResume {
     }
     static long latest(AppDb db){
         try(Cursor c=db.getReadableDatabase().rawQuery(
-            "SELECT j.transaction_id FROM scene_commit_journal j JOIN pending_transactions p ON p.id=j.transaction_id AND p.world_profile=j.world_profile WHERE j.world_profile=? AND j.status='PREPARED' AND p.status='pending' ORDER BY j.prepared_at DESC,j.transaction_id DESC LIMIT 1",
+            "SELECT j.transaction_id FROM scene_commit_journal j JOIN pending_transactions p ON p.id=j.transaction_id AND p.world_profile=j.world_profile WHERE j.world_profile=? AND j.status='PREPARED' AND p.status IN ('pending','failed') AND instr(p.payload_json,'_host_saved_review_v1')>0 ORDER BY j.prepared_at DESC,j.transaction_id DESC LIMIT 1",
             new String[]{db.getActiveMapProfile()})){
             return c.moveToFirst()?c.getLong(0):-1;
         }
@@ -54,8 +54,9 @@ final class SceneReviewResume {
     final String narration,action;
     SceneReviewResume(AppDb db,long id) throws Exception {
         JSONObject row=db.getPendingTransaction(id);
-        if(!"pending".equals(row.optString("status")))throw new IllegalStateException("Proposta encerrada.");
+        if(!row.optString("status").matches("pending|failed"))throw new IllegalStateException("Proposta encerrada.");
         envelope=new JSONObject(row.getString("payload_json"));
+        envelope.remove("_rollback_snapshot");
         narration=envelope.getString("narration");
         action=envelope.getString("action");
         ui=envelope.getJSONObject(KEY);

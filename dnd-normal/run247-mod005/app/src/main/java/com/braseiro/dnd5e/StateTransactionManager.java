@@ -28,7 +28,7 @@ public final class StateTransactionManager {
                     staged[0]=existingTx;return;
                 }
                 JSONObject payload=new JSONObject(envelope.toString());payload.put("narration",narration==null?"":narration);payload.put("action",action==null?"":action);
-                long tx=db.addPendingTransaction("Consequências da cena",summary(payload),payload.toString());if(tx<=0)throw new IllegalStateException("A transação pendente não recebeu identidade persistente.");
+                long tx=db.addPendingTransaction("Consequências da cena",summary(payload),payload.toString(),"scene:"+stableId);if(tx<=0)throw new IllegalStateException("A transação pendente não recebeu identidade persistente.");
                 db.prepareSceneCommit(stableId,tx,envelopeHash,actionHash,narrationHash);
                 staged[0]=tx;
             });

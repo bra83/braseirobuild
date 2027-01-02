@@ -41,6 +41,7 @@ public final class CampaignSafetyManager {
 
     public synchronized String startupCheck() {
         try {
+            db.repairSceneKeys();
             JSONObject health = db.healthCheck();
             if (!health.optBoolean("healthy")) {
                 appendDiagnostic("Banco reprovado na inicialização: " + health);
@@ -50,8 +51,7 @@ public final class CampaignSafetyManager {
                 // particularly while other startup workers are initializing.
                 // The explicit restoreLatest()/restoreSnapshot() paths remain
                 // available after the user has reviewed the diagnostic.
-                File latest = latestValidSnapshot();
-                startupMessage = latest == null
+                startupMessage = snapshotFileCount()==0
                     ? "Banco com inconsistência; os dados foram preservados. Nenhum snapshot válido está disponível. Exporte o diagnóstico antes de qualquer alteração."
                     : "Banco com inconsistência; seus dados não foram sobrescritos. Há um snapshot para restauração MANUAL, mediante confirmação. Exporte o diagnóstico primeiro.";
                 return startupMessage;
@@ -88,12 +88,11 @@ public final class CampaignSafetyManager {
     }
 
     public synchronized File createSnapshot(String reason) throws Exception {/*BR_JSON_WRAP*/try{
-        JSONObject backup = db.exportAll();
-        validateBackup(backup);
+
         String stamp = new SimpleDateFormat("yyyyMMdd_HHmmss_SSS", Locale.US).format(new Date());
-        String world = "mystara".equals(backup.optString("worldProfile")) ? "mystara" : "dnd";
+        String world = "mystara".equals(db.getActiveMapProfile()) ? "mystara" : "dnd";
         File target = new File(snapshotsDir, "snapshot_" + world + "_" + stamp + ".json");
-        CampaignSnapshotStream.save(target,backup,reason);
+        db.writeCampaignSnapshot(target,reason,null,0L);
         rememberVerified(target);
         prune();
         return target;
@@ -115,18 +114,12 @@ public final class CampaignSafetyManager {
         if(!"dnd".equals(activeWorld()))return;
         JSONObject story=db.getStoryState();
         if(expectedRevision<=0||story.optLong("updated_at")!=expectedRevision)return;
-        JSONObject entry=JournalSceneCheckpoint.currentEntry(story,db.listJournal());
+        JSONObject entry=JournalSceneCheckpoint.currentEntry(story,db.queryList("SELECT * FROM journal WHERE world_profile=? AND kind='Cena' COLLATE NOCASE AND instr(body,?)>0 ORDER BY created_at DESC LIMIT 4",new String[]{activeWorld(),story.optString("last_narration","")}));
         if(entry.length()==0)return;
         File dest=journalFile(entry);
         if(dest.isFile())return;
-        final JSONObject[] backup={null};
-        db.runInTransactionChecked(()->{
-            if(db.getStoryState().optLong("updated_at")!=expectedRevision)return;
-            JSONObject candidate=db.exportAll();
-            if(JournalSceneCheckpoint.matches(candidate,entry))backup[0]=candidate;
-        });
-        if(backup[0]==null)return;
-        writeJournalBackup(dest,backup[0],"Cena do Diário");
+        db.writeCampaignSnapshot(dest,"Cena do Diário",entry,expectedRevision);
+        if(!dest.isFile())return;
         File[] points=journalDir().listFiles((dir,name)->name.startsWith("scene_dnd_")&&name.endsWith(".json"));
         if(points!=null){
             Arrays.sort(points,(a,b)->Long.compare(b.lastModified(),a.lastModified()));
@@ -329,7 +322,10 @@ public final class CampaignSafetyManager {
 
     private final java.util.Map<String,byte[]> verifiedFiles=new java.util.HashMap<>();
     private void rememberVerified(File file)throws Exception{
-        verifiedFiles.put(file.getAbsolutePath(),CampaignSnapshotStream.diskDigest(file));
+        byte[] digest=CampaignSnapshotStream.diskDigest(file);
+        verifiedFiles.put(file.getAbsolutePath(),digest);
+        context.getSharedPreferences("snapshot_verified_v1",0).edit()
+            .putString(file.getName(),android.util.Base64.encodeToString(digest,android.util.Base64.NO_WRAP)).apply();
     }
     private void prune() {
         File[] files = snapshotFiles();
@@ -339,11 +335,15 @@ public final class CampaignSafetyManager {
             try{
                 String key=file.getAbsolutePath();
                 byte[] previous=verifiedFiles.get(key);
+                android.content.SharedPreferences seals=context.getSharedPreferences("snapshot_verified_v1",0);
+                if(previous==null&&seals.contains(file.getName()))previous=android.util.Base64.decode(seals.getString(file.getName(),""),android.util.Base64.NO_WRAP);
                 if(previous==null||!MessageDigest.isEqual(previous,CampaignSnapshotStream.diskDigest(file))){
+                    // Never deserialize an unverified large legacy backup just to rotate files.
+                    if(file.length()>4194304L)continue;
                     readAndValidate(file);
                     rememberVerified(file);
                 }
-                if(++valid>MAX_SNAPSHOTS&&file.delete())verifiedFiles.remove(key);
+                if(++valid>MAX_SNAPSHOTS&&file.delete()){verifiedFiles.remove(key);seals.edit().remove(file.getName()).apply();}
             }catch(Exception e){
                 // Keep originals when validation could not complete, including temporary storage errors.
                 appendDiagnostic("Snapshot mantido para revisão: "+file.getName()+": "+safe(e));
