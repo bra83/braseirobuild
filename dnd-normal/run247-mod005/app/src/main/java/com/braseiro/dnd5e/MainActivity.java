@@ -10903,10 +10903,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
                 recovery=" A transação local foi revertida atomicamente e o banco permaneceu íntegro; nenhum snapshot precisou ser importado.";
             }else if(memoryFailure){
                 recovery=" A verificação não pôde terminar. Reinicie o app e confira Segurança antes de repetir a ação. Nenhum snapshot foi importado.";
-            }else if(rollback!=null&&safety!=null){
-                try{String restored=safety.restoreSnapshot(rollback.getName());JSONObject afterRestore=db.healthCheck();if(!afterRestore.optBoolean("healthy",false))throw new IllegalStateException("O snapshot foi restaurado, mas o banco não confirmou integridade.");recovery=" O banco precisou do snapshot preventivo e foi restaurado com sucesso: "+restored+".";databaseHealthyAfterRollback=true;}
-                catch(Exception restoreError){AppLog.e("TransactionApply","A restauração do snapshot também falhou.",restoreError);recovery=" O banco não confirmou integridade e a recuperação automática falhou. Abra Segurança antes de continuar.";}
-            }else recovery=" O banco não confirmou integridade. Abra Segurança antes de continuar.";
+            }else recovery=" A integridade ainda não foi confirmada. Nenhuma cópia antiga foi restaurada. Confira Config → Segurança.";
             if(prefs!=null)prefs.edit().putBoolean("db_integrity_blocked",!databaseHealthyAfterRollback).commit();
             if(stateTransactionManager!=null&&transactionId>0){try{stateTransactionManager.failed(transactionId,String.valueOf(error.getMessage()));}catch(Exception ignored){AppLog.ignored("MainActivity","Falha ao registrar a transação como falha.",ignored);}}
             if(provisionalNarrativeTransactionId==transactionId&&transactionId>0){

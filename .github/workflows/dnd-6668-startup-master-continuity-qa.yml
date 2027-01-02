@@ -370,6 +370,10 @@ jobs:
             if adb_cmd shell pm path "$PACKAGE" 2>/dev/null | grep -q package; then break; fi
             sleep 2
           done
+          for t in {1..90}; do
+            if adb_cmd shell cmd user is-user-unlocked 0 | grep -q true && adb_cmd shell cmd package resolve-activity --brief -n "$PACKAGE/.MainActivity" | grep -q MainActivity; then break; fi
+            sleep 2
+          done
           sleep 10
           adb_cmd install -r -t harness/*.apk
           for stage in uiSeed uiDiscard uiReseed uiApply uiVerify seed soak verify; do

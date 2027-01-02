@@ -9124,7 +9124,19 @@ public List<JSONObject> listWorldEventsForMaster(int limit){return queryList("SE
             sql.execSQL("INSERT OR IGNORE INTO effect_receipts(world_profile,effect_key,source,applied_at) SELECT p.world_profile,p.effect_key,'Cena confirmada no histórico',j.committed_at"+join+"WHERE p.status='applied' AND p.effect_key=('scene:'||j.commit_id)"+one+proof);
         });
     }
-    public JSONObject healthCheck(){
+    // FTS4 integrity probes also access the index. Pin a single WAL writer
+    // connection so a concurrent diary snapshot cannot invalidate the probe.
+    public synchronized JSONObject healthCheck(){
+        SQLiteDatabase database=getWritableDatabase();
+        boolean owner=!database.inTransaction();
+        if(owner)database.beginTransactionNonExclusive();
+        try{
+            JSONObject result=healthCheckInTransaction();
+            if(owner)database.setTransactionSuccessful();
+            return result;
+        }finally{if(owner)database.endTransaction();}
+    }
+    private JSONObject healthCheckInTransaction(){
         JSONObject out=new JSONObject();Cursor c=null;
         try{
             SQLiteDatabase sql=getReadableDatabase();
