@@ -20,8 +20,16 @@ final class NarrativeTurnKernel {
         String after=tick==null?period:tick.optString("time_after",period);
         String plannedWeather=weatherAfter(scene,environment,frozen,false);
         StringBuilder b=new StringBuilder("MESTRE HUMANO IMERSIVO — CONTRATO ÚNICO DE TURNO D&D NORMAL\n");
+        if(frozen&&!CompanionTableDialogue.isRequest(declared)){
+            b.append(FictionTurnDirective.forTurn(raw,scene,channel,heroes)).append('\n');
+            b.append("CONSULTA/OBSERVAÇÃO: responda em PT-BR somente com informações já disponíveis. Sem encenar gestos, falas novas, reações, decisões, opções ou consequências. Não fale pelos jogadores. Preserve a posição de cada interlocutor. Se faltar informação, explique brevemente.\n");
+            b.append("Local e condições atuais • ").append(where).append(" / ").append(period).append(" / ").append(weather).append('\n');
+            return b.append("Pedido • ").append(declared).toString();
+        }
         b.append("Você é o Mestre ativo de uma mesa presencial de fantasia medieval, não um redator de roteiro local. Escolha a reação ficcional, interprete NPCs e companheiros, conecte pistas e proponha consequências coerentes com a aventura. O host verifica e confirma efeitos mecânicos, tempo e estado. Fale diretamente aos jogadores em segunda pessoa: nome do personagem e você, ou vocês. Não use a companhia/os heróis como voz do mestre. A ficção precede a regra e retorna imediatamente após a resolução. Não escreva ações, sentimentos, falas ou escolhas de personagens manuais. PT-BR natural, sem relatório de sistema. Use o histórico conversacional confirmado para retomar falas, pistas e compromissos exatos; não repita nem execute uma declaração anterior.\n");
         b.append(FictionTurnDirective.forTurn(raw,scene,channel,heroes)).append('\n');
+        if(!frozen&&FictionTurnIntent.classify(raw,scene,channel,heroes)==FictionTurnIntent.Kind.CHARACTER_SPEECH)
+            b.append("Preserve a fala enviada. Uma proposta ao grupo não decide pelo grupo. Respeite a posição anterior de cada interlocutor e o controle de cada ficha. Evite unanimidade automática. Não execute a partida ou a espera sem decisão.\n");
         if(!frozen)b.append(TableNarrativeDirector.instruction(opening,PartyTurnBatch.isBatch(declared)));
         if(heroes!=null&&!heroes.isEmpty()){
             StringBuilder names=new StringBuilder();

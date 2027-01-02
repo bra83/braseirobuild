@@ -19,10 +19,15 @@ public final class FictionTurnIntent {
     }
     public enum Condition { NONE, TRUE, FALSE, UNKNOWN }
 
+    static String spokenLine(String actor,String line){
+        return actor.trim()+": Digo: — "+line.trim();
+    }
+
     public static Kind classify(String raw) {
         if(PartyTurnBatch.isBatch(raw))return Kind.CHARACTER_ACTION;
         String s=fold(raw);
         if(s.isEmpty())return Kind.CHARACTER_ACTION;
+        if(raw.trim().startsWith("Digo: — ")||s.matches("^(?:eu )?(?:digo|pergunto|falo|proponho|sugiro|respondo) (?:ao grupo|a todos|com o grupo|para o grupo|pra voces)\\b.*"))return Kind.CHARACTER_SPEECH;
         if(CompanionTableDialogue.isRequest(raw))return Kind.FICTION_OBSERVATION;
         if(DndActionCheckPolicy.activePerceptionSearch(raw))return Kind.CHARACTER_ACTION;
         // "Pergunto se..." and an invitation ending in '?' are dialogue.
@@ -95,6 +100,9 @@ public final class FictionTurnIntent {
             if(q.startsWith(name+" ")&&(clean.contains("?")||clean.matches("(?iu)^"+java.util.regex.Pattern.quote(hero.optString("name").trim())+"\\s*,.*")))return Kind.CHARACTER_SPEECH;
             if(q.matches("^(?:eu )?(?:pergunto|questiono|digo|falo|converso|respondo|indago|perguntar|questionar|falar|dizer) (?:a |ao |para |com )?"+java.util.regex.Pattern.quote(name)+"\\b.*"))return Kind.CHARACTER_SPEECH;
         }
+        if(base==Kind.FICTION_OBSERVATION && q.endsWith("?") &&
+            q.matches("^(?:(?:gente|pessoal|amigos|galera|companheiros)|voces (?:acham|querem|preferem|pretendem|concordam|vao)|o que voces (?:acham|preferem|sugerem)|vamos (?:mesmo|ficar|esperar|sair|partir)|que tal (?:ficarmos|esperarmos|sairmos|partirmos)|(?:eu )?(?:acho melhor|prefiro|nao vou) .+ e voces)\\b.*"))
+            return Kind.CHARACTER_SPEECH;
         if(q.matches("^(?:mas |ora )?voce (?:acabou de|tinha|havia|disse|falou|mencionou|afirmou|comentou|esta dizendo)\\b.*"))return Kind.CHARACTER_SPEECH;
         if(q.matches("^(?:mas )?(?:nao foi voce|por que voce|porque voce|como assim voce)\\b.*"))return Kind.CHARACTER_SPEECH;
         return base;
