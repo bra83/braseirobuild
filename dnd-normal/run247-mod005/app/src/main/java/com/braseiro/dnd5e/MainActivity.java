@@ -220,6 +220,8 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private volatile boolean nativeTtsInitializing=false;
     /* package */ volatile boolean nativeTtsLanguageReady=false;
     private int nativeTtsInitAttempts=0;
+    private boolean recoveryRetried=false;
+    private long recoveryWatch=0;
     private long nativeTtsLastInitAt=0L;
     /* package */ long nativeTtsInitGeneration=0L;
     /* package */ String nativeTtsRequestedEnginePackage="";
@@ -569,7 +571,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
     private synchronized void ensureNativeTtsInitialized(){
         long now=System.currentTimeMillis();
         // FL Kokoro parity: do not tear down a heavy neural engine while OnInit is still pending.
-        if(nativeTtsInitializing||(nativeTts!=null&&nativeTtsReady))return;
+        if(nativeTtsInitializing||(nativeTts!=null&&nativeTtsReady&&nativeTtsLanguageReady))return;
         if(nativeTtsInitAttempts>=3&&now-nativeTtsLastInitAt<30000L)return;
         nativeTtsLastInitAt=now;nativeTtsInitAttempts++;nativeTtsInitializing=true;
         String selected=AndroidTtsBackend.resolveSavedEngine(this,prefs);
@@ -615,7 +617,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         nativeTtsLanguageReady=false;
         if(!nativeTtsReady){
             setStatus("A voz do Android não pôde ser iniciada. Uma nova tentativa será feita sem travar o app.");
-            if(activeFallbackSession!=-1L){abortNativeNarrationAfterTtsError("A voz do Android não pôde ser iniciada.");}
+            if(activeFallbackSession!=-1L){abortNativeNarrationAfterTtsError("A voz do Android não pôde ser iniciada.");return;}
             final int attempt=nativeTtsInitAttempts;final long failedGeneration=generation;if(attempt<3&&ui!=null)ui.postDelayed(new Runnable(){public void run(){if(failedGeneration==nativeTtsInitGeneration)ensureNativeTtsInitialized();}},3800L);
             return;
         }
@@ -644,7 +646,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
             nativeTts.setOnUtteranceProgressListener(new UtteranceProgressListener(){
                 public void onStart(final String id){ui.post(new Runnable(){public void run(){if(id.startsWith("stream_voice_")){if(progressiveVoiceIds.contains(id)&&!progressiveVoiceStarted){progressiveVoiceStarted=true;AppLog.i("MasterTransport","progressive_voice_first_play request="+progressiveVoiceRequest);}return;}String sentence;synchronized(nativeVoiceSentenceByUtterance){sentence=nativeVoiceSentenceByUtterance.get(id);if(sentence!=null)nativeVoiceStartedUtterances.add(id);}if(sentence==null)return;if(narrativeAudio!=null)narrativeAudio.onNativeUtteranceStart(id,sentence,Build.VERSION.SDK_INT>=26);if(id.equals("narracao_"+nativeNarrationSession+"_0"))setStatus((isNativeKokoroEngine()?"Braseiro Kokoro PT-BR":"Voz do Android")+" narrando • áudio inteligente sincronizado.");}});}
                 public void onRangeStart(final String id,final int start,final int end,final int frame){ui.post(new Runnable(){public void run(){String sentence;synchronized(nativeVoiceSentenceByUtterance){sentence=nativeVoiceSentenceByUtterance.get(id);}if(sentence==null)return;if(narrativeAudio!=null)narrativeAudio.onNativeRange(id,sentence,start,end);}});}
-                public void onDone(final String id){ui.post(new Runnable(){public void run(){if(id.startsWith("stream_voice_")){finishProgressiveVoiceChunk(id);return;}String completed;int remaining;synchronized(nativeVoiceSentenceByUtterance){completed=nativeVoiceSentenceByUtterance.remove(id);nativeVoiceStartedUtterances.remove(id);remaining=nativeVoiceSentenceByUtterance.size();nativeVoicePendingChunks=remaining;}if(completed==null)return;if(narrativeAudio!=null)narrativeAudio.onUtteranceDone(id);nativeNarrationQueueIndex++;if(remaining<=0||nativeNarrationQueueIndex>=nativeNarrationQueue.size()){finishNativeNarration();}}});}
+                public void onDone(final String id){ui.post(new Runnable(){public void run(){if(id.startsWith("stream_voice_")){finishProgressiveVoiceChunk(id);return;}String completed;int remaining;synchronized(nativeVoiceSentenceByUtterance){completed=nativeVoiceSentenceByUtterance.remove(id);nativeVoiceStartedUtterances.remove(id);remaining=nativeVoiceSentenceByUtterance.size();nativeVoicePendingChunks=remaining;}if(completed==null)return;if(narrativeAudio!=null)narrativeAudio.onUtteranceDone(id);nativeNarrationQueueIndex++;if(activeFallbackSession!=-1L&&remaining>0)watchNativeRecovery(activeFallbackSession);if(remaining<=0||nativeNarrationQueueIndex>=nativeNarrationQueue.size()){finishNativeNarration();}}});}
                 public void onError(final String id){ui.post(new Runnable(){public void run(){if(id.startsWith("stream_voice_")){if(progressiveVoiceIds.contains(id))stopProgressiveVoice();return;}String failed;synchronized(nativeVoiceSentenceByUtterance){failed=nativeVoiceSentenceByUtterance.remove(id);nativeVoiceStartedUtterances.remove(id);}if(failed==null)return;abortNativeNarrationAfterTtsError("A voz Android reportou erro. A narração foi interrompida neste trecho.");}});}
             });
         }
@@ -11832,7 +11834,7 @@ public class MainActivity extends Activity implements TextToSpeech.OnInitListene
         GeminiService.SpeechRequest request=activeCharonRequest;activeCharonRequest=null;if(request!=null)request.cancel();
         AudioSessionCoordinator.Session cancelled=activeAudioSession;if(audioSessionCoordinator!=null)audioSessionCoordinator.cancel("novo PLAY ou parada");if(cancelled!=null&&smartAudio!=null)smartAudio.finishPlaybackSession(cancelled.sessionId,"cancelled");activeAudioSession=null;
         if(audio!=null){audio.endPlaybackSession();audio.stopVoice();audio.setExternalVoiceActive(false);}
-        pendingRequestedNativeNarration="";charonNarrationGeneration++;charonVoiceStartedSession=-1L;charonFallbackInProgress=false;activeFallbackSession=-1L;
+        pendingRequestedNativeNarration="";charonNarrationGeneration++;charonVoiceStartedSession=-1L;charonFallbackInProgress=false;activeFallbackSession=-1L;recoveryRetried=false;recoveryWatch++;
         try{if(nativeTts!=null)nativeTts.stop();}catch(Throwable ignored){AppLog.ignored("MainActivity","Falha tolerada; a execução continuou.",ignored);}
         synchronized(nativeVoiceSentenceByUtterance){nativeVoiceSentenceByUtterance.clear();nativeVoiceStartedUtterances.clear();nativeVoicePendingChunks=0;}
         nativeNarrationQueue.clear();nativeChapterStartIndexes.clear();nativeNarrationQueueIndex=0;nativeNarrationSession++;nativeNarrationBedStarted=false;
@@ -11954,7 +11956,7 @@ private void speakGemini(String text){
                 int result=nativeTts.speak(sentence,TextToSpeech.QUEUE_ADD,params,id);
                 if(result==TextToSpeech.ERROR){
                     synchronized(nativeVoiceSentenceByUtterance){nativeVoiceSentenceByUtterance.remove(id);}
-                    if(idx==startIdx){
+                    if(idx==startIdx||activeFallbackSession!=-1L){
                         abortNativeNarrationAfterTtsError("A voz Android recusou o trecho atual.");
                         return;
                     }
@@ -11962,7 +11964,41 @@ private void speakGemini(String text){
             }
         }catch(Throwable error){AppLog.e("NativeTts","Falha ao enviar trecho para a voz Android.",error);abortNativeNarrationAfterTtsError("A voz Android falhou ao receber o trecho atual.");}
     }
+    private void watchNativeRecovery(final long session){
+        final long watch=++recoveryWatch;
+        if(session<0||ui==null)return;
+        ui.postDelayed(()->{
+            if(watch!=recoveryWatch||session!=activeFallbackSession||session!=charonNarrationGeneration)return;
+            if(!nativeVoiceStartedUtterances.isEmpty())return;
+            abortNativeNarrationAfterTtsError("A voz do aparelho não iniciou. Confira a voz em português na aba Áudio.");
+        },20000L);
+    }
     private void abortNativeNarrationAfterTtsError(String message){
+        recoveryWatch++;
+        if(activeFallbackSession!=-1L&&activeFallbackSession==charonNarrationGeneration){
+            String rest=pendingRequestedNativeNarration.isEmpty()
+                ?SpeechRecovery.rest(nativeNarrationQueue,nativeNarrationQueueIndex):pendingRequestedNativeNarration;
+            pendingRequestedNativeNarration="";
+            nativeTtsInitGeneration++;
+            nativeNarrationSession++;
+            synchronized(nativeVoiceSentenceByUtterance){
+                nativeVoiceSentenceByUtterance.clear();nativeVoiceStartedUtterances.clear();
+            }
+            nativeNarrationQueue.clear();
+            nativeNarrationQueueIndex=0;
+            nativeVoicePendingChunks=0;
+            try{if(nativeTts!=null){nativeTts.stop();nativeTts.shutdown();}}catch(Exception ignored){}
+            nativeTts=null;nativeTtsReady=false;nativeTtsInitializing=false;nativeTtsLanguageReady=false;
+            if(!recoveryRetried&&!rest.isEmpty()){
+                recoveryRetried=true;
+                nativeTtsInitAttempts=0;
+                pendingRequestedNativeNarration=rest;
+                setStatus("Reconectando a voz do aparelho para ler o restante…");
+                watchNativeRecovery(activeFallbackSession);
+                ensureNativeTtsInitialized();
+                return;
+            }
+        }
         if(activeFallbackSession!=-1L){narrationStateMachine.onError(message);activeFallbackSession=-1L;}
         failCoordinatedAudioSession("android-tts-error");nativeNarrationQueue.clear();nativeChapterStartIndexes.clear();nativeNarrationQueueIndex=0;nativeVoicePendingChunks=0;nativeNarrationBedStarted=false;if(audio!=null)audio.setExternalVoiceActive(false);if(narrativeAudio!=null)narrativeAudio.endNarration();resumeBackgroundWorkAfterNarration();setStatus(message==null?"A engine TTS encerrou a narração com erro.":message);
     }
@@ -11989,7 +12025,7 @@ private void speakGemini(String text){
         if(aiQuotaGovernor!=null&&!aiQuotaGovernor.canCallTts(1)){
             final String remaining=joinVoiceChunks(chunks.subList(index,chunks.size()));
             narrationStateMachine.onSynthesisFailed(index,session,"Limite local de Charon atingido.",429,true);
-            if(charonVoiceStartedSession!=session){fallbackToNativeNarration(remaining,session,"Limite local de Charon atingido.");}
+            if(!SpeechRecovery.drainFirst(index,charonVoiceStartedSession==session)){fallbackToNativeNarration(remaining,session,"Limite local de Charon atingido.");}
             else continueCharonRemainderWithNativeAfterQueuedVoice(remaining,session,coordinated,"Limite local de Charon atingido após o início.");
             return;
         }
@@ -12021,7 +12057,7 @@ private void speakGemini(String text){
                     }catch(Exception e){
                         String remaining=joinVoiceChunks(chunks.subList(index,chunks.size()));
                         narrationStateMachine.onSynthesisFailed(index,session,e.getMessage(),500,false);
-                        if(charonVoiceStartedSession!=session){fallbackToNativeNarration(remaining,session,e.getMessage());}
+                        if(!SpeechRecovery.drainFirst(index,charonVoiceStartedSession==session)){fallbackToNativeNarration(remaining,session,e.getMessage());}
                         else continueCharonRemainderWithNativeAfterQueuedVoice(remaining,session,coordinated,"Falha ao iniciar um bloco Charon: "+e.getMessage());
                     }
                 }});
@@ -12033,7 +12069,7 @@ private void speakGemini(String text){
                 narrationStateMachine.onSynthesisFailed(index,session,error,isQuota?429:500,isQuota);
                 String remaining=narrationStateMachine.getUnheardRemainingText();
                 if(remaining.length()==0)remaining=joinVoiceChunks(chunks.subList(index,chunks.size()));
-                if(narrationStateMachine.getStartedPlaybackIndex()<0){
+                if(!SpeechRecovery.drainFirst(index,narrationStateMachine.getStartedPlaybackIndex()>=0)){
                     fallbackToNativeNarration(remaining,session,error);
                     return;
                 }
@@ -12052,7 +12088,7 @@ private void speakGemini(String text){
         charonFallbackInProgress=true;activeCharonRequest=null;
         AppLog.w("Charon","Continuação do restante com TTS Android após falha tardia: "+(reason==null?"sem detalhe":reason));
         if(audio!=null)audio.endVoiceSessionInput();
-        setStatus("Charon perdeu conexão depois de iniciar. Terminando o trecho já recebido e continuando automaticamente o restante com a voz do Android…");
+        setStatus(SpeechRecovery.cause(reason)+". Após os trechos recebidos, a leitura seguirá com a voz do aparelho.");
         waitForCharonQueueThenContinueNative(remaining,session,coordinated,System.currentTimeMillis()+120000L);
     }
 
@@ -12080,7 +12116,7 @@ private void speakGemini(String text){
     }
 
     private void onCharonVoiceStarted(long session,String sentence,int durationMs,AudioSessionCoordinator.Session coordinated){
-        if(session!=charonNarrationGeneration||!isCurrentAudioSession(coordinated))return;boolean firstStart=charonVoiceStartedSession!=session;charonVoiceStartedSession=session;if(firstStart&&charonLatencyTelemetry!=null)charonLatencyTelemetry.play();charonFallbackInProgress=false;audioSessionCoordinator.event(coordinated,"voice-started",new JSONObject());if(narrativeAudio!=null)narrativeAudio.onSyntheticChunkStart(sentence,durationMs);setStatus("Charon narrando • música e ambiência ao fundo • SFX apenas nos eventos da fala.");
+        if(session!=charonNarrationGeneration||!isCurrentAudioSession(coordinated))return;boolean firstStart=charonVoiceStartedSession!=session;charonVoiceStartedSession=session;if(firstStart&&charonLatencyTelemetry!=null)charonLatencyTelemetry.play();audioSessionCoordinator.event(coordinated,"voice-started",new JSONObject());if(narrativeAudio!=null)narrativeAudio.onSyntheticChunkStart(sentence,durationMs);setStatus("Charon narrando • música e ambiência ao fundo • SFX apenas nos eventos da fala.");
     }
 
     /* package */ void fallbackToNativeNarration(String text,long session,String reason){
@@ -12091,7 +12127,7 @@ private void speakGemini(String text){
         if(audio!=null){audio.stopVoice();audio.setExternalVoiceActive(false);}
         NarrationPlaybackStateMachine.VoiceSource fallbackSrc=isNativeKokoroEngine()?NarrationPlaybackStateMachine.VoiceSource.KOKORO:NarrationPlaybackStateMachine.VoiceSource.ANDROID_TTS;
         narrationStateMachine.onFallbackStarted(fallbackSrc,session);
-        setStatus("Charon indisponível ("+(reason==null?"falha de conexão":reason)+"). Continuando com "+fallbackSrc.getLabel()+"…");
+        setStatus(SpeechRecovery.cause(reason)+". Continuando com "+fallbackSrc.getLabel()+"…");
         continuePlaybackWithNativeTts(text,session,true);
     }
 
@@ -12109,6 +12145,7 @@ private void speakGemini(String text){
         activeFallbackSession=isFallback?session:-1L;
         if(nativeTts==null||!nativeTtsReady||!nativeTtsLanguageReady){
             pendingRequestedNativeNarration=clean;
+            if(isFallback)watchNativeRecovery(session);
             ensureNativeTtsInitialized();
             setStatus("Preparando a voz "+(isNativeKokoroEngine()?"Braseiro Kokoro":"Android")+" para continuidade…");
             return;
@@ -12127,6 +12164,7 @@ private void speakGemini(String text){
         nativeVoicePendingChunks=nativeNarrationQueue.size();
         nativeNarrationBedStarted=true;
         if(audio!=null)audio.setExternalVoiceActive(true);
+        if(isFallback)watchNativeRecovery(session);
         speakNextNativeNarrationChunk();
     }
 
